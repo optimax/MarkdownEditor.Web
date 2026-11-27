@@ -310,3 +310,7 @@ chapter 37.12).
 ## Not done yet
 
 - find and replace of the editor's own (WebMark, the example page `demo/webmark.html`, has its own, made of what the view gives a page), spelling.
+
+## License
+
+The MIT License, in [`LICENSE`](LICENSE). Copyright (c) 2026 The MarkdownEditor.Web Authors.

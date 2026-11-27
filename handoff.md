@@ -14,6 +14,11 @@ started section"): getting started, Part I for writers, Part II for the pages th
 appendices. A change to what a user sees or a page uses updates it too; its chapter 38
 lists the known limits, and a fix takes its entry off.
 
+**It is under the MIT License, [`LICENSE`](LICENSE)**, its copyright The MarkdownEditor.Web
+Authors' (2026-11-27, the user's answers in WebLingo's `TO-DO.md`, "WebLingo Forum:
+MarkdownEditor.Web in the Post Form", A2 (a) and A5 (a)), so that WebLingo Forum, in
+WebLingo's repository, carries a copy of `src/` with it; `package.json` says `"MIT"`.
+
 ## State (2026-12-12)
 
 In the repository (GitHub: optimax/MarkdownEditor.Web):

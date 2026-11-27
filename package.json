@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A WYSIWYG Markdown editor for web pages, as a plain JavaScript component.",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
