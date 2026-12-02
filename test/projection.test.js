@@ -37,6 +37,10 @@ test('syntax is hidden, and shown at the caret', () => {
     equal(projected('a **b** c', 3), ['a **b** c']);
     equal(projected('a **b** c', 0), ['a ⟦**⟧b⟦**⟧ c']);
     equal(projected('[x](http://y)'), ['⟦[⟧x⟦](http://y)⟧']);
+    // (a code span's padding is its syntax: hidden with its backticks, and shown with them at the caret)
+    equal(projected('x `` `tick` `` y'), ['x ⟦`` ⟧`tick`⟦ ``⟧ y']);
+    equal(projected('x `` `tick` `` y', 6), ['x `` `tick` `` y']);
+    equal(projected('` a` `  `'), ['⟦`⟧ a⟦`⟧ ⟦`⟧  ⟦`⟧']);
     equal(projected('a\\*b'), ['a⟦\\⟧*b']);
     equal(projected('> a\n> b'), ['⟦> ⟧a ⟦> ⟧b']);
 });

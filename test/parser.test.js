@@ -132,6 +132,20 @@ test('code, escapes, breaks', () => {
     equal(inlines('a  \nb\\\nc\nd'), 'text:a | hardbreak:  \n | text:b | hardbreak:\\\n | text:c | softbreak:\n | text:d');
 });
 
+test('a code span\'s content is without the space at each of its ends, as CommonMark reads it', () => {
+    const content = (text) => {
+        const node = parseInlines(text).find((each) => each.type === 'code');
+        return text.slice(node.contentStart, node.contentEnd);
+    };
+    equal(content('`` `tick` ``'), '`tick`', 'the padding that lets a span begin and end with a backtick');
+    equal(content('` a `'), 'a');
+    equal(content('`  a  `'), ' a ', 'one space of each end');
+    equal(content('` a`'), ' a', 'not at one end only');
+    equal(content('`  `'), '  ', 'nor of a span that is all spaces');
+    equal(content('``\ncode\n``'), 'code', 'a line ending is a space');
+    equal(content('`a b`'), 'a b');
+});
+
 test('links and images', () => {
     equal(inlines('[a *b*](http://x "t") ![i](p.png)'),
         'link:[a *b*](http://x "t")[text:a  | em:*b*[text:b]] | text:  | image:![i](p.png)[text:i]');

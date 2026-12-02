@@ -271,6 +271,14 @@ class InlineParser {
                 const node = this.add('code', start, i + run);
                 node.contentStart = afterOpen;
                 node.contentEnd = i;
+                // (CommonMark: one space at each end of the content -- a line ending is one -- is no part of it, unless
+                // the content is all spaces: the padding that lets a span begin or end with a backtick, "`` `a` ``".
+                // It is syntax of the span, as its backticks are)
+                const padding = (at) => text[at] === ' ' || text[at] === '\n';
+                if (i - afterOpen >= 2 && padding(afterOpen) && padding(i - 1) && /[^ \n]/.test(text.slice(afterOpen, i))) {
+                    node.contentStart++;
+                    node.contentEnd--;
+                }
                 this.pos = i + run;
                 return;
             }

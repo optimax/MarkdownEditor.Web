@@ -942,6 +942,10 @@ A quote is drawn with a bar on its left, its text in a quieter color.
 Ctrl+\`, or the toolbar's inline code button, makes the selection (or the word at the caret)
 code: `` `like this` ``. Inside code nothing is formatted: `` `**` `` shows two stars.
 
+Code that begins or ends with a backquote is written with more backquotes round it and a
+space inside each end. The spaces are part of the marks, not of the code: they are hidden
+with the backquotes, and show with them while the caret is in the code.
+
 ### 16.2 Blocks of code
 
 Ctrl+Alt+C, or the toolbar's code block button, puts the paragraphs the selection touches in

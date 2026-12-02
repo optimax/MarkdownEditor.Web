@@ -592,7 +592,7 @@ syntax included:
 | Node | Its parts |
 | --- | --- |
 | `text`, `html` | (entities are text, shown as written, as in MaxPad) |
-| `code` | `contentStart`, `contentEnd` (the backticks outside them) |
+| `code` | `contentStart`, `contentEnd` (the backticks outside them, and the span's padding: CommonMark takes one space, or line ending, off each end of a content that has one at both and is not all spaces, `` `` `a` `` ``; so the view hides the padding with the backticks and shows it with them at the caret, and code taken off the span takes it too. It was shown as code: 2026-12-02, section 4 of `documents/claude-code-review-2026-12-01.md`) |
 | `escape` | the backslash and the character |
 | `autolink` | `contentStart`, `contentEnd`, `destination` |
 | `softbreak` | the line ending |
