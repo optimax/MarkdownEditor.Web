@@ -139,14 +139,35 @@ merged into main. `DONE.md` says what each did; in short:
   over a line ending (sections 5.2 and 6.1).
 - The page: a paste with no text leaves the selection; a toolbar item's name is written as
   text; the raw view's `commit()` keeps its place, and a U+2028 of the document's own stays
-  one; the element destroys its editor when it leaves the page, and raises `load` and
-  `error` for its `src` (sections 4.7, 8, 9, 11 and 12).
+  one; the element raises `load` and `error` for its `src` (sections 4.7, 8, 9, 11 and 12).
 - The tests and the server: a suite that cannot be loaded is a failed test, and `/` goes to
   the demo (section 13).
 
-Two tasks wait on the user in `TO-DO.md`, marked [QUESTION]: which other keys the quote, the
-code block and the line get where AltGr types, and whether a partial selection from the start
-of a heading's text takes its marker (MaxPad's does not).
+The user's answers and four more tasks of `TO-DO.md` (2026-12-02, "process the TO-DO" a
+second time), each on its own branch merged into main:
+- The quote, the block of code and the horizontal line are on MaxMark's and MarkPad's keys,
+  Ctrl+Shift+Q, C and L ("Follow the conventions of MaxMark and MarkPad, in that order, BUT
+  avoid conflicts with non-English characters, especially Polish, Spanish, and French"), and
+  Ctrl+Alt+Q, C and L are gone (section 11). What a browser does with Ctrl+Shift+C (its
+  developer tools, a key the page is given first) and Ctrl+Shift+Q (Firefox's key to quit)
+  is from the browsers' documentation, not from a key pressed in them.
+- A selection from the start of a heading's or an item's text takes the marker, however
+  little it takes: the rule stays ("As it is"), is stated in section 7.2 and the user
+  manual's chapter 9.3, and a test holds it. MaxMark is to follow: the task is in
+  MarkdownTools' `TO-DO.md`, with another for its Cut over a selection across cells, which
+  is to copy as this editor's does. Both were written in another session and are not
+  committed there.
+- `<markdown-editor>` keeps its editor while it is out of the page ("keep the history
+  instead"), and the editor lets go meanwhile of what holds it from outside
+  (`MarkdownEditor.disconnect()` and `connect()`, `VirtualTextView`'s too; section 12).
+  Measured: editors dropped without it stay in memory, 25 of 25; with it, none.
+- A toolbar item whose name is no command is a button that is off ("Show them disabled");
+  the commands' names are one list, `COMMANDS`, for `execute` and the toolbar
+  (`MarkdownEditor.isCommand`; section 11).
+
+One task waits on the user in `TO-DO.md`, marked [QUESTION]: whether Ctrl+Alt+0 to 6, the
+headings' second keys, go as well, AltGr and a digit typing a character on a Spanish and on
+a French keyboard.
 
 ## Design decisions
 
@@ -170,16 +191,22 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
   2026-12-02 it is at `D:\PROJECTS\MarkdownTools` (`AGENTS.md` gives `C:\PROJECTS`): the
   editing rules are `Documents/maxmark-editing.md`, the commands
   `MaxMark.Editing/MarkdownViewController.*.cs`. Look a rule up there before deciding one:
-  three of the review's findings were settled by it.
+  three of the review's findings were settled by it. MarkPad, the user's Delphi editor, is
+  at `D:\PROJECTS\Delphi\Markdown` (its manual: `MarkPad/Documents/user-manual-markpad.md`).
+- More than one session may work in this folder at a time (2026-12-02: another one served
+  the folder on port 8765, and wrote tasks into `TO-DO.md` and into MarkdownTools'). Look
+  at `git status` before committing, and use the server that is there.
 
 ## Verification
 
-- `test/index.html`: 112 passed, 0 failed, and `?steps=150` clean as well (Chrome, in the
+- `test/index.html`: 116 passed, 0 failed, and `?steps=150` clean as well (Chrome, in the
   Claude desktop app's browser pane, in sight; 2026-12-02).
-- Tried with real keys in the demo on 2026-12-02: Ctrl+Alt+L; Delete at the end of a setext
-  heading's text, and Ctrl+Z; Enter at the end of a line inside a paragraph; Delete and
-  typing over a selection across a table's cells. Seen there too: the server's root opening
-  the demo with its sample, and the element's demo.
+- Tried with real keys in the demo on 2026-12-02: Delete at the end of a setext heading's
+  text, and Ctrl+Z; Enter at the end of a line inside a paragraph; Delete and typing over a
+  selection across a table's cells; Ctrl+Shift+Q, C and L, each doing its command; in the
+  element's demo, text typed, the element taken out of the page for 400 ms and put back,
+  more typed, and two undos. Seen there too: the server's root opening the demo with its
+  sample, and a toolbar with a name that is no command, greyed.
 - The browser's own right-click menu has not been seen (the pane was out of sight on
   2026-11-11), and the emphasis's timings of that day are a background page's.
 - Tried by hand in the browser: typing, the syntax at the caret, Enter in a list and a
@@ -196,13 +223,15 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
 - Not tried: Firefox and Safari, a touch keyboard, an input method (the code is there:
   composition events), right-to-left text, Ctrl and a real mouse wheel (only a dispatched
   wheel event); a keyboard with an AltGr, a QWERTZ, an AZERTY or a Cyrillic layout (the keys
-  of 2026-12-02 were events made by a script); the memory an element taken out of the page
-  gives back (not measured).
+  of 2026-12-02 were events made by a script); Ctrl+Shift+C and Ctrl+Shift+Q pressed in
+  Chrome's or Firefox's own window, where the browser has a use for them (the pane is not
+  that window).
 
 ## Next steps
 
-1. The user's answers to the two [QUESTION] tasks of `TO-DO.md`, and what they ask for.
-2. Firefox and Safari, mobile keyboards and input methods, a right-click's menu, a Mac's keys,
-   a keyboard with an AltGr layout and a screen reader (NVDA, VoiceOver), tried by hand.
+1. The user's answer to the [QUESTION] task of `TO-DO.md`, and what it asks for.
+2. Ctrl+Shift+C and Ctrl+Shift+Q pressed by hand in Chrome and in Firefox; then Firefox and
+   Safari, mobile keyboards and input methods, a right-click's menu, a Mac's keys, a
+   keyboard with an AltGr layout and a screen reader (NVDA, VoiceOver), tried by hand.
 3. Table commands, code highlighting, find and replace; the raw view's own stylesheet
    (MaxPad's).
