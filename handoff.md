@@ -116,6 +116,38 @@ TO-DO"), each on its own `claude/` branch merged into main:
   documentation kept in step; `.claude/` ignored; the TO-DO's build-and-publish step is
   "run the tests".
 
+A code review of the whole tree (2026-12-01, the user: "Review the code.";
+`documents/claude-code-review-2026-12-01.md`): fifteen findings, five lesser ones and a
+question of design. They were made tasks of `TO-DO.md` and done (2026-12-02, the user:
+"process the TO-DO"), with two more found on the way, each on its own `claude/` branch
+merged into main. `DONE.md` says what each did; in short:
+- Keys: a character typed with AltGr is typed and is no Ctrl+Alt shortcut
+  (`typesWithAltGr`), and a letter's shortcut is the letter the key types, not its place
+  (`keyChord`; section 4.7).
+- Tables: a selection across cells is left alone (`spansCells`, as MaxPad's), and text typed
+  in a cell its row lacks makes the cell (`typeInMissingCell`, the view's caret saying which
+  cell it is in; section 6.4).
+- Paragraphs: `breakRange` is what a break takes the place of at a line ending inside a
+  paragraph (Enter, Shift+Enter, and Backspace and Delete there); `textEnd` and
+  `joinParagraphs` keep a setext heading's underline and an ATX heading's closing `#`s with
+  the heading; Delete on an empty paragraph takes its line only (`deleteBlank`, MaxPad's);
+  a quote's paragraph whose marker comes off stays a paragraph of its own; a rule, a table
+  or a block of code goes after the caret's whole block (sections 7.2 and 7.4).
+- Reading: character references in a link's address and title (the numeric ones and six
+  names: decided by Claude, noted in `DONE.md` for the user to overrule); a code span's
+  padding is its syntax; what a line starts with stays hidden under a code span that goes
+  over a line ending (sections 5.2 and 6.1).
+- The page: a paste with no text leaves the selection; a toolbar item's name is written as
+  text; the raw view's `commit()` keeps its place, and a U+2028 of the document's own stays
+  one; the element destroys its editor when it leaves the page, and raises `load` and
+  `error` for its `src` (sections 4.7, 8, 9, 11 and 12).
+- The tests and the server: a suite that cannot be loaded is a failed test, and `/` goes to
+  the demo (section 13).
+
+Two tasks wait on the user in `TO-DO.md`, marked [QUESTION]: which other keys the quote, the
+code block and the line get where AltGr types, and whether a partial selection from the start
+of a heading's text takes its marker (MaxPad's does not).
+
 ## Design decisions
 
 The decisions are in `documents/implementation.md`; the ones a new session needs first:
@@ -132,13 +164,24 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
   backslash as `\x5C`, never by typing the escape into a tool's text.
 - Git rewrites the working files with CRLF line endings on checkout: a scripted edit has to
   allow `\r\n`.
+- A script typed into the shell tool (a here-document) had its doubled backslashes made
+  single (2026-12-02): write a script as a file first, and change sources with the edit tool.
+- MaxPad's source is MarkdownTools, where it is now named MaxMark. On the machine of
+  2026-12-02 it is at `D:\PROJECTS\MarkdownTools` (`AGENTS.md` gives `C:\PROJECTS`): the
+  editing rules are `Documents/maxmark-editing.md`, the commands
+  `MaxMark.Editing/MarkdownViewController.*.cs`. Look a rule up there before deciding one:
+  three of the review's findings were settled by it.
 
 ## Verification
 
-- `test/index.html`: 89 passed, 0 failed (Chrome, in the Claude desktop app's browser,
-  2026-11-11). `?steps=150` ran the random test clean as well.
-- The browser pane was out of sight for the work of 2026-11-11: the browser's own context
-  menu was not seen, and the timings there (the emphasis's) are of a background page.
+- `test/index.html`: 112 passed, 0 failed, and `?steps=150` clean as well (Chrome, in the
+  Claude desktop app's browser pane, in sight; 2026-12-02).
+- Tried with real keys in the demo on 2026-12-02: Ctrl+Alt+L; Delete at the end of a setext
+  heading's text, and Ctrl+Z; Enter at the end of a line inside a paragraph; Delete and
+  typing over a selection across a table's cells. Seen there too: the server's root opening
+  the demo with its sample, and the element's demo.
+- The browser's own right-click menu has not been seen (the pane was out of sight on
+  2026-11-11), and the emphasis's timings of that day are a background page's.
 - Tried by hand in the browser: typing, the syntax at the caret, Enter in a list and a
   quote, a task's box clicked, a word double-clicked and made bold from the toolbar, the
   code fences shown together, copy, cut and paste, the dark theme, the element in a form,
@@ -152,11 +195,14 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
   measured on the same document).
 - Not tried: Firefox and Safari, a touch keyboard, an input method (the code is there:
   composition events), right-to-left text, Ctrl and a real mouse wheel (only a dispatched
-  wheel event).
+  wheel event); a keyboard with an AltGr, a QWERTZ, an AZERTY or a Cyrillic layout (the keys
+  of 2026-12-02 were events made by a script); the memory an element taken out of the page
+  gives back (not measured).
 
 ## Next steps
 
-1. Firefox and Safari, mobile keyboards and input methods, a right-click's menu, a Mac's keys
-   and a screen reader (NVDA, VoiceOver), tried by hand.
-2. Table commands, code highlighting, find and replace; the raw view's own stylesheet
+1. The user's answers to the two [QUESTION] tasks of `TO-DO.md`, and what they ask for.
+2. Firefox and Safari, mobile keyboards and input methods, a right-click's menu, a Mac's keys,
+   a keyboard with an AltGr layout and a screen reader (NVDA, VoiceOver), tried by hand.
+3. Table commands, code highlighting, find and replace; the raw view's own stylesheet
    (MaxPad's).
