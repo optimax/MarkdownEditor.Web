@@ -808,9 +808,12 @@ pressed.
   or `code`. It is a toggle: when every one is already that type, they become paragraphs (a
   quote loses one level). Each paragraph is written again (`rewrite`): what its containers
   put in front of its lines is kept, its own syntax (hashes, an item's marker and box, a
-  setext underline) is replaced; a heading is one line, so its lines are joined. An item made
-  something else after another item gets a blank line before it. `code` puts a fenced block
-  round the paragraphs, or takes the fences of the block the caret is in away.
+  setext underline) is replaced; a heading is one line, so its lines are joined, by spaces,
+  and a hard break that ended one of them goes with its backslash or its spaces (the
+  inlines' `hardbreak` nodes say where: `a\` over `b` gave `# a\ b`, the backslash text
+  before the space; 2026-12-02, finding 11 of `documents/claude-code-review-2026-12-01.md`).
+  An item made something else after another item gets a blank line before it. `code` puts a
+  fenced block round the paragraphs, or takes the fences of the block the caret is in away.
 - `setHeadingLevel(state, selection, level)`: MaxPad's Ctrl+1 to Ctrl+6 and Ctrl+0: headings
   of that level, or paragraphs for 0. Not a toggle: one that is that already is left alone.
 - `stepHeadingLevel(state, selection, by)`: MaxPad's Ctrl+= and Ctrl+-: one level deeper (a

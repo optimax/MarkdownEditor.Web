@@ -348,4 +348,16 @@ test('heading levels, as MaxPad\'s Ctrl+0 to Ctrl+6, Ctrl+= and Ctrl+-', () => {
     check(step(-1), '# ab¦c', 'ab¦c');
     check(step(-1), '## ab¦c', '# ab¦c');
     check(step(-1), 'ab¦c', null);
+    // (a heading is one line: the paragraph's lines joined by spaces, and a hard break's backslash or spaces gone, which
+    // would be text there; a backslash that is text stays, and so does the hard break of a paragraph made a quote)
+    check(level(1), '¦a\nb', '# ¦a b');
+    check(level(1), '¦a\\\nb', '# ¦a b');
+    check(level(1), '¦a  \nb\\\nc', '# ¦a b c');
+    check(level(2), '¦*a\\\nb* c', '## ¦*a b* c');
+    check(level(1), '¦a\\\\\nb\\', '# ¦a\\\\ b\\');
+    check(level(1), '¦`a\\\nb`', '# ¦`a\\ b`');
+    check(level(1), '¦a\\\nb\n===', null);
+    check(level(2), '¦a\\\nb\n===', '## ¦a b');
+    const quote = (state, selection) => setBlockType(state, selection, 'quote');
+    check(quote, '¦a\\\nb', '> ¦a\\\n> b');
 });

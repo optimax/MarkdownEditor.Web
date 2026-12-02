@@ -115,6 +115,7 @@ function rewriteAll(state, selection, paragraphs, targetOf, unquote) {
 function rewrite(state, p, target, number, unquote) {
     const own = p.itemLine ?? null;
     const lastLine = p.block.setext ? p.lastLine - 1 : p.lastLine;
+    const breaks = hardBreaksOf(p.block.inlines);
     const lines = [];
     for (let line = p.firstLine; line <= lastLine; line++) {
         let marks = state.marks(line).filter((mark) => !(own && mark.block === own));
@@ -128,7 +129,11 @@ function rewrite(state, p, target, number, unquote) {
         let end = line === p.firstLine && p.kind === 'heading' && !p.block.setext ? p.block.contentEnd : state.lineEnd(line);
         if (line === p.firstLine && p.task) start = p.contentStart;
         while (start < end && (state.source[start] === ' ' || state.source[start] === '\t')) start++;
-        lines.push({ outer, content: state.source.slice(start, end), contentStart: start });
+        // (the line without the hard break that ends it -- its backslash or its spaces -- for a heading, which joins the
+        // lines with spaces: the backslash would be text before the space)
+        const hard = breaks.find((node) => node.end === state.lineEnd(line) + 1 && node.start >= start);
+        const joined = state.source.slice(start, hard ? hard.start : end);
+        lines.push({ outer, content: state.source.slice(start, end), contentStart: start, joined });
     }
     const [head, ...rest] = lines;
     let text, contentOffset;
@@ -160,7 +165,8 @@ function rewrite(state, p, target, number, unquote) {
             const level = /^h([1-6])$/.exec(target);
             if (!level) return null;
             const hashes = '#'.repeat(+level[1]) + ' ';
-            text = head.outer + hashes + [head.content, ...rest.map((line) => line.content)].join(' ');
+            const last = lines.length - 1;
+            text = head.outer + hashes + lines.map((line, i) => (i < last ? line.joined : line.content)).join(' ');
             contentOffset = head.outer.length + hashes.length;
         }
     }
@@ -175,6 +181,15 @@ function rewrite(state, p, target, number, unquote) {
     }
     if (text === state.source.slice(start, end)) return null;
     return { start, end, text, contentStart: head.contentStart, newContentStart: contentOffset };
+}
+
+// The hard breaks among a block's inlines, in emphasis and links too.
+function hardBreaksOf(nodes, out = []) {
+    for (const node of nodes ?? []) {
+        if (node.type === 'hardbreak') out.push(node);
+        else if (node.children) hardBreaksOf(node.children, out);
+    }
+    return out;
 }
 
 // A block of code round the paragraphs touched, or the fences of the block the caret is in taken away.
