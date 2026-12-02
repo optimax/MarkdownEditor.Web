@@ -94,10 +94,10 @@ const ZOOM_STEP = 10, MIN_ZOOM = 0.25, MAX_ZOOM = 5;
 
 const LABELS = {
     undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', strong: 'Bold (Ctrl+B)', em: 'Italic (Ctrl+I)', underline: 'Underline (Ctrl+U)',
-    strike: 'Strikethrough (Ctrl+Shift+X)', code: 'Inline code (Ctrl+`)', quote: 'Quote (Ctrl+Alt+Q)',
+    strike: 'Strikethrough (Ctrl+Shift+X)', code: 'Inline code (Ctrl+`)', quote: 'Quote (Ctrl+Shift+Q)',
     bullet: 'Bullet list (Ctrl+Shift+8)', number: 'Numbered list (Ctrl+Shift+7)', task: 'Task list (Ctrl+Shift+9)',
-    codeblock: 'Code block (Ctrl+Alt+C)', link: 'Link (Ctrl+K)', image: 'Picture', table: 'Table',
-    rule: 'Horizontal line (Ctrl+Alt+L)', marks: 'Paragraph marks', block: 'Paragraph or heading (Ctrl+0 to Ctrl+6)',
+    codeblock: 'Code block (Ctrl+Shift+C)', link: 'Link (Ctrl+K)', image: 'Picture', table: 'Table',
+    rule: 'Horizontal line (Ctrl+Shift+L)', marks: 'Paragraph marks', block: 'Paragraph or heading (Ctrl+0 to Ctrl+6)',
     raw: 'Markdown source (Ctrl+Shift+R)', numbers: 'Paragraph numbers', types: 'Paragraph types',
     outline: 'Outline marks (fold what a heading heads)', zoomout: 'Zoom out', zoomin: 'Zoom in',
     zoom: 'Zoom (click for 100%; Ctrl+wheel zooms too)',
@@ -595,7 +595,10 @@ export class MarkdownEditor extends EventTarget {
 
     // The keys: MaxPad's (a browser gives a page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches none
     // when the page takes them), with Ctrl+Alt+0 to 6 as well, as TinyPad's, for a browser that keeps Ctrl+digits;
-    // and other keys where a browser keeps MaxPad's (Ctrl+Shift+T, Q, C, [ and ]).
+    // and other keys for the lists, where a browser keeps MaxPad's (Ctrl+Shift+T, [ and ]). The quote, the block of
+    // code and the horizontal line are on MaxPad's and MarkPad's Ctrl+Shift+Q, C and L (the user, 2026-12-02: "Follow
+    // the conventions of MaxMark and MarkPad, in that order, BUT avoid conflicts with non-English characters"): they were
+    // on Ctrl+Alt+Q, C and L, which are AltGr and the letter -- the Polish ć and ł, the German @ -- and no key there.
     _bindKeys() {
         const keys = this.view.keymap;
         const run = (fn) => () => {
@@ -619,9 +622,9 @@ export class MarkdownEditor extends EventTarget {
         keys.set('Ctrl+Shift+7', run(() => this.setBlockType('number')));
         keys.set('Ctrl+Shift+8', run(() => this.setBlockType('bullet')));
         keys.set('Ctrl+Shift+9', run(() => this.setBlockType('task')));
-        keys.set('Ctrl+Alt+Q', run(() => this.setBlockType('quote')));
-        keys.set('Ctrl+Alt+C', run(() => this.setBlockType('code')));
-        keys.set('Ctrl+Alt+L', run(() => this.insertRule()));
+        keys.set('Ctrl+Shift+Q', run(() => this.setBlockType('quote')));
+        keys.set('Ctrl+Shift+C', run(() => this.setBlockType('code')));
+        keys.set('Ctrl+Shift+L', run(() => this.insertRule()));
         keys.set('Alt+F10', run(() => this.focusToolbar())); // (the toolbar's key in editors of the web)
         keys.set('Alt+Shift+F1', run(() => {
             this.screenReader = this.view.screenReader ? 'off' : 'on';

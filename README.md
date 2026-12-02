@@ -200,7 +200,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6, paragraph (Ctrl+Alt+1 to 6 and 0 too) |
 | Ctrl+=, Ctrl+- | One heading level deeper (a paragraph becomes Heading 1), shallower |
 | Ctrl+Shift+7, 8, 9 | Numbered list, bullet list, task list |
-| Ctrl+Alt+Q, C, L | Quote, code block, horizontal line |
+| Ctrl+Shift+Q, C, L | Quote, code block, horizontal line |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+Shift+R | The raw Markdown view on or off |
 | Alt+F10 | To the toolbar: Left and Right in it, Escape back |
@@ -210,11 +210,13 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 
 The keys are MaxPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switches tabs with
 them, and switches none when the page takes them; Ctrl+Alt+1 to 6 are there as well for a
-browser that keeps them. MaxPad's Ctrl+Shift+T, Q, C, \[ and \] are the browser's own, so
-the lists are on Google Docs' keys and the quote, the code block and the line on Ctrl+Alt.
-A character typed with AltGr is typed: on a keyboard layout that types one with a key (the
-Polish ł with L, the German @ with Q), Ctrl+Alt and that key is not a shortcut, and the
-command is the toolbar's.
+browser that keeps them. MaxPad's Ctrl+Shift+T, \[ and \] are the browser's own, so the lists
+are on Google Docs' keys. The quote, the code block and the line are on MaxPad's own keys:
+Ctrl+Shift+C is the browser's key for its developer tools, which the editor takes while it
+has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox, where the quote is the
+toolbar's. A character typed with AltGr is typed (the Polish ł, the Spanish and the French
+@): no command is on Ctrl+Alt and a letter, and Ctrl+Alt with a digit is a heading only
+where the layout types nothing with it.
 
 ## How it is built
 

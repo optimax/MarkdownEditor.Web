@@ -394,15 +394,15 @@ and buttons of its own (the demo adds three): chapter 31.
 | Underline | `==underline==` | Ctrl+U |
 | Strikethrough | `~~strikethrough~~` | Ctrl+Shift+X |
 | Inline code | `` `code` `` | Ctrl+\` |
-| Quote | `> ` before each line | Ctrl+Alt+Q |
+| Quote | `> ` before each line | Ctrl+Shift+Q |
 | Bullet list | `- ` items | Ctrl+Shift+8 |
 | Numbered list | `1. `, `2. ` items | Ctrl+Shift+7 |
 | Task list | `- [ ] ` items | Ctrl+Shift+9 |
-| Code block | ```` ``` ```` fences around the paragraphs | Ctrl+Alt+C |
+| Code block | ```` ``` ```` fences around the paragraphs | Ctrl+Shift+C |
 | Link | Asks for an address; the selection becomes the link's text, or the link the caret is in gets the new address | Ctrl+K |
 | Picture | Asks for a picture's address, and puts the picture at the caret | |
 | Table | A table of three columns and two rows after the paragraph | |
-| Horizontal line | A `---` line after the paragraph | Ctrl+Alt+L |
+| Horizontal line | A `---` line after the paragraph | Ctrl+Shift+L |
 | Paragraph marks | ¶ at the end of each paragraph, ↵ at each line break | |
 | Paragraph numbers | Each paragraph's number, left of the text | |
 | Paragraph types | Each paragraph's type (Heading 2, Bullet...), left of the text | |
@@ -896,14 +896,14 @@ A task is a list item with a box: Ctrl+Shift+9, or the toolbar's task button, or
 
 ## 15. Quotes
 
-Ctrl+Alt+Q, or the toolbar's quote button, makes the paragraphs the selection touches a
+Ctrl+Shift+Q, or the toolbar's quote button, makes the paragraphs the selection touches a
 quote: `> ` in front of each line. On a quote, it takes one level of quote off.
 
 ```markdown
 To be or not to be.
 ```
 
-Ctrl+Alt+Q:
+Ctrl+Shift+Q:
 
 ```markdown
 > To be or not to be.
@@ -948,14 +948,14 @@ with the backquotes, and show with them while the caret is in the code.
 
 ### 16.2 Blocks of code
 
-Ctrl+Alt+C, or the toolbar's code block button, puts the paragraphs the selection touches in
+Ctrl+Shift+C, or the toolbar's code block button, puts the paragraphs the selection touches in
 a block of code; on a block of code, it takes the block's fences away again.
 
 ```markdown
 let total = 0;
 ```
 
-Ctrl+Alt+C:
+Ctrl+Shift+C:
 
 ````markdown
 ```
@@ -1151,7 +1151,7 @@ There are no commands yet to add or delete columns, delete rows, or set an align
 
 ## 20. Lines, front matter, HTML and the rest
 
-**A horizontal line**: Ctrl+Alt+L, or the toolbar's button, puts one after the paragraph at
+**A horizontal line**: Ctrl+Shift+L, or the toolbar's button, puts one after the paragraph at
 the caret; or type `---` (or `***`, or `___`) alone in a paragraph. With the caret in a block
 of code or in a table, the line goes after the whole block or table, as a new table or a new
 block of code does.
@@ -1332,9 +1332,9 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+Shift+7 | Numbered list |
 | Ctrl+Shift+8 | Bullet list |
 | Ctrl+Shift+9 | Task list |
-| Ctrl+Alt+Q | Quote |
-| Ctrl+Alt+C | Code block |
-| Ctrl+Alt+L | Horizontal line |
+| Ctrl+Shift+Q | Quote |
+| Ctrl+Shift+C | Code block |
+| Ctrl+Shift+L | Horizontal line |
 
 **Writing**
 
@@ -1370,10 +1370,13 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl and the mouse wheel | Zoom |
 
 **Why these keys.** They are MaxPad's, the Windows editor this one follows, except where a
-browser keeps a key for itself: Ctrl+Shift+T, Ctrl+Shift+Q, Ctrl+Shift+C, Ctrl+\[ and
-Ctrl+\] are the browser's, so the lists are on the keys Google Docs uses (Ctrl+Shift+7, 8
-and 9) and the quote, the code block and the line on Ctrl+Alt. The editor takes Ctrl+Shift+R
-while it has the focus, so the browser does not reload the page.
+browser keeps a key for itself: Ctrl+Shift+T, Ctrl+\[ and Ctrl+\] are the browser's, so the
+lists are on the keys Google Docs uses (Ctrl+Shift+7, 8 and 9). The editor takes Ctrl+Shift+R
+while it has the focus, so the browser does not reload the page, and Ctrl+Shift+C, the
+browser's key to open its developer tools on an element (F12 opens them still).
+
+**In Firefox, Ctrl+Shift+Q quits the browser** (it asks first). It is Firefox's own key and a
+page is not given it: make a quote with the toolbar's button there.
 
 **Other keyboards.** A letter's key is the key that types the letter on your keyboard:
 Ctrl+Z is the key marked Z, wherever it is (a German keyboard has Z and Y the other way
@@ -1382,10 +1385,10 @@ round, a French one has A where others have Q). On a keyboard that types no Lati
 keys are the digits' whatever they type without Shift.
 
 **AltGr types.** On Windows, AltGr is Ctrl and Alt together, and many keyboard layouts type a
-character with it: the Polish ł is AltGr+L and ć is AltGr+C, the German @ is AltGr+Q, the
-French @ is AltGr+0. Such a key types its character, and is not the shortcut on the same
-key. On such a layout use the toolbar for that command (the line and the code block on a
-Polish keyboard, the quote on a German one), and Ctrl+1 to Ctrl+6 for the headings.
+character with it: the Polish ł is AltGr+L and ć is AltGr+C, the Spanish @ is AltGr+2, the
+French @ is AltGr+0. Such a key always types its character. So no command is on Ctrl+Alt and
+a letter, and Ctrl+Alt with a digit makes a heading only where the keyboard types nothing
+with it: on a Spanish or a French keyboard use Ctrl+1 to Ctrl+6.
 
 ------
 
@@ -2273,9 +2276,15 @@ or it is read-only, or the page gave `revealSyntax: false`.
 **Ctrl+1 switches the browser's tab.** Some browsers keep Ctrl+1 to Ctrl+6. Use Ctrl+Alt+1 to
 Ctrl+Alt+6, or the toolbar's list.
 
-**Ctrl+Alt+L types ł, or Ctrl+Alt+Q types @.** The keyboard layout types that character with
-AltGr and the key, and on Windows Ctrl+Alt is AltGr: the character is typed, as it should be
-(chapter 26). Use the toolbar's button for the command.
+**Ctrl+Alt+2 types @, or another character, and makes no heading.** The keyboard layout
+types that character with AltGr and the key, and on Windows Ctrl+Alt is AltGr: the character
+is typed, as it should be (chapter 26). Use Ctrl+2.
+
+**Ctrl+Shift+Q asks whether to quit, in Firefox.** It is Firefox's own key. Use the toolbar's
+quote button there (chapter 26).
+
+**Ctrl+Shift+C does not open the browser's developer tools.** The editor takes the key for a
+block of code while it has the focus. Press F12, or click outside the editor first.
 
 **A picture does not show.** Its address is relative and the editor looks for it in the
 wrong place: set `imageBase` (chapter 33). Check the address in the browser's network

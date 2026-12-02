@@ -227,8 +227,8 @@ test('Ctrl and a letter is the letter the layout types: QWERTZ\'s Z undoes, AZER
     checkView(editor);
 });
 
-test('AltGr and a key types its character: Ctrl+Alt+L is the line, AltGr+L the letter', async () => {
-    const editor = makeEditor('a\n\nb');
+test('AltGr and a key types its character, and Ctrl+Alt with a letter is no key of the editor\'s', async () => {
+    const editor = makeEditor('Title\n\nb');
     editor.select(1);
     const down = (key, code) => {
         // (Ctrl and Alt together: how Windows gives AltGr to a page)
@@ -240,12 +240,37 @@ test('AltGr and a key types its character: Ctrl+Alt+L is the line, AltGr+L the l
     equal(down('ć', 'KeyC'), false, 'Polish AltGr+C');
     equal(down('@', 'KeyQ'), false, 'German AltGr+Q');
     equal(down('@', 'Digit0'), false, 'French AltGr+0');
+    equal(down('|', 'Digit1'), false, 'Spanish AltGr+1');
+    // (the letters with nothing typed, on a US keyboard: the line, the block of code and the quote were on them)
+    equal([down('l', 'KeyL'), down('c', 'KeyC'), down('q', 'KeyQ')], [false, false, false], 'Ctrl+Alt+L, C and Q');
     await tick();
-    equal(editor.value, 'a\n\nb', 'and no command ran');
-    equal(down('l', 'KeyL'), true, 'Ctrl+Alt+L, where the layout types nothing with it');
+    equal(editor.value, 'Title\n\nb', 'and no command ran');
+    equal(down('2', 'Digit2'), true, 'Ctrl+Alt+2, where the layout types nothing with it: a heading still');
     await tick();
-    equal(editor.value.startsWith('a\n\n---\n'), true, 'the line is put in');
+    equal(editor.value, '## Title\n\nb');
     checkView(editor);
+});
+
+test('the quote, the block of code and the line on MaxPad\'s and MarkPad\'s keys: Ctrl+Shift+Q, C and L', async () => {
+    const editor = makeEditor('a\n\nb');
+    editor.select(1);
+    const down = async (letter) => {
+        const init = { key: letter, code: 'Key' + letter, cancelable: true, ctrlKey: true, shiftKey: true };
+        const event = new KeyboardEvent('keydown', init);
+        editor.view.input.dispatchEvent(event);
+        await tick();
+        return event.defaultPrevented;
+    };
+    equal([await down('Q'), editor.value], [true, '> a\n\nb'], 'Ctrl+Shift+Q: a quote, the key kept from the browser');
+    equal([await down('Q'), editor.value], [true, 'a\n\nb'], 'and a paragraph again');
+    equal([await down('C'), editor.value], [true, '```\na\n```\n\nb'], 'Ctrl+Shift+C: a block of code');
+    equal([await down('C'), editor.value], [true, 'a\n\nb'], 'and out of it');
+    equal([await down('L'), editor.value.startsWith('a\n\n---\n')], [true, true], 'Ctrl+Shift+L: a horizontal line');
+    checkView(editor);
+    const titles = new MarkdownEditor(document.createElement('div'), { toolbar: ['quote', 'codeblock', 'rule'] });
+    equal([...titles.toolbar.querySelectorAll('button')].map((button) => button.title),
+        ['Quote (Ctrl+Shift+Q)', 'Code block (Ctrl+Shift+C)', 'Horizontal line (Ctrl+Shift+L)'], 'as the toolbar says');
+    titles.destroy();
 });
 
 test('CRLF documents keep their line endings', async () => {
