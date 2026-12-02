@@ -504,3 +504,20 @@ Done (commit 944c598): a name with no icon of the editor's is a button of its te
 11 of `documents/implementation.md`). A name that is no command is still shown, as a button
 whose click throws `execute`'s error, which the manual documents; it is not left out, so
 that a page's author sees a misspelt name.
+
+## [DONE] A Literal U+2028 Becomes a Line Ending in the Raw View
+
+`sourceOfRaw` (`src/markdown/rawView.js:52`) makes every line separator of the view's
+text a line ending, the document's own among them: a document holding "one", U+2028 and
+"two" comes back with a line ending there after any change made in the raw view. Looking
+without changing leaves it alone. Keep the document's own U+2028 apart from the view's.
+
+Section 4 of `documents/claude-code-review-2026-12-01.md`, "A literal U+2028 becomes a
+line ending in the raw view".
+
+Done (commit ea99004): for a document that holds U+2028 itself, the raw view holds a
+stand-in in its place, the first private-use character the source has not (`standInFor`;
+section 9 of `documents/implementation.md`), which `sourceOfRaw` makes the character again.
+It is shown as the browser shows a character with no glyph. What is copied or cut there has
+the character itself. A line separator typed or pasted into the raw view is still a break,
+and so a line ending in the document.

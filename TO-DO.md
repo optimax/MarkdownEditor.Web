@@ -25,16 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## A Literal U+2028 Becomes a Line Ending in the Raw View
-
-`sourceOfRaw` (`src/markdown/rawView.js:52`) makes every line separator of the view's
-text a line ending, the document's own among them: a document holding "one", U+2028 and
-"two" comes back with a line ending there after any change made in the raw view. Looking
-without changing leaves it alone. Keep the document's own U+2028 apart from the view's.
-
-Section 4 of `documents/claude-code-review-2026-12-01.md`, "A literal U+2028 becomes a
-line ending in the raw view".
-
 ## Typing in a Row's Missing Cell Goes Into the Cell Before It
 
 `Projector.table` (`src/markdown/projection.js:436`) puts a cell the row does not have at
