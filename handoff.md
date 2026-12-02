@@ -8,7 +8,7 @@ version of its `VirtualTextView`. The user's request, 2026-11-03: "create an ana
 WYSIWYG markdown editor but for the Web, as a pure JavaScript plug-in component. It needs to
 have the basic functionality of the VirtualTextView and be pluggable into web pages."
 
-**How it works is in [`documents/implementation.md`](documents/implementation.md).** The
+**How it works is in [`documents/how-the-editor-works.md`](documents/how-the-editor-works.md).** The
 user, 2026-11-03: "Keep this document in sync as changes are implemented." Every change to
 how the editor works updates that document in the same commit.
 
@@ -35,7 +35,7 @@ In the repository (GitHub: optimax/MarkdownEditor.Web):
   (`<markdown-editor>`, a form-associated element).
 - `demo/` (the editor, the element in a form, TinyPad), `test/` (a browser test runner and
   its tests, one of them random commands with undo and redo checked), `tools/serve.ps1`.
-- `documents/implementation.md`: how all of it works.
+- `documents/how-the-editor-works.md`: how all of it works.
 
 The raw Markdown view (2026-11-03, the user: "Unlike MaxPad, the Web editor does not show and
 edit source in place", of the demo's "Show the Markdown", which was a read-only panel beside
@@ -111,10 +111,10 @@ TO-DO"), each on its own `claude/` branch merged into main:
 - `isDark` tells any CSS color (section 11); a picture's alt is its description's plain
   text (section 6.1); tests for the clipboard's events and the element's attributes;
   `serve.ps1` serves only inside its folder (section 13).
-- `AGENTS.md`, `.gitignore` and `TO-DO-INSTRUCTIONS.md` are this project's own now (the
+- `AGENTS.md`, `.gitignore` and `TO-DO-INSTRUCTIONS.md` were made this project's own (the
   user: "Yes, and `.claude/` in it"): the web's environment, tests and verification, the
   documentation kept in step; `.claude/` ignored; the TO-DO's build-and-publish step is
-  "run the tests".
+  "run the tests". Since 2026-12-02 those rules are the root `implementation.md` (see "The agent rules" below).
 
 A code review of the whole tree (2026-12-01, the user: "Review the code.";
 `documents/claude-code-review-2026-12-01.md`): fifteen findings, five lesser ones and a
@@ -169,11 +169,13 @@ second time), each on its own branch merged into main:
   should go, AltGr and a digit typing a character on a Spanish and on a French keyboard:
   "Remove them"): no key of the editor's is on Ctrl and Alt (section 11).
 
+The agent rules (2026-12-02, the user's decision for every project of theirs): `AGENTS.md`, `TO-DO-INSTRUCTIONS.md` and `CLAUDE.md` are copies of the masters kept in the user's `.projects` repository, and are not changed here. This project's own rules, which were its `AGENTS.md`, are the root `implementation.md`, and the test step of the old `TO-DO-INSTRUCTIONS.md` is its section 14, "After Each Task". What was `documents/implementation.md` is `documents/how-the-editor-works.md`, with its sections numbered as they were: it is "the document" of the paragraphs above. Only documents changed: no source, and no test was run for it.
+
 `TO-DO.md` has no task left.
 
 ## Design decisions
 
-The decisions are in `documents/implementation.md`; the ones a new session needs first:
+The decisions are in `documents/how-the-editor-works.md`; the ones a new session needs first:
 
 - The source is the authority, and the view's text is the source of each block's lines with
   the syntax hidden: the map between view and source is offset arithmetic.
@@ -190,7 +192,7 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
 - A script typed into the shell tool (a here-document) had its doubled backslashes made
   single (2026-12-02): write a script as a file first, and change sources with the edit tool.
 - MaxPad's source is MarkdownTools, where it is now named MaxMark. On the machine of
-  2026-12-02 it is at `D:\PROJECTS\MarkdownTools` (`AGENTS.md` gives `C:\PROJECTS`): the
+  2026-12-02 it is at `D:\PROJECTS\MarkdownTools` (`implementation.md`, section 1, names it without a path): the
   editing rules are `Documents/maxmark-editing.md`, the commands
   `MaxMark.Editing/MarkdownViewController.*.cs`. Look a rule up there before deciding one:
   three of the review's findings were settled by it. MarkPad, the user's Delphi editor, is

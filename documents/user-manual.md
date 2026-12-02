@@ -31,7 +31,7 @@ all.
   items.
 
 How the editor works inside, module by module, is in
-[implementation.md](implementation.md). This manual says what it does.
+[how-the-editor-works.md](how-the-editor-works.md). This manual says what it does.
 
 **Conventions.**
 

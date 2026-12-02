@@ -1,20 +1,14 @@
-# MarkdownEditor.Web — Agent Instructions
+# MarkdownEditor.Web — Implementation
 
 ## Purpose
 
-This file holds the durable architectural assumptions, development conventions, Markdown
-semantics, user requirements and agent working rules of **MarkdownEditor.Web**. Every coding
-agent working on this repository reads it completely before changing the project.
+This is the implementation document of **MarkdownEditor.Web**. It holds the project's durable architectural assumptions, development conventions, Markdown semantics and user requirements, how it is tested and verified, what to do after each task, its known traps, and the choices not to change without asking. The general rules for agents are in `AGENTS.md`, and the procedure for working through `TO-DO.md` is in `TO-DO-INSTRUCTIONS.md`: both are copies of masters, the same in every project of the user's, and nothing in them is specific to this project.
 
-Then read `handoff.md`: it describes the current state of the implementation and the next
-steps. How the editor works is in `documents/implementation.md`; what it does, for writers and
-for the pages that embed it, is in `documents/user-manual.md`.
+**How the editor works is in `documents/how-the-editor-works.md`**: its layers, what each module does, the rules it follows and why, the tests and the measured costs, in numbered sections. Read the sections of it that a task touches before changing the source (section 13). It is the project's design document, in the words of `AGENTS.md`: a decision of the user's is recorded there, with its date and the user's words. What the editor does, for writers and for the pages that embed it, is in `documents/user-manual.md`.
 
-This file holds rules and decisions that stay stable across sessions. The current source tree
-is authoritative where documentation and source disagree.
+Then read `handoff.md`, at the root: it describes the current state of the implementation and the next steps. It is the file that `AGENTS.md` calls `HANDOFF.md`: Windows does not tell the two names apart, and the file keeps its own.
 
-(It began as a copy of MarkdownTools' `AGENTS.md`, and was made this project's own on
-2026-11-11, the user approving the proposal in `TO-DO.md`.)
+This document holds only what an agent needs every time, the rules and decisions that stay stable across sessions, because `CLAUDE.md` loads it into every session; the long description of how the editor works stays in `documents`, under a name of its own (the user's decision, 2026-12-02). Until that day these rules were the project's own `AGENTS.md`, and `documents/how-the-editor-works.md` was `documents/implementation.md`: `DONE.md` and the older commit messages call them so. Sections 1 to 12 keep the numbers they had in that `AGENTS.md`. (It began as a copy of MarkdownTools' `AGENTS.md`, and was made this project's own on 2026-11-11, the user approving the proposal in `TO-DO.md`; the task is in `DONE.md`, "AGENTS.md and the Other Files Copied From MarkdownTools".)
 
 ------
 
@@ -24,11 +18,13 @@ MarkdownEditor.Web is a WYSIWYG Markdown editor for web pages, as a plain JavaSc
 `new MarkdownEditor(element, options)`, or the `<markdown-editor>` element, which is a form
 field. You edit formatted text; the document stays Markdown.
 
-It is the web counterpart of **MaxPad**, the WPF Markdown editor in MarkdownTools (beside this
-repository, `C:\PROJECTS\MarkdownTools`): the same layers, the same rules of what each key
-does, and a browser version of the `VirtualTextView` control it is built on. Where MaxPad has
-settled a question (an editing rule, a key, a look), follow MaxPad unless a browser makes that
+It is the web counterpart of **MaxMark**, the WPF Markdown editor in MarkdownTools (the
+repository beside this one, in the user's `PROJECTS` folder): the same layers, the same rules of what each key
+does, and a browser version of the `VirtualTextView` control it is built on. Where MaxMark has
+settled a question (an editing rule, a key, a look), follow MaxMark unless a browser makes that
 impossible, and say where it differs.
+
+MaxMark was called MaxPad until 2026-11-21, and the older documents and the comments in the code here still call it that.
 
 ------
 
@@ -66,7 +62,7 @@ fences, their emphasis characters) wherever the edit does not have to change the
 # 4. Markdown Standard
 
 **CommonMark is the authoritative source of Markdown behavior, and Markdig's interpretation
-of CommonMark is its reference**, as it is for MaxPad. The extensions are MaxPad's: pipe
+of CommonMark is its reference**, as it is for MaxMark. The extensions are MaxMark's: pipe
 tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~`
 and `^superscript^`.
 
@@ -100,15 +96,16 @@ configuration), then open `http://localhost:8765/test/index.html`.
   for changes to the parser, the projection, the commands or the controller.
 - Timings are only good with the browser pane in sight: a page out of sight runs as a
   background page, several times slower, and with no animation frames at all.
-- Do not change a test merely to make a regression appear to pass. When the intended
-  behavior has deliberately changed, change the test only after confirming that the new
-  behavior is right, and say so.
+
+The general rules for tests are in `AGENTS.md`, section 7.
 
 ------
 
-# 7. Regression Discipline
+# 7. Regression Areas
 
-A small change can affect apparently unrelated behavior. Before changing rendering or
+These are the areas of this project to consider under `AGENTS.md`, section 8.
+
+Before changing rendering or
 editing, inspect every layer it passes through (parser, projection, commands, controller,
 view), and consider its effect on:
 
@@ -122,66 +119,16 @@ view), and consider its effect on:
 - incremental parsing (a change read again in part must give what a whole reading gives),
 - the `<markdown-editor>` element and its form value.
 
-Do not stop after verifying only the originally reported symptom.
-
 ------
 
 # 8. Source Modification Rules
 
-These rules are mandatory for coding-agent work.
+The rules are in `AGENTS.md`, section 9. Two of them have a form of this project's own, given here under the numbers they have there.
 
 ## Rule 1 — Verify Browser APIs
 
 Check a browser API against what the browsers in use support before using it. Do not provide
 an API that is not there and correct it later.
-
-## Rule 2 — Identify File and Function
-
-For every code change delivered directly to chat, identify the exact file path, the class
-where useful, and the exact method or function being changed.
-
-## Rule 3 — Complete Replacement Functions
-
-When an existing function must be changed interactively in chat, give the complete
-replacement function, not fragments with instructions such as "add this after line X",
-unless asked to.
-
-## Rule 4 — Keep Lines Intact
-
-Keep lines of code under about 125 characters, and do not wrap them needlessly.
-
-Keep every line of a Markdown (`.md`) file you write under 96 characters, wrapping prose at
-word boundaries; a line that wrapping would break (a table row, a URL) stays as it is. Keep
-the lines of a code block inside a Markdown file under 80 characters. When writing a `.md`
-file again, make the whole of it comply.
-
-## Rule 5 — One Considered Implementation
-
-Validate the approach before presenting it. Give one considered implementation for each
-step rather than proposing code and revising it at once.
-
-## Rule 6 — Inspect Current Source
-
-Always inspect the current source before changing it. Do not assume it matches an earlier
-conversation, archive or handoff. The user may change files while you work: watch the files
-you are changing.
-
-## Rule 7 — Minimal Changes
-
-Change only the files the requested work needs. Avoid unrelated refactoring, formatting,
-renaming and clean-up. Suggest improvements freely, but finish the task at hand first, then
-present them and wait for approval.
-
-## Rule 8 — Preserve Existing Behavior
-
-Do not remove or simplify existing features merely to make a new one easier. Ask for the
-rationale behind something that seems overkill.
-
-## Rule 9 — Do Not Clobber Changes by Others
-
-Other agents or the user may be changing files at the same time. Never blindly overwrite a
-file that changed since you read it: reconcile the differences, or tell the user, describe
-the problem, propose solutions and let them decide.
 
 ## Rule 10 — Third-Party Code
 
@@ -193,7 +140,7 @@ comes with it.
 
 # 9. Documentation
 
-- **`documents/implementation.md`** describes how the editor works. Every change to how it
+- **`documents/how-the-editor-works.md`** describes how the editor works. Every change to how it
   works updates it in the same change (2026-11-03, the user: "Keep this document in sync as
   changes are implemented"): a module, a rule of the projection or the editing, a key, an
   option, an event, a test suite, a measured cost.
@@ -206,11 +153,9 @@ comes with it.
 
 # 10. Deliverable Rules
 
-When returning changes as a ZIP:
+When returning changes as a ZIP, follow `AGENTS.md`, section 10. For this project:
 
-1. Include only changed files unless the whole project was asked for. A file to be deleted
-   is in the archive with `_DELETE` before its extension.
-2. Keep the folder hierarchy, with the **MarkdownEditor.Web root folder itself** in the
+1. Keep the folder hierarchy, with the **MarkdownEditor.Web root folder itself** in the
    archive:
 
    ```text
@@ -220,7 +165,7 @@ When returning changes as a ZIP:
            └── ChangedFile.js
    ```
 
-3. Leave out `.git`, `.claude` (Claude Code's local settings and its worktrees) and
+2. Leave out `.git`, `.claude` (Claude Code's local settings and its worktrees) and
    `node_modules`.
 
 ------
@@ -240,12 +185,14 @@ There is no build. After changing the source:
 
 # 12. Things Not to Change Without Asking
 
+These add to the list in `AGENTS.md`, section 13.
+
 - Plain JavaScript with no framework, build step or dependency.
 - The source-is-authority design: the projection of the source, edits as changes of the
   source, the view's own editing unused for Markdown.
-- The CommonMark baseline and MaxPad's extensions.
+- The CommonMark baseline and MaxMark's extensions.
 - The browser test runner.
-- Major keyboard conventions (MaxPad's keys; suggest where a convention differs from what is
+- Major keyboard conventions (MaxMark's keys; suggest where a convention differs from what is
   commonly accepted).
 - The public API: the options, properties, methods and events of `MarkdownEditor`, and the
   attributes, properties and events of `<markdown-editor>`, beyond additions.
@@ -256,92 +203,25 @@ There is no build. After changing the source:
 
 # 13. Starting an Agent Session
 
-Before changing source:
+Besides what `AGENTS.md`, section 1, asks for before changing source:
 
-1. Read this `AGENTS.md` completely.
-2. Read `handoff.md`, and the sections of `documents/implementation.md` the task touches.
-3. Inspect the current source involved in the task, and its tests.
-4. Check CommonMark (and Markdig, commonmark.js) for questions of Markdown.
-5. Run the tests for a baseline.
-6. Treat the current source as authoritative over earlier chats and stale notes.
-
-Do not begin a fix based solely on a previous agent's description of the code.
+1. Read `handoff.md`, and the sections of `documents/how-the-editor-works.md` the task touches.
+2. Check CommonMark (and Markdig, commonmark.js) for questions of Markdown.
+3. Run the tests for a baseline.
 
 ------
 
-# 14. Ending an Agent Session
+# 14. After Each Task
 
-Before handing work to another agent, update `handoff.md`: the current objective, the work
-completed, the important design decisions, the test results, unresolved bugs, regressions
-found, and the recommended next step. Remove what is obsolete, so that it describes the
-current state, not a diary. Durable lessons every agent should know belong in this file.
-
-Tell the user of any change you make to this `AGENTS.md`.
-
-## Referring to Work
-
-Refer to a numbered or named grouping of work, such as slices, phases, steps, batches or
-chains of branches, only where a permanent document defines it, and name that document and
-its section. A permanent document is one kept in the repository for its own sake, such as
-`documents/implementation.md` or a design document. A task's text in `TO-DO.md` or `DONE.md`
-is not one, since it moves or goes away. If a grouping is useful, write it into a permanent
-document first.
-
-Otherwise, refer to work by what can be found later:
-
-- a commit by its hash;
-- a branch by its name, only while the branch exists;
-- a task by its title;
-- a document by its path and section;
-- queued work by what it waits for.
-
-This applies to everything left for others to read: `TO-DO.md` and `DONE.md`, `handoff.md`,
-`documents/implementation.md`, commit messages, and messages to the user and to other agents.
+Before committing each task, run the tests (`tools/serve.ps1`, then `test/index.html`; with
+`?steps=150` too for a change to the parser, the projection, the commands or the controller):
+every test passes. There is nothing to build or publish (sections 6 and 11).
 
 ------
 
-# 15. Suspending an Agent Session
+# 15. Known Traps
 
-When running autonomously on a series of tasks and the session reaches 95% of either its
-weekly or its hourly limit, keep enough information to go on after the pause, then pause
-safely, so that the limits are not breached, unless the user says otherwise. Wait for the
-user to resume the session after the limits are lifted.
-
-------
-
-# 16. Committing Changes to git
-
-Work in a git branch of the task's own, its name starting with `claude/`. Commit when the
-task is done, to the **local repository only**. **Push only when the user says so**, and
-merge into `main` only when the user, or `TO-DO-INSTRUCTIONS.md`, says so (as a
-fast-forward: the history stays a straight line).
-
-Commit with `AndreW <andrew@optimax.com>` as the committer and
-`Claude Opus 5.5 Extra <claude-opus-5-5-extra@anthropic.com>` as the author (or your own
-model's name and ID in the same form, if you are not Claude Opus 5.5 Extra). Give both to the
-commit itself rather than changing the git configuration:
-`git -c user.name="AndreW" -c user.email="andrew@optimax.com" commit --author="Claude Opus 5.5 Extra <claude-opus-5-5-extra@anthropic.com>"`.
-A commit of only the user's changes (such as `TO-DO.md` and `DONE.md`) has the user as its
-author too: leave out `--author`. A change the user dictated is the user's too, though you
-typed it, such as a rule the user worded: commit it with the user as its author. When unsure
-whose a change is, ask before committing. Do not put a `Co-Authored-By:` line, or any other
-attribution, in the commit message, even if your tool adds one by default. A commit message
-names no machine in full: write a machine's name without its digits (`PC1234` is `PC`).
+### Git Writes the Working Files With CRLF
 
 Git writes the working files with CRLF line endings on checkout: a scripted edit has to allow
 `\r\n`.
-
-------
-
-# 17. Authority
-
-When instructions conflict, use this priority:
-
-1. Explicit user instruction for the current task.
-2. This `AGENTS.md`.
-3. `handoff.md`, for the current state.
-4. Existing source conventions.
-
-The current source tree is authoritative regarding what is actually implemented. When a
-change would materially alter established behavior, or the desired behavior is not clear,
-ask before implementing it.

@@ -175,7 +175,7 @@ paragraph is `mde-content-para` and its kind's (`mde-content-p`, `mde-content-h1
 `mde-content-code`, `mde-content-link`, `mde-content-strike`... The theme's values are custom
 properties on `.mde-content` (`--mde-heading-color`, `--mde-link-color`, `--mde-font-size`...),
 and the dark theme is `.mde-content.mde-dark`. Give sizes in `em` to have them zoom with the
-text (section 10 of `documents/implementation.md` lists every class).
+text (section 10 of `documents/how-the-editor-works.md` lists every class).
 
 ```css
 .mde-content-h1 { font-size: 2.4em; color: #8b0000; }
@@ -222,7 +222,7 @@ Windows.
 
 ## How it is built
 
-[`documents/implementation.md`](documents/implementation.md) describes how it works, module
+[`documents/how-the-editor-works.md`](documents/how-the-editor-works.md) describes how it works, module
 by module. In short, the layers are MaxPad's, one module each:
 
 | Here | In MarkdownTools | What it does |

@@ -15,7 +15,7 @@ refer to one by this document's path and the finding's number.
 - Every file of `src/` was read whole, layer by layer: the parser and the inlines, the
   projection, the commands, the formats, the blocks, the controller and the history, the
   raw view, the component, the element, and the view.
-- `documents/implementation.md` (sections 7.2 and 11) and chapter 38 of
+- `documents/how-the-editor-works.md` (sections 7.2 and 11) and chapter 38 of
   `documents/user-manual.md` were read for the behaviour that is meant and the limits that
   are known, so that neither is reported as a bug. Mixed line endings, for one, are a
   known limit and are not a finding.
@@ -155,7 +155,7 @@ or refuse it as the view's own `_edit` does ("no edit reaches across a table's c
 not null, when the clipboard holds no text: a copied picture, a file. The controller
 raises `pasteother` only for null, and otherwise inserts what it was given over the
 selection. So the selection is deleted, and `pasteother`, which section 8 of
-`documents/implementation.md` says a paste with no text raises, never is.
+`documents/how-the-editor-works.md` says a paste with no text raises, never is.
 
 With "keep this text" and `this` selected, a paste event whose clipboard holds only an
 image file left "keep  text", and `pasteother` was raised 0 times.
@@ -228,7 +228,7 @@ second line
 ```
 
 The view shows three paragraphs, the middle one empty. Section 7.2 of
-`documents/implementation.md` has two for Enter in the middle: `ab`, a blank line, `cd`.
+`documents/how-the-editor-works.md` has two for Enter in the middle: `ab`, a blank line, `cd`.
 In a quote, `> a` and `> b` get two `>` lines between them.
 
 **Checked:** reproduced, by the command and through the view's Enter key.
@@ -319,7 +319,7 @@ b
 The heading is lost. With `- b` in its place the bullet is lost the same way.
 
 **Checked:** plausible. The behaviour was reproduced; whether it is a bug depends on the
-rule. Section 7.2 of `documents/implementation.md` says of Delete at a paragraph's end
+rule. Section 7.2 of `documents/how-the-editor-works.md` says of Delete at a paragraph's end
 "the next joins it", which can be read to cover this, so check MaxPad's behaviour first.
 
 **Fix.** When the caret's paragraph is empty, take out its line and leave the next block
@@ -476,7 +476,7 @@ Deleting or cutting a selection that starts at the beginning of a heading's or a
 text also removes its `# ` or `- `, even when the selection takes only the first word:
 `# Title here` with "Title " selected becomes `here`, a paragraph, and the first word of
 an item deleted takes the bullet off. `selectedRange`, `src/markdown/commands.js:42`,
-does this on purpose, and section 7.2 of `documents/implementation.md` gives it as the
+does this on purpose, and section 7.2 of `documents/how-the-editor-works.md` gives it as the
 rule. It is right for a copy, and for a selection of the whole text. For a part of the
 text it is a surprise, so it is put here as a question and not as a finding.
 
