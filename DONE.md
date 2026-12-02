@@ -283,3 +283,27 @@ Done (commit 40ea38d): the view gives null for a clipboard with no text, from a 
 and from Ctrl+Shift+V's `readText`, and the controller takes any empty text for none: the
 selection stays and `pasteother` is raised (sections 4.7 and 8 of
 `documents/implementation.md`).
+
+## [DONE] Edits at the End of a Setext or Closed ATX Heading Break It
+
+A heading's projected paragraph ends after its trailing syntax: a setext heading's
+underline, an ATX heading's closing `#`s. `joinWithPrevious`
+(`src/markdown/commands.js:485`) joins at `previous.end`, which is after that syntax, and
+`deleteForward` (lines 495 to 504) takes the hidden line ending before the underline for
+the next character to delete. With `Title` over `===`, End and then Delete gives
+`Title===`; Backspace at the start of the paragraph under the heading puts its text after
+the `===`; and Backspace at `b` under `# Title #` gives `# Title #b`.
+
+Use the end of the heading's text (its last line of content, `block.contentEnd`) as the
+paragraph's end in both places, and keep the underline after the joined text. Add tests
+for both kinds of heading and both keys. Related: the task "Delete in an Empty Paragraph
+Strips the Next Block's Marker", which changes `deleteForward` too.
+
+Finding 5 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 8f27b5f): `textEnd` is where a heading's text ends, and `joinParagraphs` joins
+there, so the underline and the closing `#`s stay with the heading (section 7.2 of
+`documents/implementation.md`). Enter was wrong in the same way and is fixed with them:
+at the end of a setext heading's text it put the new paragraph between the text and its
+underline. A heading joined into the paragraph before it, or made a paragraph, now loses its
+closing syntax with its hashes (`a`, blank, `# ¦Title #` gave `aTitle #`).
