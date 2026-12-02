@@ -2055,6 +2055,17 @@ element.setAttribute('src', 'notes/tomorrow.md');
   `<textarea>`'s, not when a script sets `value`, a form is reset or a `src` file arrives:
   `element.editor`'s own `change` is raised for those too), and `linkclick` (as in
   chapter 33).
+- `load` when the `src` file has been loaded (`event.detail.src`), and `error` when it could
+  not be (`event.detail.src`, `event.detail.status`: the server's answer, such as 404, or
+  `null` when there was none; `event.detail.error`). They do not bubble, as an `<img>`'s do
+  not. After an `error` the editor keeps the document it had. When `src` is changed again
+  before a file has come, only the last file asked for is loaded.
+
+```js
+element.addEventListener('error', (event) => {
+  status.textContent = `Could not load ${event.detail.src}`;
+});
+```
 
 ```js
 const element = document.querySelector('markdown-editor[name="body"]');

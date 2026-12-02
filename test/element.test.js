@@ -85,6 +85,56 @@ test('a form\'s reset brings back the Markdown the element was given, and the fo
     stage.replaceChildren();
 });
 
+test('a src document: load when it has come, error when it cannot be loaded, and only the last one asked for', async () => {
+    const stage = await staged('<markdown-editor value="start" style="height: 200px"></markdown-editor>');
+    const element = stage.querySelector('markdown-editor');
+    const events = [], rejections = [];
+    element.addEventListener('load', (event) => events.push(['load', event.detail.src]));
+    element.addEventListener('error', (event) => events.push(['error', event.detail.src, event.detail.status]));
+    const onRejection = (event) => {
+        rejections.push(String(event.reason?.message ?? event.reason));
+        event.preventDefault();
+    };
+    window.addEventListener('unhandledrejection', onRejection);
+    const realFetch = window.fetch;
+    const pending = [];
+    const answer = (text, status = 200) => ({ ok: status === 200, status, text: async () => text });
+    window.fetch = (url) => new Promise((resolve, reject) => pending.push({ url, resolve, reject }));
+    try {
+        // (a file that is not there, and a server that does not answer: the page is told, the document stays)
+        element.setAttribute('src', 'nosuch.md');
+        pending[0].resolve(answer('Not found', 404));
+        await tick();
+        element.setAttribute('src', 'unreachable.md');
+        pending[1].reject(new TypeError('Failed to fetch'));
+        await tick();
+        equal(events, [['error', 'nosuch.md', 404], ['error', 'unreachable.md', null]]);
+        equal(element.value, 'start', 'the document as it was');
+        // (two asked for one after the other, the first one's answer coming last: the second is the document)
+        events.length = 0;
+        element.setAttribute('src', 'first.md');
+        element.setAttribute('src', 'second.md');
+        pending[3].resolve(answer('# Second'));
+        await tick();
+        pending[2].resolve(answer('# First'));
+        await tick();
+        equal([element.value, events], ['# Second', [['load', 'second.md']]]);
+        // (and its failure is not told, a later one having been asked for)
+        element.setAttribute('src', 'third.md');
+        element.setAttribute('src', 'fourth.md');
+        pending[4].resolve(answer('', 500));
+        pending[5].resolve(answer('# Fourth'));
+        await tick();
+        equal([element.value, events.slice(1)], ['# Fourth', [['load', 'fourth.md']]]);
+    } finally {
+        window.fetch = realFetch;
+        await tick();
+        window.removeEventListener('unhandledrejection', onRejection);
+    }
+    equal(rejections, [], 'no rejection left for the page to find unhandled');
+    stage.replaceChildren();
+});
+
 test('an element taken out of the page gives up its editor, and has its document again when it is put back', async () => {
     const stage = await staged('<form><markdown-editor name="body" value="one" theme="dark" style="height: 200px">' +
         '</markdown-editor></form><div id="elsewhere"></div>');

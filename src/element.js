@@ -15,7 +15,8 @@
 // `outline` (headings that can be collapsed: marks beside them that fold what they head), `screen-reader` ("auto",
 // "on" or "off": the editor's screen reader mode).
 // Properties: `value`, `editor` (the MarkdownEditor). Events: 'input' and 'change' after each of the user's changes (as a
-// <textarea>'s: not for a value a script sets, a form's reset or a `src` file), 'linkclick'.
+// <textarea>'s: not for a value a script sets, a form's reset or a `src` file), 'linkclick', and 'load' or 'error' when
+// the `src` document has been loaded or could not be (as an <img>'s; they do not bubble).
 
 import { MarkdownEditor } from './MarkdownEditor.js';
 
@@ -135,16 +136,33 @@ export class MarkdownEditorElement extends HTMLElement {
         else if (name === 'screen-reader') this.editor.screenReader = value ?? 'auto';
     }
 
+    // The `src` document loaded and made the element's: 'load' when it is (`detail.src`), 'error' when it cannot be
+    // (`detail`: `src`, `status` -- the server's, or null when it gave no answer -- and `error`), the document left as it
+    // is. Only the answer to the last `src` asked for counts: an earlier one that comes later is not the document.
     async _load(url) {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`markdown-editor: could not load ${url} (${response.status})`);
-        const markdown = await response.text();
+        const asked = (this._asked = (this._asked ?? 0) + 1);
+        let markdown;
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                const error = new Error(`markdown-editor: could not load ${url} (${response.status})`);
+                throw Object.assign(error, { status: response.status });
+            }
+            markdown = await response.text();
+        } catch (error) {
+            if (asked !== this._asked) return;
+            const detail = { src: url, status: error.status ?? null, error };
+            this.dispatchEvent(new CustomEvent('error', { detail }));
+            return;
+        }
+        if (asked !== this._asked) return;
         if (!this.editor) return; // (taken out of the page meanwhile: it is loaded when the element is back in one)
         this._srcBase = new URL(url, location.href).href;
         if (!this.hasAttribute('image-base')) this.editor.imageBase = this._srcBase;
         this._defaultValue = markdown; // (the document the element was given: a form's reset brings it back)
         this.value = markdown;
         this._loadedSrc = url;
+        this.dispatchEvent(new CustomEvent('load', { detail: { src: url } }));
     }
 
     get value() {
