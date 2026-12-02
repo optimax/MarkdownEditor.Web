@@ -134,6 +134,27 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     checkView(editor);
 });
 
+test('AltGr and a key types its character: Ctrl+Alt+L is the line, AltGr+L the letter', async () => {
+    const editor = makeEditor('a\n\nb');
+    editor.select(1);
+    const down = (key, code) => {
+        // (Ctrl and Alt together: how Windows gives AltGr to a page)
+        const event = new KeyboardEvent('keydown', { key, code, cancelable: true, ctrlKey: true, altKey: true });
+        editor.view.input.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+    equal(down('ł', 'KeyL'), false, 'Polish AltGr+L is left to the browser, which types the letter');
+    equal(down('ć', 'KeyC'), false, 'Polish AltGr+C');
+    equal(down('@', 'KeyQ'), false, 'German AltGr+Q');
+    equal(down('@', 'Digit0'), false, 'French AltGr+0');
+    await tick();
+    equal(editor.value, 'a\n\nb', 'and no command ran');
+    equal(down('l', 'KeyL'), true, 'Ctrl+Alt+L, where the layout types nothing with it');
+    await tick();
+    equal(editor.value.startsWith('a\n\n---\n'), true, 'the line is put in');
+    checkView(editor);
+});
+
 test('CRLF documents keep their line endings', async () => {
     const editor = makeEditor('a\r\n\r\nb');
     editor.select(1);

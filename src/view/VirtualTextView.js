@@ -93,8 +93,32 @@ function injectStyles() {
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '');
 
-/** The name of a key with its modifiers, as a keymap names it: "Ctrl+B", "Ctrl+Shift+Z", "Shift+Enter". */
+/**
+ * Whether a key types a character with AltGr, which Windows gives a page as Ctrl and Alt together: such a key is typing
+ * and no key of a keymap (Polish ł is AltGr+L, German @ AltGr+Q), as in the WPF control, where AltGr and a letter are
+ * left alone. A page is not told what a layout types with AltGr, so it is read from the key's character: a dead key, or
+ * a character that is not a letter a to z, a digit or a space. Where the browser says that AltGr is down, that is all;
+ * where it says only Ctrl and Alt, it is so on the keys of the letters and the digits alone (a host's Ctrl+Alt+[ stays
+ * a key), and a letter of another script is the key's own, on a Cyrillic or a Greek layout, and no typing.
+ */
+export function typesWithAltGr(event) {
+    if (event.metaKey) return false;
+    const altGraph = typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
+    if (!altGraph && !(event.ctrlKey && event.altKey)) return false;
+    const key = event.key ?? '';
+    if (key === 'Dead') return true;
+    if ([...key].length !== 1 || /^[a-z0-9\s]$/i.test(key)) return false;
+    if (altGraph) return true;
+    if (!/^(Key[A-Z]|Digit\d)$/.test(event.code ?? '')) return false;
+    return !/^\p{L}$/u.test(key) || /^\p{Script=Latin}$/u.test(key);
+}
+
+/**
+ * The name of a key with its modifiers, as a keymap names it: "Ctrl+B", "Ctrl+Shift+Z", "Shift+Enter". A character
+ * typed with AltGr is the character alone ("ł"), which is no key of a keymap.
+ */
 export function keyChord(event) {
+    if (typesWithAltGr(event)) return event.key;
     let key = event.key;
     if (/^Key[A-Z]$/.test(event.code ?? '')) key = event.code.slice(3);
     else if (/^Digit\d$/.test(event.code ?? '')) key = event.code.slice(5);

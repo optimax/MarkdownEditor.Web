@@ -1,6 +1,6 @@
 // The view on its own, as TinyPad uses it: its own editing, the edits it tells its recorder of, and their replay.
 import { test, equal, ok } from './harness.js';
-import { VirtualTextView, GutterContent, pos, plainParagraph } from '../src/index.js';
+import { VirtualTextView, GutterContent, keyChord, pos, plainParagraph } from '../src/index.js';
 
 function makeView(paragraphs, styleProvider) {
     const stage = document.getElementById('stage');
@@ -228,4 +228,21 @@ test('a right-click puts the text area under the pointer, for the browser\'s Cut
     equal(document.activeElement === view.input, true, 'the focus kept');
     await new Promise((resolve) => setTimeout(resolve, 150));
     equal(document.elementFromPoint(x, y) === view.input, false, 'back at the caret');
+});
+
+test('a character typed with AltGr is no chord of a keymap', () => {
+    const chord = (init) => keyChord(new KeyboardEvent('keydown', init));
+    const altGr = { ctrlKey: true, altKey: true }; // (how Windows gives AltGr to a page)
+    equal(chord({ key: 'l', code: 'KeyL', ...altGr }), 'Ctrl+Alt+L');
+    equal(chord({ key: '3', code: 'Digit3', ...altGr }), 'Ctrl+Alt+3');
+    equal(chord({ key: 'ł', code: 'KeyL', ...altGr }), 'ł', 'Polish AltGr+L');
+    equal(chord({ key: '@', code: 'KeyQ', ...altGr }), '@', 'German AltGr+Q');
+    equal(chord({ key: '@', code: 'Digit0', ...altGr }), '@', 'French AltGr+0');
+    equal(chord({ key: 'Dead', code: 'Digit2', ...altGr }), 'Dead', 'a dead key');
+    equal(chord({ key: 'д', code: 'KeyL', ...altGr }), 'Ctrl+Alt+L', 'a Cyrillic layout: the letter is the key\'s own');
+    equal(chord({ key: 'ґ', code: 'KeyU', ...altGr, modifierAltGraph: true }), 'ґ',
+        'Ukrainian AltGr and its letter, where the browser says that AltGr is down');
+    equal(chord({ key: '[', code: 'BracketLeft', ...altGr }), 'Ctrl+Alt+[', 'a key a host may bind');
+    equal(chord({ key: 'Enter', code: 'Enter', ...altGr }), 'Ctrl+Alt+Enter');
+    equal(chord({ key: 'ł', code: 'KeyL', ctrlKey: true }), 'Ctrl+L', 'Ctrl alone is no AltGr');
 });

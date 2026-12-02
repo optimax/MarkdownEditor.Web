@@ -212,6 +212,9 @@ The keys are MaxPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switc
 them, and switches none when the page takes them; Ctrl+Alt+1 to 6 are there as well for a
 browser that keeps them. MaxPad's Ctrl+Shift+T, Q, C, \[ and \] are the browser's own, so
 the lists are on Google Docs' keys and the quote, the code block and the line on Ctrl+Alt.
+A character typed with AltGr is typed: on a keyboard layout that types one with a key (the
+Polish ł with L, the German @ with Q), Ctrl+Alt and that key is not a shortcut, and the
+command is the toolbar's.
 
 ## How it is built
 

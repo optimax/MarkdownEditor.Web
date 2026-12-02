@@ -1347,6 +1347,12 @@ Ctrl+\] are the browser's, so the lists are on the keys Google Docs uses (Ctrl+S
 and 9) and the quote, the code block and the line on Ctrl+Alt. The editor takes Ctrl+Shift+R
 while it has the focus, so the browser does not reload the page.
 
+**AltGr types.** On Windows, AltGr is Ctrl and Alt together, and many keyboard layouts type a
+character with it: the Polish ł is AltGr+L and ć is AltGr+C, the German @ is AltGr+Q, the
+French @ is AltGr+0. Such a key types its character, and is not the shortcut on the same
+key. On such a layout use the toolbar for that command (the line and the code block on a
+Polish keyboard, the quote on a German one), and Ctrl+1 to Ctrl+6 for the headings.
+
 ------
 
 # Part II: Building it into a page
@@ -2211,6 +2217,10 @@ or it is read-only, or the page gave `revealSyntax: false`.
 
 **Ctrl+1 switches the browser's tab.** Some browsers keep Ctrl+1 to Ctrl+6. Use Ctrl+Alt+1 to
 Ctrl+Alt+6, or the toolbar's list.
+
+**Ctrl+Alt+L types ł, or Ctrl+Alt+Q types @.** The keyboard layout types that character with
+AltGr and the key, and on Windows Ctrl+Alt is AltGr: the character is typed, as it should be
+(chapter 26). Use the toolbar's button for the command.
 
 **A picture does not show.** Its address is relative and the editor looks for it in the
 wrong place: set `imageBase` (chapter 33). Check the address in the browser's network
