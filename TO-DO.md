@@ -25,16 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Typing in a Row's Missing Cell Goes Into the Cell Before It
-
-`Projector.table` (`src/markdown/projection.js:436`) puts a cell the row does not have at
-the line's end. In a row written `| c` under a header of two columns, with no closing
-pipe, text typed in the second cell makes the row `| cx`. The text typed should make the
-missing cell, the pipes the row lacks written with it.
-
-Section 4 of `documents/claude-code-review-2026-12-01.md`, "Typing in a row's missing
-cell goes into the cell before it".
-
 ## Backspace at the Start of a Quote Under a Paragraph Merges the Two
 
 `unquote` (`src/markdown/commands.js:451`) takes the marker off and puts no blank line

@@ -521,3 +521,21 @@ section 9 of `documents/implementation.md`), which `sourceOfRaw` makes the chara
 It is shown as the browser shows a character with no glyph. What is copied or cut there has
 the character itself. A line separator typed or pasted into the raw view is still a break,
 and so a line ending in the document.
+
+## [DONE] Typing in a Row's Missing Cell Goes Into the Cell Before It
+
+`Projector.table` (`src/markdown/projection.js:436`) puts a cell the row does not have at
+the line's end. In a row written `| c` under a header of two columns, with no closing
+pipe, text typed in the second cell makes the row `| cx`. The text typed should make the
+missing cell, the pipes the row lacks written with it.
+
+Section 4 of `documents/claude-code-review-2026-12-01.md`, "Typing in a row's missing
+cell goes into the cell before it".
+
+Done (commit 8fae1cb): text typed in a cell the row lacks makes the cell, with the pipes
+the row lacked (`typeInMissingCell`; section 6.4 of `documents/implementation.md`). There
+was more to it than the task said: where no pipe closes the row, the row's end is the end
+of its last cell's text too, and the caret went to the cell the row lacks after every
+character typed in the cell before it. That place is now the end of the text (`toView`),
+and the view's caret says when it is in a cell the row lacks (the controller's
+`_missingCell`). Backspace and a format do nothing in such a cell.
