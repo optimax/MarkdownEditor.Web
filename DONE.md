@@ -365,3 +365,26 @@ Done (commit 1a62d47): a suite that cannot be loaded, for any reason, is a faile
 its own, "the suite ... loads", in the page and in `window.testResults`, and the other
 suites still run (section 13 of `documents/implementation.md`). Seen with
 `?suites=parser,nosuchsuite`: 14 passed, 1 failed.
+
+## [DONE] Delete in an Empty Paragraph Strips the Next Block's Marker
+
+With the caret in an empty paragraph, `deleteForward` (`src/markdown/commands.js:514`)
+removes everything up to the next paragraph's `contentStart`, which takes the next
+block's `# ` or `- ` with it: `a`, an empty paragraph and `# b` become `a` and `b`, the
+heading lost. Backspace from the other side only removes the empty paragraph.
+
+Whether this is a bug depends on the rule: section 7.2 of `documents/implementation.md`
+says of Delete at a paragraph's end "the next joins it", which can be read to cover it.
+Check what MaxPad does first, and follow it; if MaxPad cannot be consulted, ask. The fix
+proposed: when the caret's paragraph is empty, take out its line and leave the next block
+as it is. Related: the task "Edits at the End of a Setext or Closed ATX Heading Break
+It", which changes `deleteForward` too.
+
+Finding 9 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit b088f80): MaxPad was consulted (`MaxMark.Editing`, `DeleteAtEnd` in
+`MarkdownViewController.Delete.cs`, in MarkdownTools at `D:\PROJECTS\MarkdownTools`): on a
+blank paragraph it takes out the paragraph's line (`BlankLineRange`) and leaves the next
+block alone, so this was a bug, and `deleteBlank` now does the same (section 7.2 of
+`documents/implementation.md`). MaxPad's rule for the empty last line of the text came
+with it: the line goes and the caret goes up to the end of the paragraph before it.

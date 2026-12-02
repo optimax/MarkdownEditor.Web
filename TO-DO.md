@@ -25,22 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Delete in an Empty Paragraph Strips the Next Block's Marker
-
-With the caret in an empty paragraph, `deleteForward` (`src/markdown/commands.js:514`)
-removes everything up to the next paragraph's `contentStart`, which takes the next
-block's `# ` or `- ` with it: `a`, an empty paragraph and `# b` become `a` and `b`, the
-heading lost. Backspace from the other side only removes the empty paragraph.
-
-Whether this is a bug depends on the rule: section 7.2 of `documents/implementation.md`
-says of Delete at a paragraph's end "the next joins it", which can be read to cover it.
-Check what MaxPad does first, and follow it; if MaxPad cannot be consulted, ask. The fix
-proposed: when the caret's paragraph is empty, take out its line and leave the next block
-as it is. Related: the task "Edits at the End of a Setext or Closed ATX Heading Break
-It", which changes `deleteForward` too.
-
-Finding 9 of `documents/claude-code-review-2026-12-01.md`.
-
 ## Entities in a Link's Address and Title Not Decoded
 
 `unescape` (`src/markdown/inlines.js:33`), which `parseLinkDestination` and
