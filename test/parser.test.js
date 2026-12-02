@@ -142,6 +142,25 @@ test('links and images', () => {
     equal(inlines('[a [b](c)](d)'), 'text:[a  | link:[b](c)[text:b] | text:](d)');
 });
 
+test('character references in a link\'s address and its title are read as their characters', () => {
+    const link = (text) => {
+        const [node] = parseInlines(text);
+        return [node.destination, node.title];
+    };
+    equal(link('[a](http://x.test/?a=1&amp;b=2)'), ['http://x.test/?a=1&b=2', null]);
+    equal(link('[a](<x&amp;y> "p &quot;q&quot; &lt;r&gt; &apos;s&apos;")'), ['x&y', 'p "q" <r> \'s\'']);
+    equal(link('![i](p&#38;q.png "&#x41;&#66;&nbsp;c")'), ['p&q.png', 'AB' + String.fromCharCode(0xA0) + 'c']);
+    equal(link('[a](x&#0;y&#xD800;z)'), ['x' + String.fromCharCode(0xFFFD) + 'y' + String.fromCharCode(0xFFFD) + 'z', null]);
+    // (an escaped ampersand starts no reference; a name the parser has no character for stays as it is written)
+    equal(link('[a](x\\&amp;y "t\\&lt;")'), ['x&amp;y', 't&lt;']);
+    equal(link('[a](x&copy;y&b=2&c)'), ['x&copy;y&b=2&c', null]);
+    // (a definition's address and title too; an autolink's address is as it is written)
+    const doc = parseMarkdown('[a]\n\n[a]: http://x.test/?a=1&amp;b=2 "t &amp; u"');
+    const [reference] = doc.leaves[0].inlines;
+    equal([reference.destination, reference.title], ['http://x.test/?a=1&b=2', 't & u']);
+    equal(parseInlines('<http://x.test/?a=1&amp;b=2>')[0].destination, 'http://x.test/?a=1&amp;b=2');
+});
+
 test('inline offsets are offsets in the source', () => {
     const doc = parseMarkdown('> **bold** and\n> *more*');
     const [strong, , , em] = doc.leaves[0].inlines;

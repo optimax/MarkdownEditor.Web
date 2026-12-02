@@ -600,6 +600,19 @@ syntax included:
 | `em`, `strong`, `underline`, `strike`, `sub`, `sup` | `delimiter` (its length), `children` |
 | `link`, `image` | `textStart`, `textEnd`, `destination`, `title`, `children` |
 
+A link's or a picture's `destination` and `title`, and a definition's, are what CommonMark
+reads of them (`unescape`, commonmark.js's `unescapeString`): the backslash escapes taken
+away, and the character references made their characters, so that `&amp;` in an address is
+`&` in the address a click opens. The references read are the numeric ones (`&#38;`,
+`&#x26;`; a number that is no character gives U+FFFD) and six named ones: `&amp;`, `&lt;`,
+`&gt;`, `&quot;`, `&apos;` and `&nbsp;`. HTML has over two thousand names and the parser
+has no table of them, so any other name stays as it is written: a known difference from
+CommonMark (2026-12-02, finding 10 of `documents/claude-code-review-2026-12-01.md`). An
+escaped ampersand starts no reference, and an autolink's address is as it is written. A
+link or a picture written by a command (`writtenDestination`, `writtenLink` in `blocks.js`)
+has `&amp;` for each ampersand that would be read as the start of a reference, so that the
+address and the title given are the ones read back.
+
 The parser keeps, for each character of the text it read, its offset in the source, and
 turns every node's places into source offsets (`absolute`), so that from then on everything
 speaks in offsets of the source.
@@ -1215,7 +1228,7 @@ stayed clean: 2026-12-02, finding 8 of `documents/claude-code-review-2026-12-01.
 
 | Suite | What it checks |
 | --- | --- |
-| `parser.test.js` | the block structure, lists, quotes, code, HTML, tables, front matter, definitions, line marks, inlines and their offsets; emphasis whose openers and closers do not meet, and a 480 KB paragraph of them parsed in under 2 s (a time that grows with its square took 4.4 s) |
+| `parser.test.js` | the block structure, lists, quotes, code, HTML, tables, front matter, definitions, line marks, inlines and their offsets; character references read in a link's, a picture's and a definition's address and title (numeric, the six names, one that is no character, an escaped ampersand, a name not read, an autolink's left); emphasis whose openers and closers do not meet, and a 480 KB paragraph of them parsed in under 2 s (a time that grows with its square took 4.4 s) |
 | `incremental.test.js` | a source read again in part, after thousands of random changes (characters that make and unmake every kind of block, typed and taken away) in documents of every kind, is what a whole reading makes of it: every line, mark, block, definition and paragraph, field by field; a change reads only the blocks around it; a definition makes it read whole |
 | `projection.test.js` | blank lines, hidden and shown syntax (`⟦hidden⟧`, `⟨concealed⟩`), styles, list markers, a picture's alt (its description's plain text), and that every paragraph is its stretch of the source and every position maps to the source and back |
 | `commands.test.js` | each editing rule (Tab on bullets and numbered items among them; pipes and backslashes typed, pasted or taken out of a table cell, the row keeping its cells; a selection across a table's cells, into a table or out of one, not typed over or deleted, and one with the whole table in it taken whole; Delete on an empty paragraph before a heading, an item, code, a table and a rule, and on the empty last line; Enter and Shift+Enter at a line ending inside a paragraph, a quote and a list item, and at a hard break; Delete, Backspace and Enter at the end of a setext heading and of an ATX heading with closing `#`s, the underline and the `#`s staying with the heading), the formats, the paragraph types, the links (made, their address changed, taken away), the pictures (their description and address escaped) and a rule, a table or a block of code put after the whole of the caret's block (code, a table, HTML, front matter; in a quote and in a list item), written with `¦` for the caret and `«...»` for a selection, as MaxPad.Editing.Tests write theirs |

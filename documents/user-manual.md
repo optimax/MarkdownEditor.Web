@@ -1177,7 +1177,10 @@ date: 2026-11-04
 of HTML on lines of its own, or a tag in the text (`<kbd>Ctrl</kbd>`). The editor never
 turns HTML into what it would look like in a browser.
 
-**Character entities**, `&copy;` or `&nbsp;`, are shown as written too.
+**Character entities**, `&copy;` or `&nbsp;`, are shown as written too. In a link's address
+and in its title they are read, as Markdown has it: an address written with `&amp;` opens
+with `&`. The ones read there are the numbered ones (`&#38;`) and `&amp;`, `&lt;`, `&gt;`,
+`&quot;`, `&apos;` and `&nbsp;`; any other name is taken as it is written (chapter 38).
 
 ## 21. Undo and redo
 
@@ -2221,6 +2224,9 @@ milliseconds. Nothing needs to be done for it.
 - **No find and replace**, spelling, or export yet.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.
+- **Character entities in a link's address or title** are read only when they are numbered
+  (`&#38;`) or one of `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` and `&nbsp;`. Markdown reads
+  every name HTML has (`&copy;`, `&eacute;`...); the editor takes the others as written.
 
 ## 39. Troubleshooting
 

@@ -325,6 +325,13 @@ test('links: the selection made one, or the address of the one the caret is in c
     check(link('https://b.org'), '[te¦xt][r]\n\n[r]: https://a.org', '[«text»](https://b.org)\n\n[r]: https://a.org');
     check(link('v'), '| [a¦](u) |\n| --- |', '| [«a»](v) |\n| --- |');
     check(link(''), 'x [do¦cs](u) y', 'x «docs» y');
+    // (an ampersand that would be read as the start of a character reference is written "&amp;": what is given as the
+    // address and the title is what is read back)
+    check(link('x?a=1&b=2&copy;3', 'T &amp; U'), 'a «b»', 'a [b](x?a=1&b=2&amp;copy;3 "T &amp;amp; U")¦');
+    const written = insertLink(new MarkdownState('b'), { anchor: 0, caret: 1 }, 'x?a=1&b=2&copy;3', 'T &amp; U');
+    const [node] = new MarkdownState(written.source).doc.leaves[0].inlines;
+    equal([node.destination, node.title], ['x?a=1&b=2&copy;3', 'T &amp; U']);
+    check(link('http://x.test/?a=1&b=3'), '[a¦](http://x.test/?a=1&amp;b=2)', '[«a»](http://x.test/?a=1&b=3)');
 });
 
 test('heading levels, as MaxPad\'s Ctrl+0 to Ctrl+6, Ctrl+= and Ctrl+-', () => {

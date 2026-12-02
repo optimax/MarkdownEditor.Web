@@ -314,14 +314,22 @@ export function linkAt(state, a, b = a) {
 
 // A link as it is written: `[label](address "title")`.
 function writtenLink(label, address, title) {
-    const titled = title ? ` "${title.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : '';
+    const titled = title ? ` "${writtenAmpersands(title).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : '';
     return `[${label}](${writtenDestination(address)}${titled})`;
 }
 
 // A link's or a picture's address as it is written: in angle brackets when it has a space, a parenthesis or an angle
 // bracket, its angle brackets percent-encoded (an address in angle brackets can have none).
 function writtenDestination(address) {
-    return /[\s()<>]/.test(address) ? `<${address.replace(/</g, '%3C').replace(/>/g, '%3E')}>` : address;
+    const written = writtenAmpersands(address);
+    return /[\s()<>]/.test(written) ? `<${written.replace(/</g, '%3C').replace(/>/g, '%3E')}>` : written;
+}
+
+// An address or a title with each ampersand that would be read as the start of a character reference written "&amp;",
+// so that "&copy;" given as an address is read back as those six characters (an address is read with its references
+// made characters: `unescape` in inlines.js).
+function writtenAmpersands(text) {
+    return text.replace(/&(?=(?:#[xX][a-fA-F0-9]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,31});)/g, '&amp;');
 }
 
 /**

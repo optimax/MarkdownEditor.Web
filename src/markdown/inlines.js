@@ -30,7 +30,31 @@ export function normalizeLabel(label) {
     return label.trim().replace(/[ \t\r\n]+/g, ' ').toLowerCase().toUpperCase();
 }
 
-const unescape = (text) => text.replace(/\\([!"#$%&'()*+,./:;<=>?@[\\\]^_`{|}~-])/g, '$1');
+// The named character references that are read in a link's address and its title. HTML has over two thousand names, and
+// the parser has no table of them: these are the ones an address or a title is written with, and any other name stays as
+// it is written (as every reference does in the text, where the view shows the source).
+const NAMED_REFERENCES = new Map([
+    ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"], ['nbsp', String.fromCharCode(0xA0)],
+]);
+const reEscapeOrReference =
+    /\\([!"#$%&'()*+,./:;<=>?@[\\\]^_`{|}~-])|&(#[xX][a-fA-F0-9]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,31});/g;
+
+/** A character reference's character ("#38", "#x26", "amp"), or null for a name that is not read. */
+function referenceOf(reference) {
+    if (reference[0] !== '#') return NAMED_REFERENCES.get(reference) ?? null;
+    const hex = reference[1] === 'x' || reference[1] === 'X';
+    const code = parseInt(reference.slice(hex ? 2 : 1), hex ? 16 : 10);
+    // (no character: U+FFFD, as CommonMark has it)
+    const valid = code > 0 && code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF);
+    return String.fromCodePoint(valid ? code : 0xFFFD);
+}
+
+/**
+ * A link's address or its title as it is read (commonmark.js's unescapeString): its backslash escapes taken away, and its
+ * character references made their characters -- "&amp;" in an address is "&". An escaped ampersand starts no reference.
+ */
+const unescape = (text) => text.replace(reEscapeOrReference,
+    (match, escaped, reference) => (escaped !== undefined ? escaped : referenceOf(reference) ?? match));
 
 /** A link's destination at `i` (`<...>`, or text with balanced parentheses): `{ destination, end }`, or null. */
 export function parseLinkDestination(text, i) {
