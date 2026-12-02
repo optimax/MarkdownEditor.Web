@@ -28,11 +28,22 @@ try {
         $context = $listener.GetContext()
         $response = $context.Response
         try {
-            $relative = [Uri]::UnescapeDataString($context.Request.Url.AbsolutePath.TrimStart('/'))
-            if ($relative -eq '') { $relative = 'demo/index.html' }
+            $asked = $context.Request.Url.AbsolutePath
+            $relative = [Uri]::UnescapeDataString($asked.TrimStart('/'))
             $path = [IO.Path]::GetFullPath((Join-Path $root $relative))
-            if (Test-Path $path -PathType Container) { $path = Join-Path $path 'index.html' }
-            if (-not $path.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path $path -PathType Leaf)) {
+            $folder = $relative -ne '' -and $path.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -and
+                (Test-Path $path -PathType Container)
+            if ($folder) { $path = Join-Path $path 'index.html' }
+            if ($relative -eq '' -or ($folder -and -not $asked.EndsWith('/'))) {
+                # (the root is the demo, and a folder is its index.html: the browser is sent to the page's own address.
+                # Served in place, the page looked beside the address asked for what it loads -- the demo for its
+                # sample.md at /sample.md, which is not there)
+                $to = '/demo/index.html'
+                if ($relative -ne '') { $to = $asked + '/' }
+                $response.Redirect($to)
+                $bytes = New-Object byte[] 0
+            } elseif (-not $path.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -or
+                -not (Test-Path $path -PathType Leaf)) {
                 $response.StatusCode = 404
                 $bytes = [Text.Encoding]::UTF8.GetBytes("Not found: $relative")
             } else {

@@ -125,8 +125,8 @@ On Windows, with nothing installed but PowerShell, run this in the repository's 
 powershell -ExecutionPolicy Bypass -File tools/serve.ps1
 ```
 
-It serves the folder at `http://localhost:8765/`. Any other static server works as well,
-for example Python's:
+It serves the folder at `http://localhost:8765/`, an address that takes the browser to the
+demo. Any other static server works as well, for example Python's:
 
 ```bash
 python -m http.server 8765

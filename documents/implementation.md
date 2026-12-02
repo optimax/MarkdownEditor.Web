@@ -1270,7 +1270,13 @@ PowerShell (ES modules are not loaded from `file://` pages), to this machine onl
 files inside the folder: a path is served if it begins with the folder's and a separator
 (so not from a sibling folder whose name begins with this one's, `MarkdownEditor.Web2`).
 Windows' HTTP layer, under `HttpListener`, already refuses a request that climbs above the
-server's root (`/src/..%5C..%5C...`: 403) before the script sees it.
+server's root (`/src/..%5C..%5C...`: 403) before the script sees it. The root, `/`, sends the
+browser on to `/demo/index.html`, and a folder asked for without its last slash (`/demo`) to
+the same address with it, where its `index.html` is served: a page served in place of
+another address looked for what it loads beside that address, and the demo, served at `/`,
+asked for `/sample.md` and loaded the server's "Not found: sample.md" as its document. The
+demo now checks that answer too (2026-12-02, finding 14 of
+`documents/claude-code-review-2026-12-01.md`).
 
 ------
 

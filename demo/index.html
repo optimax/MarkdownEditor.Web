@@ -55,7 +55,9 @@
     onClick: (editor) => (editor.readOnly = !editor.readOnly),
   };
 
-  const sample = await fetch('sample.md').then((response) => response.text());
+  // (a file that is not there is not the document: its "Not found" page would be loaded as the Markdown)
+  const sample = await fetch('sample.md').then((response) => (response.ok ? response.text()
+    : `# The sample could not be loaded\n\n\`sample.md\` was asked for at <${response.url}>: ${response.status}.`));
   const editor = new MarkdownEditor('#editor', {
     markdown: sample, imageBase: new URL('./', location.href).href,
     toolbar: [...DEFAULT_TOOLBAR, '|', outlineButton, darkButton, readOnlyButton],
