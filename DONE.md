@@ -412,3 +412,18 @@ and `&nbsp;`; any other name stays as written, since a table of HTML's two thous
 would be a file copied from someone else (`AGENTS.md`, section 8, rule 10). The limit is in
 chapter 38 of `documents/user-manual.md`. A link or a picture written by a command has
 `&amp;` for an ampersand that would be read as the start of a reference.
+
+## [DONE] A Heading Made of a Paragraph With a Hard Break Keeps a Backslash
+
+`rewrite` (`src/markdown/blocks.js:163`) joins the paragraph's lines with spaces, as they
+are written. The backslash of a hard break, which is what Shift+Enter writes, is then
+before a space, where it is text: `a\` over `b`, made a heading (Ctrl+1), gives `# a\ b`.
+
+Drop a line's hard break, its backslash or its spaces at the end, when the lines are
+joined. Add a test.
+
+Finding 11 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit ddbfde9): a line's hard break goes when a heading's lines are joined, with its
+backslash or its spaces, found by the inlines' `hardbreak` nodes, so a backslash that is
+text or in a code span stays (section 7.4 of `documents/implementation.md`).

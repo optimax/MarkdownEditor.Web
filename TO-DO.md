@@ -25,17 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## A Heading Made of a Paragraph With a Hard Break Keeps a Backslash
-
-`rewrite` (`src/markdown/blocks.js:163`) joins the paragraph's lines with spaces, as they
-are written. The backslash of a hard break, which is what Shift+Enter writes, is then
-before a space, where it is text: `a\` over `b`, made a heading (Ctrl+1), gives `# a\ b`.
-
-Drop a line's hard break, its backslash or its spaces at the end, when the lines are
-joined. Add a test.
-
-Finding 11 of `documents/claude-code-review-2026-12-01.md`.
-
 ## `RawMode.commit()` Scrolls the Raw View to the Top
 
 `commit` (`src/markdown/rawView.js:246`) calls `exit()` and then `enter()`. Each loads
