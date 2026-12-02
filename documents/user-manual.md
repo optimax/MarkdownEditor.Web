@@ -492,6 +492,23 @@ x ¦ y
 
 The same holds for copying: copying the selection above copies `**bold**` (chapter 22).
 
+A selection that begins at the start of a heading's text, or of a list item's, takes the
+heading's `#` marks or the item's marker with it when it is deleted, cut or copied, however
+much of the text it takes:
+
+```markdown
+# «Title »here
+```
+
+Delete:
+
+```markdown
+¦here
+```
+
+a paragraph now. Text typed over such a selection replaces the selected text only, and the
+heading stays a heading.
+
 ## 10. Paragraphs and line breaks
 
 ### 10.1 Enter

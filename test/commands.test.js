@@ -349,6 +349,23 @@ test('copying takes the syntax of what it takes whole', () => {
     equal(copy('a **b«ol»d** c'), 'ol');
 });
 
+test('a selection from the start of a heading\'s or an item\'s text takes the marker, however little it takes', () => {
+    // (this editor's rule, kept: the user, 2026-12-02, "As it is"; MaxPad took it only with the whole text and its end)
+    check(commands.deleteForward, '# «Title »here', '¦here');
+    check(commands.backspace, '- «one »two', '¦two');
+    check(commands.deleteSelection, 'a\n\n## «Ti»tle', 'a\n\n¦tle');
+    check(commands.enter, '# «Title »here', '\n¦here');
+    const copy = (text) => {
+        const { source, selection } = parse(text);
+        return commands.copiedText(new MarkdownState(source), selection);
+    };
+    equal(copy('# «Title »here'), '# Title ');
+    // (not from inside the text; and text typed over the selection replaces the selection only)
+    check(commands.deleteForward, '# T«itle »here', '# T¦here');
+    const typed = (state, selection) => commands.insertText(state, selection, 'x');
+    check(typed, '# «Title »here', '# x¦here');
+});
+
 test('inline formats on a selection', () => {
     const bold = (state, selection) => toggleInline(state, selection, 'strong');
     check(bold, 'a «b» c', 'a **«b»** c');
