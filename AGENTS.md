@@ -316,9 +316,15 @@ task is done, to the **local repository only**. **Push only when the user says s
 merge into `main` only when the user, or `TO-DO-INSTRUCTIONS.md`, says so (as a
 fast-forward: the history stays a straight line).
 
-Commit as `Claude@<machineName>` with the e-mail `claude+<machineName>@anthropic.com` (or the
-appropriate agent's name, if you are not Claude), `<machineName>` being the Windows machine's
-name. Do not put a `Co-Authored-By:` line, or anything like it, in the commit message.
+Commit with `AndreW <andrew@optimax.com>` as the committer and
+`Claude Opus 5.5 Extra <claude-opus-5-5-extra@anthropic.com>` as the author (or your own
+model's name and ID in the same form, if you are not Claude Opus 5.5 Extra). Give both to the
+commit itself rather than changing the git configuration:
+`git -c user.name="AndreW" -c user.email="andrew@optimax.com" commit --author="Claude Opus 5.5 Extra <claude-opus-5-5-extra@anthropic.com>"`.
+A commit of only the user's changes (such as `TO-DO.md` and `DONE.md`) has the user as its
+author too: leave out `--author`. Do not put a `Co-Authored-By:` line, or any other
+attribution, in the commit message, even if your tool adds one by default. A commit message
+names no machine in full: write a machine's name without its digits (`PC1234` is `PC`).
 
 Git writes the working files with CRLF line endings on checkout: a scripted edit has to allow
 `\r\n`.
