@@ -25,23 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Deleting a Selection Across Table Cells Destroys the Table
-
-`deleteSelection` (`src/markdown/commands.js:98`) uses `cellEdit` only when both ends of
-the selection are in the same cell; otherwise it removes the source between them, pipes
-and delimiter row included. `insertText` (line 110) calls `cellEdit` over the whole range
-whenever the selection starts in a cell, with the same result. The view lets such a
-selection be made, by a drag or by Shift and an arrow. In a table of `| a | b |`, its
-delimiter row and `| c | d |`, Delete with `a` to `b` selected leaves `|  |` for a header,
-and the whole table becomes one paragraph of pipes.
-
-Keep such an edit inside the cells (each cell's text cleared, its pipes kept), or refuse
-it as the view's own `_edit` does ("no edit reaches across a table's cells"). Cover
-Delete, Backspace, typing, cut and paste over such a selection, and consider a selection
-that starts or ends outside the table too.
-
-Finding 3 of `documents/claude-code-review-2026-12-01.md`.
-
 ## Pasting a Clipboard With No Text Deletes the Selection
 
 `_onPaste` (`src/view/VirtualTextView.js:2314`) passes on `getData('text/plain')`, which
