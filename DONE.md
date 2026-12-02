@@ -188,3 +188,32 @@ test passing". Do it this way?
 
 A: Yes, and `.claude/` in it.
 
+## [DONE] AltGr Characters Swallowed by the Ctrl+Alt Shortcuts
+
+On Windows a character typed with AltGr arrives as a keydown with `ctrlKey` and `altKey`
+set, and `keyChord` names the key by its place, so AltGr+L is the chord `Ctrl+Alt+L`: the
+command bound to it runs and the character is never typed. Polish AltGr+L (ł) inserts a
+horizontal line and AltGr+C (ć) toggles a code block; German AltGr+Q (@) makes a quote;
+French AltGr+0 (@) makes a heading a paragraph. The bindings are in `_bindKeys`
+(`src/MarkdownEditor.js:617`, and lines 622 to 624), the lookup in `_onKeyDown`
+(`src/view/VirtualTextView.js:2138`).
+
+Take a keydown as typing, with no lookup in the keymap, when
+`getModifierState('AltGraph')` is set, or when Ctrl and Alt are both down and `key` is a
+printable character that is not the key's own letter or digit. If Ctrl+Alt+Q and AltGr+Q
+cannot be told apart on such a layout, the quote, the code block, the line and the heading
+levels need other keys as well: these are MaxPad's keys (`AGENTS.md`, section 12), so
+propose the keys and ask before changing them. The review tried this with keydown events
+made by a script only: try it on a real keyboard with an AltGr layout, or say that it was
+not tried. Design it together with the task "Letter Shortcuts Follow the Key's Position,
+Not Its Letter", which changes `keyChord` too.
+
+Finding 1 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 0019f52): `keyChord` gives a character typed with AltGr as the character alone,
+which no keymap binds, so the browser types it (`typesWithAltGr`; section 4.7 of
+`documents/implementation.md`). MaxPad's control does the same: AltGr and a letter are left
+alone. The Ctrl+Alt keys stay for the layouts where AltGr types nothing with them. Tried
+with key events made by a script, and a real Ctrl+Alt+L in the demo; not on a keyboard with
+an AltGr layout. The other keys are asked for in the task "Keys for the Quote, the Code Block
+and the Line Where AltGr Types".

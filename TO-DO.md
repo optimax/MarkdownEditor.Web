@@ -8,27 +8,22 @@ Title: TO-DO
 >
 ---
 
-## AltGr Characters Swallowed by the Ctrl+Alt Shortcuts
+## [QUESTION] Keys for the Quote, the Code Block and the Line Where AltGr Types
 
-On Windows a character typed with AltGr arrives as a keydown with `ctrlKey` and `altKey`
-set, and `keyChord` names the key by its place, so AltGr+L is the chord `Ctrl+Alt+L`: the
-command bound to it runs and the character is never typed. Polish AltGr+L (ł) inserts a
-horizontal line and AltGr+C (ć) toggles a code block; German AltGr+Q (@) makes a quote;
-French AltGr+0 (@) makes a heading a paragraph. The bindings are in `_bindKeys`
-(`src/MarkdownEditor.js:617`, and lines 622 to 624), the lookup in `_onKeyDown`
-(`src/view/VirtualTextView.js:2138`).
+Since commit 0019f52 a character typed with AltGr is typed, and Ctrl+Alt with the same key
+is no shortcut on that layout (`documents/implementation.md`, section 4.7). A Polish
+keyboard then has no key for the horizontal line (AltGr+L is ł) nor for the code block
+(AltGr+C is ć), and a German one none for the quote (AltGr+Q is @): Windows types the
+character for Ctrl+Alt as well, so the two cannot be told apart. The toolbar has all three,
+and the headings have Ctrl+1 to Ctrl+6. MaxPad's own keys are Ctrl+Shift+Q, Ctrl+Shift+C and
+Ctrl+Shift+L; section 11 of `documents/implementation.md` gives the first two as the
+browser's own (Ctrl+Shift+C opens Chrome's developer tools), and says nothing of the third.
 
-Take a keydown as typing, with no lookup in the keymap, when
-`getModifierState('AltGraph')` is set, or when Ctrl and Alt are both down and `key` is a
-printable character that is not the key's own letter or digit. If Ctrl+Alt+Q and AltGr+Q
-cannot be told apart on such a layout, the quote, the code block, the line and the heading
-levels need other keys as well: these are MaxPad's keys (`AGENTS.md`, section 12), so
-propose the keys and ask before changing them. The review tried this with keydown events
-made by a script only: try it on a real keyboard with an AltGr layout, or say that it was
-not tried. Design it together with the task "Letter Shortcuts Follow the Key's Position,
-Not Its Letter", which changes `keyChord` too.
-
-Finding 1 of `documents/claude-code-review-2026-12-01.md`.
+**Q: Which keys should the three commands have besides Ctrl+Alt+Q, C and L? I propose
+MaxPad's Ctrl+Shift+L for the horizontal line, Ctrl+Shift+. for the quote (GitHub's key for
+it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tried in Chrome
+first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
+work. Or other keys, or none, the toolbar being enough?**
 
 ## Letter Shortcuts Follow the Key's Position, Not Its Letter
 
