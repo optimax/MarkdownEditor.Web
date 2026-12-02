@@ -322,7 +322,9 @@ model's name and ID in the same form, if you are not Claude Opus 5.5 Extra). Giv
 commit itself rather than changing the git configuration:
 `git -c user.name="AndreW" -c user.email="andrew@optimax.com" commit --author="Claude Opus 5.5 Extra <claude-opus-5-5-extra@anthropic.com>"`.
 A commit of only the user's changes (such as `TO-DO.md` and `DONE.md`) has the user as its
-author too: leave out `--author`. Do not put a `Co-Authored-By:` line, or any other
+author too: leave out `--author`. A change the user dictated is the user's too, though you
+typed it, such as a rule the user worded: commit it with the user as its author. When unsure
+whose a change is, ask before committing. Do not put a `Co-Authored-By:` line, or any other
 attribution, in the commit message, even if your tool adds one by default. A commit message
 names no machine in full: write a machine's name without its digits (`PC1234` is `PC`).
 
