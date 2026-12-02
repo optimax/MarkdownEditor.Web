@@ -444,3 +444,25 @@ Done (commit ead3171): `commit()` puts the caret's line back where it was on the
 (`lineTopInView`, `scrollToLineAt`), or, with the caret out of sight, the view where it was
 scrolled to (section 9 of `documents/implementation.md`). Tested in a document of 400
 paragraphs.
+
+## [DONE] A `<markdown-editor>` Taken Out of the Page Is Never Destroyed
+
+`MarkdownEditorElement` (`src/element.js:74`) has a `connectedCallback` and no
+`disconnectedCallback`, so `MarkdownEditor.destroy()` is never called for an element that
+leaves the page. The editor's listener on `matchMedia('(pointer: fine)')` keeps the whole
+editor within reach: a page that adds and removes the element, as a single-page app does,
+keeps one editor in memory for each. This is read from the code; memory was not measured.
+
+Destroy the editor when the element is removed for good, checked after a microtask so
+that a move within the page keeps it, and build it again from its value when the element
+is connected again. Add tests: for a removal, a move and a return.
+
+Finding 13 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit b1badb2): `disconnectedCallback` destroys the editor a microtask later, if
+the element is still out of a page; its document is kept, is its `value` meanwhile, and is
+a new editor's when it is put back (section 12 of `documents/implementation.md`, chapter
+36.3 of `documents/user-manual.md`). The undo history and the caret are not kept across a
+removal: a page that takes the element out and puts it back later, rather than moving it in
+one call, starts with a new history. Tested for a move, a removal and a return; memory was
+not measured.

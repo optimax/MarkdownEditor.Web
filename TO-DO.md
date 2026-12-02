@@ -25,20 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## A `<markdown-editor>` Taken Out of the Page Is Never Destroyed
-
-`MarkdownEditorElement` (`src/element.js:74`) has a `connectedCallback` and no
-`disconnectedCallback`, so `MarkdownEditor.destroy()` is never called for an element that
-leaves the page. The editor's listener on `matchMedia('(pointer: fine)')` keeps the whole
-editor within reach: a page that adds and removes the element, as a single-page app does,
-keeps one editor in memory for each. This is read from the code; memory was not measured.
-
-Destroy the editor when the element is removed for good, checked after a microtask so
-that a move within the page keeps it, and build it again from its value when the element
-is connected again. Add tests: for a removal, a move and a return.
-
-Finding 13 of `documents/claude-code-review-2026-12-01.md`.
-
 ## The Server's Root Shows the Demo Holding "Not found: sample.md"
 
 `tools/serve.ps1` (line 32) answers `/` with `demo/index.html` in place, so the page's
