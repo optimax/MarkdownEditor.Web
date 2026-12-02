@@ -615,3 +615,22 @@ the first of two files being the document when its answer came last. The element
 `load` (`detail.src`) when the file is its document, and takes only the answer to the last
 `src` asked for (section 12 of `documents/implementation.md`, chapter 36.3 of
 `documents/user-manual.md`). The two events are additions to the element's.
+
+## [DONE] A Code Span Over Two Lines of a Quote Shows the Quote's Marker
+
+Found by Claude on 2026-12-02, while working on the task "A Code Span's Padding Is Shown".
+A code span may go over a line ending, and in a quote or a list item the next line starts
+with the quote's marker or the item's indentation. `Builder.inline`
+(`src/markdown/projection.js`) shows the whole stretch of the source between the span's
+backticks, that prefix with it: a span opened on one line of a quote and closed on the next
+shows `a > b` for its code, the `>` and its space as code.
+
+What a line starts with stays hidden inside a code span, as it is anywhere else in the
+paragraph, and the line ending shows as a space, which is how CommonMark reads it. Add a
+test.
+
+Done (commit 7f9f171): what a line after a paragraph's first starts with stays that
+line's syntax whatever inline goes over it (`Builder.keep`; section 6.1 of
+`documents/implementation.md`), so a code span and an HTML tag over a line ending no longer
+show a quote's marker or an item's indentation; a line ending inside a code span is shown as
+a space.
