@@ -328,3 +328,22 @@ the next line's prefix and a hard break's backslash or spaces (`breakRange`; sec
 `documents/implementation.md`), in a paragraph, a quote and a list item. Shift+Enter at
 such a line ending was wrong the same way (its backslash became text and the paragraph two)
 and now makes the line ending a hard break.
+
+## [DONE] A Rule, Table or Code Block Inserted Into the Middle of a Block
+
+`insertAfterBlock` (`src/markdown/blocks.js:231`) inserts after `p.lastLine`, the last
+line of the caret's projected paragraph. In a block of code, an HTML block and a table, a
+paragraph is one line or one row, not the block: the horizontal line command with the
+caret on a line of fenced code puts the rule inside the code, and in a table's first body
+row it splits the table, the last row becoming a paragraph. `insertTable` and
+`insertCodeBlock` go through the same function.
+
+Insert after the last line of the paragraph's block (`p.block.lastLine`) for paragraphs
+of code, HTML, front matter and tables. Add tests.
+
+Finding 7 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 2476229): `insertAfterBlock` puts its block after the last line of the
+paragraph's block (section 7.4 of `documents/implementation.md`), tested for code (fenced
+and indented), a table, HTML and front matter, in a quote and in a list item. A fence that
+nothing closes still takes what is put after it as code, as it takes all that follows.
