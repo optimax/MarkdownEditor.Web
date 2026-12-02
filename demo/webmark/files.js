@@ -1,4 +1,4 @@
-// The example editor's files: picking, reading and writing them, apart from the page that shows them. Where the
+// WebMark's files (the example editor's): picking, reading and writing them, apart from the page that shows them. Where the
 // browser has the File System Access API (Chrome and Edge, 2026), a file opened is saved back into itself, and Save As
 // asks where; where it has none (Firefox, Safari), a file is picked with a file input, and saving downloads it.
 

@@ -1,6 +1,6 @@
-// What the example editor works out about text, with no page in it: the text a paragraph of the view shows (its Markdown
-// syntax left out), where a term is found in it, a change of case, the counts for the status bar, and a file's bytes
-// as text and back. (test/example.test.js tests these.)
+// What WebMark, the example editor, works out about text, with no page in it: the text a paragraph of the view shows
+// (its Markdown syntax left out), where a term is found in it, a change of case, the counts for the status bar, and a
+// file's bytes as text and back. (test/webmark.test.js tests these.)
 
 import { SOFT_BREAK } from '../../src/index.js';
 
@@ -154,7 +154,7 @@ export function withLineEnding(text, ending) {
 
 // ---- A file's bytes -----------------------------------------------------------------------------------------------
 
-/** The encodings the example saves in. A file in another one is read (as Windows-1252) and saved as UTF-8. */
+/** The encodings WebMark saves in. A file in another one is read (as Windows-1252) and saved as UTF-8. */
 export const SAVED_ENCODINGS = ['UTF-8', 'UTF-8 BOM', 'UTF-16 LE', 'UTF-16 BE'];
 
 /**

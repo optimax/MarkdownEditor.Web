@@ -1,5 +1,5 @@
-// The example editor's menus: a menu bar, its drop-down menus with their submenus, and a menu opened at the pointer (a
-// right click's). A menu is a list of items, '-' for a separator between them, each item
+// WebMark's menus (the example editor's): a menu bar, its drop-down menus with their submenus, and a menu opened at
+// the pointer (a right click's). A menu is a list of items, '-' for a separator between them, each item
 //
 //   { label, key, run, enabled, checked, items, plain }
 //

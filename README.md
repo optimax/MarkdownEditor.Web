@@ -69,7 +69,7 @@ Then open:
 - <http://localhost:8765/demo/element.html>: `<markdown-editor>` in a form.
 - <http://localhost:8765/demo/tinypad.html>: TinyPad, the tutorial's small word processor,
   on the bare `VirtualTextView`.
-- <http://localhost:8765/demo/maxmark.html>: an example of a whole editor round the component, made to resemble MaxMark: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved.
+- <http://localhost:8765/demo/webmark.html>: WebMark, an example of a whole editor round the component, made to resemble MaxMark: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved.
 - <http://localhost:8765/test/index.html>: the tests (add `?steps=150` for a longer random
   run, or `?suites=parser,commands` for some of them).
 
@@ -260,7 +260,7 @@ clipboard.
 
 ## Not done yet
 
-- find and replace of the editor's own (the example page, `demo/maxmark.html`, has its own, made of what the view gives a page), spelling.
+- find and replace of the editor's own (WebMark, the example page `demo/webmark.html`, has its own, made of what the view gives a page), spelling.
 - Code highlighting by language, pasting pictures.
 - Table commands beyond typing in cells, Tab and Enter (rows and columns added or deleted,
   alignment).

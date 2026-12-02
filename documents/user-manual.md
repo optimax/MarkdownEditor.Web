@@ -139,7 +139,7 @@ Then open these pages:
 | <http://localhost:8765/demo/index.html> | The editor with its whole toolbar and three buttons of the page's own: collapsible headings, a dark theme and read-only. A status bar, and a Download .md button. |
 | <http://localhost:8765/demo/element.html> | `<markdown-editor>` as a field of a form, and what the form submits. |
 | <http://localhost:8765/demo/tinypad.html> | TinyPad: the text view the editor is built on, used on its own as a small word processor. |
-| <http://localhost:8765/demo/maxmark.html> | An example of a whole editor round the component, made to resemble MaxMark: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved. |
+| <http://localhost:8765/demo/webmark.html> | WebMark, an example of a whole editor round the component, made to resemble MaxMark: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved. |
 | <http://localhost:8765/test/index.html> | The tests. |
 
 In the demo, `window.editor` is the editor: you can try every method of Part II in the
@@ -2263,7 +2263,7 @@ milliseconds. Nothing needs to be done for it.
 
 ### 37.11 Find and replace of your own
 
-The editor has no find bar of its own yet. A page can make one from the text view, `editor.view`, as the example `demo/maxmark.html` does (`demo/maxmark/app.js` and `text.js`): a paragraph's runs say what is text and what is Markdown syntax out of sight (`hidden`), `setHighlights` marks the matches, `select` selects one, and `typeOver` replaces it as you would by selecting it and typing. Inside `inOneStep`, a whole Replace All is one step of undo.
+The editor has no find bar of its own yet. A page can make one from the text view, `editor.view`, as WebMark, the example `demo/webmark.html`, does (`demo/webmark/app.js` and `text.js`): a paragraph's runs say what is text and what is Markdown syntax out of sight (`hidden`), `setHighlights` marks the matches, `select` selects one, and `typeOver` replaces it as you would by selecting it and typing. Inside `inOneStep`, a whole Replace All is one step of undo.
 
 ```js
 // Replaces every `term` in the text that is shown.
@@ -2289,7 +2289,7 @@ function replaceAll(term, replacement) {
 }
 ```
 
-The last match is replaced first, so that the ones before it stay where they were found. This finds a term inside one run of text; the example also finds one that runs over a change of format ("DOM is" in `**DOM** is`), and leaves out the syntax that the caret's paragraph shows (runs whose `styleId` has `syntax` in it).
+The last match is replaced first, so that the ones before it stay where they were found. This finds a term inside one run of text; WebMark also finds one that runs over a change of format ("DOM is" in `**DOM** is`), and leaves out the syntax that the caret's paragraph shows (runs whose `styleId` has `syntax` in it).
 
 To change the Markdown at a place of the view yourself, `offsetAt(position)` gives the place's offset for `editor.controller.replace` (chapter 37.6), and `positionAt(offset)` is the way back.
 
@@ -2310,7 +2310,7 @@ To change the Markdown at a place of the view yourself, `offsetAt(position)` giv
   and is then given the `drop`.
 - **Pasting** takes the clipboard's plain text: formats copied from a web page or a word
   processor are not turned into Markdown.
-- **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as the example `demo/maxmark.html` does.
+- **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as WebMark (`demo/webmark.html`) does.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.
 - **Character entities in a link's address or title** are read only when they are numbered

@@ -1,7 +1,10 @@
-// The example editor: a page round MarkdownEditor made to resemble MaxMark, the Windows editor this one is the web
-// counterpart of (MarkdownTools: MaxMark/MainWindow.xaml, Documents/user-manual-maxmark.md). Its menus, toolbar, tabs,
-// panes, find bar and status bar are MaxMark's, in MaxMark's order, as far as a page can have them: every item here
-// does something, and what MaxMark has and the editor on the web does not is left out (Help > About lists it).
+// WebMark, the example editor: a page round MarkdownEditor made to resemble MaxMark, the Windows editor that
+// MarkdownEditor.Web is the web counterpart of (MarkdownTools: MaxMark/MainWindow.xaml,
+// Documents/user-manual-maxmark.md). It is an example and no product, and it is not MaxMark: it has a name of its own,
+// which the user chose (2026-12-02: "Don't call the sample editor MaxMark! This will be confusing"). Its menus,
+// toolbar, tabs, panes, find bar and status bar are MaxMark's, in MaxMark's order, as far as a page can have them:
+// every item here does something, and what MaxMark has and the editor on the web does not is left out (Help > About
+// lists it).
 //
 // Each open document is a MarkdownEditor of its own, with no toolbar: it keeps its history, its caret and its place
 // while another is in front (the one in front is in the page; the others are out of it, `disconnect()`ed). The page's
@@ -20,7 +23,7 @@ import {
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS,
 } from './text.js';
 
-const APP_NAME = 'Markdown Editor';
+const APP_NAME = 'WebMark';
 const $ = (id) => document.getElementById(id);
 
 function el(tag, className, text) {
@@ -32,7 +35,7 @@ function el(tag, className, text) {
 
 // ---- Settings: how the window looks, kept in the browser between visits ---------------------------------------------
 
-const SETTINGS_KEY = 'markdown-editor-example-settings';
+const SETTINGS_KEY = 'webmark-settings';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
@@ -1321,8 +1324,9 @@ async function keyboardShortcuts() {
 
 function about() {
     return tell(`About ${APP_NAME}`,
-        `${APP_NAME} is an example of MarkdownEditor.Web, a WYSIWYG Markdown editor for web pages, made to resemble ` +
-        'MaxMark, the Windows editor it is the web counterpart of.\n\n' +
+        `${APP_NAME} is an example of what a page can make of MarkdownEditor.Web, a WYSIWYG Markdown editor for web ` +
+        'pages. Its window is laid out as MaxMark\'s is, the Windows editor that MarkdownEditor.Web is the web ' +
+        'counterpart of. It is not MaxMark, and it is not a product.\n\n' +
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in MaxMark\'s order, and every item of them does something here.\n\n' +
         'What MaxMark has and this page leaves out: books, printing and PDF, exporting, importing, stylesheets and ' +
@@ -1362,4 +1366,4 @@ if (sample === null) newDoc();
 else createDoc({ name: 'sample.md', text: sample, source: sampleUrl, imageBase: new URL('./', sampleUrl).href });
 
 // (for whoever drives the page: a test, the console)
-window.example = { docs, get active() { return active; }, settings, find, menus };
+window.webmark = { docs, get active() { return active; }, settings, find, menus };

@@ -1,6 +1,6 @@
-// The example editor's dialogs, each a <dialog> shown over the page and answered with a promise: a message, a choice
-// between buttons, a question with a box to answer in, and a small form. Escape cancels one (its answer is null), and
-// Enter chooses its first button.
+// WebMark's dialogs (the example editor's), each a <dialog> shown over the page and answered with a promise: a
+// message, a choice between buttons, a question with a box to answer in, and a small form. Escape cancels one (its
+// answer is null), and Enter chooses its first button.
 
 function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -59,7 +59,7 @@ export function choose(title, message, buttons) {
 }
 
 /** Asks for a line of text, `value` in the box to start with: what was typed, or null when cancelled. */
-export async function ask(question, value = '', title = 'Markdown Editor') {
+export async function ask(question, value = '', title = 'WebMark') {
     const label = el('label', 'dialog-field');
     const input = el('input');
     input.type = 'text';
