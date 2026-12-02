@@ -569,16 +569,28 @@ function removeItemMarker(state, p) {
     return result(source, lineStart + replacement.length);
 }
 
-// Backspace at the start of a quote's paragraph: one level of quote comes off its lines.
+// Backspace at the start of a quote's paragraph: one level of quote comes off its lines. Where that would make it more
+// of the paragraph on the line before it ("a", "> b" would be "a b"), a blank line goes before it, as before an item
+// whose marker comes off: it stays a paragraph of its own.
 function unquote(state, p) {
     let source = state.source;
     let caret = p.contentStart;
+    let outer = '';
     for (let line = p.lastLine; line >= p.firstLine; line--) {
         const quotes = state.marks(line).filter((mark) => mark.kind === 'quote');
         if (!quotes.length) continue;
         const mark = quotes[quotes.length - 1];
         source = source.slice(0, mark.start) + source.slice(mark.end);
-        if (line === p.firstLine) caret -= mark.end - mark.start;
+        if (line === p.firstLine) {
+            caret -= mark.end - mark.start;
+            outer = state.blankPrefix(line, mark.start);
+        }
+    }
+    const first = p.firstLine;
+    if (first > 0 && !state.isBlankLine(first - 1) && new MarkdownState(source).paragraphAt(caret).firstLine < first) {
+        const at = state.lineStart(first);
+        source = source.slice(0, at) + outer + '\n' + source.slice(at);
+        caret += outer.length + 1;
     }
     return result(source, caret);
 }

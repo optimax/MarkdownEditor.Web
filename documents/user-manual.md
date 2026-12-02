@@ -921,6 +921,8 @@ A quote is drawn with a bar on its left, its text in a quieter color.
 
 - **Enter on an empty paragraph of a quote** leaves the quote.
 - **Backspace at the start of a quote's paragraph** takes one level of quote off its lines.
+  It stays a paragraph of its own: right under a line of text, a blank line is put before
+  it, since without one it would be more of that text.
 - **Quotes nest**: `> > ` is a quote in a quote, drawn with two bars. A quote may hold lists,
   code and headings.
 

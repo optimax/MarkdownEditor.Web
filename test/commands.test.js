@@ -86,6 +86,24 @@ test('Backspace', () => {
     check(commands.backspace, 'a **«bold»** d', 'a ¦ d');
 });
 
+test('Backspace at the start of a quote\'s paragraph: its marker off, and still a paragraph of its own', () => {
+    check(commands.backspace, '> ¦b', '¦b');
+    check(commands.backspace, 'a\n\n> ¦b', 'a\n\n¦b');
+    check(commands.backspace, '> > ¦b', '> ¦b');
+    // (right under a line of text it would be more of that paragraph: a blank line goes before it)
+    check(commands.backspace, 'a\n> ¦b', 'a\n\n¦b');
+    check(commands.backspace, 'a\n>¦b', 'a\n\n¦b');
+    check(commands.backspace, 'a\n> ¦b\n> c', 'a\n\n¦b\nc');
+    check(commands.backspace, '- a\n> ¦b', '- a\n\n¦b');
+    check(commands.backspace, '> a\n> > ¦b', '> a\n>\n> ¦b'); // (in the quote that is left: the blank line is that quote's)
+    check(commands.backspace, '- x\n\n  a\n  > ¦b', '- x\n\n  a\n\n  ¦b');
+    // (where it is its own paragraph without one, none is put in)
+    check(commands.backspace, '# h\n> ¦b', '# h\n¦b');
+    check(commands.backspace, 'a\n> > ¦b', 'a\n> ¦b');
+    check(commands.backspace, '> a\n>\n> ¦b', '> a\n>\n¦b');
+    check(commands.backspace, '```\nx\n```\n> ¦b', '```\nx\n```\n¦b');
+});
+
 test('Delete', () => {
     check(commands.deleteForward, 'a¦b', 'a¦');
     check(commands.deleteForward, 'a¦\n\nb', 'a¦b');
