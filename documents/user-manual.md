@@ -1542,7 +1542,8 @@ document or in the raw Markdown view.
 `'paragraph'`, `'h1'` to `'h6'`, `'quote'`, `'bullet'`, `'number'`, `'task'`,
 `'codeblock'`, `'rule'`, `'table'`, `'link'`, `'image'`, `'marks'`, `'numbers'`,
 `'types'`, `'outline'`, `'raw'`, `'zoomin'`, `'zoomout'`, `'zoom'`, `'collapseAll'` and
-`'expandAll'`. An unknown name throws an error.
+`'expandAll'`. An unknown name throws an error; `MarkdownEditor.isCommand(name)` says
+beforehand whether a name is one of these.
 
 Examples:
 
@@ -1624,6 +1625,12 @@ gives the new document.
 `'|'` is a separator. A list of your own shows those items, in that order. Appendix D says
 what each one is. One more item, `'outline'` (collapsible headings on and off), is not in
 the default list: a page that wants to offer it adds it.
+
+An item may be the name of any command `execute` takes (chapter 29): one the editor has no
+icon for, such as `'h2'` or `'sub'`, is a button of its name. A name that is no command, a
+misspelt `'bolld'`, is shown too, so that you see it: as a button that is off and stays off,
+with its name for its text and a tooltip that says the name is no command.
+`MarkdownEditor.isCommand(name)` says whether a name is a command's.
 
 ```js
 // Only the formats

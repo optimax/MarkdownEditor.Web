@@ -463,10 +463,11 @@ test('a toolbar item\'s name is written as text, never as markup', () => {
     const markup = '<img src="data:," onerror="window.toolbarMarkupRan = true">';
     const editor = new MarkdownEditor(stage, { markdown: 'x', toolbar: [markup, 'h2', 'constructor', 'strong'] });
     const [unknown, heading, inherited, strong] = editor.toolbar.querySelectorAll('button');
-    equal([unknown.childElementCount, unknown.textContent, unknown.title], [0, markup, markup], 'a name that is no command');
+    equal([unknown.childElementCount, unknown.textContent, unknown.title.includes(markup)], [0, markup, true],
+        'a name that is no command');
     equal(editor.toolbar.querySelector('img'), null, 'no element made of it');
     equal([heading.textContent, heading.childElementCount], ['h2', 0], 'a command with no icon: its name');
-    equal([inherited.textContent, inherited.title], ['constructor', 'constructor'], 'nothing of Object\'s for a name');
+    equal([inherited.textContent, inherited.disabled], ['constructor', true], 'nothing of Object\'s for a name');
     equal([!!strong.querySelector('svg path'), strong.title], [true, 'Bold (Ctrl+B)'], 'the editor\'s own icon and label');
     heading.click();
     equal(editor.value, '## x', 'the command runs');
@@ -474,6 +475,55 @@ test('a toolbar item\'s name is written as text, never as markup', () => {
     // (the element's `toolbar` attribute: its words are names)
     editor.toolbarItems = '<b>bold</b> undo'.split(' ');
     equal([editor.toolbar.querySelector('b'), editor.toolbar.querySelectorAll('button').length], [null, 2]);
+});
+
+test('a toolbar item whose name is no command is shown disabled, and stays so', async () => {
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const editor = new MarkdownEditor(stage, { markdown: 'x', toolbar: ['bolld', 'h2', 'strong', 'raw'] });
+    const [misspelt, heading, strong] = editor.toolbar.querySelectorAll('button');
+    const errors = [];
+    const onError = (event) => errors.push(event.message);
+    window.addEventListener('error', onError);
+    equal([misspelt.disabled, misspelt.textContent, misspelt.title], [true, 'bolld',
+        '"bolld" is not a command of the editor\'s'], 'its name still, and why it is off');
+    misspelt.click();
+    misspelt.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    equal([editor.value, errors], ['x', []], 'no click: nothing done, and nothing thrown');
+    equal([heading.disabled, strong.disabled], [false, false], 'a command with no icon, and one with one');
+    heading.click();
+    equal(editor.value, '## x', 'h2 works');
+    // (whatever turns the toolbar's commands on and off leaves it off: a read-only document, the raw view, and back)
+    editor.readOnly = true;
+    equal([misspelt.disabled, heading.disabled], [true, true], 'read-only');
+    editor.readOnly = false;
+    editor.rawMode = true;
+    editor.rawMode = false;
+    editor.select(1);
+    equal([misspelt.disabled, heading.disabled], [true, false], 'and after');
+    // (the keyboard's way through the toolbar steps over it)
+    const press = (key) => document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    editor.focusToolbar();
+    press('Home');
+    equal(document.activeElement === heading, true, 'Home: the first control that can be used, not the one that is off');
+    press('ArrowLeft');
+    equal(document.activeElement === editor.buttons.get('raw'), true, 'Left from it goes round to the last, not onto it');
+    equal(misspelt.tabIndex, -1, 'and it is no Tab stop');
+    // (the one list of the names: `execute` and the toolbar cannot differ)
+    equal([MarkdownEditor.isCommand('bolld'), MarkdownEditor.isCommand('h2'), MarkdownEditor.isCommand('constructor')],
+        [false, true, false]);
+    let thrown = null;
+    try {
+        editor.execute('bolld');
+    } catch (error) {
+        thrown = error.message;
+    }
+    equal(thrown, 'MarkdownEditor: no command "bolld".', 'execute still throws for a name that is none');
+    for (const name of DEFAULT_TOOLBAR) {
+        if (name !== '|' && name !== 'block') equal(MarkdownEditor.isCommand(name), true, `${name} is a command`);
+    }
+    window.removeEventListener('error', onError);
 });
 
 test('a read-only editor shows no syntax at the caret', async () => {

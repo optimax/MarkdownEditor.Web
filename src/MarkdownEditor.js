@@ -106,6 +106,33 @@ const LABELS = {
 const BLOCK_OPTIONS = [['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'],
     ['h4', 'Heading 4'], ['h5', 'Heading 5'], ['h6', 'Heading 6']];
 
+// The commands by their names, each a function of the editor: the one list of the names there are. `execute` runs them
+// from it, and the toolbar asks it whether an item's name is a command (`MarkdownEditor.isCommand`), so that the two
+// cannot differ: a name that is not here is a button shown disabled, and `execute` throws for it.
+const COMMANDS = new Map([
+    ...['strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'].map(
+        (format) => [format, (editor) => editor.toggleInline(format)]),
+    ...[1, 2, 3, 4, 5, 6].map((level) => ['h' + level, (editor) => editor.setHeadingLevel(level)]),
+    ...['paragraph', 'quote', 'bullet', 'number', 'task'].map((type) => [type, (editor) => editor.setBlockType(type)]),
+    ['undo', (editor) => editor.undo()],
+    ['redo', (editor) => editor.redo()],
+    ['codeblock', (editor) => editor.setBlockType('code')],
+    ['rule', (editor) => editor.insertRule()],
+    ['table', (editor) => editor.insertTable()],
+    ['link', (editor) => editor.promptLink()],
+    ['image', (editor) => editor.promptImage()],
+    ['marks', (editor) => void (editor.showFormattingMarks = !editor.showFormattingMarks)],
+    ['numbers', (editor) => void (editor.showParagraphNumbers = !editor.showParagraphNumbers)],
+    ['types', (editor) => void (editor.showParagraphTypes = !editor.showParagraphTypes)],
+    ['outline', (editor) => void (editor.showOutline = !editor.showOutline)],
+    ['zoomin', (editor) => editor.zoomIn()],
+    ['zoomout', (editor) => editor.zoomOut()],
+    ['zoom', (editor) => editor.resetZoom()],
+    ['collapseAll', (editor) => editor.collapseAll()],
+    ['expandAll', (editor) => editor.expandAll()],
+    ['raw', (editor) => editor.toggleRawMode()],
+]);
+
 export class MarkdownEditor extends EventTarget {
     /**
      * @param {HTMLElement|string} target The element (or a selector of it) the editor goes into; it fills it.
@@ -583,40 +610,19 @@ export class MarkdownEditor extends EventTarget {
         return window.prompt(question, value);
     }
 
-    /** A command by name, as the toolbar runs it ('strong', 'h2', 'bullet', 'undo', 'table', 'link'...). */
+    /**
+     * A command by name, as the toolbar runs it ('strong', 'h2', 'bullet', 'undo', 'table', 'link'...): one of COMMANDS'.
+     * A name that is none throws.
+     */
     execute(name) {
-        if (['strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'].includes(name)) return this.toggleInline(name);
-        if (/^h[1-6]$/.test(name)) return this.setHeadingLevel(+name[1]);
-        if (['paragraph', 'quote', 'bullet', 'number', 'task'].includes(name)) return this.setBlockType(name);
-        switch (name) {
-            case 'undo': return this.undo();
-            case 'redo': return this.redo();
-            case 'codeblock': return this.setBlockType('code');
-            case 'rule': return this.insertRule();
-            case 'table': return this.insertTable();
-            case 'link': return this.promptLink();
-            case 'image': return this.promptImage();
-            case 'marks':
-                this.showFormattingMarks = !this.showFormattingMarks;
-                return undefined;
-            case 'numbers':
-                this.showParagraphNumbers = !this.showParagraphNumbers;
-                return undefined;
-            case 'types':
-                this.showParagraphTypes = !this.showParagraphTypes;
-                return undefined;
-            case 'outline':
-                this.showOutline = !this.showOutline;
-                return undefined;
-            case 'zoomin': return this.zoomIn();
-            case 'zoomout': return this.zoomOut();
-            case 'zoom': return this.resetZoom();
-            case 'collapseAll': return this.collapseAll();
-            case 'expandAll': return this.expandAll();
-            case 'raw': return this.toggleRawMode();
-            default:
-                throw new Error(`MarkdownEditor: no command "${name}".`);
-        }
+        const command = COMMANDS.get(name);
+        if (!command) throw new Error(`MarkdownEditor: no command "${name}".`);
+        return command(this);
+    }
+
+    /** Whether `name` is a command's: one `execute` takes, and a toolbar item of that name a button that runs it. */
+    static isCommand(name) {
+        return COMMANDS.has(name);
     }
 
     // ---- Keys, toolbar, links ---------------------------------------------------------------------------------------
@@ -751,6 +757,17 @@ export class MarkdownEditor extends EventTarget {
             // the element's `toolbar` attribute -- and is written as text, never as markup; one with no icon, a
             // command such as 'h2' or a name that is no command, is a button of its text)
             const own = (table) => (Object.prototype.hasOwnProperty.call(table, item) ? table[item] : null);
+            if (!COMMANDS.has(item)) {
+                // (a name that is no command -- misspelt, say: shown, so that the page's author sees which name it is,
+                // and off for good, whatever the document's state turns on and off -- it is none of `this.buttons`,
+                // which `_refreshToolbar` goes through -- and the keyboard's way through the toolbar steps over it)
+                button.textContent = String(item);
+                button.title = `"${item}" is not a command of the editor's`;
+                button.setAttribute('aria-label', button.title);
+                button.disabled = true;
+                bar.append(button);
+                continue;
+            }
             const label = own(LABELS) ?? String(item);
             button.title = label;
             button.setAttribute('aria-label', label);

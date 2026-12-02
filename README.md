@@ -110,7 +110,7 @@ What a page reads and calls:
 | `blockType` | The type of the paragraph at the caret. |
 | `insertTable()` | Also `insertRule()`, `insertCodeBlock()`, `insertLink(url)`, |
 | | `insertImage(url, alt)`. |
-| `execute(name)` | Any toolbar command by name (`'h2'`, `'bullet'`, `'link'`...). |
+| `execute(name)` | Any toolbar command by name (`'h2'`, `'bullet'`, `'link'`...). `MarkdownEditor.isCommand(name)` says whether a name is one. |
 | `toolbarItems` | The toolbar's items: set it to change which buttons show, and their order. |
 | `refreshToolbar()` | Shows your own buttons' state again (pressed, enabled). |
 | `rawMode`, `toggleRawMode()` | The raw Markdown view on or off (below). |
@@ -152,7 +152,8 @@ new MarkdownEditor('#editor', {
 });
 ```
 
-`<markdown-editor toolbar="undo redo | strong em">` picks the editor's items by name.
+`<markdown-editor toolbar="undo redo | strong em">` picks the editor's items by name. A name
+that is no command is shown as a button that is off, so that a misspelt one is seen.
 
 **The raw Markdown view** (`rawMode`, the toolbar's last button, Ctrl+Shift+R) shows the
 Markdown itself in the editor, as plain text, and lets you edit it there, as MaxPad's View >
