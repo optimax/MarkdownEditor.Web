@@ -13,11 +13,11 @@ export const isSyntax = (run) => !!run.hidden || SYNTAX_STYLE.test(run.styleId ?
 const CODE_STYLE = /(^|\+)code($|\+)/;
 
 /**
- * The text a paragraph of the view shows, as MaxMark searches it: `text`, its runs' text without the Markdown syntax
- * (a line ending inside the paragraph a space), and `pieces`, where each stretch of it is in the paragraph: `{ at`
- * (its index in `text`), `start` (its index in the paragraph), `length`, `code` (inline code) `}`. The view shows a
- * line ending inside a paragraph as a space, which is then a character of a piece like any other, and a hard break's
- * as U+2028, which is of no piece.
+ * The text a paragraph of the view shows, as MaxMark and MarkPad search it: `text`, its runs' text without the
+ * Markdown syntax (a line ending inside the paragraph a space), and `pieces`, where each stretch of it is in the
+ * paragraph: `{ at` (its index in `text`), `start` (its index in the paragraph), `length`, `code` (inline code) `}`.
+ * The view shows a line ending inside a paragraph as a space, which is then a character of a piece like any other,
+ * and a hard break's as U+2028, which is of no piece.
  */
 export function shownOf(paragraph) {
     const pieces = [];
@@ -90,7 +90,8 @@ const isWordAt = (text, index) => index >= 0 && index < text.length && WORD.test
 
 /**
  * Where `term` is in `text`: `[{ start, end }]`, in order, none over another. `matchCase` tells capitals from small
- * letters; `wholeWord` takes only a match with no letter, digit or _ right before or after it (MaxMark's two boxes).
+ * letters; `wholeWord` takes only a match with no letter, digit or _ right before or after it: the two boxes of
+ * MaxMark's and MarkPad's find bars.
  */
 export function findIn(text, term, { matchCase = false, wholeWord = false } = {}) {
     const out = [];

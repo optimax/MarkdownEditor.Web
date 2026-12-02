@@ -1,14 +1,16 @@
-// WebMark, the example editor: a page round MarkdownEditor made to resemble MaxMark, the Windows editor that
-// MarkdownEditor.Web is the web counterpart of (MarkdownTools: MaxMark/MainWindow.xaml,
-// Documents/user-manual-maxmark.md). It is an example and no product, and it is not MaxMark: it has a name of its own,
-// which the user chose (2026-12-02: "Don't call the sample editor MaxMark! This will be confusing"). Its menus,
-// toolbar, tabs, panes, find bar and status bar are MaxMark's, in MaxMark's order, as far as a page can have them:
-// every item here does something, and what MaxMark has and the editor on the web does not is left out (Help > About
-// lists it).
+// WebMark, the example editor: a page round MarkdownEditor made to resemble MaxMark and MarkPad, the two Markdown
+// editors for Windows whose windows are laid out alike (MaxMark, which MarkdownEditor.Web is the web counterpart of:
+// MarkdownTools, MaxMark/MainWindow.xaml and Documents/user-manual-maxmark.md; MarkPad: Delphi/Markdown,
+// MarkPad/Documents/user-manual-markpad.md). It is an example and no product, and it is neither of them: it has a
+// name of its own, which the user chose (2026-12-02: "Don't call the sample editor MaxMark! This will be confusing"),
+// and where it names MaxMark it names MarkPad too (the user: "Whenever MaxMark is mentioned, MarkPad should be,
+// too"). Its menus, toolbar, tabs, panes, find bar and status bar are theirs, in their order, as far as a page can
+// have them: every item here does something, and what they have and the editor on the web does not is left out
+// (Help > About lists it).
 //
 // Each open document is a MarkdownEditor of its own, with no toolbar: it keeps its history, its caret and its place
 // while another is in front (the one in front is in the page; the others are out of it, `disconnect()`ed). The page's
-// commands use the editor's public members, and its view (`editor.view`) for what MaxMark's own window asks its view:
+// commands use the editor's public members, and its view (`editor.view`) for what a window asks of its text view:
 // the text as it is shown (find, the outline, the counts), `typeOver` to change it as the user would, and
 // `setHighlights` for the matches.
 
@@ -134,7 +136,8 @@ function createDoc(file) {
     }));
     editor.addEventListener('clipboardunavailable', () => tell('The clipboard could not be used',
         'The browser did not let this page use the clipboard. Ctrl+X, Ctrl+C and Ctrl+V in the text always work.'));
-    // (a right click: the view has put the caret where it was clicked; the menu is MaxMark's, not the browser's)
+    // (a right click: the view has put the caret where it was clicked; the menu is MaxMark's and MarkPad's, not the
+    // browser's)
     host.addEventListener('contextmenu', (event) => {
         event.preventDefault();
         menus.openAt(event.clientX, event.clientY, contextMenu);
@@ -1325,13 +1328,13 @@ async function keyboardShortcuts() {
 function about() {
     return tell(`About ${APP_NAME}`,
         `${APP_NAME} is an example of what a page can make of MarkdownEditor.Web, a WYSIWYG Markdown editor for web ` +
-        'pages. Its window is laid out as MaxMark\'s is, the Windows editor that MarkdownEditor.Web is the web ' +
-        'counterpart of. It is not MaxMark, and it is not a product.\n\n' +
+        'pages. Its window is laid out as those of MaxMark and MarkPad are, the Markdown editors for Windows. It is ' +
+        'neither of them, and it is not a product.\n\n' +
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
-        'are this page\'s, in MaxMark\'s order, and every item of them does something here.\n\n' +
-        'What MaxMark has and this page leaves out: books, printing and PDF, exporting, importing, stylesheets and ' +
-        'highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the table commands ' +
-        'beyond Insert Table, and the Text menu beyond the case of letters and the line endings.');
+        'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
+        'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
+        'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
+        'table commands beyond Insert Table, and the Text menu beyond the case of letters and the line endings.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

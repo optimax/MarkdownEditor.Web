@@ -3,8 +3,8 @@
 //
 //   { label, key, run, enabled, checked, items, plain }
 //
-// `label` with a _ before its access key, as MaxMark's own are written ("Save _As..."), or as it is when `plain` is
-// true; `key` the keys shown beside it; `run()` what it does; `enabled()` and `checked()`, asked when the menu opens,
+// `label` with a _ before its access key ("Save _As..."), or as it is when `plain` is true; `key` the keys shown
+// beside it; `run()` what it does; `enabled()` and `checked()`, asked when the menu opens,
 // whether it can be chosen and whether it has a check mark; `items` a submenu, a list or a function that gives one when
 // the submenu opens.
 //
