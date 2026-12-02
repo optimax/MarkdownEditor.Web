@@ -15,14 +15,18 @@
 <div id="output"></div>
 <div id="stage"></div>
 <script type="module">
-  import { run } from './harness.js';
+  import { run, test } from './harness.js';
   const suites = new URLSearchParams(location.search).get('suites');
   const all = ['parser', 'projection', 'incremental', 'commands', 'view', 'editor', 'raw', 'element'];
   for (const name of suites ? suites.split(',') : all) {
     try {
       await import(`./${name}.test.js`);
     } catch (error) {
-      if (!String(error).includes('Failed to fetch')) throw error;
+      // (a suite that cannot be loaded -- its file missing, or a module it imports, or an error in it -- is a failure,
+      // not a suite left out: without its tests the run is not a clean one)
+      test(`the suite ${name}.test.js loads`, () => {
+        throw error;
+      });
     }
   }
   await run(document.getElementById('output'));

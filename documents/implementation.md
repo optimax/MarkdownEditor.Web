@@ -1206,7 +1206,11 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
 `test/index.html` runs the tests in the browser (the project needs no Node):
 `test/harness.js` gives `test`, `equal` and `ok`, runs every test, writes the failures into the
 page and leaves the results in `window.testResults`. `?suites=parser,commands` runs some of
-the suites; `?steps=150` makes the random test longer.
+the suites; `?steps=150` makes the random test longer. A suite that cannot be loaded (its
+file missing, or a module it imports, or an error in it) is a failed test of its own, "the
+suite ... loads", and the other suites still run. (It was left out without a word when the
+browser said "Failed to fetch", which it says of a source module renamed too, and the run
+stayed clean: 2026-12-02, finding 8 of `documents/claude-code-review-2026-12-01.md`.)
 
 | Suite | What it checks |
 | --- | --- |
