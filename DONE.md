@@ -307,3 +307,24 @@ there, so the underline and the closing `#`s stay with the heading (section 7.2 
 at the end of a setext heading's text it put the new paragraph between the text and its
 underline. A heading joined into the paragraph before it, or made a paragraph, now loses its
 closing syntax with its hashes (`a`, blank, `# ¦Title #` gave `aTitle #`).
+
+## [DONE] Enter at a Line Ending Inside a Paragraph Adds an Empty Paragraph
+
+`split` (`src/markdown/commands.js:229`) trims only spaces and tabs around the caret.
+Where the paragraph's source goes on to a new line, its own line ending stays beside the
+two that `split` puts in: Enter at the end of the first line of a paragraph of two lines,
+or at the start of the second, gives two blank lines, which the view shows as three
+paragraphs, the middle one empty. Section 7.2 of `documents/implementation.md` has two.
+In a quote, `> a` and `> b` get two `>` lines between them.
+
+When the caret is at a line's end or start inside the paragraph, take that line ending,
+and what the next line starts with, into the range that is replaced. Add tests: in a
+paragraph, in a quote and in a list item.
+
+Finding 6 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit bf4cf68): the break takes the place of the line ending the caret is at, with
+the next line's prefix and a hard break's backslash or spaces (`breakRange`; section 7.2 of
+`documents/implementation.md`), in a paragraph, a quote and a list item. Shift+Enter at
+such a line ending was wrong the same way (its backslash became text and the paragraph two)
+and now makes the line ending a hard break.

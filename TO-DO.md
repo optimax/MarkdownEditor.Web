@@ -25,21 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Enter at a Line Ending Inside a Paragraph Adds an Empty Paragraph
-
-`split` (`src/markdown/commands.js:229`) trims only spaces and tabs around the caret.
-Where the paragraph's source goes on to a new line, its own line ending stays beside the
-two that `split` puts in: Enter at the end of the first line of a paragraph of two lines,
-or at the start of the second, gives two blank lines, which the view shows as three
-paragraphs, the middle one empty. Section 7.2 of `documents/implementation.md` has two.
-In a quote, `> a` and `> b` get two `>` lines between them.
-
-When the caret is at a line's end or start inside the paragraph, take that line ending,
-and what the next line starts with, into the range that is replaced. Add tests: in a
-paragraph, in a quote and in a list item.
-
-Finding 6 of `documents/claude-code-review-2026-12-01.md`.
-
 ## A Rule, Table or Code Block Inserted Into the Middle of a Block
 
 `insertAfterBlock` (`src/markdown/blocks.js:231`) inserts after `p.lastLine`, the last
