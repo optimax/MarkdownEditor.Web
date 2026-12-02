@@ -27,9 +27,9 @@
   <button data-format="i" title="Ctrl+I"><i>I</i></button>
   <button data-format="u" title="Ctrl+U"><u>U</u></button>
   <button data-style="normal" title="Ctrl+Shift+N">Normal</button>
-  <button data-style="h1" title="Ctrl+Alt+1">Heading 1</button>
-  <button data-style="h2" title="Ctrl+Alt+2">Heading 2</button>
-  <button data-style="h3" title="Ctrl+Alt+3">Heading 3</button>
+  <button data-style="h1">Heading 1</button>
+  <button data-style="h2">Heading 2</button>
+  <button data-style="h3">Heading 3</button>
   <button id="save" title="Ctrl+S">Save .tiny</button>
 </header>
 <div id="editor"></div>
@@ -115,10 +115,9 @@
   view.keymap.set('Ctrl+I', () => toggle('i'));
   view.keymap.set('Ctrl+U', () => toggle('u'));
   view.keymap.set('Ctrl+Shift+N', () => setStyle('normal'));
-  view.keymap.set('Ctrl+Alt+1', () => setStyle('h1'));
-  view.keymap.set('Ctrl+Alt+2', () => setStyle('h2'));
-  view.keymap.set('Ctrl+Alt+3', () => setStyle('h3'));
   view.keymap.set('Ctrl+S', save);
+  // The headings have no keys here: the tutorial's are Ctrl+Alt+1 to 3, and Ctrl+Alt is AltGr, which types a character
+  // with a digit on a Spanish and on a French keyboard (2026-12-02, the user, of these keys: "they should go").
 
   const keepFocus = (fn) => (event) => { event.preventDefault(); fn(); view.focus(); };
   document.getElementById('undo').addEventListener('mousedown', keepFocus(doUndo));

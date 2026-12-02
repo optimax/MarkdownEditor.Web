@@ -165,9 +165,7 @@ second time), each on its own branch merged into main:
   the commands' names are one list, `COMMANDS`, for `execute` and the toolbar
   (`MarkdownEditor.isCommand`; section 11).
 
-- Ctrl+Alt+0 to 6, the headings' second keys, are gone as well (the user, asked whether they
-  should go, AltGr and a digit typing a character on a Spanish and on a French keyboard:
-  "Remove them"): no key of the editor's is on Ctrl and Alt (section 11).
+- Ctrl+Alt+0 to 6, the headings' second keys, are gone as well (the user, asked whether they should go, AltGr and a digit typing a character on a Spanish and on a French keyboard: "Remove them"): no key of the editor's is on Ctrl and Alt (section 11). TinyPad's Ctrl+Alt+1 to 3 are gone too (the user: "they should go"): its headings have their buttons and no keys, where the WPF control's tutorial has those keys for them.
 
 The agent rules (2026-12-02, the user's decision for every project of theirs): `AGENTS.md`, `TO-DO-INSTRUCTIONS.md` and `CLAUDE.md` are copies of the masters kept in the user's `.projects` repository, and are not changed here. This project's own rules, which were its `AGENTS.md`, are the root `implementation.md`, and the test step of the old `TO-DO-INSTRUCTIONS.md` is its section 14, "After Each Task". What was `documents/implementation.md` is `documents/how-the-editor-works.md`, with its sections numbered as they were: it is "the document" of the paragraphs above. Only documents changed: no source, and no test was run for it.
 
@@ -208,7 +206,8 @@ The decisions are in `documents/how-the-editor-works.md`; the ones a new session
 - Tried with real keys in the demo on 2026-12-02: Delete at the end of a setext heading's
   text, and Ctrl+Z; Enter at the end of a line inside a paragraph; Delete and typing over a
   selection across a table's cells; Ctrl+Shift+Q, C and L, each doing its command;
-  Ctrl+Alt+2 doing nothing, and Ctrl+2 making a Heading 2; in the
+  Ctrl+Alt+2 doing nothing, and Ctrl+2 making a Heading 2; in TinyPad, Ctrl+Alt+1 and
+  Ctrl+Alt+2 doing nothing, its Heading 2 button and Ctrl+Shift+N doing theirs; in the
   element's demo, text typed, the element taken out of the page for 400 ms and put back,
   more typed, and two undos. Seen there too: the server's root opening the demo with its
   sample, and a toolbar with a name that is no command, greyed.

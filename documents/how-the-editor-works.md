@@ -1185,14 +1185,7 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   quits Firefox, which asks first: there the quote is the toolbar's. In the Claude desktop
   app's browser pane the three keys, pressed, do their commands.
 
-  **No key of the editor's is on Ctrl and Alt.** Ctrl+Alt+0 to 6, the headings' second keys
-  beside Ctrl+0 to 6 ("for a browser that keeps Ctrl+digits"), are gone as well (the user,
-  2026-12-02, asked whether they should go: "Remove them"): AltGr and a digit types a
-  character on a Spanish keyboard (1 to 6) and on a French one (0 and 2 to 6), and they were
-  neither MaxPad's nor MarkPad's. In a browser that keeps Ctrl and a digit for its tabs, the
-  headings are the toolbar's list, and Ctrl+= and Ctrl+-. (TinyPad, the view's demo, has
-  Ctrl+Alt+1 to 3 of its own, as the WPF control's tutorial has them: a host's keys, which
-  the view leaves to typing where AltGr types.)
+  **No key of the editor's is on Ctrl and Alt.** Ctrl+Alt+0 to 6, the headings' second keys beside Ctrl+0 to 6 ("for a browser that keeps Ctrl+digits"), are gone as well (the user, 2026-12-02, asked whether they should go: "Remove them"): AltGr and a digit types a character on a Spanish keyboard (1 to 6) and on a French one (0 and 2 to 6), and they were neither MaxPad's nor MarkPad's. In a browser that keeps Ctrl and a digit for its tabs, the headings are the toolbar's list, and Ctrl+= and Ctrl+-. Nor is any key of TinyPad's, the view's demo (`demo/tinypad.html`): the WPF control's tutorial has Ctrl+Alt+1 to 3 for its headings, and here they have no keys, only their buttons (the user, 2026-12-02, of those keys: "they should go").
 - **Zoom** is Ctrl and the mouse wheel, about 2% a notch, as MaxPad's (no keys); the
   browser's own page zoom is kept out. The toolbar's last items are MaxPad's Zoom Out, the
   zoom itself and Zoom In (2026-11-03, TO-DO "Scaling Editor Content"): `zoomOut()` and
