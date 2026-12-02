@@ -128,6 +128,8 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     await press(editor, '-', { ctrlKey: true, code: 'Minus' });
     equal(editor.value, '# Title\n\nText');
     await press(editor, '3', { ctrlKey: true, altKey: true, code: 'Digit3' });
+    equal(editor.value, '# Title\n\nText', 'Ctrl+Alt and a digit is no key of the editor\'s: it is AltGr and the digit');
+    await press(editor, '3', { ctrlKey: true, code: 'Digit3' });
     equal(editor.value, '### Title\n\nText');
     equal(editor.selection.caret, 6, 'the caret stays in the text');
     equal(editor.zoom, 1, 'the keys no longer zoom');
@@ -227,7 +229,7 @@ test('Ctrl and a letter is the letter the layout types: QWERTZ\'s Z undoes, AZER
     checkView(editor);
 });
 
-test('AltGr and a key types its character, and Ctrl+Alt with a letter is no key of the editor\'s', async () => {
+test('AltGr and a key types its character, and nothing of the editor\'s is on Ctrl and Alt', async () => {
     const editor = makeEditor('Title\n\nb');
     editor.select(1);
     const down = (key, code) => {
@@ -243,11 +245,15 @@ test('AltGr and a key types its character, and Ctrl+Alt with a letter is no key 
     equal(down('|', 'Digit1'), false, 'Spanish AltGr+1');
     // (the letters with nothing typed, on a US keyboard: the line, the block of code and the quote were on them)
     equal([down('l', 'KeyL'), down('c', 'KeyC'), down('q', 'KeyQ')], [false, false, false], 'Ctrl+Alt+L, C and Q');
+    // (and the digits, the headings' second keys once: a Spanish and a French keyboard type characters with them)
+    const digits = ['0', '1', '2', '3', '4', '5', '6'].map((digit) => down(digit, 'Digit' + digit));
+    equal(digits.includes(true), false, 'Ctrl+Alt+0 to 6');
     await tick();
     equal(editor.value, 'Title\n\nb', 'and no command ran');
-    equal(down('2', 'Digit2'), true, 'Ctrl+Alt+2, where the layout types nothing with it: a heading still');
-    await tick();
-    equal(editor.value, '## Title\n\nb');
+    equal([...editor.view.keymap.keys()].filter((chord) => chord.includes('Alt+') && chord.includes('Ctrl+')), [],
+        'no key of the editor\'s is on Ctrl and Alt');
+    await press(editor, '2', { ctrlKey: true, code: 'Digit2' });
+    equal(editor.value, '## Title\n\nb', 'Ctrl and the digit is the heading\'s key');
     checkView(editor);
 });
 

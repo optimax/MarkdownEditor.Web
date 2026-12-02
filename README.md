@@ -199,7 +199,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
 | Ctrl+\`, Ctrl+Shift+X | Inline code, strikethrough |
 | Ctrl+K | A link |
-| Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6, paragraph (Ctrl+Alt+1 to 6 and 0 too) |
+| Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6, paragraph |
 | Ctrl+=, Ctrl+- | One heading level deeper (a paragraph becomes Heading 1), shallower |
 | Ctrl+Shift+7, 8, 9 | Numbered list, bullet list, task list |
 | Ctrl+Shift+Q, C, L | Quote, code block, horizontal line |
@@ -211,14 +211,14 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl and the mouse wheel | Zoom (about 2% a notch) |
 
 The keys are MaxPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switches tabs with
-them, and switches none when the page takes them; Ctrl+Alt+1 to 6 are there as well for a
-browser that keeps them. MaxPad's Ctrl+Shift+T, \[ and \] are the browser's own, so the lists
-are on Google Docs' keys. The quote, the code block and the line are on MaxPad's own keys:
-Ctrl+Shift+C is the browser's key for its developer tools, which the editor takes while it
-has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox, where the quote is the
-toolbar's. A character typed with AltGr is typed (the Polish ł, the Spanish and the French
-@): no command is on Ctrl+Alt and a letter, and Ctrl+Alt with a digit is a heading only
-where the layout types nothing with it.
+them, and switches none when the page takes them; in one that keeps them, the headings are
+the toolbar's list, and Ctrl+= and Ctrl+-. MaxPad's Ctrl+Shift+T, \[ and \] are the browser's
+own, so the lists are on Google Docs' keys. The quote, the code block and the line are on
+MaxPad's own keys: Ctrl+Shift+C is the browser's key for its developer tools, which the
+editor takes while it has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox,
+where the quote is the toolbar's. A character typed with AltGr is typed (the Polish ł, the
+Spanish and the French @), and no key of the editor's is on Ctrl and Alt, which is AltGr on
+Windows.
 
 ## How it is built
 

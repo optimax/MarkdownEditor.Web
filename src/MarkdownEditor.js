@@ -628,11 +628,12 @@ export class MarkdownEditor extends EventTarget {
     // ---- Keys, toolbar, links ---------------------------------------------------------------------------------------
 
     // The keys: MaxPad's (a browser gives a page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches none
-    // when the page takes them), with Ctrl+Alt+0 to 6 as well, as TinyPad's, for a browser that keeps Ctrl+digits;
-    // and other keys for the lists, where a browser keeps MaxPad's (Ctrl+Shift+T, [ and ]). The quote, the block of
-    // code and the horizontal line are on MaxPad's and MarkPad's Ctrl+Shift+Q, C and L (the user, 2026-12-02: "Follow
-    // the conventions of MaxMark and MarkPad, in that order, BUT avoid conflicts with non-English characters"): they were
-    // on Ctrl+Alt+Q, C and L, which are AltGr and the letter -- the Polish ć and ł, the German @ -- and no key there.
+    // when the page takes them), and other keys for the lists, where a browser keeps MaxPad's (Ctrl+Shift+T, [ and ]).
+    // The quote, the block of code and the horizontal line are on MaxPad's and MarkPad's Ctrl+Shift+Q, C and L (the
+    // user, 2026-12-02: "Follow the conventions of MaxMark and MarkPad, in that order, BUT avoid conflicts with
+    // non-English characters"). No key of the editor's is on Ctrl and Alt, which is AltGr: the three were on Ctrl+Alt+Q,
+    // C and L -- the Polish ć and ł, the German @ -- and the headings had Ctrl+Alt+0 to 6 as well as Ctrl+0 to 6, which
+    // type a character on a Spanish and on a French keyboard (the user, of those: "Remove them").
     _bindKeys() {
         const keys = this.view.keymap;
         const run = (fn) => () => {
@@ -649,10 +650,7 @@ export class MarkdownEditor extends EventTarget {
         keys.set('Ctrl+Shift+X', run(() => this.toggleInline('strike')));
         keys.set('Ctrl+`', run(() => this.toggleInline('code')));
         keys.set('Ctrl+K', run(() => this.promptLink()));
-        for (let level = 0; level <= 6; level++) {
-            keys.set(`Ctrl+${level}`, run(() => this.setHeadingLevel(level)));
-            keys.set(`Ctrl+Alt+${level}`, run(() => this.setHeadingLevel(level)));
-        }
+        for (let level = 0; level <= 6; level++) keys.set(`Ctrl+${level}`, run(() => this.setHeadingLevel(level)));
         keys.set('Ctrl+Shift+7', run(() => this.setBlockType('number')));
         keys.set('Ctrl+Shift+8', run(() => this.setBlockType('bullet')));
         keys.set('Ctrl+Shift+9', run(() => this.setBlockType('task')));

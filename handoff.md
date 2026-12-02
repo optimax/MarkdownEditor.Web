@@ -165,9 +165,11 @@ second time), each on its own branch merged into main:
   the commands' names are one list, `COMMANDS`, for `execute` and the toolbar
   (`MarkdownEditor.isCommand`; section 11).
 
-One task waits on the user in `TO-DO.md`, marked [QUESTION]: whether Ctrl+Alt+0 to 6, the
-headings' second keys, go as well, AltGr and a digit typing a character on a Spanish and on
-a French keyboard.
+- Ctrl+Alt+0 to 6, the headings' second keys, are gone as well (the user, asked whether they
+  should go, AltGr and a digit typing a character on a Spanish and on a French keyboard:
+  "Remove them"): no key of the editor's is on Ctrl and Alt (section 11).
+
+`TO-DO.md` has no task left.
 
 ## Design decisions
 
@@ -203,7 +205,8 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
   Claude desktop app's browser pane, in sight; 2026-12-02).
 - Tried with real keys in the demo on 2026-12-02: Delete at the end of a setext heading's
   text, and Ctrl+Z; Enter at the end of a line inside a paragraph; Delete and typing over a
-  selection across a table's cells; Ctrl+Shift+Q, C and L, each doing its command; in the
+  selection across a table's cells; Ctrl+Shift+Q, C and L, each doing its command;
+  Ctrl+Alt+2 doing nothing, and Ctrl+2 making a Heading 2; in the
   element's demo, text typed, the element taken out of the page for 400 ms and put back,
   more typed, and two undos. Seen there too: the server's root opening the demo with its
   sample, and a toolbar with a name that is no command, greyed.
@@ -229,9 +232,8 @@ The decisions are in `documents/implementation.md`; the ones a new session needs
 
 ## Next steps
 
-1. The user's answer to the [QUESTION] task of `TO-DO.md`, and what it asks for.
-2. Ctrl+Shift+C and Ctrl+Shift+Q pressed by hand in Chrome and in Firefox; then Firefox and
+1. Ctrl+Shift+C and Ctrl+Shift+Q pressed by hand in Chrome and in Firefox; then Firefox and
    Safari, mobile keyboards and input methods, a right-click's menu, a Mac's keys, a
    keyboard with an AltGr layout and a screen reader (NVDA, VoiceOver), tried by hand.
-3. Table commands, code highlighting, find and replace; the raw view's own stylesheet
+2. Table commands, code highlighting, find and replace; the raw view's own stylesheet
    (MaxPad's).

@@ -626,8 +626,8 @@ Ctrl+1 to Ctrl+6 are not switches: Ctrl+2 on a Heading 2 leaves it as it is. Eve
 the selection touches is changed.
 
 Some browsers switch tabs with Ctrl+1 to Ctrl+6. Chrome lets the editor have them while it
-has the focus; Ctrl+Alt+1 to Ctrl+Alt+6 (and Ctrl+Alt+0) do the same for a browser that keeps
-them.
+has the focus. In a browser that keeps them, use the toolbar's list, or Ctrl+= and Ctrl+-,
+which make the heading one level deeper or higher.
 
 ### 11.2 Writing in a heading
 
@@ -1342,8 +1342,8 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+Shift+X | Strikethrough |
 | Ctrl+\` | Inline code |
 | Ctrl+K | A link |
-| Ctrl+1 to Ctrl+6 | Heading 1 to 6 (Ctrl+Alt+1 to 6 too) |
-| Ctrl+0 | A paragraph (Ctrl+Alt+0 too) |
+| Ctrl+1 to Ctrl+6 | Heading 1 to 6 |
+| Ctrl+0 | A paragraph |
 | Ctrl+= | One heading level deeper (a paragraph becomes Heading 1) |
 | Ctrl+- | One heading level higher (Heading 1 becomes a paragraph) |
 | Ctrl+Shift+7 | Numbered list |
@@ -1403,9 +1403,8 @@ keys are the digits' whatever they type without Shift.
 
 **AltGr types.** On Windows, AltGr is Ctrl and Alt together, and many keyboard layouts type a
 character with it: the Polish ł is AltGr+L and ć is AltGr+C, the Spanish @ is AltGr+2, the
-French @ is AltGr+0. Such a key always types its character. So no command is on Ctrl+Alt and
-a letter, and Ctrl+Alt with a digit makes a heading only where the keyboard types nothing
-with it: on a Spanish or a French keyboard use Ctrl+1 to Ctrl+6.
+French @ is AltGr+0. Such a key always types its character, and no command of the editor's
+is on Ctrl and Alt with any key, so that none is in the way of a character on any keyboard.
 
 ------
 
@@ -2299,12 +2298,13 @@ script ran before the element was in the page, or the selector is wrong. A
 **The syntax does not show at the caret.** The editor does not have the focus (click in it),
 or it is read-only, or the page gave `revealSyntax: false`.
 
-**Ctrl+1 switches the browser's tab.** Some browsers keep Ctrl+1 to Ctrl+6. Use Ctrl+Alt+1 to
-Ctrl+Alt+6, or the toolbar's list.
+**Ctrl+1 switches the browser's tab.** Some browsers keep Ctrl+1 to Ctrl+6. Use the toolbar's
+list, or Ctrl+= and Ctrl+-.
 
-**Ctrl+Alt+2 types @, or another character, and makes no heading.** The keyboard layout
-types that character with AltGr and the key, and on Windows Ctrl+Alt is AltGr: the character
-is typed, as it should be (chapter 26). Use Ctrl+2.
+**Ctrl+Alt and a key does nothing, or types a character.** On Windows Ctrl+Alt is AltGr, which
+many keyboards type characters with, so the editor has no command there (chapter 26). The
+headings are on Ctrl+1 to Ctrl+6, the quote, the code block and the line on Ctrl+Shift+Q, C
+and L.
 
 **Ctrl+Shift+Q asks whether to quit, in Firefox.** It is Firefox's own key. Use the toolbar's
 quote button there (chapter 26).
