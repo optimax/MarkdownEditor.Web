@@ -25,20 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## An Unknown Toolbar Item's Name Written as HTML
-
-`_buildToolbar` (`src/MarkdownEditor.js:721`) puts a name that has no icon into its
-button with `innerHTML`. The names come from the page's `toolbar` option and from the
-words of the `toolbar` attribute of `<markdown-editor>`: `toolbar: ['<img/src=x>']` put
-an `<img>` element into the toolbar, and markup with an event handler would run script
-on a page that builds the attribute from text it does not control. A click on such a
-button then throws "no command".
-
-Write an unknown name with `textContent`, or leave out names that are neither commands
-nor objects. Add a test.
-
-Finding 15 of `documents/claude-code-review-2026-12-01.md`.
-
 ## A Literal U+2028 Becomes a Line Ending in the Raw View
 
 `sourceOfRaw` (`src/markdown/rawView.js:52`) makes every line separator of the view's

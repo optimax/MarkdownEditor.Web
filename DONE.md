@@ -484,3 +484,23 @@ without its last slash (`/demo`, which had the same fault) a redirect to the add
 it; the demo shows a message of its own when its sample cannot be loaded (section 13 of
 `documents/implementation.md`). Seen in the browser: the root opens the demo with its
 sample, `/demo` and `/test` go to their pages, a file that is not there is still a 404.
+
+## [DONE] An Unknown Toolbar Item's Name Written as HTML
+
+`_buildToolbar` (`src/MarkdownEditor.js:721`) puts a name that has no icon into its
+button with `innerHTML`. The names come from the page's `toolbar` option and from the
+words of the `toolbar` attribute of `<markdown-editor>`: `toolbar: ['<img/src=x>']` put
+an `<img>` element into the toolbar, and markup with an event handler would run script
+on a page that builds the attribute from text it does not control. A click on such a
+button then throws "no command".
+
+Write an unknown name with `textContent`, or leave out names that are neither commands
+nor objects. Add a test.
+
+Finding 15 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 944c598): a name with no icon of the editor's is a button of its text
+(`textContent`), and the icon and the label are looked up as the tables' own keys (section
+11 of `documents/implementation.md`). A name that is no command is still shown, as a button
+whose click throws `execute`'s error, which the manual documents; it is not left out, so
+that a page's author sees a misspelt name.
