@@ -86,6 +86,34 @@ test('Backspace', () => {
     check(commands.backspace, 'a **«bold»** d', 'a ¦ d');
 });
 
+test('Backspace and Delete at a line ending inside a paragraph take it whole, with what the next line starts with', () => {
+    // (Backspace at the start of a line after the first: one press joins the lines, in a quote and an item too, where
+    // what the line starts with is hidden)
+    check(commands.backspace, 'a\n¦b', 'a¦b');
+    check(commands.backspace, '> a\n> ¦b', '> a¦b');
+    check(commands.backspace, '> a\n>¦ b', '> a¦b'); // (the caret in what the line starts with)
+    check(commands.backspace, '> a\n¦b', '> a¦b');
+    check(commands.backspace, '- a\n  ¦b', '- a¦b');
+    check(commands.backspace, '- a\n\n  b\n  ¦c', '- a\n\n  b¦c');
+    check(commands.backspace, 'A\n¦B\n===', 'A¦B\n===');
+    const word = (command) => (state, selection) => command(state, selection, true);
+    check(word(commands.backspace), '> a\n> ¦b', '> a¦b');
+    // (a hard break goes with its backslash or its spaces, as MaxPad's)
+    check(commands.backspace, 'a\\\n¦b', 'a¦b');
+    check(commands.backspace, 'a  \n¦b', 'a¦b');
+    // (Delete at the end of the line above: the same)
+    check(commands.deleteForward, 'a¦\nb', 'a¦b');
+    check(commands.deleteForward, '> a¦\n> b', '> a¦b');
+    check(commands.deleteForward, '- a¦\n  b', '- a¦b');
+    check(commands.deleteForward, 'a¦\\\nb', 'a¦b');
+    check(commands.deleteForward, 'a¦  \nb', 'a¦b');
+    check(commands.deleteForward, 'a ¦\nb', 'a ¦b'); // (a space before the caret stays)
+    check(word(commands.deleteForward), '> a¦\n> b', '> a¦b');
+    // (in a line, as before)
+    check(commands.backspace, '> a\n> b¦c', '> a\n> ¦c');
+    check(commands.deleteForward, 'a¦b\nc', 'a¦\nc');
+});
+
 test('Backspace at the start of a quote\'s paragraph: its marker off, and still a paragraph of its own', () => {
     check(commands.backspace, '> ¦b', '¦b');
     check(commands.backspace, 'a\n\n> ¦b', 'a\n\n¦b');

@@ -489,6 +489,14 @@ export function backspace(state, selection, word = false) {
     if (c < p.start) return null;
     const blockStart = p.kind === 'cell' ? p.start : p.contentStart;
     if (c > blockStart || (c > p.start && c < blockStart)) {
+        // (at the start of a line after the paragraph's first, what is before the caret is the line ending: it goes
+        // with what the line starts with -- a quote's marker, an item's indentation, which the view hides and Backspace
+        // took a character at a time, nothing seen to happen -- and a hard break with its backslash or its spaces, as
+        // Delete takes them from the end of the line above)
+        if (isTextKind(p)) {
+            const { start, end, ending } = breakRange(state, p, c, textEnd(state, p));
+            if (ending >= 0 && ending < c) return result(state.replaced(start, end, ''), start);
+        }
         // (a character -- or a word -- of the text, or of the syntax shown at the caret)
         const i = c - p.start;
         let from = p.start + (word ? previousWordBoundary(p.text, i) : backspaceStart(p.text, i));
@@ -632,6 +640,12 @@ export function deleteForward(state, selection, word = false) {
     // underline after it, joins the next paragraph, and takes nothing of them)
     const end = textEnd(state, p);
     if (c < end) {
+        // (at the end of a line of the paragraph, what is after the caret is the line ending: it goes with the spaces
+        // before it, a hard break's backslash, and what the next line starts with)
+        if (isTextKind(p)) {
+            const range = breakRange(state, p, c, end);
+            if (range.ending >= c) return result(state.replaced(c, range.end, ''), c);
+        }
         const i = c - p.start;
         let to = Math.min(end, p.start + (word ? nextWordBoundary(p.text, i) : deleteEnd(p.text, i)));
         // (a line ending inside a paragraph goes with what the next line starts with: a quote's marker, an indent)
