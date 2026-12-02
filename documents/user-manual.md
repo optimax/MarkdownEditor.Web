@@ -2059,6 +2059,13 @@ element.editor.theme = { base: 'dark', fontSize: 15 };
 element.editor.toolbarItems = [...DEFAULT_TOOLBAR, '|', 'outline'];
 ```
 
+**Taking the element out of the page** (`element.remove()`, or a page that replaces what it
+shows) ends its editor, so that nothing of it is left in memory: `editor` is then `null`. The
+element keeps its Markdown: `value` still gives it, and can be set. Put back in a page, the
+element makes a new editor with that Markdown and its attributes; the undo history, the caret
+and anything a script set on the old `editor` are not kept, so set those again. Moving the
+element to another place in the page (`somewhere.append(element)`) keeps its editor as it is.
+
 In a form, it is submitted under its `name` with its Markdown, as a `<textarea>` is; a reset
 of the form brings back the Markdown it started with (its `value` attribute, what is written
 in it, or its `src` file), as a `<textarea>` goes back to its text.

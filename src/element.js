@@ -74,15 +74,18 @@ export class MarkdownEditorElement extends HTMLElement {
     connectedCallback() {
         if (this.editor) return;
         if (!this.style.display) this.style.display = 'block';
-        const markdown = this.hasAttribute('value') ? this.getAttribute('value') : initialMarkdown(this);
-        this._defaultValue = markdown; // (what a form's reset brings back)
+        // (back in a page after it was taken out of one, its editor destroyed: the document it had then)
+        const kept = this._kept;
+        this._kept = undefined;
+        const markdown = kept ?? (this.hasAttribute('value') ? this.getAttribute('value') : initialMarkdown(this));
+        if (kept === undefined) this._defaultValue = markdown; // (what a form's reset brings back)
         this.replaceChildren();
         this.editor = new MarkdownEditor(this, {
             markdown,
             theme: this.getAttribute('theme') ?? 'light',
             toolbar: toolbarOf(this.getAttribute('toolbar')),
             readOnly: this.hasAttribute('readonly'),
-            imageBase: this.getAttribute('image-base') ?? undefined,
+            imageBase: this.getAttribute('image-base') ?? this._srcBase ?? undefined,
             showParagraphNumbers: this.hasAttribute('paragraph-numbers'),
             showParagraphTypes: this.hasAttribute('paragraph-types'),
             showOutline: this.hasAttribute('outline'),
@@ -101,7 +104,22 @@ export class MarkdownEditorElement extends HTMLElement {
             if (!this.dispatchEvent(relay)) event.preventDefault();
         });
         this._internals?.setFormValue(this.editor.value);
-        if (this.hasAttribute('src')) this._load(this.getAttribute('src'));
+        // (its `src` document, unless the element had it already when it was taken out of the page)
+        const src = this.getAttribute('src');
+        if (src && src !== this._loadedSrc) this._load(src);
+    }
+
+    // Out of the page: its editor is destroyed, with the listeners that kept it and its document in memory (a page that
+    // makes and drops these elements as its user goes about kept one editor for each), unless the element is in a page
+    // again at once: moved, which is a removal and an insertion in one call of the page's. Its document is kept, and is
+    // the new editor's when the element is put in a page again; the history and the caret are not.
+    disconnectedCallback() {
+        queueMicrotask(() => {
+            if (this.isConnected || !this.editor) return;
+            this._kept = this.editor.value;
+            this.editor.destroy();
+            this.editor = null;
+        });
     }
 
     attributeChangedCallback(name, _old, value) {
@@ -120,19 +138,24 @@ export class MarkdownEditorElement extends HTMLElement {
     async _load(url) {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`markdown-editor: could not load ${url} (${response.status})`);
-        if (!this.hasAttribute('image-base')) this.editor.imageBase = new URL(url, location.href).href;
         const markdown = await response.text();
+        if (!this.editor) return; // (taken out of the page meanwhile: it is loaded when the element is back in one)
+        this._srcBase = new URL(url, location.href).href;
+        if (!this.hasAttribute('image-base')) this.editor.imageBase = this._srcBase;
         this._defaultValue = markdown; // (the document the element was given: a form's reset brings it back)
         this.value = markdown;
+        this._loadedSrc = url;
     }
 
     get value() {
-        return this.editor ? this.editor.value : '';
+        return this.editor ? this.editor.value : this._kept ?? '';
     }
 
     set value(markdown) {
         if (!this.editor) {
-            this.setAttribute('value', markdown);
+            // (out of the page: kept for its return; never in one yet: its `value` attribute, read when it is)
+            if (this._kept !== undefined) this._kept = String(markdown);
+            else this.setAttribute('value', markdown);
             return;
         }
         this._settingValue = true;

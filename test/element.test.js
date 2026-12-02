@@ -84,3 +84,45 @@ test('a form\'s reset brings back the Markdown the element was given, and the fo
     equal(new FormData(form).get('body'), '# Initial');
     stage.replaceChildren();
 });
+
+test('an element taken out of the page gives up its editor, and has its document again when it is put back', async () => {
+    const stage = await staged('<form><markdown-editor name="body" value="one" theme="dark" style="height: 200px">' +
+        '</markdown-editor></form><div id="elsewhere"></div>');
+    const form = stage.querySelector('form'), element = stage.querySelector('markdown-editor');
+    const first = element.editor;
+    let destroyed = 0;
+    const destroy = first.destroy.bind(first);
+    first.destroy = () => {
+        destroyed++;
+        destroy();
+    };
+    // (moved within the page, which is a removal and an insertion at once: the same editor, with its history)
+    element.value = 'two';
+    stage.querySelector('#elsewhere').append(element);
+    await tick();
+    equal([element.editor === first, destroyed, element.value], [true, 0, 'two'], 'moved: its editor kept');
+    // (taken out: its editor destroyed, its document kept, and a value set meanwhile kept too)
+    element.remove();
+    equal(element.editor === first, true, 'not before the page has had the chance to put it back');
+    await tick();
+    equal([element.editor, destroyed, first.root.isConnected, element.value], [null, 1, false, 'two'], 'taken out');
+    element.value = 'three';
+    element.setAttribute('theme', 'light');
+    equal(element.value, 'three', 'a value set while it is out of the page');
+    // (put back: a new editor with that document, the attributes as they are now, the form's field again)
+    form.append(element);
+    await tick();
+    const second = element.editor;
+    equal([second !== null && second !== first, element.value, second.theme.background], [true, 'three', '#ffffff'], 'back');
+    equal(new FormData(form).get('body'), 'three');
+    const events = [];
+    element.addEventListener('input', () => events.push('input'));
+    second.select(0);
+    second.view.input.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', cancelable: true }));
+    equal([events, element.value, new FormData(form).get('body')], [['input'], 'xthree', 'xthree'], 'typed in it');
+    form.reset();
+    equal(element.value, 'one', 'a reset: the Markdown the element was given at first');
+    stage.replaceChildren();
+    await tick();
+    equal(element.editor, null, 'and gone with the page\'s element');
+});
