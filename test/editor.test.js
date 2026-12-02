@@ -529,6 +529,18 @@ test('the clipboard\'s events: copy and cut give Markdown, paste reads it; in a 
     clip('paste', 'x|y\nz');
     equal(editor.value.split('\n')[4], '| 1x\\|y z | 2 |', 'in a cell: a line break a space, a pipe text');
     editor.undo();
+    // (a clipboard with no text -- a copied picture, a file: the selection is not typed over, and the host is told)
+    let other = 0;
+    editor.controller.addEventListener('pasteother', () => other++);
+    editor.select(7, 11);
+    const picture = new DataTransfer();
+    picture.items.add(new File(['x'], 'picture.png', { type: 'image/png' }));
+    editor.view.input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: picture, bubbles: true, cancelable: true }));
+    clip('paste');
+    editor.view.clipboard = { readText: async () => '', writeText: async () => {} };
+    await editor.view.paste(); // (Ctrl+Shift+V: the clipboard read, and no text on it)
+    editor.view.clipboard = null;
+    equal([editor.value, editor.selection, other], [original, { anchor: 7, caret: 11 }, 3], 'a paste with no text');
     editor.readOnly = true;
     editor.select(7, 11);
     equal(clip('copy'), '**bold**', 'read-only: copy');

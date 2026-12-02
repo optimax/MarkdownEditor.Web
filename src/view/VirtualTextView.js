@@ -745,7 +745,7 @@ export class VirtualTextView extends EventTarget {
             this.dispatchEvent(new Event('clipboardunavailable'));
             return;
         }
-        this._command('paste', text);
+        this._command('paste', text || null); // (no text on the clipboard: null, as a paste event's)
     }
 
     // ---- The rules of a delete, for a host that does its own --------------------------------------------------
@@ -2340,8 +2340,8 @@ export class VirtualTextView extends EventTarget {
     _onPaste(e) {
         e.preventDefault();
         if (this._readOnly || !this.caret) return;
-        const text = e.clipboardData?.getData('text/plain') ?? null;
-        this._command('paste', text);
+        // (a clipboard that holds no text -- a picture, a file -- gives '' for it: null says that there is none)
+        this._command('paste', e.clipboardData?.getData('text/plain') || null);
     }
 
     // ---- Mouse ----------------------------------------------------------------------------------------------------

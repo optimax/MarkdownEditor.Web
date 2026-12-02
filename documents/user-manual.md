@@ -1212,7 +1212,8 @@ Enter, then paste
 
 and the document has a table. What is pasted is always the clipboard's plain text: text
 copied from a web page or a word processor is pasted without its formats. Ctrl+Shift+V pastes
-the same.
+the same. A clipboard that holds no text (a copied picture, a file) pastes nothing, and a
+selection stays as it is.
 
 Ctrl+X cuts (as does Shift+Delete). Pasted in a table cell, line breaks become spaces.
 

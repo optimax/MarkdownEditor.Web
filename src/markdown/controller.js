@@ -440,7 +440,9 @@ export class MarkdownController extends EventTarget {
             case 'insertText':
                 return this.apply(commands.insertText(state, selection, text), 'typing');
             case 'paste':
-                if (text === null || text === undefined) {
+                // (no text to paste -- the clipboard holds a picture, a file, nothing: the selection stays, and the
+                // host is told, which may know what to do with what the clipboard does hold)
+                if (!text) {
                     this.dispatchEvent(new CustomEvent('pasteother', { detail: event.detail }));
                     return;
                 }
