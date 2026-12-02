@@ -440,6 +440,34 @@ export class MarkdownEditor extends EventTarget {
         this.view.screenReader = setting === 'on' || (setting === 'auto' && (this._finePointer?.matches ?? true));
     }
 
+    /**
+     * Lets go, for the time the editor's element is out of the page, of what holds the editor from outside that element:
+     * its listener of the kind of pointer (screen reader mode, 'auto'), which the page keeps with all it can reach, and
+     * the view's observer of its size. An editor dropped there with its element can then be collected (measured in
+     * Chrome, 2026-12-02: of 25 editors dropped with the listener on, 25 stayed in memory; with it off, none), and one
+     * that comes back has lost nothing: its document, its history, its caret and all that was set on it stay.
+     * `connect()` takes it up again. (`<markdown-editor>` calls the two as it leaves a page and comes back; a page that
+     * takes the element of an editor it made itself out of the page, and may put it back, calls them too, or `destroy()`
+     * when it is for good.)
+     */
+    disconnect() {
+        if (this._disconnected) return;
+        this._disconnected = true;
+        this._finePointer?.removeEventListener?.('change', this._onPointerChange);
+        this.view.disconnect();
+    }
+
+    /** The editor's element in a page again, after `disconnect()` or moved within the page: see `disconnect()`. */
+    connect() {
+        if (this._disconnected) {
+            this._disconnected = false;
+            this._finePointer?.addEventListener?.('change', this._onPointerChange);
+            this._applyScreenReader(); // (the pointer may be another kind by now)
+        }
+        this.view.connect();
+        this._refreshToolbar();
+    }
+
     /** Takes the editor out of the page. */
     destroy() {
         this._finePointer?.removeEventListener?.('change', this._onPointerChange);

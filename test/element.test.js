@@ -135,44 +135,89 @@ test('a src document: load when it has come, error when it cannot be loaded, and
     stage.replaceChildren();
 });
 
-test('an element taken out of the page gives up its editor, and has its document again when it is put back', async () => {
+test('an element taken out of the page keeps its editor: its document, its history and what was set on it', async () => {
     const stage = await staged('<form><markdown-editor name="body" value="one" theme="dark" style="height: 200px">' +
         '</markdown-editor></form><div id="elsewhere"></div>');
     const form = stage.querySelector('form'), element = stage.querySelector('markdown-editor');
-    const first = element.editor;
-    let destroyed = 0;
-    const destroy = first.destroy.bind(first);
-    first.destroy = () => {
-        destroyed++;
-        destroy();
+    const editor = element.editor, view = editor.view;
+    const type = (text) => view.input.dispatchEvent(
+        new InputEvent('beforeinput', { inputType: 'insertText', data: text, cancelable: true }));
+    // (what holds the editor from outside the element: its listener of the pointer's kind, the view's observer of its
+    // size; each call to take one up or to let go of it is noted)
+    const calls = [];
+    const noted = (object, method, name) => {
+        const original = object[method].bind(object);
+        object[method] = (...args) => {
+            calls.push(name);
+            return original(...args);
+        };
     };
-    // (moved within the page, which is a removal and an insertion at once: the same editor, with its history)
-    element.value = 'two';
+    noted(editor._finePointer, 'addEventListener', 'listen');
+    noted(editor._finePointer, 'removeEventListener', 'unlisten');
+    noted(view._resizeObserver, 'observe', 'observe');
+    noted(view._resizeObserver, 'disconnect', 'unobserve');
+    editor.select(3);
+    type(' two');
+    editor.theme = { base: 'dark', background: '#101010' }; // (set on the editor itself: no attribute says it)
+    equal(element.value, 'one two');
+    // (moved within the page, which is a removal and an insertion at once: nothing let go of)
     stage.querySelector('#elsewhere').append(element);
     await tick();
-    equal([element.editor === first, destroyed, element.value], [true, 0, 'two'], 'moved: its editor kept');
-    // (taken out: its editor destroyed, its document kept, and a value set meanwhile kept too)
+    equal([element.editor === editor, calls.filter((call) => call !== 'observe')], [true, []], 'moved');
+    // (taken out: the editor kept, and a moment later what holds it from outside let go of)
+    calls.length = 0;
     element.remove();
-    equal(element.editor === first, true, 'not before the page has had the chance to put it back');
+    equal(calls, [], 'not before the page has had the chance to put it back');
     await tick();
-    equal([element.editor, destroyed, first.root.isConnected, element.value], [null, 1, false, 'two'], 'taken out');
-    element.value = 'three';
-    element.setAttribute('theme', 'light');
-    equal(element.value, 'three', 'a value set while it is out of the page');
-    // (put back: a new editor with that document, the attributes as they are now, the form's field again)
+    equal([element.editor === editor, calls, element.value], [true, ['unlisten', 'unobserve'], 'one two'], 'taken out');
+    // (out of the page it is the editor still: an attribute changed is the editor's, text typed is its document's)
+    element.setAttribute('readonly', '');
+    equal(editor.readOnly, true, 'an attribute changed while it is out of the page');
+    element.removeAttribute('readonly');
+    type('!');
+    equal(element.value, 'one two!', 'typed while it is out of the page');
+    // (put back: the same editor, which takes up again what it let go of, with its history, its caret, its theme)
+    calls.length = 0;
     form.append(element);
     await tick();
-    const second = element.editor;
-    equal([second !== null && second !== first, element.value, second.theme.background], [true, 'three', '#ffffff'], 'back');
-    equal(new FormData(form).get('body'), 'three');
+    equal([element.editor === editor, calls], [true, ['listen', 'observe']], 'back');
+    equal([editor.theme.background, editor.selection.caret, editor.canUndo], ['#101010', 8, true], 'as it was');
+    equal(view.getCaretRect(view.caret).height > 0, true, 'laid out again');
+    editor.undo(); // (what was typed, before it left the page and while it was out, is one step of typing)
+    equal([element.value, new FormData(form).get('body')], ['one', 'one'], 'undo after the return: the history kept');
+    editor.redo();
+    equal(element.value, 'one two!', 'and redo');
     const events = [];
     element.addEventListener('input', () => events.push('input'));
-    second.select(0);
-    second.view.input.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', cancelable: true }));
-    equal([events, element.value, new FormData(form).get('body')], [['input'], 'xthree', 'xthree'], 'typed in it');
+    editor.select(0);
+    type('x');
+    equal([events, element.value, new FormData(form).get('body')], [['input'], 'xone two!', 'xone two!'], 'typed in it');
     form.reset();
     equal(element.value, 'one', 'a reset: the Markdown the element was given at first');
     stage.replaceChildren();
     await tick();
-    equal(element.editor, null, 'and gone with the page\'s element');
+    equal(element.editor === editor, true, 'dropped by the page with its editor, which holds on to nothing outside it');
+});
+
+test('a long document scrolled, its element taken out of the page and put back: scrolled to where it was', async () => {
+    const source = Array.from({ length: 80 }, (_, i) => `paragraph ${i + 1}`).join('\n\n');
+    const stage = await staged('<markdown-editor toolbar="false" style="height: 200px"></markdown-editor>' +
+        '<div id="narrow" style="width: 300px"></div>');
+    const element = stage.querySelector('markdown-editor'), narrow = stage.querySelector('#narrow');
+    element.value = source;
+    const view = element.editor.view;
+    element.editor.select(source.length);
+    const scrolled = view.scroller.scrollTop, top = view.lineTopInView(view.caret);
+    equal(scrolled > 500, true, 'scrolled down to the caret, in the last paragraph');
+    element.remove();
+    await tick();
+    stage.prepend(element);
+    await tick();
+    equal([Math.round(view.scroller.scrollTop), Math.round(view.lineTopInView(view.caret))], [Math.round(scrolled),
+        Math.round(top)], 'put back: where it was');
+    // (moved at once into a narrower place: laid out for it, the caret's paragraph still in sight)
+    narrow.append(element);
+    await tick();
+    equal([view.scroller.clientWidth <= 300, view.lineTopInView(view.caret) !== null], [true, true], 'moved, and narrower');
+    stage.replaceChildren();
 });

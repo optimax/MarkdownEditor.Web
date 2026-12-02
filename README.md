@@ -124,6 +124,7 @@ What a page reads and calls:
 | `readOnly`, `focus()` | As their names say. |
 | `focusToolbar()` | The focus to the toolbar (Alt+F10), its button last used. |
 | `destroy()` | Takes the editor out of the page. |
+| `disconnect()`, `connect()` | For an editor whose element the page takes out and may put back: lets go of what holds the editor from outside it, and takes it up again. `<markdown-editor>` calls them itself. |
 
 Events (`addEventListener`): `change` after each change of the Markdown, `selectionchange`,
 `modechange` (the raw view on or off), `toolbarclick` (one of your buttons; `detail.name`),

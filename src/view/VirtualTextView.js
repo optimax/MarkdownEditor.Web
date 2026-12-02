@@ -241,6 +241,45 @@ export class VirtualTextView extends EventTarget {
         this.setParagraphs(options.paragraphs ?? [plainParagraph('')]);
     }
 
+    /**
+     * Lets go, for the time its host is out of the page, of what the view has outside its host: the observer of its size,
+     * which has nothing to tell it there, and its timers. (In Chrome a view dropped with its host was collected with the
+     * observer still on, 2026-12-02; it is let go of all the same, for a browser that keeps one that observes.) Its
+     * paragraphs, its caret and its selection stay; the focus is gone, as the page took it. `connect()` takes the view
+     * up again.
+     */
+    disconnect() {
+        if (this._disconnected) return;
+        this._disconnected = true;
+        this._resizeObserver.disconnect();
+        clearTimeout(this._menuTimer);
+        clearTimeout(this._announceTimer);
+        if (this._focused) {
+            // (a browser tells of no blur when what has the focus is taken out of the page)
+            this._focused = false;
+            this.dispatchEvent(new Event('blur'));
+        }
+    }
+
+    /**
+     * The view in a page again -- after `disconnect()`, or moved within the page: laid out whole for the size it has now
+     * (what was measured out of the page is nothing), and scrolled to where it was (a browser forgets how far an element
+     * taken out of the page was scrolled).
+     */
+    connect() {
+        this._disconnected = false;
+        const { top = 0, left = 0 } = this._scrolledTo ?? {};
+        this._resizeObserver.observe(this.host);
+        this._lastWidth = this._lastHeight = null;
+        this._onResize();
+        if (this.scroller.scrollTop !== top || this.scroller.scrollLeft !== left) {
+            this.scroller.scrollTop = top;
+            this.scroller.scrollLeft = left;
+            this._layout();
+            this._drawOverlay();
+        }
+    }
+
     /** Takes the view out of its host and lets go of what it listens to. */
     destroy() {
         clearTimeout(this._menuTimer);
@@ -406,6 +445,7 @@ export class VirtualTextView extends EventTarget {
         this._typingFormat = null;
         this.scroller.scrollTop = 0;
         this.scroller.scrollLeft = 0;
+        this._scrolledTo = null;
         this._changed();
         this._layout();
         this._selectionChanged();
@@ -1464,6 +1504,8 @@ export class VirtualTextView extends EventTarget {
             }
         }
         this._drawGutter();
+        // (how far it is scrolled, kept for `connect()`: a browser forgets it when the view is taken out of the page)
+        this._scrolledTo = { top: scroller.scrollTop, left: scroller.scrollLeft };
     }
 
     _render(first, last) {
@@ -2077,6 +2119,7 @@ export class VirtualTextView extends EventTarget {
     }
 
     _onScroll() {
+        if (this.scroller.isConnected) this._scrolledTo = { top: this.scroller.scrollTop, left: this.scroller.scrollLeft };
         if (this._scrollQueued) return;
         this._scrollQueued = true;
         requestAnimationFrame(() => {

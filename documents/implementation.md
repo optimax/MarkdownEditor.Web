@@ -412,6 +412,7 @@ What a host calls:
 | `getParagraphNumber(i)` | The number the gutter gives a paragraph (section 4.10). |
 | `getStyleName(i)` | The name the gutter gives a paragraph (section 4.10). |
 | `copy`, `cut`, `paste`, `focus`, `destroy` | As their names say. |
+| `disconnect`, `connect` | For a host taken out of the page and put back: the observer of the view's size let go of and taken up again, the view laid out whole for its size then and scrolled to where it was (section 12). |
 
 Properties: `readOnly`, `acceptsTab`, `mac` (a Mac's keys, section 4.8), `screenReader`
 (section 4.7; with `announce(text)`), `wordWrap`,
@@ -1242,7 +1243,9 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   transparent one, is light).
 - **What a page uses:** `value` (get and set), `getMarkdown`, `setMarkdown`, `version`,
   `selection`, `select`, `readOnly`, `theme`, `imageBase`, `showFormattingMarks`, `zoom`,
-  `focus`, `destroy`, `undo`, `redo`, `canUndo`, `canRedo`, `toggleInline`, `isInline`,
+  `focus`, `destroy`, `disconnect` and `connect` (for an editor whose element a page takes
+  out and may put back: section 12), `undo`, `redo`, `canUndo`, `canRedo`, `toggleInline`,
+  `isInline`,
   `setBlockType`, `setHeadingLevel`, `stepHeadingLevel`, `blockType`, `insertTable`,
   `insertRule`, `insertCodeBlock`, `insertLink`, `insertImage`, `promptLink`, `promptImage`,
   `rawMode`, `toggleRawMode`, `showParagraphNumbers`, `showParagraphTypes`,
@@ -1290,18 +1293,34 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   counts (`_asked`). (A failure was a rejection nothing caught, and of two changes of `src`
   the first file was the document when its answer came last; both seen, 2026-12-02,
   section 4 of `documents/claude-code-review-2026-12-01.md`.)
-- **Taken out of the page** (`disconnectedCallback`), it destroys its editor, a microtask
-  later and only if it is still out of a page then: a move within the page is a removal and
-  an insertion in one call, and keeps the editor, its history and its caret. (It had no
-  `disconnectedCallback`: the editor's listener on `matchMedia('(pointer: fine)')` kept the
-  editor, its view and its document in memory for every element a page made and dropped;
-  2026-12-02, finding 13 of `documents/claude-code-review-2026-12-01.md`. Memory was not
-  measured, before or after.) The document is kept (`_kept`), is the element's `value`
-  meanwhile (one set then is kept too), and is the new editor's when the element is put in a
-  page again, built from the attributes as they are then; the history, the caret and what a
-  script set on `editor` itself are not kept. `editor` is null while it is out. A `src`
-  document is not loaded again on the way back unless `src` changed or its loading had not
-  finished (`_loadedSrc`), and a reset still brings back the Markdown given at first.
+- **Taken out of the page** (`disconnectedCallback`), it keeps its editor: `editor` is the
+  same object throughout, with its document, its history, its caret and all that a script
+  set on it (the user, 2026-12-02: "keep the history instead", of an editor destroyed on
+  the way out and another built on the way back, which a page that takes a view out and
+  puts it back in separate steps, as tab panels and routers do, found empty of them). A
+  microtask later, and only if the element is still out of a page then, the editor lets go
+  of what holds it from outside the element (`MarkdownEditor.disconnect()`): its listener
+  on `matchMedia('(pointer: fine)')`, and the view's observer of its size
+  (`VirtualTextView.disconnect()`, which also takes the view to be without the focus: a
+  browser tells of no blur when what has the focus leaves the page). A move within the page
+  is a removal and an insertion in one call, and lets go of nothing. An element dropped for
+  good is then collected with its editor. **Measured** in Chrome (the Claude desktop app's
+  browser pane, 2026-12-02), with weak references and memory pressure, since a page cannot
+  ask for a collection: of 25 editors of a 400-paragraph document whose hosts were dropped
+  with nothing let go of, 25 were still in memory after two rounds of pressure; of 25 let
+  go of, none. Of 20 with only the listener taken off, none stayed, and of 20 with only the
+  observer disconnected, all 20: the listener is what held them (finding 13 of
+  `documents/claude-code-review-2026-12-01.md`), and the observer is let go of for good
+  measure. Of 20 `<markdown-editor>` elements made and removed, one was left after the
+  second round. **In a page again** (`connectedCallback`, an editor being there already),
+  `MarkdownEditor.connect()` takes the listener up again and applies screen reader mode for
+  the pointer as it is now, and `VirtualTextView.connect()` observes again, lays the view
+  out whole for the size it has now (out of the page nothing is laid out: `_layout` does
+  nothing there, and what changed meanwhile is drawn now) and scrolls it to where it was
+  (`_scrolledTo`, noted at every layout and scroll: a browser forgets how far an element
+  taken out of the page was scrolled, after a move too). An attribute changed while the
+  element is out is the editor's at once, as in a page, and so is a value set or a `src`
+  document loaded.
 
 ------
 
@@ -1325,7 +1344,7 @@ stayed clean: 2026-12-02, finding 8 of `documents/claude-code-review-2026-12-01.
 | `view.test.js` | the view on its own: its editing, `TextEdit` and its replay, styles, a host doing the edits, the gutter's numbers (a table's row one, its room taken and given back) and names (outside the numbers, on their line, the host's first, a long one cut); the outline (a heading folding what it heads, the caret stepping over it, a heading replaced by its like staying collapsed, a caret put in a fold opening it); screen reader mode (the text round the caret as shown, hidden syntax left out, a line break, the caret and a backward selection in it, five paragraphs either side, off again); `copy()`, `cut()` and `paste()` with a clipboard that writes and one that refuses (told, nothing cut or pasted, no unhandled rejection); a right-click (the text area under the pointer, the caret put outside the selection and the selection kept inside it, the menu's Copy, the text area back at the caret); `keyChord` (a letter is the one the key types on QWERTZ, AZERTY and Dvorak, a Cyrillic or a Greek layout's key and a Mac's Option with a letter the letter of its place, a digit by its place; a character typed with AltGr is no chord: Polish, German and French keys, a dead key, a Cyrillic layout's own letter, a host's Ctrl+Alt+\[) |
 | `editor.test.js` | the editor in a real view, keys and typing sent to it as the browser sends them; the content styled by classes (no CSS of its own, a page's rule winning, the zoom, the themes); a Markdown heading edited and undone staying collapsed; the page's own toolbar buttons; a toolbar item's name written as text (markup in a name making no element and running no script, a command with no icon, `constructor`); no syntax in a read-only editor, and no undo or redo in it; Ctrl+K in a link; Tab on a numbered item; screen reader mode (`auto` as the pointer is, `on` holding the formatted text, Shift+Alt+F1 switching it and saying so, `off`); the clipboard's events (copy and cut giving Markdown, a construct with its syntax; Markdown pasted, CRLF and all, one undo step; a paste into a table cell; a paste with no text -- a file on the clipboard, an empty one, Ctrl+Shift+V reading none -- leaving the selection and raising `pasteother`; no cut or paste in a read-only editor, copy still); Shift+Delete with a clipboard that refuses (the page told, nothing taken out); the frame dark on a dark background however written (a short hex, rgb, hsl, oklch, a name, a page's custom property), and in an editor made out of the page; a Mac's Cmd with the arrows, Backspace and Delete; the toolbar from the keyboard (one Tab stop, the arrows, Home, End, Alt+F10, Escape) and Escape then Tab out of the text; a file dropped on the text or the toolbar refused, a page's own listener after the editor's; Ctrl and a letter by the letter the layout types (QWERTZ's Z undoing and its Y redoing, AZERTY's Z and A, a Cyrillic layout's key by its place); AltGr and a key left to the browser to type its character, no command run, Ctrl+Alt with a letter no key of the editor's and with a digit a heading still; the quote, the block of code and the line on Ctrl+Shift+Q, C and L, as the toolbar says |
 | `raw.test.js` | the raw view's paragraphs and its map to the source (every offset there and back); looking that changes nothing; text changed in it as one undo step; a U+2028 of the document's own still one after a change in it, a place in it the same place in the source, and copied as itself; `commit()` in a long document, the caret's line staying where it was on the screen, and the view where it was scrolled to with the caret out of sight; no formats in it; the paragraph numbers and types of the two views agreeing, a line's type following its text |
-| `element.test.js` | `<markdown-editor>`: the Markdown in a `<template>` read as written (a quote's `>`, an `&`, its HTML); its attributes at first and changed (`readonly`, `theme`, `toolbar`, `paragraph-numbers`, `screen-reader`, `value`), `linkclick` passed on and cancelled by the page; `input` and `change` for the user's changes only (not a script's value, a reset, a `src` file), the form value after each; a form's reset bringing back the Markdown each element was given, and the form sending it; a `src` document's `load` and `error` (a 404, a server that does not answer, the document kept, no unhandled rejection) and the last `src` asked for winning over an earlier one's later answer; an element moved within the page keeping its editor, one taken out giving it up (destroyed, its document and a value set meanwhile kept) and having a new one with that document when it is put back, the form's field again |
+| `element.test.js` | `<markdown-editor>`: the Markdown in a `<template>` read as written (a quote's `>`, an `&`, its HTML); its attributes at first and changed (`readonly`, `theme`, `toolbar`, `paragraph-numbers`, `screen-reader`, `value`), `linkclick` passed on and cancelled by the page; `input` and `change` for the user's changes only (not a script's value, a reset, a `src` file), the form value after each; a form's reset bringing back the Markdown each element was given, and the form sending it; a `src` document's `load` and `error` (a 404, a server that does not answer, the document kept, no unhandled rejection) and the last `src` asked for winning over an earlier one's later answer; an element moved within the page letting go of nothing, one taken out keeping its editor and letting go a moment later of the pointer's listener and the size's observer, an attribute changed and text typed while it is out, and put back the same editor taking them up again with its theme, its caret and its history (undo and redo after the return), the form's field again; a long document scrolled, taken out and put back, scrolled to where it was, and moved at once into a narrower place, laid out for it |
 
 After every command `editor.test.js` checks what MaxPad.Editing.Tests check: the view's
 paragraphs are those of a fresh projection of the source (text, style and runs), and only the

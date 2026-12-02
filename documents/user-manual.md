@@ -1483,6 +1483,7 @@ editor.zoom = 1.25;   // 125%
 | `focus()` | Gives the editor the focus. |
 | `focusToolbar()` | Gives the toolbar the focus, at its button last used (Alt+F10; chapter 8). |
 | `destroy()` | Takes the editor out of the page. |
+| `disconnect()`, `connect()` | For an editor made with `new MarkdownEditor` whose element the page takes out and may put back: `disconnect()` once it is out, so that an editor never put back is freed; `connect()` once it is back, which lays it out again and scrolls it to where it was. The `<markdown-editor>` element calls them itself (chapter 36.3). |
 
 **Offsets** count the characters of the Markdown from 0, with each line ending counted as one
 character ("\n"), whatever the document's own line endings are.
@@ -2099,11 +2100,12 @@ element.editor.toolbarItems = [...DEFAULT_TOOLBAR, '|', 'outline'];
 ```
 
 **Taking the element out of the page** (`element.remove()`, or a page that replaces what it
-shows) ends its editor, so that nothing of it is left in memory: `editor` is then `null`. The
-element keeps its Markdown: `value` still gives it, and can be set. Put back in a page, the
-element makes a new editor with that Markdown and its attributes; the undo history, the caret
-and anything a script set on the old `editor` are not kept, so set those again. Moving the
-element to another place in the page (`somewhere.append(element)`) keeps its editor as it is.
+shows) keeps its editor: `editor` is the same object, and when the element is put back, at
+once or much later, it is as it was left, with its text, its undo history, its caret, how
+far it was scrolled and anything a script set on `editor`. While it is out its `value` can
+be read and set and its attributes changed, as in the page. An element that is never put
+back, and that the page no longer holds, is freed with its editor: nothing needs to be
+called for that.
 
 In a form, it is submitted under its `name` with its Markdown, as a `<textarea>` is; a reset
 of the form brings back the Markdown it started with (its `value` attribute, what is written
