@@ -634,3 +634,69 @@ line's syntax whatever inline goes over it (`Builder.keep`; section 6.1 of
 `documents/implementation.md`), so a code span and an HTML tag over a line ending no longer
 show a quote's marker or an item's indentation; a line ending inside a code span is shown as
 a space.
+
+## [DONE] Keys for the Quote, the Code Block and the Line Where AltGr Types
+
+Since commit 0019f52 a character typed with AltGr is typed, and Ctrl+Alt with the same key
+is no shortcut on that layout (`documents/implementation.md`, section 4.7). A Polish
+keyboard then has no key for the horizontal line (AltGr+L is ł) nor for the code block
+(AltGr+C is ć), and a German one none for the quote (AltGr+Q is @): Windows types the
+character for Ctrl+Alt as well, so the two cannot be told apart. The toolbar has all three,
+and the headings have Ctrl+1 to Ctrl+6. MaxPad's own keys are Ctrl+Shift+Q, Ctrl+Shift+C and
+Ctrl+Shift+L; section 11 of `documents/implementation.md` gives the first two as the
+browser's own (Ctrl+Shift+C opens Chrome's developer tools), and says nothing of the third.
+
+Q: Which keys should the three commands have besides Ctrl+Alt+Q, C and L? I propose
+MaxPad's Ctrl+Shift+L for the horizontal line, Ctrl+Shift+. for the quote (GitHub's key for
+it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tried in Chrome
+first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
+work. Or other keys, or none, the toolbar being enough?
+
+A: Follow the conventions of MaxMark and MarkPad, in that order, BUT avoid conflicts with
+non-English characters, especially Polish, Spanish, and French.
+
+Done (commit 4a3f8b2): MaxMark (`Documents/user-manual-maxmark.md`) and MarkPad
+(`MarkPad/Documents/user-manual-markpad.md`, in `D:\PROJECTS\Delphi\Markdown`) agree on all
+three: Ctrl+Shift+Q, Ctrl+Shift+C and Ctrl+Shift+L, none of which types a character on any
+layout. The editor binds them and its toolbar says them; Ctrl+Alt+Q, C and L are gone,
+being AltGr and a letter (section 11 of `documents/implementation.md`). What a browser does
+with two of them is from the browsers' documentation, not from a key pressed in Chrome or
+Firefox: Ctrl+Shift+C opens the developer tools, a key a page is given first, so the editor
+has it while it has the focus; Ctrl+Shift+Q does nothing in Chrome since 2018 and quits
+Firefox (it asks first), where the quote is the toolbar's. The user manual says both
+(chapters 26 and 39). In the Claude desktop app's browser pane the three keys, pressed, do
+their commands. Ctrl+Alt+0 to 6 for the headings are asked about in the task "Ctrl+Alt and a
+Digit for the Headings on Spanish and French Keyboards".
+
+## [DONE] A Partial Selection From the Start of a Heading's Text Takes Its Marker
+
+Deleting or cutting a selection that starts at the beginning of a heading's or an item's
+text also removes its `# ` or `- `, even when the selection takes only the first word:
+`# Title here` with "Title " selected becomes `here`, a paragraph, and the first word of
+an item deleted takes the bullet off. `selectedRange` (`src/markdown/commands.js:42`)
+does this on purpose, and section 7.2 of `documents/implementation.md` gives it as the
+rule. It is right for a copy, and for a selection of the whole text.
+
+Section 5 of `documents/claude-code-review-2026-12-01.md`.
+
+MaxPad was looked at since (2026-12-02; `Deletion` in
+`MaxMark.Editing/MarkdownViewController.Commands.cs`, and `Documents/maxmark-editing.md` in
+MarkdownTools): there the marker goes only with "a selection of a paragraph's whole text and
+its end", one that starts at the start of the text and ends at the start of a later line. A
+selection of a part of the text, the first word, leaves the `# ` or the `- ` where it is. So
+this editor takes the marker more often than MaxPad does.
+
+Q: Should a delete, a cut or typing over a selection that takes only a part of the text
+leave the `# ` or `- ` in place, the marker going only when the whole text is selected or
+the selection reaches into another paragraph? I propose to follow MaxPad, as above. Or does
+the rule stay as it is?
+
+A: As it is. Write a TO-DO entry for MaxMark to implement it the same way.
+
+Done (commit c7c5cfc): the rule stays. It is stated with the decision in section 7.2 of
+`documents/implementation.md` and in chapter 9.3 of `documents/user-manual.md`, which did
+not have it, and a test of `test/commands.test.js` holds it. The entry for MaxMark was in
+MarkdownTools' `TO-DO.md` already when this task was taken up, written the same day, not
+committed there: "A Selection From the Start of a Paragraph's Text Takes Its Marker
+(MaxMark)". It was read against this editor's `selectedRange` and `insertText`, and says
+what they do; nothing was added to it.
