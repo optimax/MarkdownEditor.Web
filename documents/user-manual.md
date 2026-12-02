@@ -1140,7 +1140,9 @@ There are no commands yet to add or delete columns, delete rows, or set an align
 ## 20. Lines, front matter, HTML and the rest
 
 **A horizontal line**: Ctrl+Alt+L, or the toolbar's button, puts one after the paragraph at
-the caret; or type `---` (or `***`, or `___`) alone in a paragraph.
+the caret; or type `---` (or `***`, or `___`) alone in a paragraph. With the caret in a block
+of code or in a table, the line goes after the whole block or table, as a new table or a new
+block of code does.
 
 ```markdown
 The end of one part.

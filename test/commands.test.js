@@ -5,7 +5,7 @@ import { MarkdownState } from '../src/markdown/state.js';
 import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
-    setBlockType, setHeadingLevel, stepHeadingLevel, insertTable, insertLink, insertImage,
+    setBlockType, setHeadingLevel, stepHeadingLevel, insertTable, insertLink, insertImage, insertRule, insertCodeBlock,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -219,6 +219,24 @@ test('a selection across the cells of a table is not typed over, cut or deleted 
     check(typed, '| «a» | b |\n| --- | --- |', '| x¦ | b |\n| --- | --- |');
     check(commands.deleteSelection, 'te«xt\n\n| a | b |\n| --- | --- |\n\nmo»re', 'te¦re');
     check(typed, 'te«xt\n\n| a | b |\n| --- | --- |\n\nmo»re', 'tex¦re');
+});
+
+test('a rule, a table or a block of code goes after the whole of the caret\'s block, not into it', () => {
+    check(insertRule, 'a¦\n\nb', 'a\n\n---\n¦\n\nb');
+    check(insertRule, 'a¦\nb\n\nc', 'a\nb\n\n---\n¦\n\nc');
+    // (a line of code, of HTML or of front matter and a table's row are paragraphs of the view, not blocks)
+    check(insertRule, '```\no¦ne\ntwo\nthree\n```', '```\none\ntwo\nthree\n```\n\n---\n¦');
+    check(insertRule, '``¦`\none\n```\n\nafter', '```\none\n```\n\n---\n¦\n\nafter');
+    check(insertRule, 'a\n\n    c¦1\n    c2\n\nb', 'a\n\n    c1\n    c2\n\n---\n¦\n\nb');
+    check(insertRule, '| a | b |\n| - | - |\n| ¦1 | 2 |\n| 3 | 4 |', '| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n\n---\n¦');
+    check(insertRule, '| ¦a | b |\n| - | - |\n| 1 | 2 |\n\nx', '| a | b |\n| - | - |\n| 1 | 2 |\n\n---\n¦\n\nx');
+    check(insertRule, '<div>\n¦one\n</div>\n\nx', '<div>\none\n</div>\n\n---\n¦\n\nx');
+    check(insertRule, '---\nti¦tle: x\n---\n\nx', '---\ntitle: x\n---\n\n---\n¦\n\nx');
+    check(insertRule, '> ```\n> o¦ne\n> two\n> ```', '> ```\n> one\n> two\n> ```\n>\n> ---\n> ¦');
+    check(insertRule, '- a\n\n  ```\n  o¦ne\n  two\n  ```\n- b', '- a\n\n  ```\n  one\n  two\n  ```\n\n  ---\n  ¦\n\n- b');
+    check(insertCodeBlock, '| ¦a | b |\n| - | - |\n| 1 | 2 |', '| a | b |\n| - | - |\n| 1 | 2 |\n\n```\n¦\n```');
+    const table = (state, selection) => insertTable(state, selection, 2, 1);
+    check(table, '```\no¦ne\ntwo\n```', '```\none\ntwo\n```\n\n| «Column 1» | Column 2 |\n| --- | --- |\n|  |  |');
 });
 
 test('a picture: its description\'s brackets and backslashes escaped, its address written as a link\'s', () => {

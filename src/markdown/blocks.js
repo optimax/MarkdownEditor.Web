@@ -228,12 +228,16 @@ function insertAfterBlock(state, offset, lines, place) {
         const lineIndex = before.split('\n').length - 1 + place.line;
         return { source, caret: lineStartOf(source, lineIndex) + lp.length + place.column };
     }
-    const at = state.lineEnd(p.lastLine);
+    // (after the last line of the caret's block, not of its paragraph: a line of code, of HTML or of front matter and a
+    // table's row are paragraphs of the view, and what went after one of them was inside the block -- a rule in the
+    // code, a table cut in two)
+    const last = Math.max(p.lastLine, p.block?.lastLine ?? p.lastLine);
+    const at = state.lineEnd(last);
     const body = lines.map((line) => lp + line).join('\n');
-    const separated = state.isBlankLineOf(p.lastLine + 1, bp) || p.lastLine + 1 >= state.lines.length;
+    const separated = state.isBlankLineOf(last + 1, bp) || last + 1 >= state.lines.length;
     const insert = '\n' + bp + '\n' + body + (separated ? '' : '\n' + bp);
     const source = state.replaced(at, at, insert);
-    const lineIndex = p.lastLine + 2 + place.line;
+    const lineIndex = last + 2 + place.line;
     return { source, caret: lineStartOf(source, lineIndex) + lp.length + place.column };
 }
 
