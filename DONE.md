@@ -555,3 +555,27 @@ paragraph above it, written as a blank line of the quote that is left; `unquote`
 result to see whether one is needed (section 7.2 of `documents/implementation.md`). Found
 on the way and made a task of its own: "Backspace at the Start of a Line Inside a Quote or
 an Item Takes Its Hidden Prefix a Character at a Time".
+
+## [DONE] Backspace at the Start of a Line Inside a Quote or an Item Takes Its Hidden Prefix a Character at a Time
+
+Found by Claude on 2026-12-02, while working on the task "Backspace at the Start of a Quote
+Under a Paragraph Merges the Two". In a paragraph of several lines, Backspace with the caret
+at the start of a line after the first takes the character before it in the source
+(`backspace`, `src/markdown/commands.js`), and in a quote or a list item that is the last
+character of what the line starts with, which the view hides: `> a` over `> ¦b` becomes
+`> a` over `>¦b`, and `- a` over `  ¦b` loses one space of its indentation. Nothing is seen to
+happen, and it takes three presses to join the two lines. In a paragraph with nothing in
+front of its lines one press joins them, and Delete at the end of the line above does so in
+all of them (`deleteForward`: "a line ending inside a paragraph goes with what the next line
+starts with").
+
+Backspace there takes the line ending with what the line starts with, as Delete does from the
+other side: `> a¦b`. A hard break there goes with its backslash or its spaces (MaxPad:
+"Backspace, a hard break: the break goes with its backslash (or its two spaces)"). Add tests:
+in a paragraph, a quote and a list item.
+
+Done (commit dde804e): Backspace at the start of a line after the first takes the line
+ending with what the line starts with, and a hard break with its backslash or its spaces
+(`breakRange`; section 7.2 of `documents/implementation.md`). Delete at the end of the line
+above does the same now: at a hard break it took the backslash first, the break still
+there.
