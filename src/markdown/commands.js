@@ -16,6 +16,33 @@ const result = (source, caret, anchor = caret) => ({ source, caret, anchor });
 
 const isTextKind = (paragraph) => paragraph.kind === 'paragraph' || paragraph.kind === 'heading';
 
+/**
+ * Where the text of a paragraph ends in the source. A heading's block writes syntax after its text, which its paragraph
+ * holds too, hidden: an ATX heading's closing #s, with the white space round them, and a setext heading's underline, on
+ * the line after. Any other paragraph's text ends where the paragraph does.
+ */
+function textEnd(state, p) {
+    const block = p.block;
+    if (p.kind !== 'heading' || !block) return p.end;
+    if (block.setext) return Math.min(p.end, state.lineEnd(block.lines[block.lines.length - 1].line));
+    return Math.min(p.end, Math.max(p.contentStart, block.contentEnd ?? p.end));
+}
+
+/**
+ * Two paragraphs of text made one: the text of `second`, from `from`, goes to the end of the text of `first`, the caret
+ * between them. What the block of `first` writes after its text stays after it -- a setext heading's underline under all
+ * of it, an ATX heading's closing #s on the heading's own line, after the first line that joins it -- and what the block
+ * of `second` writes round its text goes: its hashes or its marker, its closing #s or its underline.
+ */
+function joinParagraphs(state, first, second, from = second.contentStart) {
+    const source = state.source;
+    const at = textEnd(state, first);
+    const text = source.slice(Math.max(from, second.contentStart), Math.max(from, textEnd(state, second)));
+    const closing = source.slice(at, first.end);
+    const cut = closing && !first.block.setext && text.includes('\n') ? text.indexOf('\n') : text.length;
+    return result(source.slice(0, at) + text.slice(0, cut) + closing + text.slice(cut) + source.slice(second.end), at);
+}
+
 // ---- Selections ------------------------------------------------------------------------------------------------------
 
 /**
@@ -211,8 +238,9 @@ export function enter(state, selection) {
     }
     if (p.itemLine) return enterInItem(state, p, c);
     if (p.kind === 'heading' && p.isEmpty) return endOfBlock(state, p);
-    const rest = state.source.slice(c, p.end);
-    if (!/\S/.test(rest)) return endOfBlock(state, p);
+    // (at the end of the text, or in what a heading writes after it: its closing #s, its underline)
+    const end = textEnd(state, p);
+    if (c >= end || !/\S/.test(state.source.slice(c, end))) return endOfBlock(state, p);
     if (c <= p.contentStart) return emptyParagraphBefore(state, p, c);
     return split(state, p, c);
 }
@@ -236,15 +264,23 @@ function emptyParagraphBefore(state, p, c) {
     return result(state.replaced(at, at, insert), c + insert.length);
 }
 
-// The paragraph split in two at the caret: the second goes on in the same containers, a blank line between.
+// The paragraph split in two at the caret: the second goes on in the same containers, a blank line between. What a
+// heading writes after its text (its closing #s, its underline) stays with the heading, the first of the two.
 function split(state, p, c) {
     const bp = state.blankPrefix(p.firstLine);
     const lp = state.continuationPrefix(p.firstLine);
+    const limit = textEnd(state, p);
     let end = c;
-    while (end < p.end && (state.source[end] === ' ' || state.source[end] === '\t')) end++; // (no spaces to start it)
+    while (end < limit && (state.source[end] === ' ' || state.source[end] === '\t')) end++; // (no spaces to start it)
     let start = c;
     while (start > p.contentStart && (state.source[start - 1] === ' ' || state.source[start - 1] === '\t')) start--;
     const insert = '\n' + bp + '\n' + lp;
+    if (limit < p.end) {
+        const source = state.source;
+        const closing = source.slice(limit, p.end);
+        const after = source.slice(0, start) + closing + insert + source.slice(end, limit) + source.slice(p.end);
+        return result(after, start + closing.length + insert.length);
+    }
     return result(state.replaced(start, end, insert), start + insert.length);
 }
 
@@ -479,7 +515,9 @@ function joinWithPrevious(state, index, c) {
     const previous = state.paragraphs[index - 1];
     if (!previous) {
         if (p.contentStart > p.start && isTextKind(p) && c <= p.contentStart) {
-            return result(state.replaced(p.start, p.contentStart, ''), p.start); // (a first heading made a paragraph)
+            // (a first heading made a paragraph: its hashes go, and its closing #s with them)
+            const text = state.source.slice(p.contentStart, textEnd(state, p));
+            return result(state.source.slice(0, p.start) + text + state.source.slice(p.end), p.start);
         }
         return null;
     }
@@ -493,7 +531,7 @@ function joinWithPrevious(state, index, c) {
         return result(state.replaced(start, state.lineStart(p.firstLine), ''), start + (c - state.lineStart(p.firstLine)));
     }
     if (!isTextKind(previous) || previous.kind === 'cell') return result(state.source, previous.end);
-    return result(state.replaced(previous.end, Math.max(c, p.contentStart), ''), previous.end);
+    return joinParagraphs(state, previous, p, Math.max(c, p.contentStart));
 }
 
 /** Delete (Ctrl+Delete with `word`). */
@@ -503,9 +541,12 @@ export function deleteForward(state, selection, word = false) {
     const c = a;
     const index = state.paragraphIndexAt(c);
     const p = state.paragraphs[index];
-    if (c < p.end) {
+    // (the end of a heading's text is the end of its paragraph here: Delete there, or in the closing #s or the
+    // underline after it, joins the next paragraph, and takes nothing of them)
+    const end = textEnd(state, p);
+    if (c < end) {
         const i = c - p.start;
-        let to = p.start + (word ? nextWordBoundary(p.text, i) : deleteEnd(p.text, i));
+        let to = Math.min(end, p.start + (word ? nextWordBoundary(p.text, i) : deleteEnd(p.text, i)));
         // (a line ending inside a paragraph goes with what the next line starts with: a quote's marker, an indent)
         if (state.source[to - 1] === '\n' || state.source.slice(c, to).includes('\n')) {
             const line = state.lineAt(to);
@@ -522,7 +563,8 @@ export function deleteForward(state, selection, word = false) {
     }
     if (!isTextKind(p) && p.kind !== 'blank') return null;
     if (!isTextKind(next)) return null;
-    return result(state.replaced(c, next.contentStart, ''), c);
+    if (p.kind === 'blank') return result(state.replaced(c, next.contentStart, ''), c);
+    return joinParagraphs(state, p, next);
 }
 
 function firstNonSpace(state, from, to) {

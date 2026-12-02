@@ -134,6 +134,25 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     checkView(editor);
 });
 
+test('End, then Delete or Enter, on a setext heading keeps its underline', async () => {
+    const editor = makeEditor('Title\n===\n\nbody');
+    editor.select(2);
+    await press(editor, 'End');
+    equal(editor.selection.caret, 5, 'End: the end of the heading\'s text');
+    await press(editor, 'Delete');
+    equal(editor.value, 'Titlebody\n===');
+    checkView(editor);
+    await press(editor, 'Enter');
+    equal(editor.value, 'Title\n===\n\nbody');
+    await press(editor, 'Backspace');
+    equal(editor.value, 'Titlebody\n===');
+    await press(editor, 'End');
+    await press(editor, 'Enter');
+    await type(editor, 'x');
+    equal(editor.value, 'Titlebody\n===\n\nx');
+    checkView(editor);
+});
+
 test('a selection across a table\'s cells: Delete, Backspace, Enter and typing leave the table as it is', async () => {
     const table = '| a | b |\n| --- | --- |\n| c | d |';
     const editor = makeEditor(table);
@@ -535,7 +554,8 @@ test('the clipboard\'s events: copy and cut give Markdown, paste reads it; in a 
     editor.select(7, 11);
     const picture = new DataTransfer();
     picture.items.add(new File(['x'], 'picture.png', { type: 'image/png' }));
-    editor.view.input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: picture, bubbles: true, cancelable: true }));
+    const pasted = new ClipboardEvent('paste', { clipboardData: picture, bubbles: true, cancelable: true });
+    editor.view.input.dispatchEvent(pasted);
     clip('paste');
     editor.view.clipboard = { readText: async () => '', writeText: async () => {} };
     await editor.view.paste(); // (Ctrl+Shift+V: the clipboard read, and no text on it)

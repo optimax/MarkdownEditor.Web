@@ -93,6 +93,35 @@ test('Delete', () => {
     check(commands.deleteForward, '> a¦\n> b', '> a¦b');
 });
 
+test('a setext heading\'s underline and an ATX heading\'s closing #s stay with the heading', () => {
+    // (Delete at the end of the heading's text, or in what follows it, joins the next paragraph into the text)
+    check(commands.deleteForward, 'Title¦\n===\n\nbody', 'Title¦body\n===');
+    check(commands.deleteForward, '# Title¦ #\n\nbody', '# Title¦body #');
+    check(commands.deleteForward, '# Title #¦\n\nbody', '# Title¦body #');
+    check(commands.deleteForward, 'Title¦\n===\n\nb\nc', 'Title¦b\nc\n===');
+    check(commands.deleteForward, '# Title¦ #\n\nb\nc', '# Title¦b #\nc'); // (an ATX heading is one line)
+    check(commands.deleteForward, 'Title¦\n===\n\n\nbody', 'Title¦\n===\n\nbody'); // (an empty paragraph goes)
+    check(commands.deleteForward, 'A¦\n===\n\nB\n---', 'A¦B\n==='); // (the next heading's own underline goes)
+    check(commands.deleteForward, 'Titl¦e\n===', 'Titl¦\n===');
+    const word = (state, selection) => commands.deleteForward(state, selection, true);
+    check(word, 'Tit¦le\n===\n\nbody', 'Tit¦\n===\n\nbody');
+    // (Backspace at the start of the paragraph after it: the same join)
+    check(commands.backspace, 'Title\n===\n\n¦body', 'Title¦body\n===');
+    check(commands.backspace, '# Title #\n\n¦b', '# Title¦b #');
+    // (a heading joined to the paragraph before it, or made a paragraph, loses what it writes after its text too)
+    check(commands.backspace, 'a\n\n¦Title\n===', 'a¦Title');
+    check(commands.backspace, 'a\n\n# ¦Title #', 'a¦Title');
+    check(commands.backspace, '# ¦Title #\n\nb', '¦Title\n\nb');
+    // (Enter at the end of the text, or after it: a paragraph after the heading; in the text: the rest is that paragraph)
+    check(commands.enter, 'Title¦\n===\n\nbody', 'Title\n===\n\n¦\nbody');
+    check(commands.enter, 'Title\n===¦\n\nbody', 'Title\n===\n\n¦\nbody');
+    check(commands.enter, '# Title¦ #\n\nbody', '# Title #\n\n¦\nbody');
+    check(commands.enter, 'Ti¦tle\n===', 'Ti\n===\n\n¦tle');
+    check(commands.enter, '# Ti¦tle #', '# Ti #\n\n¦tle');
+    check(commands.enter, '> Ti¦tle\n> ===', '> Ti\n> ===\n>\n> ¦tle');
+    check(commands.enter, 'A\nB¦C\n===', 'A\nB\n===\n\n¦C');
+});
+
 test('Tab', () => {
     check(commands.tab, '- a\n- ¦b', '- a\n  - ¦b');
     check((state, selection) => commands.tab(state, selection, true), '- a\n  - ¦b', '- a\n- ¦b');

@@ -631,6 +631,12 @@ A section
 The editor reads them, shows them as headings and keeps them as they are. Changing the
 level of one writes it again with `#` marks.
 
+The line under the text stays with its heading whatever is done at the end of the text: a
+paragraph joined to the heading (Delete at the end of the heading, or Backspace at the start
+of the paragraph) goes into the text, above the line, and Enter at the end of the heading
+starts a paragraph after the line. The same holds for a heading written with closing marks,
+`# Title #`: what joins it goes before them.
+
 ## 12. Bold, italic and the other character formats
 
 ### 12.1 The formats
