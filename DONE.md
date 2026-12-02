@@ -579,3 +579,21 @@ ending with what the line starts with, and a hard break with its backslash or it
 (`breakRange`; section 7.2 of `documents/implementation.md`). Delete at the end of the line
 above does the same now: at a hard break it took the backslash first, the break still
 there.
+
+## [DONE] A Code Span's Padding Is Shown
+
+`Builder.inline` (`src/markdown/projection.js:598`) shows everything between the
+backticks. CommonMark takes one space off each end of a span that has one at both, so a
+span written with double backticks and spaces round `` `tick` `` shows a space before and
+after it. The two spaces could be syntax of the span: hidden as its backticks are, and
+shown with them at the caret.
+
+Section 4 of `documents/claude-code-review-2026-12-01.md`, "A code span's padding is
+shown".
+
+Done (commit a68c85d): the parser gives a code span's content without its padding, as
+CommonMark reads it (one space, or line ending, off each end of a content that has one at
+both and is not all spaces), so the padding is the span's syntax: hidden with its backticks,
+shown with them at the caret, taken off with them (section 5.2 of
+`documents/implementation.md`). Found on the way and made a task of its own: "A Code Span
+Over Two Lines of a Quote Shows the Quote's Marker".

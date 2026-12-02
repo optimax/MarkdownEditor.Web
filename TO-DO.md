@@ -25,17 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## A Code Span's Padding Is Shown
-
-`Builder.inline` (`src/markdown/projection.js:598`) shows everything between the
-backticks. CommonMark takes one space off each end of a span that has one at both, so a
-span written with double backticks and spaces round `` `tick` `` shows a space before and
-after it. The two spaces could be syntax of the span: hidden as its backticks are, and
-shown with them at the caret.
-
-Section 4 of `documents/claude-code-review-2026-12-01.md`, "A code span's padding is
-shown".
-
 ## A `src` That Cannot Be Loaded Is an Unhandled Rejection
 
 `_load` (`src/element.js:120`) throws in a promise nothing catches, and the page is told
@@ -46,6 +35,19 @@ set the value.
 
 Section 4 of `documents/claude-code-review-2026-12-01.md`, "A `src` that cannot be loaded
 is an unhandled rejection".
+
+## A Code Span Over Two Lines of a Quote Shows the Quote's Marker
+
+Found by Claude on 2026-12-02, while working on the task "A Code Span's Padding Is Shown".
+A code span may go over a line ending, and in a quote or a list item the next line starts
+with the quote's marker or the item's indentation. `Builder.inline`
+(`src/markdown/projection.js`) shows the whole stretch of the source between the span's
+backticks, that prefix with it: a span opened on one line of a quote and closed on the next
+shows `a > b` for its code, the `>` and its space as code.
+
+What a line starts with stays hidden inside a code span, as it is anywhere else in the
+paragraph, and the line ending shows as a space, which is how CommonMark reads it. Add a
+test.
 
 ## [QUESTION] A Partial Selection From the Start of a Heading's Text Takes Its Marker
 
