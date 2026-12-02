@@ -25,15 +25,23 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Backspace at the Start of a Quote Under a Paragraph Merges the Two
+## Backspace at the Start of a Line Inside a Quote or an Item Takes Its Hidden Prefix a Character at a Time
 
-`unquote` (`src/markdown/commands.js:451`) takes the marker off and puts no blank line
-before the line, where `removeItemMarker` puts one in for an item: `a` and `> b` on the
-next line become one paragraph, `a` and `b`. Put the blank line in, so that the line
-stays a paragraph of its own.
+Found by Claude on 2026-12-02, while working on the task "Backspace at the Start of a Quote
+Under a Paragraph Merges the Two". In a paragraph of several lines, Backspace with the caret
+at the start of a line after the first takes the character before it in the source
+(`backspace`, `src/markdown/commands.js`), and in a quote or a list item that is the last
+character of what the line starts with, which the view hides: `> a` over `> ¦b` becomes
+`> a` over `>¦b`, and `- a` over `  ¦b` loses one space of its indentation. Nothing is seen to
+happen, and it takes three presses to join the two lines. In a paragraph with nothing in
+front of its lines one press joins them, and Delete at the end of the line above does so in
+all of them (`deleteForward`: "a line ending inside a paragraph goes with what the next line
+starts with").
 
-Section 4 of `documents/claude-code-review-2026-12-01.md`, "Backspace at the start of a
-quote under a paragraph merges the two".
+Backspace there takes the line ending with what the line starts with, as Delete does from the
+other side: `> a¦b`. A hard break there goes with its backslash or its spaces (MaxPad:
+"Backspace, a hard break: the break goes with its backslash (or its two spaces)"). Add tests:
+in a paragraph, a quote and a list item.
 
 ## A Code Span's Padding Is Shown
 

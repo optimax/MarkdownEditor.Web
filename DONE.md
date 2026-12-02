@@ -539,3 +539,19 @@ of its last cell's text too, and the caret went to the cell the row lacks after 
 character typed in the cell before it. That place is now the end of the text (`toView`),
 and the view's caret says when it is in a cell the row lacks (the controller's
 `_missingCell`). Backspace and a format do nothing in such a cell.
+
+## [DONE] Backspace at the Start of a Quote Under a Paragraph Merges the Two
+
+`unquote` (`src/markdown/commands.js:451`) takes the marker off and puts no blank line
+before the line, where `removeItemMarker` puts one in for an item: `a` and `> b` on the
+next line become one paragraph, `a` and `b`. Put the blank line in, so that the line
+stays a paragraph of its own.
+
+Section 4 of `documents/claude-code-review-2026-12-01.md`, "Backspace at the start of a
+quote under a paragraph merges the two".
+
+Done (commit 6f4c156): a blank line goes before the line where it would be more of the
+paragraph above it, written as a blank line of the quote that is left; `unquote` reads the
+result to see whether one is needed (section 7.2 of `documents/implementation.md`). Found
+on the way and made a task of its own: "Backspace at the Start of a Line Inside a Quote or
+an Item Takes Its Hidden Prefix a Character at a Time".
