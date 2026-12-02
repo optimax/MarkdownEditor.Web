@@ -262,6 +262,14 @@ class Projector {
             builder.syntax(from, to, this.lineOwner(line));
         }
         for (let at = start; at < end; at++) if (this.source[at] === '\n') builder.display[at - start] = SOFT_BREAK;
+        // (what each line after the first starts with -- its containers' marks, and the white space after them, which is
+        // no part of the paragraph's text -- stays the line's syntax whatever goes over it: a code span or an HTML tag
+        // that runs over a line ending showed a quote's marker as its own text)
+        for (let line = this.lineAt(start) + 1; line < this.lines.length && this.lines[line].start < end; line++) {
+            let content = Math.min(end, this.prefixEnd(line));
+            while (content < end && (this.source[content] === ' ' || this.source[content] === '\t')) content++;
+            builder.keep(this.lines[line].start, content);
+        }
         return builder;
     }
 
@@ -573,13 +581,22 @@ class Builder {
         this.task = null;
     }
 
+    // [from, to) stays what it is now, whatever is said of it later: what a line starts with, its line's syntax.
+    keep(from, to) {
+        this.kept ??= new Uint8Array(this.end - this.start);
+        this.kept.fill(1, Math.max(0, from - this.start), Math.max(0, Math.min(to, this.end) - this.start));
+    }
+
     syntax(from, to, owner) {
-        for (let at = Math.max(from, this.start); at < Math.min(to, this.end); at++) this.owner[at - this.start] = owner;
+        for (let at = Math.max(from, this.start); at < Math.min(to, this.end); at++) {
+            if (!this.kept?.[at - this.start]) this.owner[at - this.start] = owner;
+        }
     }
 
     shown(from, to, format, link) {
         for (let at = Math.max(from, this.start); at < Math.min(to, this.end); at++) {
             const k = at - this.start;
+            if (this.kept?.[k]) continue;
             this.owner[k] = null;
             this.format[k] |= format;
             if (link) this.link[k] = link;
@@ -599,6 +616,10 @@ class Builder {
                 this.syntax(node.start, node.contentStart, node);
                 this.shown(node.contentStart, node.contentEnd, format | F_CODE, link);
                 this.syntax(node.contentEnd, node.end, node);
+                // (a line ending inside code is a space, as CommonMark reads it)
+                for (let at = Math.max(node.contentStart, this.start); at < Math.min(node.contentEnd, this.end); at++) {
+                    if (this.source[at] === '\n') this.display[at - this.start] = ' ';
+                }
                 break;
             case 'escape':
                 this.syntax(node.start, node.start + 1, node);

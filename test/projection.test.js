@@ -41,6 +41,13 @@ test('syntax is hidden, and shown at the caret', () => {
     equal(projected('x `` `tick` `` y'), ['x ⟦`` ⟧`tick`⟦ ``⟧ y']);
     equal(projected('x `` `tick` `` y', 6), ['x `` `tick` `` y']);
     equal(projected('` a` `  `'), ['⟦`⟧ a⟦`⟧ ⟦`⟧  ⟦`⟧']);
+    // (a code span, or an HTML tag, over a line ending: what the next line starts with stays hidden, as anywhere in the
+    // paragraph, and the line ending in the code is a space)
+    equal(projected('> ``a\n> b``'), ['⟦> ``⟧a ⟦> ⟧b⟦``⟧']);
+    equal(projected('- x `a\n  b` y'), ['⟦- ⟧x ⟦`⟧a ⟦  ⟧b⟦`⟧ y']);
+    equal(projected('`a\nb`'), ['⟦`⟧a b⟦`⟧']);
+    const tag = projected('> x <b\n> id="a"> y').map((text) => text.replace(String.fromCharCode(0x2028), '↵'));
+    equal(tag, ['⟦> ⟧x <b↵⟦> ⟧id="a"> y'], 'a break of the view where the tag\'s line ends');
     equal(projected('a\\*b'), ['a⟦\\⟧*b']);
     equal(projected('> a\n> b'), ['⟦> ⟧a ⟦> ⟧b']);
 });
