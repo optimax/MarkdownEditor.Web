@@ -8,26 +8,6 @@ Title: TO-DO
 >
 ---
 
-## A Toolbar Item Whose Name Is No Command Is Shown Disabled
-
-The user, 2026-12-02: "Show them disabled." Since commit 944c598 a toolbar item's name that
-has no icon is a button of its text (`_buildToolbar` in `src/MarkdownEditor.js`; section 11
-of `documents/implementation.md`). That is right for a command with no icon, such as `h2`.
-A name that is no command at all, a misspelt `bolld`, looks the same: an enabled button, its
-name for a tooltip, whose click throws `execute`'s "no command" error into the console.
-
-Show such a button disabled: its name as its text still, so that the page's author sees
-which name is wrong, a tooltip that says the name is no command, and no click. It stays
-disabled whatever `_refreshToolbar` does (a read-only document, the raw view), and the
-keyboard's way through the toolbar steps over it as over any disabled control. The editor
-needs a way to tell a command's name from another without running it: one list of the names
-`execute` takes, which `execute` uses too, so that the two cannot differ. `execute(name)`
-called by a page still throws for an unknown name.
-
-Add a test (a misspelt name disabled and doing nothing, `h2` enabled and working), and
-update section 11 of `documents/implementation.md` and the user manual where it speaks of
-the toolbar's names.
-
 ## [QUESTION] Ctrl+Alt and a Digit for the Headings on Spanish and French Keyboards
 
 The quote, the code block and the line left Ctrl+Alt+Q, C and L for MaxMark's and MarkPad's

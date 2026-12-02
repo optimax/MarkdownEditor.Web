@@ -751,3 +751,34 @@ caret's blink, the focus (the view is without it once out of the page), screen r
 an attribute changed and text typed while the element was out, and undo and redo. In the
 element's demo, with real keys: text typed, the element out for 400 ms and back, more typed,
 two undos.
+
+## [DONE] A Toolbar Item Whose Name Is No Command Is Shown Disabled
+
+The user, 2026-12-02: "Show them disabled." Since commit 944c598 a toolbar item's name that
+has no icon is a button of its text (`_buildToolbar` in `src/MarkdownEditor.js`; section 11
+of `documents/implementation.md`). That is right for a command with no icon, such as `h2`.
+A name that is no command at all, a misspelt `bolld`, looks the same: an enabled button, its
+name for a tooltip, whose click throws `execute`'s "no command" error into the console.
+
+Show such a button disabled: its name as its text still, so that the page's author sees
+which name is wrong, a tooltip that says the name is no command, and no click. It stays
+disabled whatever `_refreshToolbar` does (a read-only document, the raw view), and the
+keyboard's way through the toolbar steps over it as over any disabled control. The editor
+needs a way to tell a command's name from another without running it: one list of the names
+`execute` takes, which `execute` uses too, so that the two cannot differ. `execute(name)`
+called by a page still throws for an unknown name.
+
+Add a test (a misspelt name disabled and doing nothing, `h2` enabled and working), and
+update section 11 of `documents/implementation.md` and the user manual where it speaks of
+the toolbar's names.
+
+Done (commit aa1162d): a name that is no command is a button that is off, its name for its
+text and `"bolld" is not a command of the editor's` for its tooltip; it is none of the
+buttons the toolbar's refresh turns on and off, so it stays off, and the keyboard steps over
+it. The commands' names are one list, `COMMANDS`, which `execute` runs from and the toolbar
+asks (`MarkdownEditor.isCommand(name)`, an addition, for a page too); `execute` still throws
+for a name that is not in it (section 11 of `documents/implementation.md`, chapters 29 and
+31.1 of `documents/user-manual.md`). One assertion of the earlier test of a toolbar item's
+name changed with the behaviour: the tooltip of a name that is no command has the name in
+it, and is no longer the name alone. Seen in the browser: `bolld` greyed between Bold and
+`h2`.
