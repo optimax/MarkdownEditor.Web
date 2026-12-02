@@ -1111,6 +1111,10 @@ of each line.
   cannot hold a bare `|`.
 - A cell is one line: a line break typed or pasted into it becomes a space.
 - Spaces typed at the end of a cell show while the caret is after them.
+- A selection that reaches from one cell into another, or from a cell out of the table, is
+  not typed over, deleted or cut: that would take the edges of the cells with it. (Cut still
+  copies it.) Bold and the other formats go on each cell's text. To take a table out, select
+  from before it to after it.
 
 ### 19.3 Alignment, and what is not done yet
 

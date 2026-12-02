@@ -134,6 +134,19 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     checkView(editor);
 });
 
+test('a selection across a table\'s cells: Delete, Backspace, Enter and typing leave the table as it is', async () => {
+    const table = '| a | b |\n| --- | --- |\n| c | d |';
+    const editor = makeEditor(table);
+    editor.select(2, 7); // (from "a" to after "b")
+    await press(editor, 'Delete');
+    await press(editor, 'Backspace');
+    await press(editor, 'Enter');
+    await type(editor, 'x');
+    equal(editor.value, table);
+    equal(editor.selection, { anchor: 2, caret: 7 }, 'the selection stays');
+    checkView(editor);
+});
+
 test('Ctrl and a letter is the letter the layout types: QWERTZ\'s Z undoes, AZERTY\'s A selects all', async () => {
     const editor = makeEditor('abc');
     editor.select(3);

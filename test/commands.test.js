@@ -151,6 +151,23 @@ test('a table cell\'s pipes stay what they were when text is taken out of it', (
     checkCells(commands.backspace, '| a\\|¦b | c |\n| - | - |', '| a\\¦b | c |\n| - | - |', 2);
 });
 
+test('a selection across the cells of a table is not typed over, cut or deleted (MaxPad\'s SpansCells)', () => {
+    const typed = (state, selection) => commands.insertText(state, selection, 'x');
+    const table = '| «a | b» |\n| --- | --- |\n| c | d |';
+    for (const command of [commands.deleteSelection, commands.deleteForward, commands.backspace, commands.enter,
+        commands.softBreak, typed]) {
+        check(command, table, null); // (from a cell into the next)
+        check(command, '| a | «b |\n| --- | --- |\n| c» | d |', null); // (over the delimiter row)
+        check(command, 'te«xt\n\n| a» | b |\n| --- | --- |', null); // (from before the table into it)
+        check(command, '| a | b |\n| --- | --- |\n| c | «d |\n\nte»xt', null); // (out of the table)
+    }
+    // (inside one cell, as before; a selection with the whole table in it takes it whole)
+    check(commands.deleteSelection, '| «a» | b |\n| --- | --- |', '| ¦ | b |\n| --- | --- |');
+    check(typed, '| «a» | b |\n| --- | --- |', '| x¦ | b |\n| --- | --- |');
+    check(commands.deleteSelection, 'te«xt\n\n| a | b |\n| --- | --- |\n\nmo»re', 'te¦re');
+    check(typed, 'te«xt\n\n| a | b |\n| --- | --- |\n\nmo»re', 'tex¦re');
+});
+
 test('a picture: its description\'s brackets and backslashes escaped, its address written as a link\'s', () => {
     const image = (address, description) => (state, selection) => insertImage(state, selection, address, description);
     check(image('pic.png', 'a cat'), 'x¦', 'x![a cat](pic.png)¦');

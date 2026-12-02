@@ -89,20 +89,31 @@ export function copiedText(state, selection) {
     return state.source.slice(a, b);
 }
 
-/** Deletes the selection (Delete, Backspace or Cut over it). */
+/**
+ * Whether a selection has an end in a table cell and the other end out of that cell: what it takes would have the
+ * table's own pipes in it, so it is not typed over, cut or deleted (MaxPad's `SpansCells`). A selection that starts
+ * before a table and ends after it takes the table whole, and is none.
+ */
+export function spansCells(state, a, b) {
+    if (a === b) return false;
+    const first = state.paragraphAt(a), last = state.paragraphAt(b);
+    return first !== last && (first?.kind === 'cell' || last?.kind === 'cell');
+}
+
+/** Deletes the selection (Delete, Backspace or Cut over it): nothing, if it reaches across the cells of a table. */
 export function deleteSelection(state, selection) {
     const [a, b] = selectedRange(state, selection);
-    if (a === b) return null;
-    const cell = state.paragraphAt(a);
-    if (cell?.kind === 'cell' && cell === state.paragraphAt(b)) return cellEdit(state, a, b, '');
+    if (a === b || spansCells(state, a, b)) return null;
+    if (state.paragraphAt(a)?.kind === 'cell') return cellEdit(state, a, b, '');
     return result(state.replaced(a, b, ''), a);
 }
 
 // ---- Typing ------------------------------------------------------------------------------------------------------
 
-/** Text typed or pasted at the caret, over the selection. */
+/** Text typed or pasted at the caret, over the selection: nothing, over one that reaches across the cells of a table. */
 export function insertText(state, selection, text) {
     let [a, b] = ordered(selection);
+    if (spansCells(state, a, b)) return null;
     text = text.replace(/\r\n?/g, '\n');
     const paragraph = state.paragraphAt(a);
     if (paragraph?.kind === 'cell') {
