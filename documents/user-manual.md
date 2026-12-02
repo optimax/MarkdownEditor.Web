@@ -6,13 +6,7 @@ list and a table is a table. The document stays Markdown all the while: plain te
 Markdown tool reads, that a form can submit, and that version control can compare line by
 line.
 
-The Markdown is CommonMark, the standard definition of Markdown
-(<https://spec.commonmark.org>), and the editor aims to comply with it: a document means in
-the editor what CommonMark says it means, and what the editor writes is CommonMark, so that
-another Markdown tool shows it the same way. The editor also reads and writes the extensions
-that MaxPad, its Windows counterpart, uses: tables, task lists, front matter, underline,
-strikethrough, subscript and superscript. A tool that does not know them may show them as
-written. Appendix A lists all of it.
+The Markdown is CommonMark, the standard definition of Markdown (<https://spec.commonmark.org>), and the editor aims to comply with it: a document means in the editor what CommonMark says it means, and what the editor writes is CommonMark, so that another Markdown tool shows it the same way. The editor also reads and writes the extensions that MaxPad and MarkPad, its Windows counterparts, use: tables, task lists, front matter, underline, strikethrough, subscript and superscript. A tool that does not know them may show them as written. Appendix A lists all of it.
 
 It is a plain JavaScript component: no framework, no build step, nothing to install. A page
 puts it in with a few lines of script, or with a `<markdown-editor>` element and no script at
@@ -673,8 +667,7 @@ starts a paragraph after the line. The same holds for a heading written with clo
 | Subscript | | `H~2~O` | H₂O |
 | Superscript | | `x^2^` | x² |
 
-Underline, strikethrough, subscript and superscript are extensions of Markdown (MaxPad's),
-not CommonMark: another Markdown tool may show them as written.
+Underline, strikethrough, subscript and superscript are extensions of Markdown (MaxPad's and MarkPad's), not CommonMark: another Markdown tool may show them as written.
 
 Subscript and superscript have no keys or buttons: type them, or a page may add buttons for
 them (chapter 31).
@@ -1387,11 +1380,7 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+Shift+R | The raw Markdown view on or off |
 | Ctrl and the mouse wheel | Zoom |
 
-**Why these keys.** They are MaxPad's, the Windows editor this one follows, except where a
-browser keeps a key for itself: Ctrl+Shift+T, Ctrl+\[ and Ctrl+\] are the browser's, so the
-lists are on the keys Google Docs uses (Ctrl+Shift+7, 8 and 9). The editor takes Ctrl+Shift+R
-while it has the focus, so the browser does not reload the page, and Ctrl+Shift+C, the
-browser's key to open its developer tools on an element (F12 opens them still).
+**Why these keys.** They are MaxPad's and MarkPad's, the Windows editors this one follows, except where a browser keeps a key for itself: Ctrl+Shift+T, Ctrl+\[ and Ctrl+\] are the browser's, so the lists are on the keys Google Docs uses (Ctrl+Shift+7, 8 and 9). The editor takes Ctrl+Shift+R while it has the focus, so the browser does not reload the page, and Ctrl+Shift+C, the browser's key to open its developer tools on an element (F12 opens them still).
 
 **In Firefox, Ctrl+Shift+Q quits the browser** (it asks first). It is Firefox's own key and a
 page is not given it: make a quote with the toolbar's button there.
@@ -2372,8 +2361,7 @@ Type `\*` for a star.
 
 ## A. Markdown reference
 
-What the editor reads and writes: CommonMark, and these extensions of MaxPad's: tables, task
-lists, front matter, underline, strikethrough, subscript and superscript.
+What the editor reads and writes: CommonMark, and these extensions of MaxPad's and MarkPad's: tables, task lists, front matter, underline, strikethrough, subscript and superscript.
 
 | To get | Write |
 | --- | --- |

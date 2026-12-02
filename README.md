@@ -1,9 +1,6 @@
 # MarkdownEditor.Web
 
-A WYSIWYG Markdown editor for web pages, as a plain JavaScript component: no framework, no
-build step and no dependencies. You edit formatted text; the document stays Markdown. It is
-the web counterpart of MaxPad in MarkdownTools: the same layers, the same rules for what each
-key does, and a browser version of the `VirtualTextView` control it is built on.
+A WYSIWYG Markdown editor for web pages, as a plain JavaScript component: no framework, no build step and no dependencies. You edit formatted text; the document stays Markdown. It is the web counterpart of MaxPad in MarkdownTools and of MarkPad, MaxPad's port to Delphi (`Delphi/Markdown`): the same layers, the same rules for what each key does, and a browser version of the `VirtualTextView` control they are built on (`TRichTextEditor` in MarkPad).
 
 - **Pluggable.** `new MarkdownEditor(element, { markdown })` from a script, or a
   `<markdown-editor>` element in plain HTML. The element is a form field: a form submits its
@@ -11,8 +8,7 @@ key does, and a browser version of the `VirtualTextView` control it is built on.
 - **WYSIWYG, with the Markdown kept.** The syntax is hidden; with the caret in a construct
   (bold text, a link, a heading's line), its syntax shows, ready to edit, and hides again when
   the caret leaves. An unedited document round-trips byte for byte, line endings included.
-- **CommonMark**, plus the extensions MaxPad uses: pipe tables, task lists, YAML front
-  matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
+- **CommonMark**, plus the extensions MaxPad and MarkPad use: pipe tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
 - **Virtualized.** Only the paragraphs near the viewport are laid out, so long documents
   scroll as fast as short ones.
 
@@ -158,12 +154,7 @@ new MarkdownEditor('#editor', {
 `<markdown-editor toolbar="undo redo | strong em">` picks the editor's items by name. A name
 that is no command is shown as a button that is off, so that a misspelt one is seen.
 
-**The raw Markdown view** (`rawMode`, the toolbar's last button, Ctrl+Shift+R) shows the
-Markdown itself in the editor, as plain text, and lets you edit it there, as MaxPad's View >
-Raw Markdown: the caret stays where it was, looking changes nothing, and what you change
-there becomes the document when you leave the view, one undo bringing back the document as it
-was before. While it is on, `value` is the text it shows, and undo and redo go an edit at a
-time.
+**The raw Markdown view** (`rawMode`, the toolbar's last button, Ctrl+Shift+R) shows the Markdown itself in the editor, as plain text, and lets you edit it there, as MaxPad's and MarkPad's View > Raw Markdown: the caret stays where it was, looking changes nothing, and what you change there becomes the document when you leave the view, one undo bringing back the document as it was before. While it is on, `value` is the text it shows, and undo and redo go an edit at a time.
 
 A theme object overrides any of `LIGHT_THEME`'s values: `fontFamily`, `fontSize`,
 `codeFontFamily`, `color`, `background`, `headingColor`, `linkColor`, `syntaxColor`,
@@ -213,30 +204,21 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Escape, then Tab | Out of the editor (Tab alone indents) |
 | Ctrl and the mouse wheel | Zoom (about 2% a notch) |
 
-The keys are MaxPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switches tabs with
-them, and switches none when the page takes them; in one that keeps them, the headings are
-the toolbar's list, and Ctrl+= and Ctrl+-. MaxPad's Ctrl+Shift+T, \[ and \] are the browser's
-own, so the lists are on Google Docs' keys. The quote, the code block and the line are on
-MaxPad's own keys: Ctrl+Shift+C is the browser's key for its developer tools, which the
-editor takes while it has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox,
-where the quote is the toolbar's. A character typed with AltGr is typed (the Polish ł, the
-Spanish and the French @), and no key of the editor's is on Ctrl and Alt, which is AltGr on
-Windows.
+The keys are MaxPad's and MarkPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches none when the page takes them; in one that keeps them, the headings are the toolbar's list, and Ctrl+= and Ctrl+-. Their Ctrl+Shift+T, \[ and \] are the browser's own, so the lists are on Google Docs' keys. The quote, the code block and the line are on MaxPad's and MarkPad's own keys: Ctrl+Shift+C is the browser's key for its developer tools, which the editor takes while it has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox, where the quote is the toolbar's. A character typed with AltGr is typed (the Polish ł, the Spanish and the French @), and no key of the editor's is on Ctrl and Alt, which is AltGr on Windows.
 
 ## How it is built
 
-[`documents/how-the-editor-works.md`](documents/how-the-editor-works.md) describes how it works, module
-by module. In short, the layers are MaxPad's, one module each:
+[`documents/how-the-editor-works.md`](documents/how-the-editor-works.md) describes how it works, module by module. In short, the layers are MaxPad's and MarkPad's, one module each:
 
-| Here | In MarkdownTools | What it does |
-| --- | --- | --- |
-| `markdown/parser.js`, `inlines.js` | `MaxPad.Dom` | Markdown to a tree with source offsets |
-| `markdown/projection.js` | `MaxPad.Projection` | The tree as the view's paragraphs |
-| `markdown/commands.js`, `formatting.js`, `blocks.js` | `MaxPad.Editing` | The keys as edits |
-| `markdown/controller.js`, `history.js` | `MarkdownViewController` | The loop, undo |
-| `markdown/styleProvider.js` | `MarkdownStyleProvider` | The default look |
-| `view/VirtualTextView.js` | `OptimaxTools.RichText` | The rich text view |
-| `MarkdownEditor.js`, `element.js` | `MaxPad` (the window) | The component |
+| Here | In MarkdownTools (MaxPad) | In Delphi/Markdown (MarkPad) | What it does |
+| --- | --- | --- | --- |
+| `markdown/parser.js`, `inlines.js` | `MaxPad.Dom` | `MarkdownParser` (`Optimax.Markdown.*`) | Markdown to a tree with source offsets |
+| `markdown/projection.js` | `MaxPad.Projection` | `MarkPad.Projection*` | The tree as the view's paragraphs |
+| `markdown/commands.js`, `formatting.js`, `blocks.js` | `MaxPad.Editing` | `MarkPad.Editing.*` | The keys as edits |
+| `markdown/controller.js`, `history.js` | `MarkdownViewController` | `TMarkdownViewController`, `TEditHistory` | The loop, undo |
+| `markdown/styleProvider.js` | `MarkdownStyleProvider` | `TMarkdownStyleProvider` | The default look |
+| `view/VirtualTextView.js` | `OptimaxTools.RichText` | `RichText` (`TRichTextEditor`) | The rich text view |
+| `MarkdownEditor.js`, `element.js` | `MaxPad` (the window) | `MarkPad` (the window, `TMainForm`) | The component |
 
 **The source is the authority.** The view shows a projection of the Markdown: each paragraph
 of the view is the source of its block's lines, with the syntax in it as hidden runs, so a

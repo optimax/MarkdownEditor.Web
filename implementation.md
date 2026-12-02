@@ -18,11 +18,7 @@ MarkdownEditor.Web is a WYSIWYG Markdown editor for web pages, as a plain JavaSc
 `new MarkdownEditor(element, options)`, or the `<markdown-editor>` element, which is a form
 field. You edit formatted text; the document stays Markdown.
 
-It is the web counterpart of **MaxMark**, the WPF Markdown editor in MarkdownTools (the
-repository beside this one, in the user's `PROJECTS` folder): the same layers, the same rules of what each key
-does, and a browser version of the `VirtualTextView` control it is built on. Where MaxMark has
-settled a question (an editing rule, a key, a look), follow MaxMark unless a browser makes that
-impossible, and say where it differs.
+It is the web counterpart of **MaxMark**, the WPF Markdown editor in MarkdownTools, and of **MarkPad**, MaxMark's port to Delphi in `Delphi/Markdown` (both repositories are beside this one, in the user's `PROJECTS` folder): the same layers, the same rules of what each key does, and a browser version of the `VirtualTextView` control they are built on (`TRichTextEditor` in MarkPad). Where MaxMark has settled a question (an editing rule, a key, a look), follow MaxMark unless a browser makes that impossible, and say where it differs. MarkPad follows MaxMark's rules too, with MaxMark's solution as its specification; where the two differ, say so, and for a keyboard shortcut take MaxMark's convention first and MarkPad's second (the user, 2026-12-02: "Follow the conventions of MaxMark and MarkPad, in that order").
 
 MaxMark was called MaxPad until 2026-11-21, and the older documents and the comments in the code here still call it that.
 
@@ -61,10 +57,7 @@ fences, their emphasis characters) wherever the edit does not have to change the
 
 # 4. Markdown Standard
 
-**CommonMark is the authoritative source of Markdown behavior, and Markdig's interpretation
-of CommonMark is its reference**, as it is for MaxMark. The extensions are MaxMark's: pipe
-tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~`
-and `^superscript^`.
+**CommonMark is the authoritative source of Markdown behavior, and Markdig's interpretation of CommonMark is its reference**, as it is for MaxMark and for MarkPad, whose own parser reads Markdown as Markdig does. The extensions are theirs: pipe tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
 
 When Markdown interpretation is ambiguous, check the CommonMark specification, commonmark.js
 (which the parser follows) and Markdig before inventing semantics of the editor's own.
@@ -148,6 +141,7 @@ comes with it.
   page uses updates it too; its chapter 38 lists the known limits, and a fix takes its entry
   off.
 - **`README.md`** keeps its tables of options, members, events and keys current.
+- **MarkPad beside MaxMark.** Wherever a document here mentions MaxMark (or MaxPad, its old name), it mentions MarkPad too (2026-12-02, the user: "Whenever MaxMark is mentioned, MarkPad should be, too"; asked whether in the editor's own documents as well as in what they say of WebMark: "Yes, those too"). Say of MarkPad only what its manual or its source shows (`Delphi/Markdown`: `MarkPad/Documents/user-manual-markpad.md`, `MarkPad/implementation.md`, `MarkPad/Source`, `RichText/Source`, `MarkdownParser/Source`); where MarkPad differs from MaxMark, or was not checked, say that instead. Words of the user's that are quoted stay as they were said.
 
 ------
 
@@ -190,10 +184,9 @@ These add to the list in `AGENTS.md`, section 13.
 - Plain JavaScript with no framework, build step or dependency.
 - The source-is-authority design: the projection of the source, edits as changes of the
   source, the view's own editing unused for Markdown.
-- The CommonMark baseline and MaxMark's extensions.
+- The CommonMark baseline and MaxMark's and MarkPad's extensions.
 - The browser test runner.
-- Major keyboard conventions (MaxMark's keys; suggest where a convention differs from what is
-  commonly accepted).
+- Major keyboard conventions (MaxMark's and MarkPad's keys; suggest where a convention differs from what is commonly accepted).
 - The public API: the options, properties, methods and events of `MarkdownEditor`, and the
   attributes, properties and events of `<markdown-editor>`, beyond additions.
 - Rendering the Markdown as HTML (`contenteditable`, `innerHTML` of the document) in place of

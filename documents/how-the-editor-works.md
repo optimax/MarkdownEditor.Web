@@ -4,10 +4,7 @@ This document describes how the web version of the Markdown editor is built: its
 each module does, the rules it follows, and why. It describes the source as it is; when the
 source changes, this document changes with it (see the last section).
 
-The editor is the web counterpart of MaxPad in MarkdownTools. Its layers are MaxPad's, its
-editing rules are the ones `Documents/maxpad-editing.md` and `Documents/maxpad-projection.md`
-in MarkdownTools give, and its view is a browser version of `OptimaxTools.RichText`'s
-`VirtualTextView`. Where it differs from them, this document says so and why.
+The editor is the web counterpart of MaxPad in MarkdownTools and of MarkPad, MaxPad's port to Delphi (`Delphi/Markdown`). Its layers are theirs, its editing rules are the ones `Documents/maxpad-editing.md` and `Documents/maxpad-projection.md` in MarkdownTools give (MarkPad has no document of them: its rules are in `MarkPad/implementation.md` and in the comments and the tests of its `MarkPad.Editing.*` units, with MaxPad's solution as their specification), and its view is a browser version of `OptimaxTools.RichText`'s `VirtualTextView`, as MarkPad's `TRichTextEditor` is a Delphi one. Where it differs from them, this document says so and why. What it says of MarkPad was checked in MarkPad's manual and source on 2026-12-02 (the user: "Whenever MaxMark is mentioned, MarkPad should be, too"); MaxPad is named MaxMark now.
 
 What the editor does for the people who write in it and for the pages that put it in, with
 examples, is in the [user manual](user-manual.md).
@@ -58,18 +55,18 @@ test/                   a browser test runner and the tests
 tools/serve.ps1         a local web server for the demos and tests
 ```
 
-How they map to MarkdownTools:
+How they map to MarkdownTools (MaxPad) and to Delphi/Markdown (MarkPad):
 
-| Here | MarkdownTools |
-| --- | --- |
-| `view/` | `OptimaxTools.RichText` (`VirtualTextView`, `VirtualParagraph`, `TextEdit`, styles) |
-| `markdown/parser.js`, `inlines.js` | `MaxPad.Dom` (Markdig's tree there) |
-| `markdown/projection.js` | `MaxPad.Projection` (`MarkdownProjection`, `InlineWalker`) |
-| `markdown/commands.js`, `formatting.js`, `history.js`, `controller.js` | `MaxPad.Editing` |
-| `markdown/styleProvider.js`, `stylesheet.js` | `MaxPad.Projection`'s `MarkdownStyleProvider` and `RawStyleProvider` (a stylesheet here, classes for the styles) |
-| `markdown/rawView.js` | `MaxPad.Projection`'s `RawView`, `MaxPad`'s `RawModeService` |
-| `markdown/blocks.js` | `MaxPad`'s `ParagraphService` |
-| `MarkdownEditor.js`, `element.js` | `MaxPad` (the window) |
+| Here | MarkdownTools | Delphi/Markdown |
+| --- | --- | --- |
+| `view/` | `OptimaxTools.RichText` (`VirtualTextView`, `VirtualParagraph`, `TextEdit`, styles) | `RichText` (`TRichTextEditor`, `Optimax.RichText.*`) |
+| `markdown/parser.js`, `inlines.js` | `MaxPad.Dom` (Markdig's tree there) | `MarkdownParser` (`Optimax.Markdown.*`: `TMarkdownDocument`, a parser of its own) |
+| `markdown/projection.js` | `MaxPad.Projection` (`MarkdownProjection`, `InlineWalker`) | `MarkPad.Projection*` (`TMarkdownProjection`, `TInlineWalker`) |
+| `markdown/commands.js`, `formatting.js`, `history.js`, `controller.js` | `MaxPad.Editing` | `MarkPad.Editing.*` (`TMarkdownViewController`, `TEditHistory`) |
+| `markdown/styleProvider.js`, `stylesheet.js` | `MaxPad.Projection`'s `MarkdownStyleProvider` and `RawStyleProvider` (a stylesheet here, classes for the styles) | `TMarkdownStyleProvider` (`MarkPad.StyleProvider`) and `TRawStyleProvider` (`MarkPad.RawView`) |
+| `markdown/rawView.js` | `MaxPad.Projection`'s `RawView`, `MaxPad`'s `RawModeService` | `TRawView` (`MarkPad.RawView`), `TRawModeService` (`MarkPad.RawMode`) |
+| `markdown/blocks.js` | `MaxPad`'s `ParagraphService` | `TParagraphService` (`MarkPad.Paragraphs`) |
+| `MarkdownEditor.js`, `element.js` | `MaxPad` (the window) | `MarkPad` (the window, `TMainForm`) |
 
 ------
 
@@ -157,14 +154,7 @@ A style provider is an object with any of `getParagraphStyle(id)`,
   decorations, `script` (`'sub'` or `'super'`), and `css`; and `className`, classes of the
   host's stylesheet. A hyperlink style and a table style (`className` for the `<table>`,
   `cellClassName` for its cells; or `margin`, `css` and `cellCss`) are the same.
-- **Document style:** `className` (classes the view's host element gets: what a stylesheet's
-  rules for the content are under), `variables` (custom properties set on it), `maxWidth`
-  and `placement` (the text held to a width, centered or not; the scroll bar stays at the
-  edge) or, instead, `pageClassName` (below), background, color, the colors of the
-  selection, the caret and the highlights, `currentLineColor`: a band behind the caret's line (none by
-  default; the raw Markdown view has one, as MaxPad's), and `gutter`: how the gutter's
-  numbers and names look (font, size, bold, `color`, and the names' `namesColor`) and the
-  gutter itself (a background, and a line between it and the text) (section 4.10).
+- **Document style:** `className` (classes the view's host element gets: what a stylesheet's rules for the content are under), `variables` (custom properties set on it), `maxWidth` and `placement` (the text held to a width, centered or not; the scroll bar stays at the edge) or, instead, `pageClassName` (below), background, color, the colors of the selection, the caret and the highlights, `currentLineColor`: a band behind the caret's line (none by default; the raw Markdown view has one, as MaxPad's and MarkPad's), and `gutter`: how the gutter's numbers and names look (font, size, bold, `color`, and the names' `namesColor`) and the gutter itself (a background, and a line between it and the text) (section 4.10).
 
 `ResolvedParagraphStyle` turns a paragraph style into two strings of CSS, one for the outer
 element and one for the box, and the numbers that height estimates use. **The margin is the
@@ -297,23 +287,7 @@ The browser lays the text out; the view reads the geometry back with DOM ranges.
   ASCII character is that character (Dvorak's comma). A digit's key is the digit of its
   place, whatever it types (AZERTY types its digits with Shift). Tried with key events made
   by a script, not on such keyboards.
-- **AltGr.** Windows gives a page a character typed with AltGr as a key with Ctrl and Alt
-  down, so that AltGr+L, the Polish ł, would be the chord `Ctrl+Alt+L`. Such a key is typing,
-  as in MaxPad's control, where AltGr and a letter are left alone to type the letter the
-  keyboard makes: `keyChord` gives it as the character alone (`ł`), which no keymap binds,
-  and the browser types it. A page is not told what a layout types with AltGr, so
-  `typesWithAltGr` reads it from the key's character: a dead key, or a character that is not
-  a letter a to z, a digit or a space. Where the browser says that AltGr is down
-  (`getModifierState('AltGraph')`), that is the whole rule. Where it says only Ctrl and Alt,
-  the rule holds on the keys of the letters and the digits alone (by `code`), so that a
-  host's Ctrl+Alt+\[ stays a key, and a letter of another script is taken for the key's own,
-  as on a Cyrillic or a Greek layout. What it costs: on a layout that types a character with
-  AltGr and a key, Ctrl+Alt and that key is no shortcut (Windows types the character for it
-  as well), and Ctrl+Alt with a digit is none where the digits' keys type other characters
-  unshifted (AZERTY, Czech), Ctrl and the digit being one there. Tried with key events made
-  by a script, not on a keyboard with such a layout (2026-12-02, finding 1 of
-  `documents/claude-code-review-2026-12-01.md`). The editor itself has no key on Ctrl and
-  Alt since (section 11): the rule is for the keys a host binds.
+- **AltGr.** Windows gives a page a character typed with AltGr as a key with Ctrl and Alt down, so that AltGr+L, the Polish ł, would be the chord `Ctrl+Alt+L`. Such a key is typing, as in MaxPad's control and in MarkPad's, where AltGr and a letter are left alone to type the letter the keyboard makes: `keyChord` gives it as the character alone (`ł`), which no keymap binds, and the browser types it. A page is not told what a layout types with AltGr, so `typesWithAltGr` reads it from the key's character: a dead key, or a character that is not a letter a to z, a digit or a space. Where the browser says that AltGr is down (`getModifierState('AltGraph')`), that is the whole rule. Where it says only Ctrl and Alt, the rule holds on the keys of the letters and the digits alone (by `code`), so that a host's Ctrl+Alt+\[ stays a key, and a letter of another script is taken for the key's own, as on a Cyrillic or a Greek layout. What it costs: on a layout that types a character with AltGr and a key, Ctrl+Alt and that key is no shortcut (Windows types the character for it as well), and Ctrl+Alt with a digit is none where the digits' keys type other characters unshifted (AZERTY, Czech), Ctrl and the digit being one there. Tried with key events made by a script, not on a keyboard with such a layout (2026-12-02, finding 1 of `documents/claude-code-review-2026-12-01.md`). The editor itself has no key on Ctrl and Alt since (section 11): the rule is for the keys a host binds.
 - **A screen reader** reads the paragraphs drawn as the text they show: a hidden run (syntax)
   is `aria-hidden`. In **screen reader mode** (`screenReader`, off in the view by default;
   2026-11-11, TO-DO "Screen Readers and the Keyboard in the Toolbar", the user: "As proposed,
@@ -404,7 +378,7 @@ What a host calls:
 | `applyEdit(edit)` | Replays a `TextEdit` (`edit.inverse()` to undo it). |
 | `setCaret`, `select`, `selectAll` | The caret and the selection, scrolled into view. |
 | `scrollIntoView`, `scrollToMiddle` | A position brought into view, or to the middle of it. |
-| `lineTopInView(p)`, `scrollToLineAt(p, top)` | Where a position's line is on the screen, and a scroll that puts it there (MaxPad's `ScrollToLineAt`: after a switch of views, the caret's line where the eye left it). |
+| `lineTopInView(p)`, `scrollToLineAt(p, top)` | Where a position's line is on the screen, and a scroll that puts it there (MaxPad's and MarkPad's `ScrollToLineAt`: after a switch of views, the caret's line where the eye left it). |
 | `insertText`, `typeOver`, `deleteSelection` | Edits as the user would make them. |
 | `mapCharacterStyles`, `setCharacterStyle`, `setHyperlink`, `setParagraphStyles` | Formatting, one `TextEdit` each. |
 | `setTypingFormat(fn)` | The format of what is typed next (dropped when the caret moves). |
@@ -431,9 +405,7 @@ delete takes, for a host that does its own deleting (as in the control).
 
 ### 4.10 The gutter
 
-The WPF control's gutters (`VirtualTextView.Gutters.cs`, `ResolvedGutter.cs`), of which this
-has the left one, with its paragraph numbers and its style names: MaxPad's View > Paragraph
-Numbers and View > Paragraph Types.
+The WPF control's gutters (`VirtualTextView.Gutters.cs`, `ResolvedGutter.cs`), of which this has the left one, with its paragraph numbers and its style names: MaxPad's and MarkPad's View > Paragraph Numbers and View > Paragraph Types.
 
 - **What it shows** is `leftGutterContent`, flags as the control's: `ParagraphNumbers`,
   `StyleNames`, `Outline` (the outline marks, section 4.11), any of them together, or
@@ -480,8 +452,7 @@ Numbers and View > Paragraph Types.
 
 ### 4.11 The outline
 
-The WPF control's outline (`VirtualTextView.Outline.cs`; MaxPad's outline marks and its
-Collapse All and Expand All; 2026-11-03, TO-DO "Paragraph Folding").
+The WPF control's outline (`VirtualTextView.Outline.cs`; MaxPad's and MarkPad's outline marks and their Collapse All and Expand All; 2026-11-03, TO-DO "Paragraph Folding").
 
 - **A heading** is a paragraph whose style has an `outlineLevel` (1 and up; a table's cell
   never is: `getOutlineLevel`). It heads the paragraphs after it down to the next heading of
@@ -515,21 +486,13 @@ Collapse All and Expand All; 2026-11-03, TO-DO "Paragraph Folding").
 - **The Markdown look** gives the headings their level (`outlineLevel` 1 to 6). The raw view's
   lines have none, and a new document (the raw view's, or the one it gives back) has nothing
   collapsed.
-- **The page's to offer** (2026-11-04, the user: "Make the collapsibility of headings
-  optional, so that the host can decide if they offer this option"): the editor's
-  `showOutline` is off by default (MaxPad's are on), and the default toolbar has no button for
-  it; a page turns it on, offers the toolbar's `'outline'` item by name, or a button of its
-  own (the demo's). Turned off, every collapsed heading is expanded (no fold is left with no
-  mark to open it), and the editor's `collapseAll()` does nothing.
+- **The page's to offer** (2026-11-04, the user: "Make the collapsibility of headings optional, so that the host can decide if they offer this option"): the editor's `showOutline` is off by default (MaxPad's and MarkPad's are on), and the default toolbar has no button for it; a page turns it on, offers the toolbar's `'outline'` item by name, or a button of its own (the demo's). Turned off, every collapsed heading is expanded (no fold is left with no mark to open it), and the editor's `collapseAll()` does nothing.
 
 ------
 
 ## 5. The Markdown DOM: `parser.js` and `inlines.js`
 
-MaxPad's DOM is Markdig's tree; here it is a parser of its own that keeps the place in the
-source of every part. It follows CommonMark's algorithm (the one of the reference
-implementation, commonmark.js), with the extensions MaxPad uses: pipe tables, task lists,
-YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
+MaxPad's DOM is Markdig's tree, and MarkPad's a parser of its own that reads as Markdig does (`MarkdownParser`); here too it is a parser of its own that keeps the place in the source of every part. It follows CommonMark's algorithm (the one of the reference implementation, commonmark.js), with the extensions MaxPad and MarkPad use: pipe tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
 
 ### 5.1 Lines and blocks
 
@@ -594,7 +557,7 @@ syntax included:
 
 | Node | Its parts |
 | --- | --- |
-| `text`, `html` | (entities are text, shown as written, as in MaxPad) |
+| `text`, `html` | (entities are text, shown as written, as in MaxPad and MarkPad) |
 | `code` | `contentStart`, `contentEnd` (the backticks outside them, and the span's padding: CommonMark takes one space, or line ending, off each end of a content that has one at both and is not all spaces, `` `` `a` `` ``; so the view hides the padding with the backticks and shows it with them at the caret, and code taken off the span takes it too. It was shown as code: 2026-12-02, section 4 of `documents/claude-code-review-2026-12-01.md`) |
 | `escape` | the backslash and the character |
 | `autolink` | `contentStart`, `contentEnd`, `destination` |
@@ -624,8 +587,7 @@ speaks in offsets of the source.
 
 ## 6. The projection: `projection.js`
 
-`project(doc)` makes the paragraphs the view shows. Its rules are MaxPad's
-(`Documents/maxpad-projection.md`):
+`project(doc)` makes the paragraphs the view shows. Its rules are MaxPad's (`Documents/maxpad-projection.md`) and MarkPad's, a port of them (`MarkPad.Projection*`):
 
 ### 6.1 The rule
 
@@ -679,17 +641,11 @@ of kind `other`.
 empty quote line, a blank line) has its syntax **concealed**, not hidden: drawn in no ink, at
 full size, so that the line keeps its height.
 
-**Spaces typed at the end of a table cell** are padding to Markdown; the projection made with
-the caret after them shows them, so that a space typed there can be seen (MaxPad's
-`ShownPadding`).
+**Spaces typed at the end of a table cell** are padding to Markdown; the projection made with the caret after them shows them, so that a space typed there can be seen (MaxPad's and MarkPad's `ShownPadding`).
 
 ### 6.3 Style IDs
 
-A paragraph's style ID is its kind and where it sits: `kind[.q<quotes>][.l<lists>]`, as
-MaxPad's `StyleIds` (`p`, `h2`, `bullet.l2`, `p.q1`, `code`, `code-fence`,
-`code-fence-close`, `code-indented`, `hr`, `html`, `definition`, `table-header`,
-`table-cell`, `image`, `blank`, `check`, `list`, `front-matter`, `front-matter-fence`,
-`other`). A paragraph of an item takes the item's kind (`bullet`, `list`, `check`).
+A paragraph's style ID is its kind and where it sits: `kind[.q<quotes>][.l<lists>]`, as MaxPad's `StyleIds` and MarkPad's `TStyleIds` (`p`, `h2`, `bullet.l2`, `p.q1`, `code`, `code-fence`, `code-fence-close`, `code-indented`, `hr`, `html`, `definition`, `table-header`, `table-cell`, `image`, `blank`, `check`, `list`, `front-matter`, `front-matter-fence`, `other`). A paragraph of an item takes the item's kind (`bullet`, `list`, `check`).
 
 A run's character style ID is the names of its formats joined by `+`: `code`, `underline`,
 `strike`, `sub`, `sup`, `html`, `task`, `task-done`, and `syntax`, `rule-syntax` or
@@ -743,16 +699,14 @@ told. (`MarkdownState.incremental = false` reads every source whole.)
 
 ### 7.2 Commands (`commands.js`)
 
-Each command is a pure function `(state, selection, ...)` where `selection` is `{ anchor,
-caret }` in source offsets, giving `{ source, caret, anchor }` or null (nothing to do there).
-The rules are MaxPad's (`maxpad-editing.md`, section 2); `¦` is the caret:
+Each command is a pure function `(state, selection, ...)` where `selection` is `{ anchor, caret }` in source offsets, giving `{ source, caret, anchor }` or null (nothing to do there). The rules are MaxPad's (`maxpad-editing.md`, section 2) and MarkPad's (`MarkPad.Editing.Controller.pas`); `¦` is the caret:
 
 | Command | Where | Does |
 | --- | --- | --- |
 | typing | anywhere | inserts, over the selection; in a cell a line ending is made a space and every pipe is text: escaped unless it is already (after an odd number of backslashes, the source's in front of it counted), two pipes together each; and the cell's pipes stay what they were (below) |
 | any edit | a table cell | typing, pasting, Backspace, Delete, a selection deleted or cut (`cellEdit`): only the first pipe after the edit, past the backslashes that follow it, can change, and it stays what it was. The cell's own pipe that backslashes left or typed in front of it would escape gets a space before it, padding (`x\\` Backspaced is `x\ `, which shows `x\`); a pipe of the text that would be left bare gets back a backslash at the end of what was typed, the caret before it; a delete that would leave one bare does nothing (a cell has no bare pipe in its text) |
 | typing, pasting | a cell its row does not have (the view's caret in it: section 6.4) | the cell is made, with the pipes the row lacks: `| c` under two columns, `x` typed in the second, is `| c | x |` (it was `| cx`, the text put at the row's end, in the cell before) |
-| typing, pasting, Backspace, Delete, Cut, Enter over | a selection with an end in a table cell and the other end out of that cell | nothing (`spansCells`, MaxPad's `SpansCells`: "a selection over more than one cell is not typed over, cut or deleted"): what it takes would have the table's own pipes in it, the delimiter row's too, and what is left would be no table. Cut still puts the selection's Markdown on the clipboard. A selection from before a table to after it takes the table whole, as any text. The formats go on each cell's text, as before (2026-12-02, finding 3 of `documents/claude-code-review-2026-12-01.md`) |
+| typing, pasting, Backspace, Delete, Cut, Enter over | a selection with an end in a table cell and the other end out of that cell | nothing (`spansCells`, MaxPad's and MarkPad's `SpansCells`: "a selection over more than one cell is not typed over, cut or deleted"): what it takes would have the table's own pipes in it, the delimiter row's too, and what is left would be no table. Cut still puts the selection's Markdown on the clipboard. A selection from before a table to after it takes the table whole, as any text. The formats go on each cell's text, as before (2026-12-02, finding 3 of `documents/claude-code-review-2026-12-01.md`) |
 | typing | an empty paragraph | the text is a block of its own: the blank line after it is kept |
 | Enter | the end of a paragraph or heading | one more empty paragraph after it, the caret in it (`abc¦` gives `abc`, blank, `¦`) |
 | Enter | the middle | splits it (`ab¦cd`: `ab`, blank, `¦cd`), in the same containers |
@@ -770,7 +724,7 @@ The rules are MaxPad's (`maxpad-editing.md`, section 2); `¦` is the caret:
 | Shift+Enter | a paragraph | a hard break: a backslash and a line ending, the next line in the same containers |
 | Shift+Enter | code, HTML | as Enter; a heading, a rule, a cell, an empty paragraph: nothing |
 | Backspace | text, or syntax shown at the caret | the character before (Ctrl: the word) |
-| Backspace, Delete | a line ending inside a paragraph of several lines: Backspace at the start of a line after the first, Delete at the end of a line before the last | the line ending goes whole (`breakRange`), with what the next line starts with (a quote's marker, an item's indentation) and, a hard break being one, its backslash or its spaces, as MaxPad's ("the break goes with its backslash (or its two spaces)"): `> a` over `> ¦b` is `> a¦b` in one press. (Backspace took the character before the caret in the source, which there is the last of what the line starts with, hidden: `>¦b`, nothing seen to happen, and three presses to join the lines; Delete took a hard break's backslash first. Found 2026-12-02, with the quote's marker) |
+| Backspace, Delete | a line ending inside a paragraph of several lines: Backspace at the start of a line after the first, Delete at the end of a line before the last | the line ending goes whole (`breakRange`), with what the next line starts with (a quote's marker, an item's indentation) and, a hard break being one, its backslash or its spaces, as MaxPad's and MarkPad's ("the break goes with its backslash (or its two spaces)"): `> a` over `> ¦b` is `> a¦b` in one press. (Backspace took the character before the caret in the source, which there is the last of what the line starts with, hidden: `>¦b`, nothing seen to happen, and three presses to join the lines; Delete took a hard break's backslash first. Found 2026-12-02, with the quote's marker) |
 | Backspace | the start of an item's text | its marker (and a task's box) comes off; after another item a blank line goes before it |
 | Backspace | the start of a quote's paragraph | one level of quote comes off its lines; where that would make it more of the paragraph on the line before it (`a`, `> b` was `a`, `b`: one paragraph), a blank line goes before it, of the quote that is left, as before an item whose marker comes off (`unquote` reads the result to see; 2026-12-02, section 4 of `documents/claude-code-review-2026-12-01.md`) |
 | Backspace | an empty heading | its hashes go, one empty paragraph left |
@@ -780,7 +734,7 @@ The rules are MaxPad's (`maxpad-editing.md`, section 2); `¦` is the caret:
 | Backspace, Delete | the last character of a one-line paragraph | the line left blank, and the line ending after it taken when a blank line and more follow (one empty paragraph left, not two) |
 | Delete | text | the character after (Ctrl: the word); a word taken across a line ending inside a paragraph takes the next line's prefix with it |
 | Delete | the end of a paragraph | the next joins it; an empty paragraph after it goes |
-| Delete | an empty paragraph | its line goes, and what follows comes up to the caret as it is: a heading with its hashes, an item with its marker, code, a table, the caret at the start of its text (`deleteBlank`: MaxPad's `DeleteAtEnd` on a blank paragraph, its `BlankLineRange`). The empty last line of the text goes too, and the caret goes up to the end of the paragraph before it, as MaxPad's. (It took everything up to the next paragraph's text, its `# ` or `- ` too, and did nothing before code or a table: 2026-12-02, finding 9 of `documents/claude-code-review-2026-12-01.md`) |
+| Delete | an empty paragraph | its line goes, and what follows comes up to the caret as it is: a heading with its hashes, an item with its marker, code, a table, the caret at the start of its text (`deleteBlank`: MaxPad's and MarkPad's `DeleteAtEnd` on a blank paragraph, their `BlankLineRange`). The empty last line of the text goes too, and the caret goes up to the end of the paragraph before it, as MaxPad's and MarkPad's. (It took everything up to the next paragraph's text, its `# ` or `- ` too, and did nothing before code or a table: 2026-12-02, finding 9 of `documents/claude-code-review-2026-12-01.md`) |
 | Enter, Backspace, Delete | a heading that writes syntax after its text: an ATX heading's closing `#`s, a setext heading's underline | the end of its text is the end of the paragraph for them (`textEnd`), and what follows the text stays with the heading. Delete at the end of the text, or in what follows it, joins the next paragraph into the text, and Backspace at the start of that paragraph does the same (`joinParagraphs`): `Title`, `===`, blank, `¦body` gives `Title¦body` over `===`, and `# Title #` gives `# Title¦b #` (a setext heading takes all the lines of what joins it, an ATX heading the first). Enter at the end of the text or after it makes the paragraph after the heading; in the text, the rest of the text is that paragraph (`Ti¦tle` over `===` gives `Ti`, `===`, blank, `¦tle`). A heading joined into the paragraph before it, or made a paragraph, loses its closing `#`s or its underline with its hashes. (Before 2026-12-02 these took the paragraph's end, which is after the closing syntax: `Title===`, `# Title #b`; finding 5 of `documents/claude-code-review-2026-12-01.md`) |
 | Tab, Shift+Tab | the start of an item's text | the item into the item above (indented by its marker), or out of its parent, with all its lines; an ordered item starting a nested list is numbered 1 |
 | Tab, Shift+Tab | the start of a heading's text | one level deeper or shallower |
@@ -793,22 +747,13 @@ the selection takes is taken with its delimiters (selecting "bold" in `**bold**`
 paragraph's text takes what its block puts in front of it (`# `). Enter or Shift+Enter over a
 selection deletes it first, then does its work on the result.
 
-The marker goes however little of the text such a selection takes: `# Title here` with
-"Title " deleted is `here`, a paragraph. That is this editor's rule and stays (the user,
-2026-12-02, asked whether to follow MaxPad instead: "As it is. Write a TO-DO entry for
-MaxMark to implement it the same way"). MaxPad, until it does, takes the marker only with
-the paragraph's whole text and its end (its `Deletion`). The rule holds for Delete,
-Backspace, Cut, Enter and Shift+Enter over the selection, and for Copy, whose text has the
-marker in it; text typed or pasted over the selection replaces the selection only
-(`insertText` does not ask `selectedRange`), and the marker stays.
+The marker goes however little of the text such a selection takes: `# Title here` with "Title " deleted is `here`, a paragraph. That is this editor's rule and stays (the user, 2026-12-02, asked whether to follow MaxPad instead: "As it is. Write a TO-DO entry for MaxMark to implement it the same way"). MaxPad, until it does, takes the marker only with the paragraph's whole text and its end (its `Deletion`), and so does MarkPad (`Deletion` in `MarkPad.Editing.Controller.pas`). The rule holds for Delete, Backspace, Cut, Enter and Shift+Enter over the selection, and for Copy, whose text has the marker in it; text typed or pasted over the selection replaces the selection only (`insertText` does not ask `selectedRange`), and the marker stays.
 
 A click on a task's box checks or unchecks it (`toggleTask`); the caret stays where it was.
 
 ### 7.3 Inline formats (`formatting.js`)
 
-`toggleInline(state, selection, format)` for `strong` (`**`), `em` (`*`), `underline`
-(`==`), `strike` (`~~`), `code`, `sub` (`~`) and `sup` (`^`), by MaxPad's rules
-(`InlineFormatting`):
+`toggleInline(state, selection, format)` for `strong` (`**`), `em` (`*`), `underline` (`==`), `strike` (`~~`), `code`, `sub` (`~`) and `sup` (`^`), by MaxPad's rules (`InlineFormatting`), which MarkPad's `MarkPad.Editing.InlineFormatting` is a port of:
 
 - The text a selection takes is cut into **pieces** (each run of text, code span, picture,
   autolink or escape it reaches, with the constructs it is in). The selection is in the
@@ -847,10 +792,8 @@ pressed.
   before the space; 2026-12-02, finding 11 of `documents/claude-code-review-2026-12-01.md`).
   An item made something else after another item gets a blank line before it. `code` puts a
   fenced block round the paragraphs, or takes the fences of the block the caret is in away.
-- `setHeadingLevel(state, selection, level)`: MaxPad's Ctrl+1 to Ctrl+6 and Ctrl+0: headings
-  of that level, or paragraphs for 0. Not a toggle: one that is that already is left alone.
-- `stepHeadingLevel(state, selection, by)`: MaxPad's Ctrl+= and Ctrl+-: one level deeper (a
-  paragraph becomes Heading 1, Heading 6 stays) or shallower (Heading 1 becomes a paragraph).
+- `setHeadingLevel(state, selection, level)`: MaxPad's and MarkPad's Ctrl+1 to Ctrl+6 and Ctrl+0: headings of that level, or paragraphs for 0. Not a toggle: one that is that already is left alone.
+- `stepHeadingLevel(state, selection, by)`: MaxPad's and MarkPad's Ctrl+= and Ctrl+-: one level deeper (a paragraph becomes Heading 1, Heading 6 stays) or shallower (Heading 1 becomes a paragraph).
 - All three keep the caret and the selection at their places in the text (`rewriteAll`).
 - `insertRule`, `insertTable(columns, rows)` (its first header cell selected),
   `insertCodeBlock(language)`: a block after the block at the caret (or in place of an empty
@@ -864,13 +807,7 @@ pressed.
   text, its brackets and backslashes escaped, and the address is written as a link's (in
   angle brackets when it has a space, a parenthesis or an angle bracket, those encoded as
   `%3C` and `%3E`: `writtenDestination`).
-- `insertLink(address, title)` is MaxPad's `SetLink` (Ctrl+K). In a link (`linkAt`: an
-  inline or reference link or an autolink, not a picture, whose syntax is round the caret or
-  the whole selection on both sides) it changes the link's address: its text and title kept
-  (the title given instead, if one is), a reference link or an autolink made an inline link,
-  its text selected after; an empty address takes the link away and leaves its text. Else the
-  selection (or the address) is made a link's text, `[text](address)`. An address with a
-  space or a bracket goes in angle brackets (`<` and `>` in it as `%3C` and `%3E`).
+- `insertLink(address, title)` is MaxPad's and MarkPad's `SetLink` (Ctrl+K). In a link (`linkAt`: an inline or reference link or an autolink, not a picture, whose syntax is round the caret or the whole selection on both sides) it changes the link's address: its text and title kept (the title given instead, if one is), a reference link or an autolink made an inline link, its text selected after; an empty address takes the link away and leaves its text. Else the selection (or the address) is made a link's text, `[text](address)`. An address with a space or a bracket goes in angle brackets (`<` and `>` in it as `%3C` and `%3E`).
 
 ### 7.5 Undo and redo (`history.js`)
 
@@ -889,9 +826,7 @@ command each `seal` the last step, so that the next starts another.
 
 ### 7.6 Reading again in part (`reparseMarkdown`, `reproject`)
 
-2026-11-04, the user: "Implement incremental parsing to support long documents". Reading a
-long document whole at every key cost more than everything else a key does (section 14); as
-MaxPad does, an edit now reads again only the blocks it can have changed.
+2026-11-04, the user: "Implement incremental parsing to support long documents". Reading a long document whole at every key cost more than everything else a key does (section 14); as MaxPad and MarkPad do, an edit now reads again only the blocks it can have changed.
 
 - **Where a parse can begin again.** The parse of a line depends on the lines before it only
   through the blocks open when it begins (the parser keeps nothing else from line to line).
@@ -957,15 +892,7 @@ MaxPad does, an edit now reads again only the blocks it can have changed.
   controller remembers the view position it put the caret at (`_placed`), and keeps its own
   source caret while the view's is there: the caret after a hard break at a paragraph's end
   has no place of its own in the view.
-- **The syntax at the caret** (`_reveal`): the paragraph the caret is in gets
-  `viewRunsOf(paragraph, caret)` (`restyleParagraph`: the same text, nothing recorded); the
-  caret on a fence shows the other fence of its block too (`_fencePartner`); a paragraph that
-  showed its syntax and no longer should is restyled back. **An editor without the focus shows
-  no syntax** (it reads as the formatted text it is; a page may have several editors);
-  `revealUnfocused: true` keeps MaxPad's way, the syntax at the caret always. `revealSyntax:
-  false` never shows it. **Nor does a read-only document** (2026-11-03, the user: clicking a
-  heading showed its `#`): it reads as the formatted text, and making it read-only
-  (`refreshReveal`, from the editor's `readOnly`) hides what was shown.
+- **The syntax at the caret** (`_reveal`): the paragraph the caret is in gets `viewRunsOf(paragraph, caret)` (`restyleParagraph`: the same text, nothing recorded); the caret on a fence shows the other fence of its block too (`_fencePartner`); a paragraph that showed its syntax and no longer should is restyled back. **An editor without the focus shows no syntax** (it reads as the formatted text it is; a page may have several editors); `revealUnfocused: true` keeps MaxPad's and MarkPad's way, the syntax at the caret always. `revealSyntax: false` never shows it. **Nor does a read-only document** (2026-11-03, the user: clicking a heading showed its `#`): it reads as the formatted text, and making it read-only (`refreshReveal`, from the editor's `readOnly`) hides what was shown.
 - **The view's edit commands** are mapped to `commands.js` (`_onEditCommand`), each with its
   kind for the history; `copy` answers with the selection's Markdown (`copiedText`); a paste
   with no text raises `pasteother` for the host and leaves the selection as it is. (No text:
@@ -984,10 +911,7 @@ MaxPad does, an edit now reads again only the blocks it can have changed.
 
 ## 9. The raw Markdown view: `rawView.js`
 
-MaxPad's View > Raw Markdown, in the model the user chose for it (2026-09-22, MaxWrite's):
-the document's source shown and edited in place, in the same view, as plain text. Here it is
-`MarkdownEditor.rawMode` (the toolbar's last button, Ctrl+Shift+R; the demo's "Show the
-Markdown").
+MaxPad's and MarkPad's View > Raw Markdown, in the model the user chose for it (2026-09-22, MaxWrite's): the document's source shown and edited in place, in the same view, as plain text. Here it is `MarkdownEditor.rawMode` (the toolbar's last button, Ctrl+Shift+R; the demo's "Show the Markdown").
 
 - **Looking changes nothing.** A view that is left as it was gives the document back exactly,
   its history too (a redo waiting stays waiting).
@@ -996,19 +920,8 @@ Markdown").
   the view began.
 - **While it is on it has a history of its own** (`RawHistory`): the view's own `TextEdit`s,
   undone and redone one at a time, which ends with the view.
-- **Its paragraphs are the formatted view's.** A paragraph of the raw view starts at the start
-  of the line a projected paragraph begins on (the cells of a table row share one), and holds
-  the lines up to the next: its line endings are breaks inside it (U+2028), the last its end,
-  so the blank line that separates two blocks is a break at the end of the first
-  (`rawStarts`, `rawTexts`). The last paragraph keeps everything to the end of the text. So
-  the gutter's paragraph numbers agree in both views (section 4.10), as MaxPad's do.
-- **Its paragraph types** (the gutter's names, section 4.10) are the formatted view's: the
-  view's `paragraphLabels` is `RawMode.typeOf`, which gives each paragraph the name the
-  formatted look gives the block its first line is in (`rawTypes`, MaxPad's `RawView.Kinds`:
-  a table's row its first cell's, a delimiter row on a line of its own the header's, and the
-  blank line between two blocks nothing). They are read again from the view's text, a parse
-  of it, when the gutter asks after a change, so that a line's type follows what is typed in
-  it; not at all while the gutter shows no names.
+- **Its paragraphs are the formatted view's.** A paragraph of the raw view starts at the start of the line a projected paragraph begins on (the cells of a table row share one), and holds the lines up to the next: its line endings are breaks inside it (U+2028), the last its end, so the blank line that separates two blocks is a break at the end of the first (`rawStarts`, `rawTexts`). The last paragraph keeps everything to the end of the text. So the gutter's paragraph numbers agree in both views (section 4.10), as MaxPad's and MarkPad's do.
+- **Its paragraph types** (the gutter's names, section 4.10) are the formatted view's: the view's `paragraphLabels` is `RawMode.typeOf`, which gives each paragraph the name the formatted look gives the block its first line is in (`rawTypes`, MaxPad's `RawView.Kinds` and MarkPad's `TRawView.Kinds`: a table's row its first cell's, a delimiter row on a line of its own the header's, and the blank line between two blocks nothing). They are read again from the view's text, a parse of it, when the gutter asks after a change, so that a line's type follows what is typed in it; not at all while the gutter shows no names.
 - **A place in the source is the same place in either view.** With "\n" line endings and a
   break being one character, a raw position is its paragraph's start plus its index
   (`toRaw`); once the text was edited, a position is the lengths of the paragraphs before it,
@@ -1044,22 +957,13 @@ Markdown").
   counts its edits too, `change` and `selectionchange` come from the view, `undo` and `redo`
   are the raw history's, and the formats, the paragraph types and the inserted blocks do
   nothing (their toolbar buttons are off). Setting `value` leaves the view without its text.
-- **Not as in MaxPad:** MaxPad's raw stylesheet (each kind of line in a look of its own), its
-  line and column in the status bar, and the raw line-ending marks of its own are not done
-  here; the formatting marks (¶ and ↵) work as in the formatted view. A line's type names
-  its block as the formatted view does (a paragraph in a quote is a "Quote"), where MaxPad's
-  raw view names the kind alone ("Paragraph").
+- **Not as in MaxPad and MarkPad:** their raw stylesheet (each kind of line in a look of its own) and their line and column in the status bar are not done here, nor the raw line-ending marks MaxPad has of its own (none were found in MarkPad's source); the formatting marks (¶ and ↵) work as in the formatted view. A line's type names its block as the formatted view does (a paragraph in a quote is a "Quote"), where MaxPad's and MarkPad's raw views name the kind alone ("Paragraph").
 
 ------
 
 ## 10. The look: `styleProvider.js` and `stylesheet.js`
 
-The look is a stylesheet (2026-11-03, the user's answers in TO-DO.md: the editor's own
-stylesheet, which a page restyles only where it wants; sizes in em; the `theme` option kept).
-`MarkdownStyleProvider(theme)` resolves the projection's style IDs to its classes; its colors
-and proportions are MaxPad's: headings 2, 1.69, 1.44, 1.25, 1.13 and 1.06 times the body's
-size, in the heading color, with a line under the first ones; code a little smaller, in a
-code font, on a light background; quotes in a quiet color.
+The look is a stylesheet (2026-11-03, the user's answers in TO-DO.md: the editor's own stylesheet, which a page restyles only where it wants; sizes in em; the `theme` option kept). `MarkdownStyleProvider(theme)` resolves the projection's style IDs to its classes; its colors and proportions are MaxPad's and MarkPad's: headings 2, 1.69, 1.44, 1.25, 1.13 and 1.06 times the body's size, in the heading color, with a line under the first ones; code a little smaller, in a code font, on a light background; quotes in a quiet color.
 
 - **The default stylesheet** (`MARKDOWN_CSS`, put first in the page's head once by
   `injectMarkdownStylesheet`) is in the cascade layer `mde`: any rule of a page's own
@@ -1099,30 +1003,9 @@ code font, on a light background; quotes in a quiet color.
   may set as well; only the gutter's font size is the view's. The colors the view draws
   itself (the background, the selection, the caret, the highlights, the current line, the
   gutter's labels) are `var(--mde-...)`.
-- **Where the document goes** (2026-11-03, TO-DO "Editor Document Alignment"): the page, the
-  text's column, is `mde-content-page` (the document style's `pageClassName`), and its width
-  and place are the stylesheet's: `max-width: calc(var(--mde-document-width) +
-  var(--vtv-page-inset))` (720 px at 100%, 45 times `--mde-em`, the user's width of
-  2026-11-04; MaxPad's default is 800; the view gives the room around the text, its padding
-  and the gutter, as `--vtv-page-inset`) and `margin:
-  var(--mde-document-margin, 0 auto)`, centered. A page's rule moves it
-  (`.mde-content-page { margin: 0 }` puts it at the left); the theme's `documentWidth` (0 for
-  no limit) and `centered` set those custom properties. The view then sets no width or
-  margin of its own on the page (its base CSS has no margin either, which would win over the
-  layer).
-- **The gutter's numbers** are in the body's font at `gutterFontSize` (12) and in
-  `paragraphNumberColor`, MaxPad's magenta (#AB2899; a lighter one in the dark theme); its
-  **names** in `paragraphTypeColor`, MaxPad's green (#137A10; a lighter one in the dark
-  theme). The names are the styles' (`Heading 1`, `Bullet`, `List`, `Check`, `Code`, `Code
-  fence`, `Table header`, `Rule`...); a plain paragraph is named by what it is in, as
-  MaxPad's: `Quote item` (in a quote and a list), `Quote`, `List item`, or `Paragraph`. The
-  cells of a table's body are `Table row`, the name the gutter shows once for each of its
-  rows (2026-11-03, the user).
-- **The raw view's look** (`RawStyleProvider`, MaxPad's): `mde-content-raw`, the theme's
-  code font a little smaller than the body, no margins, nothing hidden or styled, and a light
-  band behind the caret's line (`--mde-current-line-color`: a light yellow, a dark one in the
-  dark theme). Its width and its centering are the formatted view's, so that switching views
-  does not move the text sideways.
+- **Where the document goes** (2026-11-03, TO-DO "Editor Document Alignment"): the page, the text's column, is `mde-content-page` (the document style's `pageClassName`), and its width and place are the stylesheet's: `max-width: calc(var(--mde-document-width) + var(--vtv-page-inset))` (720 px at 100%, 45 times `--mde-em`, the user's width of 2026-11-04; MaxPad's and MarkPad's default is 800; the view gives the room around the text, its padding and the gutter, as `--vtv-page-inset`) and `margin: var(--mde-document-margin, 0 auto)`, centered. A page's rule moves it (`.mde-content-page { margin: 0 }` puts it at the left); the theme's `documentWidth` (0 for no limit) and `centered` set those custom properties. The view then sets no width or margin of its own on the page (its base CSS has no margin either, which would win over the layer).
+- **The gutter's numbers** are in the body's font at `gutterFontSize` (12) and in `paragraphNumberColor`, MaxPad's and MarkPad's magenta (#AB2899; a lighter one in the dark theme); its **names** in `paragraphTypeColor`, MaxPad's and MarkPad's green (#137A10; a lighter one in the dark theme). The names are the styles' (`Heading 1`, `Bullet`, `List`, `Check`, `Code`, `Code fence`, `Table header`, `Rule`...); a plain paragraph is named by what it is in, as MaxPad's and MarkPad's: `Quote item` (in a quote and a list), `Quote`, `List item`, or `Paragraph`. The cells of a table's body are `Table row`, the name the gutter shows once for each of its rows (2026-11-03, the user).
+- **The raw view's look** (`RawStyleProvider`, MaxPad's, and MarkPad's `TRawStyleProvider`): `mde-content-raw`, the theme's code font a little smaller than the body, no margins, nothing hidden or styled, and a light band behind the caret's line (`--mde-current-line-color`: a light yellow, a dark one in the dark theme). Its width and its centering are the formatted view's, so that switching views does not move the text sideways.
 
 ------
 
@@ -1145,8 +1028,7 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   as it changes. It sets the view's `screenReader` (section 4.7), which says whether it is
   on. Shift+Alt+F1 switches it on or off and says so (`announce`).
 
-- **The keys** are bound in the view's `keymap`, as MaxPad's where a browser leaves them to a
-  page:
+- **The keys** are bound in the view's `keymap`, as MaxPad's and MarkPad's where a browser leaves them to a page:
 
   | Keys | Command |
   | --- | --- |
@@ -1161,12 +1043,7 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   | Alt+F10 | the focus to the toolbar (`focusToolbar`), as in the editors of the web |
   | Shift+Alt+F1 | screen reader mode on or off (`screenReader`), said through `announce` |
 
-  A browser gives a page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches
-  none when the page takes them; Ctrl+Shift+R too, before it reloads the page (MaxPad's
-  Ctrl+Shift+W, the formatted view, is the browser's: here Ctrl+Shift+R goes back and forth).
-  MaxPad's Ctrl+Shift+T, \[ and \] are the browser's own, hence the other keys for the
-  lists. The backquote, = and - keys are recognized by where they are on the keyboard
-  (`code`), and, for a key that reports none (a virtual keyboard's), by what it types.
+  A browser gives a page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches none when the page takes them; Ctrl+Shift+R too, before it reloads the page (MaxPad's and MarkPad's Ctrl+Shift+W, the formatted view, is the browser's: here Ctrl+Shift+R goes back and forth). Their Ctrl+Shift+T, \[ and \] are the browser's own, hence the other keys for the lists. The backquote, = and - keys are recognized by where they are on the keyboard (`code`), and, for a key that reports none (a virtual keyboard's), by what it types.
 
   **The quote, the block of code and the horizontal line** are on MaxPad's and MarkPad's own
   keys, Ctrl+Shift+Q, C and L (2026-12-02, the user, of the keys they should have: "Follow
@@ -1183,14 +1060,7 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   app's browser pane the three keys, pressed, do their commands.
 
   **No key of the editor's is on Ctrl and Alt.** Ctrl+Alt+0 to 6, the headings' second keys beside Ctrl+0 to 6 ("for a browser that keeps Ctrl+digits"), are gone as well (the user, 2026-12-02, asked whether they should go: "Remove them"): AltGr and a digit types a character on a Spanish keyboard (1 to 6) and on a French one (0 and 2 to 6), and they were neither MaxPad's nor MarkPad's. In a browser that keeps Ctrl and a digit for its tabs, the headings are the toolbar's list, and Ctrl+= and Ctrl+-. Nor is any key of TinyPad's, the view's demo (`demo/tinypad.html`): the WPF control's tutorial has Ctrl+Alt+1 to 3 for its headings, and here they have no keys, only their buttons (the user, 2026-12-02, of those keys: "they should go").
-- **Zoom** is Ctrl and the mouse wheel, about 2% a notch, as MaxPad's (no keys); the
-  browser's own page zoom is kept out. The toolbar's last items are MaxPad's Zoom Out, the
-  zoom itself and Zoom In (2026-11-03, TO-DO "Scaling Editor Content"): `zoomOut()` and
-  `zoomIn()` step 10 percent of the text's own size from the whole percent, within the view's
-  25% to 500% (a button is off at its end); the zoom's button says it (`103%`, whatever made
-  it, the wheel too) and puts it back at 100% (`resetZoom()`, MaxPad's Actual Size). They are
-  view items, on in a read-only document and in the raw view. `zoomchange` follows every
-  change of `zoom`.
+- **Zoom** is Ctrl and the mouse wheel, about 2% a notch, as MaxPad's and MarkPad's (no keys); the browser's own page zoom is kept out. The toolbar's last items are MaxPad's and MarkPad's Zoom Out, the zoom itself and Zoom In (2026-11-03, TO-DO "Scaling Editor Content"): `zoomOut()` and `zoomIn()` step 10 percent of the text's own size from the whole percent, within the view's 25% to 500% (a button is off at its end); the zoom's button says it (`103%`, whatever made it, the wheel too) and puts it back at 100% (`resetZoom()`, MaxPad's and MarkPad's Actual Size). They are view items, on in a read-only document and in the raw view. `zoomchange` follows every change of `zoom`.
 - **The toolbar:** buttons with inline SVG icons that do not take the focus (a click keeps
   the caret in the editor), and a list of paragraph and heading levels. After every change
   and every move of the caret it shows which formats are on, the paragraph's type, and
@@ -1347,18 +1217,14 @@ stayed clean: 2026-12-02, finding 8 of `documents/claude-code-review-2026-12-01.
 | `parser.test.js` | the block structure, lists, quotes, code, HTML, tables, front matter, definitions, line marks, inlines and their offsets; character references read in a link's, a picture's and a definition's address and title (numeric, the six names, one that is no character, an escaped ampersand, a name not read, an autolink's left); a code span's content without the space at each of its ends; emphasis whose openers and closers do not meet, and a 480 KB paragraph of them parsed in under 2 s (a time that grows with its square took 4.4 s) |
 | `incremental.test.js` | a source read again in part, after thousands of random changes (characters that make and unmake every kind of block, typed and taken away) in documents of every kind, is what a whole reading makes of it: every line, mark, block, definition and paragraph, field by field; a change reads only the blocks around it; a definition makes it read whole |
 | `projection.test.js` | blank lines, hidden and shown syntax (`⟦hidden⟧`, `⟨concealed⟩`; a code span's padding hidden with its backticks; a code span and an HTML tag over a line ending of a quote or an item, the next line's prefix staying hidden), styles, list markers, a picture's alt (its description's plain text), and that every paragraph is its stretch of the source and every position maps to the source and back |
-| `commands.test.js` | each editing rule (Tab on bullets and numbered items among them; pipes and backslashes typed, pasted or taken out of a table cell, the row keeping its cells; a selection from the start of a heading's or an item's text taking the marker when deleted, cut or copied, and not when typed over; text typed in a cell its row does not have making the cell, and the row's end being the end of its last cell's text where no pipe closes it; a selection across a table's cells, into a table or out of one, not typed over or deleted, and one with the whole table in it taken whole; Backspace and Delete at a line ending inside a paragraph, a quote and a list item, and at a hard break, the lines joined in one press; Backspace at the start of a quote's paragraph, a blank line put before it where it would join the line above; Delete on an empty paragraph before a heading, an item, code, a table and a rule, and on the empty last line; Enter and Shift+Enter at a line ending inside a paragraph, a quote and a list item, and at a hard break; Delete, Backspace and Enter at the end of a setext heading and of an ATX heading with closing `#`s, the underline and the `#`s staying with the heading), the formats, the paragraph types, the links (made, their address changed, taken away), the pictures (their description and address escaped) and a rule, a table or a block of code put after the whole of the caret's block (code, a table, HTML, front matter; in a quote and in a list item), written with `¦` for the caret and `«...»` for a selection, as MaxPad.Editing.Tests write theirs |
+| `commands.test.js` | each editing rule (Tab on bullets and numbered items among them; pipes and backslashes typed, pasted or taken out of a table cell, the row keeping its cells; a selection from the start of a heading's or an item's text taking the marker when deleted, cut or copied, and not when typed over; text typed in a cell its row does not have making the cell, and the row's end being the end of its last cell's text where no pipe closes it; a selection across a table's cells, into a table or out of one, not typed over or deleted, and one with the whole table in it taken whole; Backspace and Delete at a line ending inside a paragraph, a quote and a list item, and at a hard break, the lines joined in one press; Backspace at the start of a quote's paragraph, a blank line put before it where it would join the line above; Delete on an empty paragraph before a heading, an item, code, a table and a rule, and on the empty last line; Enter and Shift+Enter at a line ending inside a paragraph, a quote and a list item, and at a hard break; Delete, Backspace and Enter at the end of a setext heading and of an ATX heading with closing `#`s, the underline and the `#`s staying with the heading), the formats, the paragraph types, the links (made, their address changed, taken away), the pictures (their description and address escaped) and a rule, a table or a block of code put after the whole of the caret's block (code, a table, HTML, front matter; in a quote and in a list item), written with `¦` for the caret and `«...»` for a selection, as MaxPad.Editing.Tests and MarkPad's `Tests.Editing*` write theirs |
 | `view.test.js` | the view on its own: its editing, `TextEdit` and its replay, styles, a host doing the edits, the gutter's numbers (a table's row one, its room taken and given back) and names (outside the numbers, on their line, the host's first, a long one cut); the outline (a heading folding what it heads, the caret stepping over it, a heading replaced by its like staying collapsed, a caret put in a fold opening it); screen reader mode (the text round the caret as shown, hidden syntax left out, a line break, the caret and a backward selection in it, five paragraphs either side, off again); `copy()`, `cut()` and `paste()` with a clipboard that writes and one that refuses (told, nothing cut or pasted, no unhandled rejection); a right-click (the text area under the pointer, the caret put outside the selection and the selection kept inside it, the menu's Copy, the text area back at the caret); `keyChord` (a letter is the one the key types on QWERTZ, AZERTY and Dvorak, a Cyrillic or a Greek layout's key and a Mac's Option with a letter the letter of its place, a digit by its place; a character typed with AltGr is no chord: Polish, German and French keys, a dead key, a Cyrillic layout's own letter, a host's Ctrl+Alt+\[) |
 | `editor.test.js` | the editor in a real view, keys and typing sent to it as the browser sends them; the content styled by classes (no CSS of its own, a page's rule winning, the zoom, the themes); a Markdown heading edited and undone staying collapsed; the page's own toolbar buttons; a toolbar item's name written as text (markup in a name making no element and running no script, a command with no icon, `constructor`); a name that is no command shown off, with its name and a tooltip, doing nothing when clicked, still off after a read-only document and the raw view, stepped over by the keyboard, `isCommand` and `execute` agreeing, every item of the default toolbar a command; no syntax in a read-only editor, and no undo or redo in it; Ctrl+K in a link; Tab on a numbered item; screen reader mode (`auto` as the pointer is, `on` holding the formatted text, Shift+Alt+F1 switching it and saying so, `off`); the clipboard's events (copy and cut giving Markdown, a construct with its syntax; Markdown pasted, CRLF and all, one undo step; a paste into a table cell; a paste with no text -- a file on the clipboard, an empty one, Ctrl+Shift+V reading none -- leaving the selection and raising `pasteother`; no cut or paste in a read-only editor, copy still); Shift+Delete with a clipboard that refuses (the page told, nothing taken out); the frame dark on a dark background however written (a short hex, rgb, hsl, oklch, a name, a page's custom property), and in an editor made out of the page; a Mac's Cmd with the arrows, Backspace and Delete; the toolbar from the keyboard (one Tab stop, the arrows, Home, End, Alt+F10, Escape) and Escape then Tab out of the text; a file dropped on the text or the toolbar refused, a page's own listener after the editor's; Ctrl and a letter by the letter the layout types (QWERTZ's Z undoing and its Y redoing, AZERTY's Z and A, a Cyrillic layout's key by its place); AltGr and a key left to the browser to type its character, no command run, nothing of the editor's on Ctrl and Alt, with a letter or with a digit, and Ctrl and a digit the heading's key; the quote, the block of code and the line on Ctrl+Shift+Q, C and L, as the toolbar says; several edits of a page's made one step of undo (`inOneStep`: the step before them left its own, edits that leave the Markdown as it was no step, and in the raw view an edit each); a position of the view and its offset in the Markdown, there and back, in both views (`offsetAt`, `positionAt`) |
 | `raw.test.js` | the raw view's paragraphs and its map to the source (every offset there and back); looking that changes nothing; text changed in it as one undo step; a U+2028 of the document's own still one after a change in it, a place in it the same place in the source, and copied as itself; `commit()` in a long document, the caret's line staying where it was on the screen, and the view where it was scrolled to with the caret out of sight; no formats in it; the paragraph numbers and types of the two views agreeing, a line's type following its text |
 | `element.test.js` | `<markdown-editor>`: the Markdown in a `<template>` read as written (a quote's `>`, an `&`, its HTML); its attributes at first and changed (`readonly`, `theme`, `toolbar`, `paragraph-numbers`, `screen-reader`, `value`), `linkclick` passed on and cancelled by the page; `input` and `change` for the user's changes only (not a script's value, a reset, a `src` file), the form value after each; a form's reset bringing back the Markdown each element was given, and the form sending it; a `src` document's `load` and `error` (a 404, a server that does not answer, the document kept, no unhandled rejection) and the last `src` asked for winning over an earlier one's later answer; an element moved within the page letting go of nothing, one taken out keeping its editor and letting go a moment later of the pointer's listener and the size's observer, an attribute changed and text typed while it is out, and put back the same editor taking them up again with its theme, its caret and its history (undo and redo after the return), the form's field again; a long document scrolled, taken out and put back, scrolled to where it was, and moved at once into a narrower place, laid out for it |
 | `webmark.test.js` | WebMark's text module (`demo/webmark/text.js`, section 11.1): what a paragraph shows (hidden syntax and the syntax shown at the caret left out, a hard break a space), the stretches a match covers, finding with Match case and Whole word (a term is text, not a pattern), the case of letters (a line ending kept), the counts, the line endings, and a file's bytes as text and back in UTF-8, with a byte order mark, in UTF-16 either way, and read as Windows-1252 when they are no UTF-8 |
 
-After every command `editor.test.js` checks what MaxPad.Editing.Tests check: the view's
-paragraphs are those of a fresh projection of the source (text, style and runs), and only the
-caret's paragraph shows syntax. Its random test does random commands (typing, Enter,
-Shift+Enter, Backspace, Delete, arrows, Tab, Ctrl+B) on documents of every kind, then undoes
-everything back to the document it began as and redoes it to the one it ended as.
+After every command `editor.test.js` checks what MaxPad.Editing.Tests and MarkPad's `Tests.Editing*` check: the view's paragraphs are those of a fresh projection of the source (text, style and runs), and only the caret's paragraph shows syntax. Its random test does random commands (typing, Enter, Shift+Enter, Backspace, Delete, arrows, Tab, Ctrl+B) on documents of every kind, then undoes everything back to the document it began as and redoes it to the one it ended as.
 
 A test page that the browser has not given the system's focus is told of no focus at all, so
 the tests that need it send the focus events themselves.
@@ -1399,14 +1265,12 @@ not of the time a key takes). Measure timings with the page in sight.
 
 ------
 
-## 15. Not done, and differences from MaxPad
+## 15. Not done, and differences from MaxPad and MarkPad
 
-- MaxPad's outline panel, find and replace, stylesheet files (the raw view's too, section 9), spelling and export; code highlighting; drag and drop of text; pasting pictures; table commands beyond typing, Tab and Enter. (WebMark, the example page of section 11.1, has an outline pane and find and replace of its own, made of what the view gives a page; the editor itself has neither.)
+- MaxPad's and MarkPad's outline panel, find and replace, stylesheet files (the raw view's too, section 9), spelling and export; code highlighting; drag and drop of text; pasting pictures; table commands beyond typing, Tab and Enter. (WebMark, the example page of section 11.1, has an outline pane and find and replace of its own, made of what the view gives a page; the editor itself has neither.)
 - A document whose line endings are a mixture is saved with its first kind.
-- An editor without the focus shows no syntax (MaxPad shows it at the caret always; section
-  8).
-- The keys that a browser keeps are elsewhere (section 11); Ctrl+Shift+R switches the raw
-  view both ways, MaxPad's Ctrl+Shift+W being the browser's.
+- An editor without the focus shows no syntax (MaxPad and MarkPad show it at the caret always; section 8).
+- The keys that a browser keeps are elsewhere (section 11); Ctrl+Shift+R switches the raw view both ways, MaxPad's and MarkPad's Ctrl+Shift+W being the browser's.
 - Tried in Chrome only; Firefox, Safari, phone keyboards and input methods not yet.
 
 ------

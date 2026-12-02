@@ -2,11 +2,7 @@
 
 ## Objective
 
-A WYSIWYG Markdown editor for web pages, as a plain JavaScript component (no framework, no
-build step, no dependencies), analogous to MaxPad in MarkdownTools and built on a browser
-version of its `VirtualTextView`. The user's request, 2026-11-03: "create an analogous
-WYSIWYG markdown editor but for the Web, as a pure JavaScript plug-in component. It needs to
-have the basic functionality of the VirtualTextView and be pluggable into web pages."
+A WYSIWYG Markdown editor for web pages, as a plain JavaScript component (no framework, no build step, no dependencies), analogous to MaxPad in MarkdownTools and to MarkPad, MaxPad's port to Delphi (`Delphi/Markdown`), and built on a browser version of their `VirtualTextView` (`TRichTextEditor` in MarkPad). The user's request, 2026-11-03: "create an analogous WYSIWYG markdown editor but for the Web, as a pure JavaScript plug-in component. It needs to have the basic functionality of the VirtualTextView and be pluggable into web pages."
 
 **How it works is in [`documents/how-the-editor-works.md`](documents/how-the-editor-works.md).** The
 user, 2026-11-03: "Keep this document in sync as changes are implemented." Every change to
@@ -26,26 +22,16 @@ In the repository (GitHub: optimax/MarkdownEditor.Web):
   clipboard, its own editing with `TextEdit` records, `editcommand`, `replaceParagraphs`,
   `restyleParagraph`, highlights, formatting marks, zoom, read-only, tables, pictures,
   list markers), with `model.js`, `styles.js` and `text.js`.
-- `src/markdown/`: the parser (CommonMark blocks and inlines with source offsets, and
-  MaxPad's extensions), the projection, the commands (Enter, Shift+Enter, Backspace,
-  Delete and Tab by block, as `Documents/maxpad-editing.md` in MarkdownTools says), the
-  inline formats, the paragraph types and heading levels, the history, the controller,
-  the style provider, and the raw Markdown view (`rawView.js`).
+- `src/markdown/`: the parser (CommonMark blocks and inlines with source offsets, and MaxPad's and MarkPad's extensions), the projection, the commands (Enter, Shift+Enter, Backspace, Delete and Tab by block, as `Documents/maxpad-editing.md` in MarkdownTools says), the inline formats, the paragraph types and heading levels, the history, the controller, the style provider, and the raw Markdown view (`rawView.js`).
 - `src/MarkdownEditor.js` (the component, its toolbar and keys) and `src/element.js`
   (`<markdown-editor>`, a form-associated element).
 - `demo/` (the editor, the element in a form, TinyPad), `test/` (a browser test runner and
   its tests, one of them random commands with undo and redo checked), `tools/serve.ps1`.
 - `documents/how-the-editor-works.md`: how all of it works.
 
-The raw Markdown view (2026-11-03, the user: "Unlike MaxPad, the Web editor does not show and
-edit source in place", of the demo's "Show the Markdown", which was a read-only panel beside
-the editor): MaxPad's View > Raw Markdown, in the model of MaxPad's `RawModeService`; the
-demo's "Show the Markdown" is it now. See the document's section 9.
+The raw Markdown view (2026-11-03, the user: "Unlike MaxPad, the Web editor does not show and edit source in place", of the demo's "Show the Markdown", which was a read-only panel beside the editor): MaxPad's and MarkPad's View > Raw Markdown, in the model of their `RawModeService`; the demo's "Show the Markdown" is it now. See the document's section 9.
 
-Paragraph numbers in a gutter (2026-11-03, the user: "Optionally display paragraph numbers in
-the gutter"): the control's left gutter with its `ParagraphNumbers`, MaxPad's View >
-Paragraph Numbers; `showParagraphNumbers` on the editor, off by default. See the document's
-section 4.10.
+Paragraph numbers in a gutter (2026-11-03, the user: "Optionally display paragraph numbers in the gutter"): the control's left gutter with its `ParagraphNumbers`, MaxPad's and MarkPad's View > Paragraph Numbers; `showParagraphNumbers` on the editor, off by default. See the document's section 4.10.
 
 The content styled by a stylesheet (2026-11-03, TO-DO "Styling Inside Editor", with the
 user's answers there): classes `mde-content-...` of a default stylesheet in the CSS layer
@@ -59,21 +45,11 @@ their paragraphs (`MarkdownState.edited`, `reparseMarkdown`, `reproject`); about
 times faster a key at 170 KB. `test/incremental.test.js` compares it with a whole reading
 after every random change. See the document's sections 7.6 and 14.
 
-Paragraph folding (2026-11-03, TO-DO "Paragraph Folding"): the control's outline, MaxPad's
-outline marks (`showOutline`) and Collapse All and Expand All; off by default, the host's to
-offer (2026-11-04; the demo with a button of its own). See the document's section 4.11.
+Paragraph folding (2026-11-03, TO-DO "Paragraph Folding"): the control's outline, MaxPad's and MarkPad's outline marks (`showOutline`) and Collapse All and Expand All; off by default, the host's to offer (2026-11-04; the demo with a button of its own). See the document's section 4.11.
 
-Paragraph types in the gutter (2026-11-03, the user: "Add paragraph types to the gutter as
-another option"): the control's `StyleNames`, MaxPad's View > Paragraph Types, left of the
-numbers; `showParagraphTypes` on the editor, off by default; in the raw view each line is
-named by the block it begins in the formatted view. See the document's sections 4.10 and 9.
+Paragraph types in the gutter (2026-11-03, the user: "Add paragraph types to the gutter as another option"): the control's `StyleNames`, MaxPad's and MarkPad's View > Paragraph Types, left of the numbers; `showParagraphTypes` on the editor, off by default; in the raw view each line is named by the block it begins in the formatted view. See the document's sections 4.10 and 9.
 
-Three bugs found while writing the manual, fixed (2026-11-04, the user: "Yes, fix them"):
-Tab on a numbered item wrote `1  2. b` (in `indentItem`, the renumbering and the indentation
-at one offset were applied in the wrong order); Ctrl+K in a link nested a new link in it
-(now MaxPad's `SetLink`: the link's address changed, an empty one takes the link away;
-`blocks.insertLink`, `linkAt`); Ctrl+Z, Ctrl+Y and the browser's Edit menu undid in a
-read-only editor. See the document's sections 7.4 and 11.
+Three bugs found while writing the manual, fixed (2026-11-04, the user: "Yes, fix them"): Tab on a numbered item wrote `1  2. b` (in `indentItem`, the renumbering and the indentation at one offset were applied in the wrong order); Ctrl+K in a link nested a new link in it (now MaxPad's and MarkPad's `SetLink`: the link's address changed, an empty one takes the link away; `blocks.insertLink`, `linkAt`); Ctrl+Z, Ctrl+Y and the browser's Edit menu undid in a read-only editor. See the document's sections 7.4 and 11.
 
 A review of the project (2026-11-11, the user: "Fix the four confirmed bugs on a claude/
 branch here AND add all your other findings as tasks in TO-DO.md"), fixed on main (commit
@@ -124,15 +100,8 @@ merged into main. `DONE.md` says what each did; in short:
 - Keys: a character typed with AltGr is typed and is no Ctrl+Alt shortcut
   (`typesWithAltGr`), and a letter's shortcut is the letter the key types, not its place
   (`keyChord`; section 4.7).
-- Tables: a selection across cells is left alone (`spansCells`, as MaxPad's), and text typed
-  in a cell its row lacks makes the cell (`typeInMissingCell`, the view's caret saying which
-  cell it is in; section 6.4).
-- Paragraphs: `breakRange` is what a break takes the place of at a line ending inside a
-  paragraph (Enter, Shift+Enter, and Backspace and Delete there); `textEnd` and
-  `joinParagraphs` keep a setext heading's underline and an ATX heading's closing `#`s with
-  the heading; Delete on an empty paragraph takes its line only (`deleteBlank`, MaxPad's);
-  a quote's paragraph whose marker comes off stays a paragraph of its own; a rule, a table
-  or a block of code goes after the caret's whole block (sections 7.2 and 7.4).
+- Tables: a selection across cells is left alone (`spansCells`, as MaxPad's and MarkPad's), and text typed in a cell its row lacks makes the cell (`typeInMissingCell`, the view's caret saying which cell it is in; section 6.4).
+- Paragraphs: `breakRange` is what a break takes the place of at a line ending inside a paragraph (Enter, Shift+Enter, and Backspace and Delete there); `textEnd` and `joinParagraphs` keep a setext heading's underline and an ATX heading's closing `#`s with the heading; Delete on an empty paragraph takes its line only (`deleteBlank`, MaxPad's and MarkPad's); a quote's paragraph whose marker comes off stays a paragraph of its own; a rule, a table or a block of code goes after the caret's whole block (sections 7.2 and 7.4).
 - Reading: character references in a link's address and title (the numeric ones and six
   names: decided by Claude, noted in `DONE.md` for the user to overrule); a code span's
   padding is its syntax; what a line starts with stays hidden under a code span that goes
@@ -151,12 +120,7 @@ second time), each on its own branch merged into main:
   Ctrl+Alt+Q, C and L are gone (section 11). What a browser does with Ctrl+Shift+C (its
   developer tools, a key the page is given first) and Ctrl+Shift+Q (Firefox's key to quit)
   is from the browsers' documentation, not from a key pressed in them.
-- A selection from the start of a heading's or an item's text takes the marker, however
-  little it takes: the rule stays ("As it is"), is stated in section 7.2 and the user
-  manual's chapter 9.3, and a test holds it. MaxMark is to follow: the task is in
-  MarkdownTools' `TO-DO.md`, with another for its Cut over a selection across cells, which
-  is to copy as this editor's does. Both were written in another session and are not
-  committed there.
+- A selection from the start of a heading's or an item's text takes the marker, however little it takes: the rule stays ("As it is"), is stated in section 7.2 and the user manual's chapter 9.3, and a test holds it. MaxMark is to follow: the task is in MarkdownTools' `TO-DO.md`, with another for its Cut over a selection across cells, which is to copy as this editor's does. Both were written in another session and are not committed there. MarkPad takes the marker only with the paragraph's whole text and its end (`Deletion` in `MarkPad.Editing.Controller.pas`); whether it is to follow too is the user's to say.
 - `<markdown-editor>` keeps its editor while it is out of the page ("keep the history
   instead"), and the editor lets go meanwhile of what holds it from outside
   (`MarkdownEditor.disconnect()` and `connect()`, `VirtualTextView`'s too; section 12).
@@ -171,6 +135,8 @@ The agent rules (2026-12-02, the user's decision for every project of theirs): `
 
 **WebMark, the example editor** (2026-12-02, the user: "Create a comprehensive example editor that resembles MaxMark"): `demo/webmark.html` with `demo/webmark/` (`app.js`, `menus.js`, `dialogs.js`, `files.js`, `text.js`), a page round the editor with the menus, toolbar, tabs, panes, find bar and status bar of MaxMark and MarkPad, whose windows are laid out alike. Wherever it is described, MarkPad is named beside MaxMark (the user: "Whenever MaxMark is mentioned, MarkPad should be, too"). Section 11.1 of the document describes it, and what of MaxMark and MarkPad it leaves out. For it the editor has three members more: `inOneStep(edits)` (several edits one step of undo; the controller's too), `offsetAt(position)` and `positionAt(offset)` (sections 8 and 11). Files changed besides the new ones: `src/MarkdownEditor.js`, `src/markdown/controller.js`, `test/editor.test.js`, `test/webmark.test.js` (new), `test/index.html`, `README.md`, `documents/user-manual.md` and `documents/how-the-editor-works.md`. Its menus hold only what works: the user, asked whether the commands of MaxMark and MarkPad that the editor lacks should be listed too, greyed out, said "Keep as is" (2026-12-02). Its name is the user's choice ("Don't call the sample editor MaxMark! This will be confusing. Invent a new name"; of the names put to them: "WebMark"): on the page (`APP_NAME`), in its files, which were `demo/maxmark.html` and `demo/maxmark/` until then, and in the documents.
 
+**MarkPad beside MaxMark** (2026-12-02, the user: "Whenever MaxMark is mentioned, MarkPad should be, too"; asked whether in the editor's own documents too: "Yes, those too"): `README.md`, `implementation.md` (whose section 9 holds the rule), the user manual, the document and this file name MarkPad wherever they name MaxMark or MaxPad. What they say of MarkPad was checked in its manual and its source (`Delphi/Markdown`), and where it differs they say so: MarkPad has no document of its editing rules; a selection from the start of a paragraph's text takes the marker there only with the whole text and its end; no raw line-ending marks were found in it. Not changed: the comments in the source, which name MaxPad alone, and the user's words where they are quoted.
+
 `TO-DO.md` has no task left.
 
 ## Design decisions
@@ -181,9 +147,8 @@ The decisions are in `documents/how-the-editor-works.md`; the ones a new session
   the syntax hidden: the map between view and source is offset arithmetic.
 - Each edit reads and projects again only the blocks it can have changed (sections 7.6 and
   14 of the document).
-- An editor without the focus shows no syntax (`revealUnfocused: true` keeps MaxPad's way).
-- Keys are MaxPad's (2026-11-03, the user: "Ctrl+Number keys don't work"); see the
-  document's section 11.
+- An editor without the focus shows no syntax (`revealUnfocused: true` keeps MaxPad's and MarkPad's way).
+- Keys are MaxPad's and MarkPad's (2026-11-03, the user: "Ctrl+Number keys don't work"); see the document's section 11.
 - The file tools turn an escape such as backslash, u, 2028 into the character itself: write
   invisible characters with `String.fromCharCode`, or with a script that writes the
   backslash as `\x5C`, never by typing the escape into a tool's text.
@@ -239,6 +204,5 @@ The decisions are in `documents/how-the-editor-works.md`; the ones a new session
 1. Ctrl+Shift+C and Ctrl+Shift+Q pressed by hand in Chrome and in Firefox; then Firefox and
    Safari, mobile keyboards and input methods, a right-click's menu, a Mac's keys, a
    keyboard with an AltGr layout and a screen reader (NVDA, VoiceOver), tried by hand.
-2. Table commands, code highlighting, find and replace; the raw view's own stylesheet
-   (MaxPad's).
+2. Table commands, code highlighting, find and replace; the raw view's own stylesheet (MaxPad's and MarkPad's).
 3. WebMark's files tried by hand: Open, Save, Save As, Save All and Reload from Disk in Chrome, the download in Firefox, and a file dropped on it.
