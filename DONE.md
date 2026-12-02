@@ -217,3 +217,24 @@ alone. The Ctrl+Alt keys stay for the layouts where AltGr types nothing with the
 with key events made by a script, and a real Ctrl+Alt+L in the demo; not on a keyboard with
 an AltGr layout. The other keys are asked for in the task "Keys for the Quote, the Code Block
 and the Line Where AltGr Types".
+
+## [DONE] Letter Shortcuts Follow the Key's Position, Not Its Letter
+
+`keyChord` (`src/view/VirtualTextView.js:99`) replaces `event.key` with the letter of
+`event.code` for every `KeyX` code, and a code is the key's place on a US keyboard. On
+QWERTZ (German, Czech) Ctrl+Z is read as `Ctrl+Y`, so it redoes and Ctrl+Y undoes; on
+AZERTY Ctrl+A is read as `Ctrl+Q` and Ctrl+Z as `Ctrl+W`, so neither Select All nor Undo
+runs; on Dvorak every letter shortcut is another letter's.
+
+Use `event.key` when it is a Latin letter, and fall back to `event.code` only when it is
+not (a Cyrillic or a Greek layout, where the place is the only way to tell the key). Add
+tests with the `key` and the `code` those layouts give. Related: the task "AltGr
+Characters Swallowed by the Ctrl+Alt Shortcuts", which changes the same lookup.
+
+Finding 2 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 22c82b0): `keyChord` names a letter by what the key types; a letter's key that
+types no ASCII character (a Cyrillic or a Greek layout, a Mac's Option and a letter) is the
+letter of its place, and a digit's key the digit of its place, as before (section 4.7 of
+`documents/implementation.md`). Tried with key events made by a script, not on such
+keyboards.

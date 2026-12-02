@@ -25,21 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Letter Shortcuts Follow the Key's Position, Not Its Letter
-
-`keyChord` (`src/view/VirtualTextView.js:99`) replaces `event.key` with the letter of
-`event.code` for every `KeyX` code, and a code is the key's place on a US keyboard. On
-QWERTZ (German, Czech) Ctrl+Z is read as `Ctrl+Y`, so it redoes and Ctrl+Y undoes; on
-AZERTY Ctrl+A is read as `Ctrl+Q` and Ctrl+Z as `Ctrl+W`, so neither Select All nor Undo
-runs; on Dvorak every letter shortcut is another letter's.
-
-Use `event.key` when it is a Latin letter, and fall back to `event.code` only when it is
-not (a Cyrillic or a Greek layout, where the place is the only way to tell the key). Add
-tests with the `key` and the `code` those layouts give. Related: the task "AltGr
-Characters Swallowed by the Ctrl+Alt Shortcuts", which changes the same lookup.
-
-Finding 2 of `documents/claude-code-review-2026-12-01.md`.
-
 ## Deleting a Selection Across Table Cells Destroys the Table
 
 `deleteSelection` (`src/markdown/commands.js:98`) uses `cellEdit` only when both ends of
