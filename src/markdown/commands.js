@@ -264,16 +264,56 @@ function emptyParagraphBefore(state, p, c) {
     return result(state.replaced(at, at, insert), c + insert.length);
 }
 
+/**
+ * What a break made at the caret takes the place of, in a paragraph (`{ start, end, ending }`): the spaces round the
+ * caret, and a line ending of the paragraph's own that the caret is at -- before it at the end of a line, after it at
+ * the start of the next (`ending`, where it is; -1 with none) -- with what the next line starts with (a quote's marker,
+ * an indentation) and, a hard break being one, its backslash or its spaces. Left in, that line ending made a blank
+ * line more beside the break's own: an empty paragraph.
+ */
+function breakRange(state, p, c, limit = p.end) {
+    const source = state.source;
+    const blank = (ch) => ch === ' ' || ch === '\t';
+    const contentOf = (line) => Math.min(limit, firstNonSpace(state, state.marksEnd(line), state.lineEnd(line)));
+    let start = c, end = c, ending = -1;
+    const line = state.lineAt(c);
+    if (line > p.firstLine && c <= contentOf(line)) {
+        ending = state.lineStart(line) - 1;
+        start = ending;
+        end = contentOf(line);
+    } else {
+        while (end < limit && blank(source[end])) end++;
+        const hard = source[end] === '\\' && source[end + 1] === '\n' && backslashesBefore(source, end) % 2 === 0;
+        const at = hard ? end + 1 : end;
+        if (at < limit && source[at] === '\n') {
+            ending = at;
+            end = contentOf(state.lineAt(at) + 1);
+        }
+    }
+    while (start > p.contentStart && blank(source[start - 1])) start--;
+    if (start === ending && source[start - 1] === '\\' && backslashesBefore(source, start - 1) % 2 === 0) start--;
+    return { start, end, ending };
+}
+
+// The line break of a paragraph's inlines that the source's line ending at `at` is: 'softbreak', 'hardbreak', or null
+// (a line ending inside a code span).
+function breakAt(nodes, at) {
+    for (const node of nodes ?? []) {
+        if (at < node.start || at >= node.end) continue;
+        if (node.type === 'softbreak' || node.type === 'hardbreak') return node.type;
+        const inside = breakAt(node.children, at);
+        if (inside) return inside;
+    }
+    return null;
+}
+
 // The paragraph split in two at the caret: the second goes on in the same containers, a blank line between. What a
 // heading writes after its text (its closing #s, its underline) stays with the heading, the first of the two.
 function split(state, p, c) {
     const bp = state.blankPrefix(p.firstLine);
     const lp = state.continuationPrefix(p.firstLine);
     const limit = textEnd(state, p);
-    let end = c;
-    while (end < limit && (state.source[end] === ' ' || state.source[end] === '\t')) end++; // (no spaces to start it)
-    let start = c;
-    while (start > p.contentStart && (state.source[start - 1] === ' ' || state.source[start - 1] === '\t')) start--;
+    const { start, end } = breakRange(state, p, c, limit); // (no spaces to end the first or to start the second)
     const insert = '\n' + bp + '\n' + lp;
     if (limit < p.end) {
         const source = state.source;
@@ -362,10 +402,7 @@ function enterInItem(state, p, c) {
         marker = marker.replace(/\d+/, String(number));
     }
     if (p.task) marker += '[ ] ';
-    let start = c;
-    while (start > p.contentStart && state.source[start - 1] === ' ') start--;
-    let end = c;
-    while (end < p.end && state.source[end] === ' ') end++;
+    const { start, end } = breakRange(state, p, c);
     const insert = '\n' + outer + marker;
     return result(state.replaced(start, end, insert), start + insert.length);
 }
@@ -399,7 +436,12 @@ export function softBreak(state, selection) {
     if (p.kind !== 'paragraph' || p.isEmpty) return null;
     const lp = state.continuationPrefix(p.firstLine);
     const insert = '\\\n' + lp;
-    return result(state.replaced(a, a, insert), a + insert.length);
+    // (at a line ending of the paragraph's own that is no hard break yet, the break takes its place: beside it, its
+    // backslash would end a line with nothing after it, and be text)
+    const range = breakRange(state, p, a);
+    const soft = range.ending >= 0 && breakAt(p.block.inlines, range.ending) === 'softbreak';
+    const [start, end] = soft ? [range.start, range.end] : [a, a];
+    return result(state.replaced(start, end, insert), start + insert.length);
 }
 
 // ---- Backspace and Delete -------------------------------------------------------------------------------------------

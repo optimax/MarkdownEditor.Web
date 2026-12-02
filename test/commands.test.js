@@ -93,6 +93,30 @@ test('Delete', () => {
     check(commands.deleteForward, '> a¦\n> b', '> a¦b');
 });
 
+test('Enter and Shift+Enter at a line ending inside a paragraph: the break takes the line ending\'s place', () => {
+    // (two paragraphs, as Enter in the middle of a line gives: no empty paragraph between them)
+    check(commands.enter, 'first line¦\nsecond line', 'first line\n\n¦second line');
+    check(commands.enter, 'first line\n¦second line', 'first line\n\n¦second line');
+    check(commands.enter, 'first line ¦ \n  second line', 'first line\n\n¦second line');
+    check(commands.enter, 'a\nb¦\nc', 'a\nb\n\n¦c');
+    check(commands.enter, '> a¦\n> b', '> a\n>\n> ¦b');
+    check(commands.enter, '> a\n> ¦b', '> a\n>\n> ¦b');
+    check(commands.enter, '> a¦\nb', '> a\n>\n> ¦b'); // (a line with no marker of the quote's)
+    check(commands.enter, '- a¦\n  b', '- a\n- ¦b');
+    check(commands.enter, '- a\n  ¦b', '- a\n- ¦b');
+    check(commands.enter, '- a\n\n  b¦\n  c', '- a\n\n  b\n\n  ¦c');
+    check(commands.enter, 'A¦\nB\n===', 'A\n===\n\n¦B');
+    // (a hard break there goes with its backslash or its spaces: the paragraphs' break is in its place)
+    check(commands.enter, 'a¦\\\nb', 'a\n\n¦b');
+    check(commands.enter, 'a\\\n¦b', 'a\n\n¦b');
+    check(commands.enter, 'a¦  \nb', 'a\n\n¦b');
+    // (Shift+Enter: the line ending made a hard break; one that is a hard break already gets another beside it)
+    check(commands.softBreak, 'first line¦\nsecond line', 'first line\\\n¦second line');
+    check(commands.softBreak, 'first line\n¦second line', 'first line\\\n¦second line');
+    check(commands.softBreak, '> a¦\n> b', '> a\\\n> ¦b');
+    check(commands.softBreak, 'a\\\n¦b', 'a\\\n\\\n¦b');
+});
+
 test('a setext heading\'s underline and an ATX heading\'s closing #s stay with the heading', () => {
     // (Delete at the end of the heading's text, or in what follows it, joins the next paragraph into the text)
     check(commands.deleteForward, 'Title¦\n===\n\nbody', 'Title¦body\n===');

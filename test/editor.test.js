@@ -134,6 +134,25 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     checkView(editor);
 });
 
+test('Enter at the end of a line inside a paragraph makes two paragraphs, with no empty one between', async () => {
+    const editor = makeEditor('first line\nsecond line');
+    editor.select(10);
+    await press(editor, 'Enter');
+    equal(editor.value, 'first line\n\nsecond line');
+    equal(editor.view.paragraphCount, 2, 'two paragraphs in the view');
+    checkView(editor);
+    editor.undo();
+    editor.select(11); // (the start of the second line)
+    await press(editor, 'Enter');
+    equal(editor.value, 'first line\n\nsecond line');
+    checkView(editor);
+    editor.undo();
+    editor.select(10);
+    await press(editor, 'Enter', { shiftKey: true });
+    equal(editor.value, 'first line\\\nsecond line', 'Shift+Enter: the line ending made a hard break');
+    checkView(editor);
+});
+
 test('End, then Delete or Enter, on a setext heading keeps its underline', async () => {
     const editor = makeEditor('Title\n===\n\nbody');
     editor.select(2);
