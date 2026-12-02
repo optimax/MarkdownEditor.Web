@@ -27,15 +27,32 @@ export function rawStarts(state) {
 }
 
 /**
+ * The character that stands, in the raw view, for a break character of the document's own (U+2028, LINE SEPARATOR, in
+ * the source itself): the view's breaks are that character, and its text made the source again would have a line ending
+ * for each. Null for a source that has none, which is nearly every one; else a private-use character the source does
+ * not have, as long as U+2028 is (the map between the view and the source is by lengths).
+ */
+export function standInFor(source) {
+    if (!source.includes(SOFT_BREAK)) return null;
+    for (let code = 0xE000; code <= 0xF8FF; code++) {
+        const character = String.fromCharCode(code);
+        if (!source.includes(character)) return character;
+    }
+    return null;
+}
+
+/**
  * The text of each paragraph of the raw view: the source from its start to the next one's, without the line ending that
  * ends it (its end is that), the line endings inside it made breaks. The last keeps everything to the end of the text.
+ * A break character of the source's own is written `standIn` (`standInFor(source)`), if one is given.
  */
-export function rawTexts(source, starts) {
+export function rawTexts(source, starts, standIn = null) {
     return starts.map((start, i) => {
         const last = i + 1 >= starts.length;
         let end = last ? source.length : starts[i + 1];
         if (!last && end > start && source[end - 1] === '\n') end--;
-        return source.slice(start, end).split('\n').join(SOFT_BREAK);
+        const text = source.slice(start, end);
+        return (standIn ? text.split(SOFT_BREAK).join(standIn) : text).split('\n').join(SOFT_BREAK);
     });
 }
 
@@ -47,9 +64,13 @@ export function toRaw(offset, starts, texts) {
     return { paragraph, index };
 }
 
-/** The source the raw view's paragraphs say: joined by "\n", every break, and any line ending pasted in, a "\n". */
-export function sourceOfRaw(texts) {
-    return texts.map((text) => text.split(SOFT_BREAK).join('\n').replace(/\r\n?/g, '\n')).join('\n');
+/**
+ * The source the raw view's paragraphs say: joined by "\n", every break, and any line ending pasted in, a "\n"; and
+ * `standIn`, if one is given, the break character of the source's own that it stands for.
+ */
+export function sourceOfRaw(texts, standIn = null) {
+    const source = texts.map((text) => text.split(SOFT_BREAK).join('\n').replace(/\r\n?/g, '\n')).join('\n');
+    return standIn ? source.split(standIn).join(SOFT_BREAK) : source;
 }
 
 /**
@@ -147,6 +168,13 @@ export class RawMode {
         this.controller = controller;
         this.styles = styles; // (the raw view's look: a RawStyleProvider)
         this.session = null;
+        // (what is copied or cut in the view: a break character of the document's own as itself, not as its stand-in)
+        view.addEventListener('editcommand', (event) => {
+            const standIn = this.session?.standIn;
+            if (!standIn || event.detail.command !== 'copy') return;
+            event.detail.result = view.selectedText.split(SOFT_BREAK).join('\n').split(standIn).join(SOFT_BREAK);
+            event.preventDefault();
+        });
     }
 
     get isOn() {
@@ -176,7 +204,7 @@ export class RawMode {
 
     /** The source the view says now (line endings "\n"). */
     source() {
-        return sourceOfRaw(this.texts());
+        return sourceOfRaw(this.texts(), this.session?.standIn ?? null);
     }
 
     /** Whether the view's text is still what it was given. */
@@ -193,10 +221,11 @@ export class RawMode {
         const state = controller.state;
         const { anchor, caret } = controller.selection;
         const starts = rawStarts(state);
-        const texts = rawTexts(state.source, starts);
+        const standIn = standInFor(state.source);
+        const texts = rawTexts(state.source, starts, standIn);
         const history = new RawHistory();
         controller.suspend();
-        this.session = { texts, history, styles: view.styleProvider };
+        this.session = { texts, history, styles: view.styleProvider, standIn };
         view.batch(() => {
             view.styleProvider = this.styles;
             view.editRecorder = history;
@@ -232,7 +261,7 @@ export class RawMode {
         const texts = this.texts();
         const caret = rawToSource(view.caret ?? { paragraph: 0, index: 0 }, texts);
         const anchor = rawToSource(view.anchor ?? view.caret ?? { paragraph: 0, index: 0 }, texts);
-        const source = this.changed ? sourceOfRaw(texts) : this.controller.state.source;
+        const source = this.changed ? sourceOfRaw(texts, session.standIn) : this.controller.state.source;
         this.session = null;
         view.batch(() => {
             view.paragraphLabels = null;

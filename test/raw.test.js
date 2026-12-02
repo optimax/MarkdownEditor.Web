@@ -1,7 +1,9 @@
 // The raw Markdown view: its paragraphs, the map between it and the source, and the editor in it.
 import { test, equal, ok } from './harness.js';
 import { MarkdownState } from '../src/markdown/state.js';
-import { rawStarts, rawTexts, toRaw, rawToSource, rawFromSource, sourceOfRaw } from '../src/markdown/rawView.js';
+import {
+    rawStarts, rawTexts, toRaw, rawToSource, rawFromSource, sourceOfRaw, standInFor,
+} from '../src/markdown/rawView.js';
 import { MarkdownEditor, SOFT_BREAK } from '../src/index.js';
 
 // (a break of the view written as ↵, to read)
@@ -71,6 +73,31 @@ test('text changed in the source is the document, one undo step', async () => {
     editor.undo();
     equal(editor.value, 'Some text.', 'one undo: the document as it was before the source was shown');
     ok(!editor.rawMode);
+});
+
+test('a break character of the document\'s own (U+2028) is still one after the source was changed', async () => {
+    // (SOFT_BREAK is U+2028, the character the view breaks a paragraph with: here it is in the document itself)
+    const source = `one${SOFT_BREAK}two\nthree\n\nfour`;
+    const state = new MarkdownState(source);
+    const standIn = standInFor(source);
+    const texts = rawTexts(source, rawStarts(state), standIn);
+    equal(shown(texts), [`one${standIn}two↵three↵`, 'four'], 'the document\'s own break is another character there');
+    equal(sourceOfRaw(texts, standIn), source, 'and the view says the source');
+    equal(standInFor('no such character'), null, 'none is needed where the source has no U+2028');
+    const editor = makeEditor(source, { rawMode: true });
+    editor.select(source.length);
+    typeInto(editor, '!');
+    equal(editor.value, source + '!', 'in the view');
+    equal(editor.selection.caret, source.length + 1, 'a place in the view is the same place in the source');
+    let copied = null;
+    editor.view.clipboard = { writeText: async (text) => (copied = text) };
+    editor.select(0, 7);
+    await editor.view.copy();
+    equal(copied, `one${SOFT_BREAK}two`, 'copied as itself');
+    editor.raw.commit();
+    equal(editor.controller.getMarkdown(), source + '!', 'made the document');
+    editor.rawMode = false;
+    equal(editor.value, source + '!', 'and after the view is left');
 });
 
 test('commit() in the raw view makes the text the document, and leaves the view where it was scrolled to', () => {
