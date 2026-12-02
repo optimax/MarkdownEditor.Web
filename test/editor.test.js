@@ -411,6 +411,25 @@ test('the page\'s own toolbar buttons, and the items it chooses', () => {
     equal(editor.toolbar, null, 'no toolbar');
 });
 
+test('a toolbar item\'s name is written as text, never as markup', () => {
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const markup = '<img src="data:," onerror="window.toolbarMarkupRan = true">';
+    const editor = new MarkdownEditor(stage, { markdown: 'x', toolbar: [markup, 'h2', 'constructor', 'strong'] });
+    const [unknown, heading, inherited, strong] = editor.toolbar.querySelectorAll('button');
+    equal([unknown.childElementCount, unknown.textContent, unknown.title], [0, markup, markup], 'a name that is no command');
+    equal(editor.toolbar.querySelector('img'), null, 'no element made of it');
+    equal([heading.textContent, heading.childElementCount], ['h2', 0], 'a command with no icon: its name');
+    equal([inherited.textContent, inherited.title], ['constructor', 'constructor'], 'nothing of Object\'s for a name');
+    equal([!!strong.querySelector('svg path'), strong.title], [true, 'Bold (Ctrl+B)'], 'the editor\'s own icon and label');
+    heading.click();
+    equal(editor.value, '## x', 'the command runs');
+    equal(window.toolbarMarkupRan, undefined, 'and no script of the name\'s ran');
+    // (the element's `toolbar` attribute: its words are names)
+    editor.toolbarItems = '<b>bold</b> undo'.split(' ');
+    equal([editor.toolbar.querySelector('b'), editor.toolbar.querySelectorAll('button').length], [null, 2]);
+});
+
 test('a read-only editor shows no syntax at the caret', async () => {
     const stage = document.getElementById('stage');
     stage.replaceChildren();

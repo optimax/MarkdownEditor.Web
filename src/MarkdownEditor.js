@@ -716,9 +716,16 @@ export class MarkdownEditor extends EventTarget {
             }
             const button = document.createElement('button');
             button.type = 'button';
-            button.title = LABELS[item] ?? item;
-            button.setAttribute('aria-label', LABELS[item] ?? item);
-            button.innerHTML = ICONS[item] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item]}</svg>` : item;
+            // (the editor's own icon and label for the name, if it has them: a name is a page's text -- the words of
+            // the element's `toolbar` attribute -- and is written as text, never as markup; one with no icon, a
+            // command such as 'h2' or a name that is no command, is a button of its text)
+            const own = (table) => (Object.prototype.hasOwnProperty.call(table, item) ? table[item] : null);
+            const label = own(LABELS) ?? String(item);
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            const icon = own(ICONS);
+            if (icon) button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+            else button.textContent = String(item);
             if (item === 'zoom') button.className = 'mde-zoom'; // (its text is the zoom: _refreshToolbar)
             // (a click keeps the caret in the editor: the button does not take the focus)
             button.addEventListener('mousedown', (event) => event.preventDefault());
