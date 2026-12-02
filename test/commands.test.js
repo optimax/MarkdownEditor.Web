@@ -93,6 +93,24 @@ test('Delete', () => {
     check(commands.deleteForward, '> a¦\n> b', '> a¦b');
 });
 
+test('Delete on an empty paragraph takes its line out, and what follows comes up as it is (MaxPad\'s)', () => {
+    check(commands.deleteForward, 'a\n\n¦\n# b', 'a\n\n# ¦b'); // (the heading keeps its hashes)
+    check(commands.deleteForward, 'a\n\n¦\n- b', 'a\n\n- ¦b'); // (the item its marker)
+    check(commands.deleteForward, 'a\n\n¦\nb', 'a\n\n¦b');
+    check(commands.deleteForward, 'a\n\n¦\n\nb', 'a\n\n¦\nb');
+    check(commands.deleteForward, '¦\n# b', '# ¦b');
+    check(commands.deleteForward, '> a\n>\n>¦\n> b', '> a\n>\n> ¦b');
+    check(commands.deleteForward, '- a\n\n¦\n- b', '- a\n\n- ¦b');
+    check(commands.deleteForward, 'a\n\n¦\n```\nx\n```', 'a\n\n¦```\nx\n```'); // (before code, a table, a rule too)
+    check(commands.deleteForward, 'a\n\n¦\n| a |\n| - |', 'a\n\n| ¦a |\n| - |');
+    check(commands.deleteForward, 'a\n\n¦\n---', 'a\n\n¦---');
+    // (the empty last line of the text goes, and the caret goes up to the end of the paragraph before it)
+    check(commands.deleteForward, 'a\n\n¦', 'a¦\n');
+    check(commands.deleteForward, '¦', null);
+    // (at the end of a paragraph of text the next still joins it, its marker going)
+    check(commands.deleteForward, 'a¦\n\n# b', 'a¦b');
+});
+
 test('Enter and Shift+Enter at a line ending inside a paragraph: the break takes the line ending\'s place', () => {
     // (two paragraphs, as Enter in the middle of a line gives: no empty paragraph between them)
     check(commands.enter, 'first line¦\nsecond line', 'first line\n\n¦second line');

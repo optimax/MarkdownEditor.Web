@@ -598,15 +598,29 @@ export function deleteForward(state, selection, word = false) {
         return takeOut(state, p, c, to);
     }
     if (p.kind === 'cell') return null;
+    if (p.kind === 'blank') return deleteBlank(state, index);
     const next = state.paragraphs[index + 1];
     if (!next) return null;
     if (next.kind === 'blank') {
         return result(state.replaced(state.lineStart(next.firstLine) - 1, state.lineEnd(next.firstLine), ''), c);
     }
-    if (!isTextKind(p) && p.kind !== 'blank') return null;
-    if (!isTextKind(next)) return null;
-    if (p.kind === 'blank') return result(state.replaced(c, next.contentStart, ''), c);
+    if (!isTextKind(p) || !isTextKind(next)) return null;
     return joinParagraphs(state, p, next);
+}
+
+// Delete on an empty paragraph: its line goes, and what follows comes up to the caret as it is -- a heading with its
+// hashes, an item with its marker, code, a table (MaxPad's DeleteAtEnd on a blank paragraph: its BlankLineRange). The
+// empty last line of the text goes too, and the caret goes up to the end of the paragraph before it, as a word
+// processor's does.
+function deleteBlank(state, index) {
+    const p = state.paragraphs[index];
+    const next = state.paragraphs[index + 1];
+    const start = state.lineStart(p.firstLine), end = state.lineEnd(p.lastLine);
+    if (!next) {
+        if (index === 0) return null;
+        return result(state.replaced(start - 1, end, ''), Math.min(state.paragraphs[index - 1].end, start - 1));
+    }
+    return result(state.replaced(start, end + 1, ''), next.contentStart - (end + 1 - start));
 }
 
 function firstNonSpace(state, from, to) {

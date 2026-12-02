@@ -572,6 +572,10 @@ caret (with Backspace) or after it (with Delete) is taken away instead, and so i
 horizontal line before it. Backspace does not join a paragraph into a block of code or a
 table: the caret goes to the end of it.
 
+Backspace or Delete in an empty paragraph takes that paragraph away, and nothing else: what
+follows it stays what it is, a heading a heading and a list item an item. After Delete the
+caret is at the start of what follows; after Backspace, at the end of what came before.
+
 ## 11. Headings
 
 ### 11.1 Making a heading
