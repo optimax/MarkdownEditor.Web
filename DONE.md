@@ -427,3 +427,20 @@ Finding 11 of `documents/claude-code-review-2026-12-01.md`.
 Done (commit ddbfde9): a line's hard break goes when a heading's lines are joined, with its
 backslash or its spaces, found by the inlines' `hardbreak` nodes, so a backslash that is
 text or in a code span stays (section 7.4 of `documents/implementation.md`).
+
+## [DONE] `RawMode.commit()` Scrolls the Raw View to the Top
+
+`commit` (`src/markdown/rawView.js:246`) calls `exit()` and then `enter()`. Each loads
+the paragraphs again, and `setParagraphs` sets the scroll position to 0; `enter` then
+places the caret without scrolling. A page that calls `editor.raw.commit()` to save, with
+the caret far down a long document, finds the view at the top and the caret out of sight.
+
+Keep the place of the caret's line across the two calls, as `set rawMode` does with
+`lineTopInView` and `scrollToLineAt`. Add a test.
+
+Finding 12 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit ead3171): `commit()` puts the caret's line back where it was on the screen
+(`lineTopInView`, `scrollToLineAt`), or, with the caret out of sight, the view where it was
+scrolled to (section 9 of `documents/implementation.md`). Tested in a document of 400
+paragraphs.

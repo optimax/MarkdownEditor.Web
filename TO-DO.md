@@ -25,18 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## `RawMode.commit()` Scrolls the Raw View to the Top
-
-`commit` (`src/markdown/rawView.js:246`) calls `exit()` and then `enter()`. Each loads
-the paragraphs again, and `setParagraphs` sets the scroll position to 0; `enter` then
-places the caret without scrolling. A page that calls `editor.raw.commit()` to save, with
-the caret far down a long document, finds the view at the top and the caret out of sight.
-
-Keep the place of the caret's line across the two calls, as `set rawMode` does with
-`lineTopInView` and `scrollToLineAt`. Add a test.
-
-Finding 12 of `documents/claude-code-review-2026-12-01.md`.
-
 ## A `<markdown-editor>` Taken Out of the Page Is Never Destroyed
 
 `MarkdownEditorElement` (`src/element.js:74`) has a `connectedCallback` and no
