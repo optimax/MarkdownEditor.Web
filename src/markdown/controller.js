@@ -115,6 +115,31 @@ export class MarkdownController extends EventTarget {
         this.history.seal();
     }
 
+    /**
+     * Several edits made one step of the history: `edits` makes them (the view's `typeOver`, `replace`, the commands a
+     * page calls), and one undo takes them all back, one redo makes them all again: a host's Replace All, or a command
+     * of its own that changes several places. The step's caret before is the caret before the first of them, its caret
+     * after where the last left it. Edits that leave the source as it was are no step.
+     */
+    inOneStep(edits) {
+        this._syncFromView();
+        this.history.seal();
+        const steps = this.history.undoSteps, count = steps.length, last = steps[count - 1];
+        const source = this.state.source, before = { ...this.selection };
+        try {
+            edits();
+        } finally {
+            // (the steps there were are all still there, and more were made: no document loaded meanwhile, no undo)
+            if (this.history.undoSteps === steps && steps.length > count && steps[count - 1] === last) {
+                const made = steps.splice(count);
+                const change = difference(source, this.state.source, Math.min(...made.map((step) => step.start)));
+                if (change.removed || change.inserted) {
+                    steps.push({ ...change, kind: 'group', before, after: { ...this.selection }, sealed: true });
+                }
+            }
+        }
+    }
+
     /** Selects [anchor, caret) of the source (offsets in the source with "\n" line endings), the caret at `caret`. */
     select(anchor, caret = anchor) {
         const length = this.state.source.length;

@@ -1,0 +1,1365 @@
+// The example editor: a page round MarkdownEditor made to resemble MaxMark, the Windows editor this one is the web
+// counterpart of (MarkdownTools: MaxMark/MainWindow.xaml, Documents/user-manual-maxmark.md). Its menus, toolbar, tabs,
+// panes, find bar and status bar are MaxMark's, in MaxMark's order, as far as a page can have them: every item here
+// does something, and what MaxMark has and the editor on the web does not is left out (Help > About lists it).
+//
+// Each open document is a MarkdownEditor of its own, with no toolbar: it keeps its history, its caret and its place
+// while another is in front (the one in front is in the page; the others are out of it, `disconnect()`ed). The page's
+// commands use the editor's public members, and its view (`editor.view`) for what MaxMark's own window asks its view:
+// the text as it is shown (find, the outline, the counts), `typeOver` to change it as the user would, and
+// `setHighlights` for the matches.
+
+import {
+    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK,
+} from '../../src/index.js';
+import { Menus } from './menus.js';
+import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
+import * as files from './files.js';
+import {
+    shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, ENDING_NAMES,
+    withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS,
+} from './text.js';
+
+const APP_NAME = 'Markdown Editor';
+const $ = (id) => document.getElementById(id);
+
+function el(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+}
+
+// ---- Settings: how the window looks, kept in the browser between visits ---------------------------------------------
+
+const SETTINGS_KEY = 'markdown-editor-example-settings';
+const DEFAULTS = {
+    theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
+    images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
+    sideWidth: 260,
+};
+const settings = { ...DEFAULTS };
+try {
+    const kept = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    for (const key of Object.keys(DEFAULTS)) if (typeof kept?.[key] === typeof DEFAULTS[key]) settings[key] = kept[key];
+} catch {
+    // (settings that cannot be read, or a page that is allowed no storage: the built-in ones)
+}
+
+function keep(changes) {
+    Object.assign(settings, changes);
+    try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+        // (they last while the page is open)
+    }
+}
+
+// ---- The documents -------------------------------------------------------------------------------------------------
+
+const docs = [];
+let active = null;
+let untitled = 0;
+let busy = false; // (while many edits are made at once: the window is brought up to date after the last)
+
+const ed = () => active.editor;
+const canEdit = () => !ed().readOnly;
+const canFormat = () => !ed().readOnly && !ed().rawMode;
+const isDirty = (doc) => doc.editor.version !== doc.savedVersion || doc.ending !== doc.savedEnding;
+// (a document's own line ending is read from its text once for each version of it, not at every move of the caret)
+function endingOf(doc) {
+    if (doc.ending) return doc.ending;
+    if (doc.ownEnding?.version !== doc.editor.version) {
+        doc.ownEnding = { version: doc.editor.version, ending: lineEndingOf(doc.editor.value) };
+    }
+    return doc.ownEnding.ending;
+}
+
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => settings.theme === 'dark' || (settings.theme === 'system' && darkQuery.matches);
+const editorTheme = () => ({
+    ...(isDark() ? { base: 'dark' } : {}), documentWidth: settings.width, centered: settings.centered,
+});
+
+function applyTheme() {
+    document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+    for (const doc of docs) doc.editor.theme = editorTheme();
+}
+darkQuery.addEventListener('change', applyTheme);
+
+function applyViewSettings(editor) {
+    editor.showFormattingMarks = settings.marks;
+    editor.showParagraphNumbers = settings.numbers;
+    editor.showParagraphTypes = settings.types;
+    if (editor.showOutline !== settings.outlineMarks) editor.showOutline = settings.outlineMarks;
+}
+
+/** Opens a document in a tab of its own, and brings it to the front. */
+function createDoc(file) {
+    const { name, text = '', handle = null, encoding = 'UTF-8', readOnly = false, imageBase = null, source = null } = file;
+    const host = el('div', 'doc');
+    $('documents').append(host);
+    const editor = new MarkdownEditor(host, {
+        markdown: text, toolbar: false, theme: editorTheme(), readOnly, imageBase: imageBase ?? undefined,
+        prompt: (question, value) => ask(question, value),
+        showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
+        showOutline: settings.outlineMarks,
+    });
+    const doc = {
+        name, handle, encoding, source, editor, host, ending: null, savedEnding: null, savedVersion: editor.version,
+    };
+    const mine = (handler) => () => {
+        if (doc === active && !busy) handler();
+    };
+    editor.addEventListener('change', mine(() => {
+        refresh();
+        later();
+    }));
+    editor.addEventListener('selectionchange', mine(() => {
+        if (find.open && editor.view.hasFocus) find.origin = editor.view.selection?.start ?? editor.view.caret;
+        refresh();
+        markCurrentHeading();
+        countSelectionSoon();
+    }));
+    editor.addEventListener('modechange', mine(() => {
+        refresh();
+        later();
+    }));
+    editor.addEventListener('zoomchange', mine(() => {
+        keep({ zoom: editor.zoom });
+        refresh();
+    }));
+    editor.addEventListener('clipboardunavailable', () => tell('The clipboard could not be used',
+        'The browser did not let this page use the clipboard. Ctrl+X, Ctrl+C and Ctrl+V in the text always work.'));
+    // (a right click: the view has put the caret where it was clicked; the menu is MaxMark's, not the browser's)
+    host.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        menus.openAt(event.clientX, event.clientY, contextMenu);
+    });
+    host.addEventListener('mousemove', (event) => showLinkUnder(doc, event.clientX, event.clientY));
+    host.addEventListener('mouseleave', () => ($('status-link').textContent = ''));
+    docs.push(doc);
+    addTab(doc);
+    activate(doc);
+    return doc;
+}
+
+function activate(doc) {
+    if (doc === active) return;
+    if (active) {
+        active.editor.view.setHighlights(null);
+        active.editor.disconnect();
+        active.host.remove();
+    }
+    active = doc;
+    if (!doc.host.isConnected) $('documents').append(doc.host);
+    doc.editor.connect();
+    doc.editor.zoom = settings.zoom;
+    doc.editor.focus();
+    refresh();
+    later(0);
+}
+
+function newDoc() {
+    return createDoc({ name: `Untitled ${++untitled}` });
+}
+
+/** Closes a document's tab: asks first when it has unsaved changes. False when it stays open. */
+async function closeDoc(doc) {
+    if (isDirty(doc)) {
+        activate(doc);
+        const answer = await choose('Unsaved changes', `Save the changes to ${doc.name}?`, [
+            { label: 'Save', value: 'save' }, { label: 'Don\'t Save', value: 'discard' }, { label: 'Cancel', value: '' }]);
+        if (answer === 'save') {
+            if (!(await save(doc))) return false;
+        } else if (answer !== 'discard') {
+            return false;
+        }
+    }
+    const index = docs.indexOf(doc);
+    if (index < 0) return true;
+    docs.splice(index, 1);
+    doc.tab.remove();
+    doc.host.remove();
+    const wasActive = doc === active;
+    if (wasActive) active = null;
+    doc.editor.destroy();
+    if (wasActive) {
+        if (docs.length) activate(docs[Math.min(index, docs.length - 1)]);
+        else newDoc();
+    } else {
+        refresh();
+    }
+    return true;
+}
+
+// ---- Files ---------------------------------------------------------------------------------------------------------
+
+async function openPicked(list) {
+    for (const file of list) {
+        let open = null;
+        for (const doc of docs) if (file.handle && await files.sameFile(doc.handle, file.handle)) open = doc;
+        if (open) {
+            activate(open);
+            continue;
+        }
+        const { text, encoding } = decodeBytes(file.bytes);
+        // (the empty document the window starts with gives its place to the first file opened)
+        const empty = docs.length === 1 && !active.handle && !active.source && !isDirty(active) && active.editor.value === ''
+            ? active : null;
+        // (a file that is not UTF-8 is not saved back into itself: it is saved as UTF-8, where the user says)
+        createDoc({ name: file.name, text, encoding, handle: encoding === 'Windows-1252' ? null : file.handle });
+        if (empty) await closeDoc(empty);
+        if (encoding === 'Windows-1252') {
+            await tell('Not a UTF-8 file', `${file.name} is not UTF-8, so it was read as Windows-1252.\n\n` +
+                'Saving it asks for a file to save to, and writes UTF-8: the file you opened is left as it is.');
+        }
+    }
+}
+
+async function open() {
+    await openPicked(await files.pickFiles());
+}
+
+function bytesFor(doc) {
+    const value = doc.editor.value;
+    const text = doc.ending ? withLineEnding(value, doc.ending) : value;
+    return encodeText(text, SAVED_ENCODINGS.includes(doc.encoding) ? doc.encoding : 'UTF-8');
+}
+
+function saved(doc) {
+    doc.savedVersion = doc.editor.version;
+    doc.savedEnding = doc.ending;
+    if (!SAVED_ENCODINGS.includes(doc.encoding)) doc.encoding = 'UTF-8';
+    refresh();
+}
+
+async function writeTo(doc, handle) {
+    try {
+        await files.write(handle, bytesFor(doc));
+        return true;
+    } catch (error) {
+        await tell('Not saved', `${doc.name} could not be saved: ${error?.message ?? error}`);
+        return false;
+    }
+}
+
+/** Saves a document into its file, or asks where when it has none. True when it was saved. */
+async function save(doc = active) {
+    if (!doc.handle) return saveAs(doc);
+    if (!(await writeTo(doc, doc.handle))) return false;
+    saved(doc);
+    return true;
+}
+
+async function saveAs(doc = active) {
+    const name = /\.[a-z0-9]+$/i.test(doc.name) ? doc.name : `${doc.name}.md`;
+    if (files.savesInPlace) {
+        const handle = await files.pickSave(name);
+        if (!handle || !(await writeTo(doc, handle))) return false;
+        doc.handle = handle;
+        doc.name = handle.name;
+        doc.source = null;
+    } else {
+        files.download(name, bytesFor(doc)); // (this browser saves no file in place: it is downloaded)
+        doc.name = name;
+    }
+    saved(doc);
+    return true;
+}
+
+async function saveAll() {
+    for (const doc of [...docs]) if (isDirty(doc) && !(await save(doc))) return;
+}
+
+async function reload() {
+    const doc = active;
+    if (!doc.handle) return;
+    if (isDirty(doc)) {
+        const answer = await choose('Reload from Disk', `Read ${doc.name} again, and lose the changes made here?`,
+            [{ label: 'Reload', value: 'reload' }, { label: 'Cancel', value: '' }]);
+        if (answer !== 'reload') return;
+    }
+    const { text, encoding } = decodeBytes(await files.readHandle(doc.handle));
+    doc.editor.value = text;
+    doc.encoding = encoding;
+    doc.ending = doc.savedEnding = null;
+    doc.savedVersion = doc.editor.version;
+    refresh();
+    later(0);
+}
+
+async function openHelp(name, address, readOnly) {
+    const url = new URL(address, import.meta.url).href; // (an address beside this script, whatever page loads it)
+    const open = docs.find((doc) => doc.source === url);
+    if (open) return activate(open);
+    const response = await fetch(url);
+    if (!response.ok) return tell('Not found', `${name} could not be read from ${url}: ${response.status}.`);
+    createDoc({ name, text: await response.text(), readOnly, source: url, imageBase: new URL('./', url).href });
+    return undefined;
+}
+
+async function properties() {
+    const doc = active, view = doc.editor.view;
+    const { characters, words } = countsOf(shownTextOf(view));
+    const rows = [
+        ['Name', doc.name],
+        ['Saved in', doc.handle ? 'A file on this computer (a browser does not tell a page its folder)' : 'No file yet'],
+        ['Encoding', doc.encoding],
+        ['Line endings', ENDING_NAMES[endingOf(doc)]],
+        ['Paragraphs', String(view.getParagraphNumber(view.paragraphCount - 1))],
+        ['Words', words.toLocaleString('en-US')],
+        ['Characters', characters.toLocaleString('en-US')],
+        ['Unsaved changes', isDirty(doc) ? 'Yes' : 'No'],
+        ['Read-only', doc.editor.readOnly ? 'Yes' : 'No'],
+    ];
+    await showDialog({
+        title: 'Properties', content: tableOf(['Property', 'Value'], rows), buttons: [{ label: 'OK', value: 'ok' }],
+    });
+}
+
+// (leaving the page with unsaved changes: the browser asks)
+window.addEventListener('beforeunload', (event) => {
+    if (docs.some(isDirty)) event.preventDefault();
+});
+
+// A file dropped on the documents is opened. (The editor refuses drops on its text; a page round it that takes them
+// says so in its own `dragover`, after the editor's.)
+const dropZone = $('documents');
+const hasFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
+dropZone.addEventListener('dragover', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    dropZone.classList.add('drop');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop'));
+dropZone.addEventListener('drop', (event) => {
+    dropZone.classList.remove('drop');
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    act(async () => openPicked(await files.filesOfDrop(event.dataTransfer)));
+});
+
+// ---- Editing commands of the page's own ----------------------------------------------------------------------------
+
+/** Types `text` at the caret, over the selection, as the user would. */
+function insertText(text) {
+    const view = ed().view;
+    if (!view.caret || !canEdit()) return;
+    const { start, end } = view.selection ?? { start: view.caret, end: view.caret };
+    view.typeOver(start, end, text);
+}
+
+const two = (number) => String(number).padStart(2, '0');
+
+function insertDateTime() {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+    insertText(`${date} ${two(now.getHours())}:${two(now.getMinutes())}`);
+}
+
+const SPECIAL_CHARACTERS = [
+    ['—', 'Em Dash'], ['–', 'En Dash'], ['…', 'Ellipsis'], ['“', 'Left Double Quotation Mark'],
+    ['”', 'Right Double Quotation Mark'], ['‘', 'Left Single Quotation Mark'], ['’', 'Right Single Quotation Mark'],
+    ['©', 'Copyright Sign'], ['®', 'Registered Sign'], ['™', 'Trade Mark Sign'], ['§', 'Section Sign'],
+    ['°', 'Degree Sign'],
+    ['×', 'Multiplication Sign'], ['÷', 'Division Sign'], ['±', 'Plus-Minus Sign'], ['←', 'Leftwards Arrow'],
+    ['→', 'Rightwards Arrow'], ['€', 'Euro Sign'],
+];
+
+async function insertTable() {
+    const size = await askFor('Insert Table', [
+        { name: 'columns', label: 'Columns', type: 'number', value: 3, min: 1, max: 20 },
+        { name: 'rows', label: 'Rows, under the heading\'s', type: 'number', value: 2, min: 1, max: 100 },
+    ], 'Insert');
+    if (size) ed().insertTable(size.columns, size.rows);
+}
+
+const linkAtCaret = () => {
+    const view = ed().view;
+    return view.caret ? view.getHyperlinkAt(view.caret) ?? (view.caret.index > 0
+        ? view.getHyperlinkAt(pos(view.caret.paragraph, view.caret.index - 1)) : null) : null;
+};
+
+// The raw Markdown view shows the document a block to a paragraph, its lines parted by U+2028: how many lines of the
+// Markdown are before each paragraph, counted once for each version of the text.
+let rawLines = { view: null, version: -1, before: [], count: 0 };
+function rawLinesOf(view) {
+    if (rawLines.view !== view || rawLines.version !== view.version) {
+        const before = [];
+        let count = 0;
+        for (let p = 0; p < view.paragraphCount; p++) {
+            before.push(count);
+            count += view.getParagraphText(p).split(SOFT_BREAK).length;
+        }
+        rawLines = { view, version: view.version, before, count };
+    }
+    return rawLines;
+}
+
+/** The line of the Markdown a position of the raw view is on, and its place in that line, both from 1. */
+function rawPlaceOf(view, position) {
+    const text = view.getParagraphText(position.paragraph).slice(0, position.index);
+    return {
+        line: rawLinesOf(view).before[position.paragraph] + text.split(SOFT_BREAK).length,
+        column: position.index - text.lastIndexOf(SOFT_BREAK),
+    };
+}
+
+/** The position of the raw view where line `line` of the Markdown (from 1) starts. */
+function rawStartOfLine(view, line) {
+    const { before } = rawLinesOf(view);
+    let p = before.length - 1;
+    while (p > 0 && before[p] >= line) p--;
+    const lines = view.getParagraphText(p).split(SOFT_BREAK);
+    const within = Math.max(0, Math.min(lines.length - 1, line - 1 - before[p]));
+    return pos(p, lines.slice(0, within).reduce((sum, each) => sum + each.length + 1, 0));
+}
+
+async function goTo() {
+    const editor = ed(), view = editor.view, raw = editor.rawMode;
+    const last = raw ? rawLinesOf(view).count : view.getParagraphNumber(view.paragraphCount - 1);
+    const now = !view.caret ? 1 : raw ? rawPlaceOf(view, view.caret).line : editor.paragraphNumber;
+    const answer = await askFor('Go To', [{
+        name: 'number', label: `${raw ? 'Line' : 'Paragraph'} number (1 to ${last})`, type: 'number', value: now, min: 1,
+        max: last,
+    }], 'Go To');
+    if (!answer) return;
+    let place;
+    if (raw) {
+        place = rawStartOfLine(view, answer.number);
+    } else {
+        let index = 0;
+        while (index < view.paragraphCount - 1 && view.getParagraphNumber(index) < answer.number) index++;
+        place = pos(index, 0);
+    }
+    view.setCaret(place);
+    view.scrollToMiddle(place);
+}
+
+/**
+ * The selection's text in another case (`convertCase`'s kinds). Only the text changes: the Markdown syntax in it (the
+ * marks, a link's address) stays as it is, and so does every line of the Markdown -- a line ending inside a paragraph
+ * is a space of the text the view shows, and typing over it would join the lines. So the formatted view's text is
+ * changed in the Markdown itself, at the places the view says are text (`offsetAt`), in one replacement; the raw
+ * view's, where each line is a paragraph, is typed over.
+ */
+function changeCase(kind) {
+    const editor = ed(), view = editor.view, selection = view.selection;
+    if (!selection || !canEdit()) return;
+    const raw = editor.rawMode;
+    const source = raw ? null : editor.value.replace(/\r\n?/g, '\n');
+    // (where the text changes: offsets in the Markdown, or in the raw view places of the view)
+    const edits = [];
+    for (let p = selection.start.paragraph; p <= selection.end.paragraph; p++) {
+        const paragraph = view.getParagraph(p), shown = shownOf(paragraph);
+        const text = paragraph.runs.map((run) => run.text).join('');
+        const from = p === selection.start.paragraph ? selection.start.index : 0;
+        const to = p === selection.end.paragraph ? selection.end.index : text.length;
+        const base = raw ? 0 : editor.offsetAt(pos(p, 0));
+        let first = true;
+        for (const stretch of stretchesBetween(shown, from, to)) {
+            const before = first || stretch.at === 0 ? '' : shown.text[stretch.at - 1];
+            first = false;
+            const start = base + stretch.start, end = base + stretch.end;
+            const old = raw ? text.slice(start, end) : source.slice(start, end);
+            const now = convertCase(kind, old, before);
+            if (now === old) continue;
+            edits.push(raw ? { start: pos(p, start), end: pos(p, end), text: now, same: now.length === old.length }
+                : { start, end, text: now, same: now.length === old.length });
+        }
+    }
+    if (!edits.length) return;
+    if (raw) {
+        allAtOnce(() => {
+            for (let k = edits.length - 1; k >= 0; k--) view.typeOver(edits[k].start, edits[k].end, edits[k].text);
+        });
+    } else {
+        const from = edits[0].start, to = edits[edits.length - 1].end;
+        let text = '', at = from;
+        for (const edit of edits) {
+            text += source.slice(at, edit.start) + edit.text;
+            at = edit.end;
+        }
+        editor.controller.replace(from, to, text + source.slice(at, to));
+    }
+    if (edits.every((edit) => edit.same)) view.select(selection.start, selection.end);
+}
+
+// Many edits as one step of undo, the window brought up to date once, after the last of them.
+function allAtOnce(edits) {
+    const editor = ed();
+    busy = true;
+    try {
+        editor.view.batch(() => editor.inOneStep(edits));
+    } finally {
+        busy = false;
+    }
+    refresh();
+    later(0);
+}
+
+function setLineEnding(ending) {
+    active.ending = ending === lineEndingOf(ed().value) && active.savedEnding === null ? null : ending;
+    refresh();
+}
+
+// ---- Find and replace ----------------------------------------------------------------------------------------------
+
+// What is found is the text as it is shown: the Markdown syntax is out of sight and is not searched, so "DOM is" is
+// found in "**DOM** is" (in the raw view, where the Markdown is what is shown, it is searched). A match is within one
+// paragraph: { paragraph, stretches }, its runs of text between syntax.
+const find = { open: false, matches: [], origin: null, said: null };
+const findText = $('find-text'), replaceText = $('replace-text'), findCount = $('find-count');
+
+const startOf = (match) => pos(match.paragraph, match.stretches[0].start);
+const endOf = (match) => pos(match.paragraph, match.stretches[match.stretches.length - 1].end);
+
+function showFind(replacing) {
+    const view = ed().view;
+    const wasOpen = find.open;
+    find.open = true;
+    $('findbar').hidden = false;
+    $('replace-row').hidden = !replacing && (!wasOpen || $('replace-row').hidden);
+    find.origin = view.selection?.start ?? view.caret ?? pos(0, 0);
+    find.said = null;
+    const selection = view.selection;
+    if (selection && selection.start.paragraph === selection.end.paragraph) {
+        const shown = shownOf(view.getParagraph(selection.start.paragraph));
+        const picked = shown.text.slice(shownBefore(shown, selection.start.index), shownBefore(shown, selection.end.index));
+        if (picked && picked.length <= 200) findText.value = picked;
+    }
+    findText.focus();
+    findText.select();
+    search(true);
+    refresh();
+}
+
+function hideFind() {
+    if (!find.open) return;
+    find.open = false;
+    find.matches = [];
+    $('findbar').hidden = true;
+    ed().view.setHighlights(null);
+    ed().focus();
+}
+
+function search(select) {
+    const view = ed().view, term = findText.value, matches = [];
+    if (term) {
+        const options = { matchCase: settings.matchCase, wholeWord: settings.wholeWord };
+        for (let p = 0; p < view.paragraphCount; p++) {
+            const shown = shownOf(view.getParagraph(p));
+            if (shown.text.length < term.length) continue;
+            for (const match of findIn(shown.text, term, options)) {
+                const stretches = stretchesOf(shown, match.start, match.end);
+                if (stretches.length) matches.push({ paragraph: p, stretches });
+            }
+        }
+    }
+    find.matches = matches;
+    view.setHighlights(matches.flatMap((match) => match.stretches.map(
+        (stretch) => ({ start: pos(match.paragraph, stretch.start), end: pos(match.paragraph, stretch.end) }))));
+    if (select && matches.length) {
+        const from = find.origin ?? pos(0, 0);
+        const index = matches.findIndex((match) => comparePositions(startOf(match), from) >= 0);
+        selectMatch(index < 0 ? 0 : index);
+    } else {
+        showCount();
+    }
+}
+
+function currentMatch() {
+    const selection = ed().view.selection;
+    if (!selection) return -1;
+    return find.matches.findIndex(
+        (match) => samePosition(startOf(match), selection.start) && samePosition(endOf(match), selection.end));
+}
+
+function selectMatch(index) {
+    const match = find.matches[index];
+    ed().view.select(startOf(match), endOf(match));
+    showCount(index);
+}
+
+// What the find bar says beside its buttons: which match of how many is selected, or `find.said`, what Replace All
+// did, until the next thing looked for.
+function showCount(index = currentMatch()) {
+    const count = find.matches.length;
+    findCount.classList.toggle('none', !find.said && !!findText.value && count === 0);
+    findCount.textContent = find.said ?? (!findText.value ? '' : count === 0 ? 'No matches'
+        : index >= 0 ? `${index + 1} of ${count}` : `${count} ${count === 1 ? 'match' : 'matches'}`);
+}
+
+/** To the next match (`by` 1) or the one before (-1), from the selection, round the ends of the document. */
+function findStep(by) {
+    if (!find.open) return showFind(false);
+    find.said = null;
+    search(false);
+    const matches = find.matches;
+    if (!matches.length) return undefined;
+    const view = ed().view, caret = view.caret ?? pos(0, 0);
+    const { start, end } = view.selection ?? { start: caret, end: caret };
+    let index;
+    if (by > 0) {
+        index = matches.findIndex((match) => comparePositions(startOf(match), end) >= 0);
+        if (index < 0) index = 0;
+    } else {
+        index = matches.length - 1;
+        while (index >= 0 && comparePositions(endOf(matches[index]), start) > 0) index--;
+        if (index < 0) index = matches.length - 1;
+    }
+    return selectMatch(index);
+}
+
+// A match replaced as the user would replace it: the replacement typed over its first run of text, and its other runs
+// (past a ** or a link's end, say) deleted, so that the syntax between them is the editor's to keep or to take.
+function replaceMatch(view, match, text) {
+    const p = match.paragraph;
+    for (let k = match.stretches.length - 1; k > 0; k--) {
+        view.typeOver(pos(p, match.stretches[k].start), pos(p, match.stretches[k].end), '');
+    }
+    view.typeOver(pos(p, match.stretches[0].start), pos(p, match.stretches[0].end), text);
+}
+
+function replaceOne() {
+    if (!canEdit()) return;
+    search(false);
+    const index = currentMatch();
+    if (index < 0) {
+        findStep(1);
+        return;
+    }
+    const editor = ed(), match = find.matches[index];
+    if (match.stretches.length > 1) allAtOnce(() => replaceMatch(editor.view, match, replaceText.value));
+    else replaceMatch(editor.view, match, replaceText.value);
+    findStep(1);
+}
+
+function replaceAll() {
+    if (!canEdit()) return;
+    search(false);
+    const matches = find.matches, view = ed().view, text = replaceText.value;
+    if (!matches.length) return;
+    allAtOnce(() => {
+        for (let k = matches.length - 1; k >= 0; k--) replaceMatch(view, matches[k], text);
+    });
+    find.said = `${matches.length} replaced`;
+    search(false);
+}
+
+findText.addEventListener('input', () => {
+    find.said = null;
+    search(true);
+});
+findText.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    findStep(event.shiftKey ? -1 : 1);
+});
+replaceText.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    replaceOne();
+});
+const findSwitch = (button, setting) => button.addEventListener('click', () => {
+    keep({ [setting]: !settings[setting] });
+    button.setAttribute('aria-pressed', String(settings[setting]));
+    find.said = null;
+    search(true);
+});
+findSwitch($('find-case'), 'matchCase');
+findSwitch($('find-word'), 'wholeWord');
+$('find-case').setAttribute('aria-pressed', String(settings.matchCase));
+$('find-word').setAttribute('aria-pressed', String(settings.wholeWord));
+$('find-next').addEventListener('click', () => findStep(1));
+$('find-previous').addEventListener('click', () => findStep(-1));
+$('find-close').addEventListener('click', hideFind);
+$('replace-one').addEventListener('click', replaceOne);
+$('replace-all').addEventListener('click', replaceAll);
+// (the find bar's buttons leave the keyboard where it is, in the box being typed in or in the text)
+for (const button of $('findbar').querySelectorAll('button')) {
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+}
+
+// ---- The panes: the outline, the links and the pictures of the document in front -----------------------------------
+
+let headings = [];
+
+/** The whole text as it is shown, a line for each paragraph. */
+function shownTextOf(view) {
+    const lines = [];
+    for (let p = 0; p < view.paragraphCount; p++) lines.push(shownOf(view.getParagraph(p)).text);
+    return lines.join('\n');
+}
+
+function paneRow(text, detail, title, go) {
+    const row = el('div', 'pane-row', text);
+    if (detail) row.append(el('small', null, detail));
+    row.title = title;
+    row.addEventListener('mousedown', (event) => event.preventDefault());
+    row.addEventListener('click', go);
+    return row;
+}
+
+function rebuildPanes() {
+    const editor = ed(), view = editor.view, raw = editor.rawMode;
+    const lists = { outline: $('outline-list'), links: $('links-list'), images: $('images-list') };
+    for (const list of Object.values(lists)) list.replaceChildren();
+    headings = [];
+    if (raw) {
+        for (const name of Object.keys(lists)) {
+            if (settings[name]) lists[name].append(el('div', 'pane-note', 'Shown in the formatted view.'));
+        }
+        return;
+    }
+    const links = [], images = [];
+    const wantRuns = settings.links || settings.images;
+    for (let p = 0; p < view.paragraphCount; p++) {
+        const level = settings.outline ? view.getOutlineLevel(p) : 0;
+        if (!level && !wantRuns) continue;
+        const paragraph = view.getParagraph(p);
+        if (level) headings.push({ paragraph: p, level, text: shownOf(paragraph).text.trim() || '(no text)' });
+        if (!wantRuns) continue;
+        let index = 0;
+        for (const run of paragraph.runs) {
+            const length = run.text.length;
+            if (run.image && settings.images) images.push({ paragraph: p, index, length, image: run.image });
+            if (run.link && !isSyntax(run) && settings.links) {
+                const last = links[links.length - 1];
+                if (last && last.paragraph === p && last.end === index && last.link.target === run.link.target) {
+                    last.end += length;
+                    last.text += run.text;
+                } else {
+                    links.push({ paragraph: p, start: index, end: index + length, text: run.text, link: run.link });
+                }
+            }
+            index += length;
+        }
+    }
+    const select = (from, to) => () => {
+        view.select(from, to);
+        view.scrollToMiddle(to);
+        editor.focus();
+    };
+    for (const heading of headings) {
+        const at = pos(heading.paragraph, 0);
+        const row = paneRow(heading.text, null, heading.text, () => {
+            view.setCaret(at);
+            view.scrollToLineAt(at, 12);
+            editor.focus();
+        });
+        row.style.paddingLeft = `${10 + (heading.level - 1) * 14}px`;
+        heading.row = row;
+        lists.outline.append(row);
+    }
+    for (const link of links) {
+        lists.links.append(paneRow(link.text || link.link.target, link.link.target, link.link.target,
+            select(pos(link.paragraph, link.start), pos(link.paragraph, link.end))));
+    }
+    for (const picture of images) {
+        const name = picture.image.alt || picture.image.src;
+        lists.images.append(paneRow(name, picture.image.alt ? picture.image.src : null, picture.image.src,
+            select(pos(picture.paragraph, picture.index), pos(picture.paragraph, picture.index + picture.length))));
+    }
+    const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.' };
+    for (const name of Object.keys(lists)) {
+        if (settings[name] && !lists[name].firstChild) lists[name].append(el('div', 'pane-note', none[name]));
+    }
+    markCurrentHeading();
+}
+
+// The heading the caret is under, marked in the outline.
+function markCurrentHeading() {
+    const caret = active?.editor.view.caret;
+    let current = null;
+    for (const heading of headings) {
+        if (caret && heading.paragraph <= caret.paragraph) current = heading;
+        heading.row?.classList.remove('current');
+    }
+    current?.row?.classList.add('current');
+    current?.row?.scrollIntoView({ block: 'nearest' });
+}
+
+for (const button of document.querySelectorAll('.pane header button')) {
+    button.addEventListener('click', () => setView({ [button.dataset.pane]: false }));
+}
+
+// (the bar between the panes and the documents, dragged, makes the panes wider or narrower)
+$('splitter').addEventListener('pointerdown', (event) => {
+    const splitter = event.currentTarget, from = event.clientX, width = $('side').getBoundingClientRect().width;
+    splitter.setPointerCapture(event.pointerId);
+    const move = (moved) => {
+        const wanted = Math.max(140, Math.min(window.innerWidth * 0.6, width + moved.clientX - from));
+        $('side').style.width = `${Math.round(wanted)}px`;
+    };
+    const done = () => {
+        splitter.removeEventListener('pointermove', move);
+        keep({ sideWidth: Math.round($('side').getBoundingClientRect().width) });
+    };
+    splitter.addEventListener('pointermove', move);
+    splitter.addEventListener('pointerup', done, { once: true });
+    splitter.addEventListener('pointercancel', done, { once: true });
+    event.preventDefault();
+});
+
+// ---- The tabs ------------------------------------------------------------------------------------------------------
+
+const addButton = el('div', 'tab add', '+');
+addButton.title = 'New';
+addButton.addEventListener('mousedown', (event) => event.preventDefault());
+addButton.addEventListener('click', () => act(newDoc));
+$('tabs').append(addButton);
+
+function addTab(doc) {
+    const tab = el('div', 'tab'), label = el('span'), close = el('button', null, '×');
+    tab.setAttribute('role', 'tab');
+    close.type = 'button';
+    close.title = 'Close';
+    tab.append(label, close);
+    tab.addEventListener('mousedown', (event) => {
+        event.preventDefault(); // (the keyboard stays in the text; a middle click scrolls nothing)
+        if (event.button === 0 && event.target !== close) activate(doc);
+    });
+    tab.addEventListener('auxclick', (event) => {
+        if (event.button === 1) act(() => closeDoc(doc));
+    });
+    close.addEventListener('click', () => act(() => closeDoc(doc)));
+    doc.tab = tab;
+    doc.tabLabel = label;
+    $('tabs').insertBefore(tab, addButton);
+}
+
+function stepTab(by) {
+    activate(docs[(docs.indexOf(active) + by + docs.length) % docs.length]);
+}
+
+// ---- The toolbar ---------------------------------------------------------------------------------------------------
+
+// (drawn as the editor's own are: strokes in a 24 by 24 square)
+const ICONS = {
+    new: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    open: '<path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 10H5z"/>',
+    save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/>',
+    replace: '<circle cx="8" cy="8" r="5"/><path d="m11.5 11.5 3 3"/><path d="M3 19h17"/><path d="m17 16 3 3-3 3"/>',
+    strong: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
+    em: '<path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4 9 20"/>',
+    underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 21h16"/>',
+    strike: '<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',
+    code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
+        '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    bullet: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/>' +
+        '<circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    number: '<path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/>' +
+        '<path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+    collapse: '<path d="m6 11 6-6 6 6"/><path d="m6 19 6-6 6 6"/>',
+    expand: '<path d="m6 5 6 6 6-6"/><path d="m6 13 6 6 6-6"/>',
+    zoomout: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
+    zoomin: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>',
+};
+
+// (the paragraph type box: what can be chosen, and what the caret can be on besides)
+const TYPES = [
+    ['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['h4', 'Heading 4'],
+    ['h5', 'Heading 5'], ['h6', 'Heading 6'], ['bullet', 'Bullet List'], ['number', 'Numbered List'], ['task', 'Task List'],
+    ['quote', 'Quote'], ['code', 'Code Block'],
+];
+const SHOWN_TYPES = [['table', 'Table'], ['rule', 'Horizontal Line'], ['html', 'HTML'], ['markdown', 'Raw Markdown']];
+
+function setType(type) {
+    const editor = ed(), current = editor.blockType;
+    if (type === current) return;
+    if (/^h[1-6]$/.test(type)) editor.setHeadingLevel(+type[1]);
+    else if (type === 'paragraph' && /^h[1-6]$/.test(current)) editor.setHeadingLevel(0);
+    else editor.setBlockType(type);
+}
+
+const inline = (format, title, icon) => ({
+    icon, title, run: () => ed().toggleInline(format), enabled: canFormat, pressed: () => ed().isInline(format),
+});
+const TOOLBAR = [
+    { icon: 'new', title: 'New', run: newDoc },
+    { icon: 'open', title: 'Open (Ctrl+O)', run: open },
+    { icon: 'save', title: 'Save (Ctrl+S)', run: () => save() },
+    '|',
+    { icon: 'undo', title: 'Undo (Ctrl+Z)', run: () => ed().undo(), enabled: () => canEdit() && ed().canUndo },
+    { icon: 'redo', title: 'Redo (Ctrl+Y)', run: () => ed().redo(), enabled: () => canEdit() && ed().canRedo },
+    '|',
+    { icon: 'find', title: 'Find (Ctrl+F)', run: () => showFind(false) },
+    { icon: 'replace', title: 'Replace (Ctrl+H)', run: () => showFind(true) },
+    '|',
+    'type',
+    inline('strong', 'Bold (Ctrl+B)', 'strong'),
+    inline('em', 'Italic (Ctrl+I)', 'em'),
+    inline('underline', 'Underline (Ctrl+U)', 'underline'),
+    inline('strike', 'Strikethrough (Ctrl+Shift+X)', 'strike'),
+    inline('code', 'Inline code (Ctrl+`)', 'code'),
+    { icon: 'link', title: 'Hyperlink (Ctrl+K)', run: () => ed().promptLink(), enabled: canFormat },
+    {
+        icon: 'bullet', title: 'Bullet List (Ctrl+Shift+8)', run: () => ed().setBlockType('bullet'), enabled: canFormat,
+        pressed: () => ed().blockType === 'bullet',
+    },
+    {
+        icon: 'number', title: 'Numbered List (Ctrl+Shift+7)', run: () => ed().setBlockType('number'), enabled: canFormat,
+        pressed: () => ed().blockType === 'number',
+    },
+    '|',
+    {
+        text: 'MD', title: 'Raw Markdown (Ctrl+Shift+E; off: WYSIWYG)', run: () => ed().toggleRawMode(),
+        pressed: () => ed().rawMode,
+    },
+    '|',
+    {
+        text: '<p>', className: 'mono', title: 'Show paragraph types', run: () => setView({ types: !settings.types }),
+        pressed: () => settings.types,
+    },
+    {
+        text: '#', title: 'Show paragraph numbers', run: () => setView({ numbers: !settings.numbers }),
+        pressed: () => settings.numbers,
+    },
+    {
+        text: '¶', title: 'Show paragraph markers (F8)', run: () => setView({ marks: !settings.marks }),
+        pressed: () => settings.marks,
+    },
+    '|',
+    {
+        icon: 'collapse', title: 'Collapse All: every heading\'s part folded away', run: () => ed().collapseAll(),
+        enabled: () => settings.outlineMarks && !ed().rawMode,
+    },
+    {
+        icon: 'expand', title: 'Expand All: every part folded away shown again', run: () => ed().expandAll(),
+        enabled: () => settings.outlineMarks && !ed().rawMode,
+    },
+    '|',
+    { icon: 'zoomout', title: 'Zoom out', run: () => ed().zoomOut() },
+    { text: '100%', className: 'zoom', title: 'Reset zoom', run: () => ed().resetZoom(), zoom: true },
+    { icon: 'zoomin', title: 'Zoom in', run: () => ed().zoomIn() },
+];
+
+let typeBox = null;
+const toolbarButtons = [];
+
+function buildToolbar() {
+    const bar = $('toolbar');
+    for (const item of TOOLBAR) {
+        if (item === '|') {
+            bar.append(el('span', 'separator'));
+        } else if (item === 'type') {
+            typeBox = el('select');
+            typeBox.title = 'Paragraph type';
+            typeBox.setAttribute('aria-label', 'Paragraph type');
+            for (const [value, label] of TYPES) typeBox.append(new Option(label, value));
+            for (const [value, label] of SHOWN_TYPES) {
+                typeBox.append(Object.assign(new Option(label, value), { disabled: true }));
+            }
+            typeBox.addEventListener('change', () => {
+                setType(typeBox.value);
+                ed().focus();
+                refresh();
+            });
+            bar.append(typeBox);
+        } else {
+            const button = el('button', item.className ?? null);
+            button.type = 'button';
+            button.title = item.title;
+            button.setAttribute('aria-label', item.title);
+            if (item.icon) button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item.icon]}</svg>`;
+            else button.textContent = item.text;
+            button.addEventListener('mousedown', (event) => event.preventDefault()); // (the caret stays in the text)
+            button.addEventListener('click', () => act(item.run));
+            toolbarButtons.push({ item, button });
+            bar.append(button);
+        }
+    }
+}
+
+// ---- The window: its title, its tabs, its toolbar and its status bar, as the document in front is now ---------------
+
+function setView(changes) {
+    keep(changes);
+    for (const doc of docs) applyViewSettings(doc.editor);
+    layoutWindow();
+    refresh();
+    later(0);
+}
+
+function layoutWindow() {
+    $('toolbar').hidden = !settings.toolbar;
+    $('statusbar').hidden = !settings.statusBar;
+    $('pane-outline').hidden = !settings.outline;
+    $('pane-links').hidden = !settings.links;
+    $('pane-images').hidden = !settings.images;
+    const side = settings.outline || settings.links || settings.images;
+    $('side').hidden = $('splitter').hidden = !side;
+    $('side').style.width = `${settings.sideWidth}px`;
+}
+
+function refresh() {
+    if (!active) return;
+    const doc = active, editor = doc.editor, view = editor.view, dirty = isDirty(doc);
+    document.title = `${dirty ? '* ' : ''}${doc.name}${editor.readOnly ? ' [Read-Only]' : ''} — ${APP_NAME}`;
+    for (const each of docs) {
+        const text = `${isDirty(each) ? '* ' : ''}${each.name}`;
+        if (each.tabLabel.textContent !== text) each.tabLabel.textContent = text;
+        each.tab.title = each.name;
+        each.tab.setAttribute('aria-selected', String(each === doc));
+    }
+    for (const { item, button } of toolbarButtons) {
+        button.disabled = item.enabled ? !item.enabled() : false;
+        if (item.pressed) button.setAttribute('aria-pressed', String(!!item.pressed()));
+        if (item.zoom) button.textContent = `${Math.round(editor.zoom * 100)}%`;
+    }
+    const type = editor.blockType;
+    typeBox.value = [...TYPES, ...SHOWN_TYPES].some(([value]) => value === type) ? type : 'paragraph';
+    typeBox.disabled = !canFormat();
+    $('replace-one').disabled = $('replace-all').disabled = replaceText.disabled = !canEdit();
+
+    $('status-modified').textContent = dirty ? 'Modified' : '';
+    const caret = view.caret;
+    let where = '';
+    if (caret && editor.rawMode) {
+        const { line, column } = rawPlaceOf(view, caret);
+        where = `Line ${line}, column ${column}`;
+    } else if (caret) {
+        const column = shownBefore(shownOf(view.getParagraph(caret.paragraph)), caret.index) + 1;
+        where = `Paragraph ${editor.paragraphNumber}, column ${column}`;
+    }
+    $('status-position').dataset.where = where;
+    showPosition();
+    $('status-encoding').textContent = `${doc.encoding} / ${ENDING_NAMES[endingOf(doc)]}`;
+    $('status-file').textContent = doc.name;
+    $('status-file').title = doc.handle ? 'A file on this computer' : 'Not saved in a file yet';
+}
+
+let selected = 0;
+
+function showPosition() {
+    const where = $('status-position').dataset.where ?? '';
+    $('status-position').textContent = selected ? `${where} · ${selected.toLocaleString('en-US')} selected` : where;
+}
+
+// (what takes a pass over the document is done a little after the last change, once: the panes, the counts, the
+// matches of an open find bar)
+let laterTimer = 0;
+function later(delay = 250) {
+    clearTimeout(laterTimer);
+    laterTimer = setTimeout(() => {
+        if (!active) return;
+        const { characters, words } = countsOf(shownTextOf(ed().view));
+        const said = (count) => count.toLocaleString('en-US');
+        $('status-counts').textContent = `${said(characters)} characters · ${said(words)} words`;
+        rebuildPanes();
+        if (find.open) search(false);
+        countSelection();
+    }, delay);
+}
+
+function countSelection() {
+    const view = active?.editor.view, selection = view?.selection;
+    selected = 0;
+    if (selection) {
+        for (let p = selection.start.paragraph; p <= selection.end.paragraph; p++) {
+            const shown = shownOf(view.getParagraph(p));
+            const from = p === selection.start.paragraph ? shownBefore(shown, selection.start.index) : 0;
+            const to = p === selection.end.paragraph ? shownBefore(shown, selection.end.index) : shown.text.length;
+            selected += Math.max(0, to - from) + (p < selection.end.paragraph ? 1 : 0);
+        }
+    }
+    showPosition();
+}
+
+let selectionTimer = 0;
+function countSelectionSoon() {
+    clearTimeout(selectionTimer);
+    selectionTimer = setTimeout(countSelection, 120);
+}
+
+// The link under the pointer, at the status bar's right.
+let linkFrame = 0;
+function showLinkUnder(doc, x, y) {
+    if (linkFrame || doc !== active) return;
+    linkFrame = requestAnimationFrame(() => {
+        linkFrame = 0;
+        const view = doc.editor.view, under = document.elementFromPoint(x, y);
+        const at = under && doc.host.contains(under) ? view.positionFromPoint(x, y) : null;
+        $('status-link').textContent = (at && view.getHyperlinkAt(at)?.link.target) || '';
+    });
+}
+
+// ---- The menus -----------------------------------------------------------------------------------------------------
+
+// A command run from a menu, a button or a key: what goes wrong in it is said, not lost.
+async function act(command) {
+    try {
+        await command();
+    } catch (error) {
+        console.error(error);
+        await tell('That did not work', String(error?.message ?? error));
+    }
+    refresh();
+}
+
+// A menu's item. `key` is shown beside it, and is the page's to answer, wherever the keyboard is; a key the editor
+// answers itself, in the text, is `shown` only.
+const item = (label, run, more = {}) => ({ label, run: () => act(run), ...more });
+const block = (label, type, shown) => item(label, () => ed().setBlockType(type),
+    { shown, enabled: canFormat, checked: () => ed().blockType === (type === 'code' ? 'code' : type) });
+const heading = (level) => item(`Heading ${level}`, () => ed().setHeadingLevel(level),
+    { shown: `Ctrl+${level}`, enabled: canFormat, checked: () => ed().blockType === `h${level}` });
+const format = (label, name, shown) => item(label, () => ed().toggleInline(name),
+    { shown, enabled: canFormat, checked: () => ed().isInline(name) });
+const switchOf = (label, setting, more = {}) => item(label, () => setView({ [setting]: !settings[setting] }),
+    { checked: () => settings[setting], ...more });
+const width = (label, pixels) => item(label, () => {
+    keep({ width: pixels });
+    applyTheme();
+}, { checked: () => settings.width === pixels });
+const theme = (label, name) => item(label, () => {
+    keep({ theme: name });
+    applyTheme();
+}, { checked: () => settings.theme === name });
+const letterCase = (label, kind) => item(label, () => changeCase(kind),
+    { enabled: () => canEdit() && ed().view.hasSelection });
+const lineEnding = (label, ending) => item(label, () => setLineEnding(ending),
+    { checked: () => endingOf(active) === ending });
+const hasSelection = () => ed().view.hasSelection;
+const folds = () => settings.outlineMarks && !ed().rawMode;
+
+const MENUS = [
+    { label: '_File', items: [
+        item('_New', newDoc),
+        '-',
+        item('_Open...', open, { key: 'Ctrl+O' }),
+        item('_Close Tab', () => closeDoc(active)),
+        '-',
+        item('_Save', () => save(), { key: 'Ctrl+S' }),
+        item('Save _As...', () => saveAs(), { key: 'Ctrl+Shift+S' }),
+        item('Save A_ll', saveAll, { enabled: () => docs.some(isDirty) }),
+        item('Re_load from Disk', reload, { enabled: () => !!active.handle }),
+        item('Rea_d-Only', () => (ed().readOnly = !ed().readOnly), { checked: () => ed().readOnly }),
+        '-',
+        item('Propert_ies...', properties),
+    ] },
+    { label: '_Edit', items: [
+        item('_Undo', () => ed().undo(), { shown: 'Ctrl+Z', enabled: () => canEdit() && ed().canUndo }),
+        item('_Redo', () => ed().redo(), { shown: 'Ctrl+Y', enabled: () => canEdit() && ed().canRedo }),
+        '-',
+        item('Cu_t', () => ed().view.cut(), { shown: 'Ctrl+X', enabled: () => canEdit() && hasSelection() }),
+        item('_Copy', () => ed().view.copy(), { shown: 'Ctrl+C', enabled: hasSelection }),
+        item('_Paste', () => ed().view.paste(), { shown: 'Ctrl+V', enabled: canEdit }),
+        item('Select _All', () => ed().view.selectAll(), { shown: 'Ctrl+A' }),
+        '-',
+        item('_Go To...', goTo, { key: 'Ctrl+G' }),
+    ] },
+    { label: '_Search', items: [
+        item('_Find...', () => showFind(false), { key: 'Ctrl+F' }),
+        item('_Replace...', () => showFind(true), { key: 'Ctrl+H' }),
+        '-',
+        item('Find _Next', () => findStep(1), { key: 'F3' }),
+        item('Find _Previous', () => findStep(-1), { key: 'Shift+F3' }),
+    ] },
+    { label: '_View', items: [
+        item('Zoom _in', () => ed().zoomIn()),
+        item('Zoom _out', () => ed().zoomOut()),
+        item('_Actual size', () => ed().resetZoom()),
+        '-',
+        item('_Full screen', () => (document.fullscreenElement ? document.exitFullscreen()
+            : document.documentElement.requestFullscreen()), { checked: () => !!document.fullscreenElement }),
+        '-',
+        { label: 'Document _Width', items: [
+            width('_Fit to Window', 0), '-', width('_600 pixels', 600), width('_800 pixels', 800),
+            width('_1000 pixels', 1000), width('1_200 pixels', 1200),
+        ] },
+        item('_Center Document', () => {
+            keep({ centered: !settings.centered });
+            applyTheme();
+        }, { checked: () => settings.centered }),
+        '-',
+        item('Raw _Markdown Toggle', () => ed().toggleRawMode(), { key: 'Ctrl+Shift+E', checked: () => ed().rawMode }),
+        item('WYSIWYG _View', () => (ed().rawMode = false), { checked: () => !ed().rawMode }),
+        item('Raw Markdown Vi_ew', () => (ed().rawMode = true), { checked: () => ed().rawMode }),
+        '-',
+        item('Ne_xt Tab', () => stepTab(1), { enabled: () => docs.length > 1 }),
+        item('Previous Ta_b', () => stepTab(-1), { enabled: () => docs.length > 1 }),
+        '-',
+        switchOf('O_utline', 'outline'),
+        switchOf('Link_s', 'links'),
+        switchOf('Ima_ges', 'images'),
+        '-',
+        switchOf('Paragraph t_ypes', 'types'),
+        switchOf('Paragraph _numbers', 'numbers'),
+        switchOf('Paragraph _markers', 'marks', { key: 'F8' }),
+        switchOf('Outline Mar_ks', 'outlineMarks'),
+        switchOf('_Toolbar', 'toolbar'),
+        switchOf('_Status bar', 'statusBar'),
+        '-',
+        item('Co_llapse All', () => ed().collapseAll(), { enabled: folds }),
+        item('Ex_pand All', () => ed().expandAll(), { enabled: folds }),
+        '-',
+        { label: 'T_heme', items: [theme('_System', 'system'), theme('_Light', 'light'), theme('_Dark', 'dark')] },
+    ] },
+    { label: '_Insert', items: [
+        item('_Hyperlink...', () => ed().promptLink(), { shown: 'Ctrl+K', enabled: canFormat }),
+        item('Remove Hyperlin_k', () => ed().insertLink(''), { enabled: () => canFormat() && !!linkAtCaret() }),
+        item('_Image...', () => ed().promptImage(), { enabled: canFormat }),
+        item('_Checkbox', () => ed().setBlockType('task'), { enabled: canFormat }),
+        item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat }),
+        item('_Table...', insertTable, { enabled: canFormat }),
+        '-',
+        item('_Date and Time', insertDateTime, { enabled: canEdit }),
+        { label: 'Special Ch_aracter', items: SPECIAL_CHARACTERS.map(([character, name]) => ({
+            label: `${character}   ${name}`, plain: true, key: character === '—' ? 'Ctrl+M' : undefined,
+            enabled: canEdit, run: () => act(() => insertText(character)),
+        })) },
+    ] },
+    { label: '_Paragraph', items: [
+        item('Increase Heading Level', () => ed().stepHeadingLevel(1), { shown: 'Ctrl+=', enabled: canFormat }),
+        item('Decrease Heading Level', () => ed().stepHeadingLevel(-1), { shown: 'Ctrl+-', enabled: canFormat }),
+        '-',
+        heading(1), heading(2), heading(3), heading(4), heading(5), heading(6),
+        '-',
+        item('Paragraph', () => ed().setHeadingLevel(0), { shown: 'Ctrl+0', enabled: canFormat }),
+        '-',
+        block('Code Fences', 'code', 'Ctrl+Shift+C'),
+        '-',
+        block('Quote', 'quote', 'Ctrl+Shift+Q'),
+        '-',
+        block('Ordered List', 'number', 'Ctrl+Shift+7'),
+        block('Bullet List', 'bullet', 'Ctrl+Shift+8'),
+        block('Task List', 'task', 'Ctrl+Shift+9'),
+    ] },
+    { label: '_Table', items: [
+        item('_Insert Table...', insertTable, { enabled: canFormat }),
+    ] },
+    { label: 'F_ormat', items: [
+        format('_Bold', 'strong', 'Ctrl+B'),
+        format('_Italic', 'em', 'Ctrl+I'),
+        format('_Underline', 'underline', 'Ctrl+U'),
+        format('_Strikethrough', 'strike', 'Ctrl+Shift+X'),
+        format('Inline _code', 'code', 'Ctrl+`'),
+        '-',
+        format('Subscr_ipt', 'sub'),
+        format('Su_perscript', 'sup'),
+    ] },
+    { label: 'Te_xt', items: [
+        { label: '_Convert Case to', items: [
+            letterCase('_UPPERCASE', 'upper'), letterCase('_lowercase', 'lower'), letterCase('_Title Case', 'title'),
+            letterCase('_rEVERSE cASE', 'reverse'),
+        ] },
+        '-',
+        { label: '_EOL Conversion', items: [
+            lineEnding('_Windows (CRLF)', '\r\n'), lineEnding('_Unix (LF)', '\n'), lineEnding('_Macintosh (CR)', '\r'),
+        ] },
+    ] },
+    { label: '_Window', items: () => docs.map((doc) => ({
+        label: `${isDirty(doc) ? '* ' : ''}${doc.name}`, plain: true, checked: () => doc === active,
+        run: () => act(() => activate(doc)),
+    })) },
+    { label: '_Help', items: [
+        item('_Getting Started', () => openHelp('sample.md', '../sample.md', false)),
+        item('_User Manual', () => openHelp('user-manual.md', '../../documents/user-manual.md', true), { key: 'F1' }),
+        item('_Keyboard Shortcuts', keyboardShortcuts),
+        '-',
+        item(`_About ${APP_NAME}`, about),
+    ] },
+];
+// (the keys the menus show: the page's own, or the editor's)
+const walk = (items, visit, path = []) => {
+    for (const each of typeof items === 'function' ? [] : items) {
+        if (each === '-') continue;
+        const name = each.plain ? each.label : each.label.replace('_', '');
+        if (each.items) walk(each.items, visit, [...path, name]);
+        else visit(each, [...path, name]);
+    }
+};
+const KEYS = new Map();
+for (const menu of MENUS) {
+    walk(menu.items, (each) => {
+        if (each.key) KEYS.set(each.key, each);
+        else if (each.shown) each.key = each.shown;
+    });
+}
+
+const contextMenu = () => [
+    item('Cu_t', () => ed().view.cut(), { enabled: () => canEdit() && hasSelection() }),
+    item('_Copy', () => ed().view.copy(), { enabled: hasSelection }),
+    item('_Paste', () => ed().view.paste(), { enabled: canEdit }),
+    '-',
+    item('_Undo', () => ed().undo(), { enabled: () => canEdit() && ed().canUndo }),
+    item('_Redo', () => ed().redo(), { enabled: () => canEdit() && ed().canRedo }),
+    '-',
+    item('Insert _Image...', () => ed().promptImage(), { enabled: canFormat }),
+    item('_Hyperlink...', () => ed().promptLink(), { enabled: canFormat }),
+    item('Copy Link _Address', () => navigator.clipboard.writeText(linkAtCaret().link.target),
+        { enabled: () => !!linkAtCaret() }),
+    '-',
+    { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: canFormat })] },
+];
+
+async function keyboardShortcuts() {
+    const rows = [];
+    for (const menu of MENUS) {
+        walk(menu.items, (each, path) => {
+            if (each.key) rows.push([each.key, [menu.label.replace('_', ''), ...path].join(' > ')]);
+        });
+    }
+    rows.push(
+        ['Enter', 'A new paragraph; in a list, a new item'], ['Shift+Enter', 'A line break inside the paragraph'],
+        ['Tab, Shift+Tab', 'At an item\'s start: in or out a level'], ['Ctrl and the mouse wheel', 'Zoom'],
+        ['F10', 'The menus'], ['Escape', 'Closes the find bar'],
+    );
+    await showDialog({
+        title: 'Keyboard Shortcuts', wide: true, content: tableOf(['Keys', 'Command'], rows),
+        buttons: [{ label: 'Close', value: 'ok' }],
+    });
+}
+
+function about() {
+    return tell(`About ${APP_NAME}`,
+        `${APP_NAME} is an example of MarkdownEditor.Web, a WYSIWYG Markdown editor for web pages, made to resemble ` +
+        'MaxMark, the Windows editor it is the web counterpart of.\n\n' +
+        'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
+        'are this page\'s, in MaxMark\'s order, and every item of them does something here.\n\n' +
+        'What MaxMark has and this page leaves out: books, printing and PDF, exporting, importing, stylesheets and ' +
+        'highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the table commands ' +
+        'beyond Insert Table, and the Text menu beyond the case of letters and the line endings.');
+}
+
+// ---- Starting ------------------------------------------------------------------------------------------------------
+
+const menus = new Menus($('menubar'), MENUS, { blocked: dialogOpen });
+
+// The page's keys, wherever the keyboard is: in the text, in the find bar, on a button. (The menus' own keys come first,
+// while one is open; a dialog's are its own.)
+document.addEventListener('keydown', (event) => {
+    if (dialogOpen() || menus.isOpen || !active) return;
+    if (event.key === 'Escape' && find.open) {
+        hideFind();
+        return;
+    }
+    const bound = KEYS.get(keyChord(event));
+    if (!bound) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!bound.enabled || bound.enabled()) bound.run();
+}, true);
+
+document.addEventListener('fullscreenchange', refresh);
+
+buildToolbar();
+layoutWindow();
+applyTheme();
+
+// (the window opens with the editor's sample, as a document not saved in a file; with nothing, if it cannot be read)
+const sampleUrl = new URL('../sample.md', import.meta.url).href;
+const sample = await fetch(sampleUrl).then((response) => (response.ok ? response.text() : null)).catch(() => null);
+if (sample === null) newDoc();
+else createDoc({ name: 'sample.md', text: sample, source: sampleUrl, imageBase: new URL('./', sampleUrl).href });
+
+// (for whoever drives the page: a test, the console)
+window.example = { docs, get active() { return active; }, settings, find, menus };

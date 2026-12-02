@@ -1,0 +1,194 @@
+// What the example editor works out about text, with no page in it: the text a paragraph of the view shows (its Markdown
+// syntax left out), where a term is found in it, a change of case, the counts for the status bar, and a file's bytes
+// as text and back. (test/example.test.js tests these.)
+
+import { SOFT_BREAK } from '../../src/index.js';
+
+// ---- What a paragraph shows ---------------------------------------------------------------------------------------
+
+// A run of the view that is Markdown syntax: hidden, or shown at the caret in the syntax's style.
+const SYNTAX_STYLE = /(^|\+)(syntax|rule-syntax|concealed)($|\+)/;
+export const isSyntax = (run) => !!run.hidden || SYNTAX_STYLE.test(run.styleId ?? '');
+
+const CODE_STYLE = /(^|\+)code($|\+)/;
+
+/**
+ * The text a paragraph of the view shows, as MaxMark searches it: `text`, its runs' text without the Markdown syntax
+ * (a line ending inside the paragraph a space), and `pieces`, where each stretch of it is in the paragraph: `{ at`
+ * (its index in `text`), `start` (its index in the paragraph), `length`, `code` (inline code) `}`. The view shows a
+ * line ending inside a paragraph as a space, which is then a character of a piece like any other, and a hard break's
+ * as U+2028, which is of no piece.
+ */
+export function shownOf(paragraph) {
+    const pieces = [];
+    let text = '', index = 0;
+    const add = (from, chars, code) => {
+        if (!chars.length) return;
+        const last = pieces[pieces.length - 1];
+        if (last && last.start + last.length === from && last.code === code) last.length += chars.length;
+        else pieces.push({ at: text.length, start: from, length: chars.length, code });
+        text += chars;
+    };
+    for (const run of paragraph.runs ?? []) {
+        if (!isSyntax(run)) {
+            const code = CODE_STYLE.test(run.styleId ?? '');
+            let from = 0;
+            for (let k = 0; k <= run.text.length; k++) {
+                if (k < run.text.length && run.text[k] !== SOFT_BREAK) continue;
+                add(index + from, run.text.slice(from, k), code);
+                if (k < run.text.length) text += ' '; // (the line ending: in the text that is searched, in no piece)
+                from = k + 1;
+            }
+        } else if (run.text.includes(SOFT_BREAK) && !text.endsWith(' ')) {
+            text += ' '; // (a line ending that is syntax's, a hard break's: the words either side of it stay two)
+        }
+        index += run.text.length;
+    }
+    return { text, pieces };
+}
+
+/**
+ * The stretches of the paragraph that [from, to) of its shown text is: `[{ start, end }]`, indexes in the paragraph,
+ * one for each run of text between syntax and line endings.
+ */
+export function stretchesOf(shown, from, to) {
+    const out = [];
+    for (const piece of shown.pieces) {
+        const a = Math.max(from, piece.at), b = Math.min(to, piece.at + piece.length);
+        if (a < b) out.push({ start: piece.start + a - piece.at, end: piece.start + b - piece.at, code: piece.code });
+    }
+    return out;
+}
+
+/**
+ * The stretches of the paragraph's shown text between two of its own indexes, `from` and `to`: as `stretchesOf` gives
+ * them, each with `at`, where it starts in the shown text.
+ */
+export function stretchesBetween(shown, from, to) {
+    const out = [];
+    for (const piece of shown.pieces) {
+        const a = Math.max(from, piece.start), b = Math.min(to, piece.start + piece.length);
+        if (a < b) out.push({ start: a, end: b, code: piece.code, at: piece.at + a - piece.start });
+    }
+    return out;
+}
+
+/** How many characters of the paragraph's shown text are before its index `index` (the caret's column, less one). */
+export function shownBefore(shown, index) {
+    let count = 0;
+    for (const piece of shown.pieces) {
+        if (piece.start >= index) break;
+        count = piece.at + Math.min(piece.length, index - piece.start);
+    }
+    return count;
+}
+
+// ---- Finding ------------------------------------------------------------------------------------------------------
+
+const WORD = /[\p{L}\p{N}_]/u;
+const isWordAt = (text, index) => index >= 0 && index < text.length && WORD.test(text[index]);
+
+/**
+ * Where `term` is in `text`: `[{ start, end }]`, in order, none over another. `matchCase` tells capitals from small
+ * letters; `wholeWord` takes only a match with no letter, digit or _ right before or after it (MaxMark's two boxes).
+ */
+export function findIn(text, term, { matchCase = false, wholeWord = false } = {}) {
+    const out = [];
+    if (!term) return out;
+    const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'gu' : 'giu');
+    for (const match of text.matchAll(pattern)) {
+        const start = match.index, end = start + match[0].length;
+        if (wholeWord && (isWordAt(text, start - 1) || isWordAt(text, end))) continue;
+        out.push({ start, end });
+    }
+    return out;
+}
+
+// ---- Case ---------------------------------------------------------------------------------------------------------
+
+const flipped = (ch) => {
+    const upper = ch.toUpperCase(), lower = ch.toLowerCase();
+    return ch === lower ? upper : lower;
+};
+
+/**
+ * `text` in another case: 'upper', 'lower', 'title' (each word's first letter a capital, the rest small) or 'reverse'
+ * (each letter the other way). `before` is the character before the text, which says whether a title's first letter
+ * starts a word.
+ */
+export function convertCase(kind, text, before = '') {
+    switch (kind) {
+        case 'upper': return text.toUpperCase();
+        case 'lower': return text.toLowerCase();
+        case 'reverse': return [...text].map(flipped).join('');
+        case 'title': {
+            let inWord = WORD.test(before), out = '';
+            for (const ch of text) {
+                const letter = WORD.test(ch) || ((ch === '\'' || ch === '’') && inWord);
+                out += !letter ? ch : inWord ? ch.toLowerCase() : ch.toUpperCase();
+                inWord = letter;
+            }
+            return out;
+        }
+        default: return text;
+    }
+}
+
+// ---- Counts -------------------------------------------------------------------------------------------------------
+
+/** The characters and the words of a text (a word: what stands between spaces and has a letter or a digit in it). */
+export function countsOf(text) {
+    let words = 0;
+    for (const word of text.split(/\s+/)) if (/[\p{L}\p{N}]/u.test(word)) words++;
+    return { characters: text.length, words };
+}
+
+// ---- Line endings -------------------------------------------------------------------------------------------------
+
+export const ENDING_NAMES = { '\r\n': 'CRLF', '\n': 'LF', '\r': 'CR' };
+
+/** `text` with every line ending made `ending`. */
+export function withLineEnding(text, ending) {
+    return text.replace(/\r\n?|\n/g, ending);
+}
+
+// ---- A file's bytes -----------------------------------------------------------------------------------------------
+
+/** The encodings the example saves in. A file in another one is read (as Windows-1252) and saved as UTF-8. */
+export const SAVED_ENCODINGS = ['UTF-8', 'UTF-8 BOM', 'UTF-16 LE', 'UTF-16 BE'];
+
+/**
+ * A file's bytes as text: `{ text, encoding }`, the encoding told by its byte order mark, 'UTF-8' when it has none and
+ * is UTF-8, and 'Windows-1252' when it is not (bytes that are no UTF-8: an old file, whose every byte is then a
+ * character).
+ */
+export function decodeBytes(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const decode = (label, from, options = {}) =>
+        new TextDecoder(label, { ignoreBOM: true, ...options }).decode(b.subarray(from));
+    if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) return { text: decode('utf-8', 3), encoding: 'UTF-8 BOM' };
+    if (b[0] === 0xFF && b[1] === 0xFE) return { text: decode('utf-16le', 2), encoding: 'UTF-16 LE' };
+    if (b[0] === 0xFE && b[1] === 0xFF) return { text: decode('utf-16be', 2), encoding: 'UTF-16 BE' };
+    try {
+        return { text: decode('utf-8', 0, { fatal: true }), encoding: 'UTF-8' };
+    } catch {
+        return { text: decode('windows-1252', 0), encoding: 'Windows-1252' };
+    }
+}
+
+/** `text` as the bytes of a file in `encoding` (one of SAVED_ENCODINGS; any other is saved as UTF-8). */
+export function encodeText(text, encoding) {
+    if (encoding === 'UTF-16 LE' || encoding === 'UTF-16 BE') {
+        const little = encoding === 'UTF-16 LE';
+        const out = new Uint8Array(2 + text.length * 2), view = new DataView(out.buffer);
+        view.setUint16(0, 0xFEFF, little);
+        for (let i = 0; i < text.length; i++) view.setUint16(2 + i * 2, text.charCodeAt(i), little);
+        return out;
+    }
+    const utf8 = new TextEncoder().encode(text);
+    if (encoding !== 'UTF-8 BOM') return utf8;
+    const out = new Uint8Array(utf8.length + 3);
+    out.set([0xEF, 0xBB, 0xBF]);
+    out.set(utf8, 3);
+    return out;
+}

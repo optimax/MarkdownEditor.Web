@@ -1,0 +1,83 @@
+// The example editor's own working out (demo/maxmark/text.js), which has no page in it: what a paragraph of the view
+// shows, where a term is found in it, a change of case, the counts, and a file's bytes as text and back.
+import { test, equal } from './harness.js';
+import { SOFT_BREAK } from '../src/index.js';
+import {
+    shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, withLineEnding, decodeBytes,
+    encodeText,
+} from '../demo/maxmark/text.js';
+
+const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
+const hidden = { hidden: true };
+const places = (pieces) => pieces.map((piece) => [piece.at, piece.start, piece.length]);
+
+test('the example: what a paragraph shows is its text without the syntax', () => {
+    const shown = shownOf(paragraph(['**', hidden], ['DOM', { bold: true }], ['**', hidden], [' is']));
+    equal(shown.text, 'DOM is');
+    equal(places(shown.pieces), [[0, 2, 3], [3, 7, 3]]);
+    // (the syntax the caret's paragraph shows is syntax still)
+    const atCaret = paragraph(['**', { styleId: 'syntax' }], ['DOM', { bold: true }], ['**', { styleId: 'strong+syntax' }]);
+    equal(shownOf(atCaret).text, 'DOM');
+    // (a hard break's line ending is a space of the text that is searched, and of no piece)
+    const broken = shownOf(paragraph([`one${SOFT_BREAK}two`]));
+    equal(broken.text, 'one two');
+    equal(places(broken.pieces), [[0, 0, 3], [4, 4, 3]]);
+    const brokenBySyntax = shownOf(paragraph(['one'], [`\\${SOFT_BREAK}`, hidden], ['two']));
+    equal(brokenBySyntax.text, 'one two', 'the words either side of a hard break are two');
+    equal(shownOf(paragraph(['inline', { styleId: 'code' }])).pieces[0].code, true);
+});
+
+test('the example: a match is the stretches of text it covers', () => {
+    const shown = shownOf(paragraph(['**', hidden], ['DOM', {}], ['**', hidden], [' is here']));
+    const [match] = findIn(shown.text, 'dom is');
+    equal(match, { start: 0, end: 6 });
+    equal(stretchesOf(shown, match.start, match.end).map((s) => [s.start, s.end]), [[2, 5], [7, 10]]);
+    equal(stretchesBetween(shown, 3, 9).map((s) => [s.start, s.end, s.at]), [[3, 5, 1], [7, 9, 3]]);
+    equal([0, 2, 4, 6, 8].map((index) => shownBefore(shown, index)), [0, 0, 2, 3, 4]);
+});
+
+test('the example: finding a term, with Match case and Whole word', () => {
+    equal(findIn('Cat cat concat', 'cat').map((m) => m.start), [0, 4, 11]);
+    equal(findIn('Cat cat concat', 'cat', { matchCase: true }).map((m) => m.start), [4, 11]);
+    equal(findIn('Cat cat concat', 'cat', { wholeWord: true }).map((m) => m.start), [0, 4]);
+    equal(findIn('re_cat cat9', 'cat', { wholeWord: true }), [], 'a digit and _ are of a word');
+    equal(findIn('a.b a+b (x) x-y', '.').map((m) => m.start), [1], 'the term is text, not a pattern');
+    equal(findIn('a.b a+b (x) x-y', '(x)').map((m) => m.start), [8]);
+    equal(findIn('a.b a+b (x) x-y', '-').map((m) => m.start), [13]);
+    equal(findIn('abc', ''), []);
+    equal(findIn('ŁÓDŹ łódź', 'łódź').length, 2);
+    equal(findIn('aaa', 'aa').length, 1, 'no match over another');
+});
+
+test('the example: the case of letters', () => {
+    equal(convertCase('upper', 'hello World'), 'HELLO WORLD');
+    equal(convertCase('lower', 'Hello World'), 'hello world');
+    equal(convertCase('title', 'hello wORLD, it\'s o\'clock'), 'Hello World, It\'s O\'clock');
+    equal(convertCase('title', 'old news', 'b'), 'old News', 'the rest of a word begun before the text');
+    equal(convertCase('reverse', 'Hello World 1'), 'hELLO wORLD 1');
+    equal(convertCase('title', 'one\ntwo'), 'One\nTwo', 'a line ending stays');
+    equal(convertCase('upper', 'żółć\nß'), 'ŻÓŁĆ\nSS');
+});
+
+test('the example: the counts and the line endings', () => {
+    equal(countsOf('one two - three\nfour'), { characters: 20, words: 4 });
+    equal(countsOf(''), { characters: 0, words: 0 });
+    equal(withLineEnding('a\r\nb\nc\rd', '\r\n'), 'a\r\nb\r\nc\r\nd');
+    equal(withLineEnding('a\r\nb\nc\rd', '\n'), 'a\nb\nc\nd');
+    equal(withLineEnding('a\r\n\r\nb', '\r'), 'a\r\rb');
+});
+
+test('the example: a file\'s bytes as text and back, in its own encoding', () => {
+    const text = 'Zażółć gęślą\r\njaźń 😀';
+    for (const encoding of ['UTF-8', 'UTF-8 BOM', 'UTF-16 LE', 'UTF-16 BE']) {
+        equal(decodeBytes(encodeText(text, encoding)), { text, encoding }, encoding);
+    }
+    equal([...encodeText('a', 'UTF-8')], [0x61]);
+    equal([...encodeText('a', 'UTF-8 BOM')], [0xEF, 0xBB, 0xBF, 0x61]);
+    equal([...encodeText('a', 'UTF-16 LE')], [0xFF, 0xFE, 0x61, 0]);
+    equal([...encodeText('a', 'UTF-16 BE')], [0xFE, 0xFF, 0, 0x61]);
+    // (bytes that are no UTF-8: each a character of Windows-1252, and such a file is saved as UTF-8)
+    equal(decodeBytes(new Uint8Array([0x63, 0x61, 0x66, 0xE9])), { text: 'café', encoding: 'Windows-1252' });
+    equal([...encodeText('é', 'Windows-1252')], [0xC3, 0xA9]);
+    equal(decodeBytes(new Uint8Array([])), { text: '', encoding: 'UTF-8' });
+});

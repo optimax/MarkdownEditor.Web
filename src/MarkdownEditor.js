@@ -442,6 +442,23 @@ export class MarkdownEditor extends EventTarget {
         return this.view.select(rawFromSource(anchor, texts), rawFromSource(caret, texts));
     }
 
+    /**
+     * The offset in the Markdown (line endings "\n") of a position of the view, `{ paragraph, index }`: where `select`
+     * puts the caret that is there. For a page that reads the view (`editor.view`: what a paragraph shows, the link
+     * at a place, the place under the pointer) and changes the Markdown there (the controller's `replace`). In the raw
+     * Markdown view, of the text it shows.
+     */
+    offsetAt(position) {
+        if (this.raw.isOn) return rawToSource(position, this.raw.texts());
+        return this.controller.state.projection.toSource(position);
+    }
+
+    /** The position of the view, `{ paragraph, index }`, of an offset in the Markdown: the reverse of `offsetAt`. */
+    positionAt(offset) {
+        if (this.raw.isOn) return rawFromSource(offset, this.raw.texts());
+        return this.controller.state.projection.toView(offset);
+    }
+
     focus() {
         this.view.focus();
     }
@@ -528,6 +545,17 @@ export class MarkdownEditor extends EventTarget {
 
     get canRedo() {
         return this.raw.isOn ? this.raw.canRedo : this.controller.canRedo;
+    }
+
+    /**
+     * Several edits as one step of undo: `edits` makes them -- the view's `typeOver`, the controller's `replace`, the
+     * commands -- and one undo takes them all back (a page's Replace All, or a command of its own that changes several
+     * places). In the raw Markdown view, whose history is its own, they stay an edit each.
+     */
+    inOneStep(edits) {
+        if (this.raw.isOn) edits();
+        else this.controller.inOneStep(edits);
+        this._refreshToolbar();
     }
 
     /** Toggles an inline format: 'strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'. */

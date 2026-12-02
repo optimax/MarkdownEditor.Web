@@ -139,6 +139,7 @@ Then open these pages:
 | <http://localhost:8765/demo/index.html> | The editor with its whole toolbar and three buttons of the page's own: collapsible headings, a dark theme and read-only. A status bar, and a Download .md button. |
 | <http://localhost:8765/demo/element.html> | `<markdown-editor>` as a field of a form, and what the form submits. |
 | <http://localhost:8765/demo/tinypad.html> | TinyPad: the text view the editor is built on, used on its own as a small word processor. |
+| <http://localhost:8765/demo/maxmark.html> | An example of a whole editor round the component, made to resemble MaxMark: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved. |
 | <http://localhost:8765/test/index.html> | The tests. |
 
 In the demo, `window.editor` is the editor: you can try every method of Part II in the
@@ -1531,6 +1532,8 @@ document or in the raw Markdown view.
 | `insertImage(address, description)` | A picture at the caret. The description is text (a `]` in it is written `\]`), and an address with a space, a parenthesis or an angle bracket is written in angle brackets, as a link's is. |
 | `promptLink()`, `promptImage()` | Ask for the address (chapter 32), then as above. |
 | `undo()`, `redo()` | A step back or forward. `canUndo` and `canRedo` say whether there is one. |
+| `inOneStep(edits)` | Several edits, made in the function `edits`, as one step of undo: one undo takes them all back (chapter 37.11). In the raw Markdown view they stay an edit each. |
+| `offsetAt(position)`, `positionAt(offset)` | A position of the text view, `{ paragraph, index }`, as an offset in the Markdown (what `select` takes), and back (chapter 37.11). |
 | `toggleRawMode()` | The raw Markdown view on or off (also the `rawMode` property). |
 | `collapseAll()`, `expandAll()` | Fold every heading (only with `showOutline` on), or open them all. |
 | `zoomIn()`, `zoomOut()`, `resetZoom()` | 10% larger, smaller, or 100%. |
@@ -2258,6 +2261,38 @@ The editor lays out only the paragraphs near what is in view, and reads again on
 of the document an edit can change: in a document of 170 KB (6,400 lines), a key takes a few
 milliseconds. Nothing needs to be done for it.
 
+### 37.11 Find and replace of your own
+
+The editor has no find bar of its own yet. A page can make one from the text view, `editor.view`, as the example `demo/maxmark.html` does (`demo/maxmark/app.js` and `text.js`): a paragraph's runs say what is text and what is Markdown syntax out of sight (`hidden`), `setHighlights` marks the matches, `select` selects one, and `typeOver` replaces it as you would by selecting it and typing. Inside `inOneStep`, a whole Replace All is one step of undo.
+
+```js
+// Replaces every `term` in the text that is shown.
+function replaceAll(term, replacement) {
+  const view = editor.view, matches = [];
+  for (let p = 0; p < view.paragraphCount; p++) {
+    let index = 0;
+    for (const run of view.getParagraph(p).runs) {
+      let at = run.hidden ? -1 : run.text.indexOf(term);
+      for (; at >= 0; at = run.text.indexOf(term, at + term.length)) {
+        matches.push({ paragraph: p, start: index + at });
+      }
+      index += run.text.length;
+    }
+  }
+  editor.inOneStep(() => {
+    for (const { paragraph, start } of matches.reverse()) {
+      view.typeOver({ paragraph, index: start },
+                    { paragraph, index: start + term.length },
+                    replacement);
+    }
+  });
+}
+```
+
+The last match is replaced first, so that the ones before it stay where they were found. This finds a term inside one run of text; the example also finds one that runs over a change of format ("DOM is" in `**DOM** is`), and leaves out the syntax that the caret's paragraph shows (runs whose `styleId` has `syntax` in it).
+
+To change the Markdown at a place of the view yourself, `offsetAt(position)` gives the place's offset for `editor.controller.replace` (chapter 37.6), and `positionAt(offset)` is the way back.
+
 ## 38. Limits and what is not done yet
 
 - **Browsers.** Tried in Chrome. Firefox, Safari, the keyboards of phones and tablets, and
@@ -2275,7 +2310,7 @@ milliseconds. Nothing needs to be done for it.
   and is then given the `drop`.
 - **Pasting** takes the clipboard's plain text: formats copied from a web page or a word
   processor are not turned into Markdown.
-- **No find and replace**, spelling, or export yet.
+- **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as the example `demo/maxmark.html` does.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.
 - **Character entities in a link's address or title** are read only when they are numbered

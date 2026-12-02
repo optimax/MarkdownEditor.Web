@@ -53,6 +53,58 @@ function checkView(editor) {
     if (caret >= p.start && caret <= p.end) ok(shown.has(index), 'the caret\'s paragraph shows its syntax');
 }
 
+test('several edits of a page\'s are one step of undo (inOneStep)', async () => {
+    const editor = makeEditor('one two one\n\n- one');
+    editor.select(18);
+    await type(editor, 's');
+    const view = editor.view;
+    // (a page's Replace All: each match typed over, the last first, so that the places before it stay where they are)
+    editor.inOneStep(() => {
+        for (const start of [15, 8, 0]) view.typeOver(editor.positionAt(start), editor.positionAt(start + 3), 'three');
+    });
+    equal(editor.value, 'three two three\n\n- threes');
+    checkView(editor);
+    editor.undo();
+    equal(editor.value, 'one two one\n\n- ones', 'one undo takes the three back, and not the letter typed before them');
+    checkView(editor);
+    editor.redo();
+    equal(editor.value, 'three two three\n\n- threes', 'and one redo makes them again');
+    editor.undo();
+    editor.undo();
+    equal([editor.value, editor.canUndo], ['one two one\n\n- one', false]);
+    // (edits that leave the Markdown as it was are no step)
+    editor.inOneStep(() => {
+        view.typeOver(editor.positionAt(0), editor.positionAt(3), 'two');
+        view.typeOver(editor.positionAt(0), editor.positionAt(3), 'one');
+    });
+    equal([editor.value, editor.canUndo], ['one two one\n\n- one', false]);
+    editor.inOneStep(() => {});
+    equal(editor.canUndo, false);
+    // (in the raw view, whose history is its own, they stay an edit each)
+    editor.rawMode = true;
+    editor.inOneStep(() => {
+        view.typeOver(editor.positionAt(8), editor.positionAt(11), 'four');
+        view.typeOver(editor.positionAt(0), editor.positionAt(3), 'four');
+    });
+    equal(editor.value, 'four two four\n\n- one');
+    editor.undo();
+    equal(editor.value, 'one two four\n\n- one');
+});
+
+test('a position of the view and its offset in the Markdown (offsetAt, positionAt)', () => {
+    const editor = makeEditor('# Title\n\nSome **bold** text');
+    equal(editor.offsetAt({ paragraph: 0, index: 2 }), 2);
+    equal(editor.offsetAt({ paragraph: 1, index: 5 }), 14, 'the paragraph starts at 9');
+    equal(editor.positionAt(14), { paragraph: 1, index: 5 });
+    equal(editor.positionAt(8), { paragraph: 1, index: 0 }, 'the blank line between two blocks: the next block\'s start');
+    equal(editor.offsetAt({ paragraph: 1, index: 999 }), 27, 'a place past a paragraph\'s end is its end');
+    // (in the raw view, of the text it shows: a block with the blank line after it is a paragraph there)
+    editor.rawMode = true;
+    equal(editor.offsetAt({ paragraph: 1, index: 5 }), 14);
+    equal(editor.positionAt(14), { paragraph: 1, index: 5 });
+    equal(editor.positionAt(3), { paragraph: 0, index: 3 });
+});
+
 test('typing, Enter in a list, and leaving it', async () => {
     const editor = makeEditor('- a');
     editor.select(3);

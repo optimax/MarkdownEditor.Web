@@ -169,6 +169,8 @@ second time), each on its own branch merged into main:
 
 The agent rules (2026-12-02, the user's decision for every project of theirs): `AGENTS.md`, `TO-DO-INSTRUCTIONS.md` and `CLAUDE.md` are copies of the masters kept in the user's `.projects` repository, and are not changed here. This project's own rules, which were its `AGENTS.md`, are the root `implementation.md`, and the test step of the old `TO-DO-INSTRUCTIONS.md` is its section 14, "After Each Task". What was `documents/implementation.md` is `documents/how-the-editor-works.md`, with its sections numbered as they were: it is "the document" of the paragraphs above. Only documents changed: no source, and no test was run for it.
 
+**The example editor** (2026-12-02, the user: "Create a comprehensive example editor that resembles MaxMark"): `demo/maxmark.html` with `demo/maxmark/` (`app.js`, `menus.js`, `dialogs.js`, `files.js`, `text.js`), a page round the editor with MaxMark's menus, toolbar, tabs, panes, find bar and status bar. Section 11.1 of the document describes it, and what of MaxMark it leaves out. For it the editor has three members more: `inOneStep(edits)` (several edits one step of undo; the controller's too), `offsetAt(position)` and `positionAt(offset)` (sections 8 and 11). Files changed besides the new ones: `src/MarkdownEditor.js`, `src/markdown/controller.js`, `test/editor.test.js`, `test/example.test.js` (new), `test/index.html`, `README.md`, `documents/user-manual.md` and `documents/how-the-editor-works.md`. Chosen to unblock the work, and the user's to change: its name on the page ("Markdown Editor", the constant `APP_NAME`), and that its menus hold only what works (MaxMark's own shows what is not built yet greyed).
+
 `TO-DO.md` has no task left.
 
 ## Design decisions
@@ -201,8 +203,9 @@ The decisions are in `documents/how-the-editor-works.md`; the ones a new session
 
 ## Verification
 
-- `test/index.html`: 116 passed, 0 failed, and `?steps=150` clean as well (Chrome, in the
+- `test/index.html`: 124 passed, 0 failed, and `?steps=150` clean as well (Chrome, in the
   Claude desktop app's browser pane, in sight; 2026-12-02).
+- The example editor (`demo/maxmark.html`), tried in the browser pane on 2026-12-02 with real clicks and keys: the menus opened with the mouse and gone through with the arrows; Ctrl+F, a term typed, Enter, Ctrl+H and Replace All, then the toolbar's Undo taking it all back in one step; the raw view (Ctrl+Shift+E) and Go To a line (Ctrl+G); a new tab, text typed, its tab closed (Save, Don't Save or Cancel asked: Escape kept the tab, Don't Save closed it); F1 (the manual in a read-only tab: 2,085 paragraphs, its 95 headings in the outline, "the" found 1,288 times in 12 ms); a right click's menu. By script, the commands run as the menus run them: the case of letters (syntax and lines kept, one step), the dark theme, the Links and Images panes, a click in the outline. **Not tried:** opening and saving a file, Reload from Disk and Save All (the browser's own file dialogs cannot be driven from here: only the reading and writing of the bytes is tested), a file dropped on it, the download where a browser saves no file in place, full screen, and any browser but Chrome.
 - Tried with real keys in the demo on 2026-12-02: Delete at the end of a setext heading's
   text, and Ctrl+Z; Enter at the end of a line inside a paragraph; Delete and typing over a
   selection across a table's cells; Ctrl+Shift+Q, C and L, each doing its command;
@@ -238,3 +241,4 @@ The decisions are in `documents/how-the-editor-works.md`; the ones a new session
    keyboard with an AltGr layout and a screen reader (NVDA, VoiceOver), tried by hand.
 2. Table commands, code highlighting, find and replace; the raw view's own stylesheet
    (MaxPad's).
+3. The example editor's files tried by hand: Open, Save, Save As, Save All and Reload from Disk in Chrome, the download in Firefox, and a file dropped on it.

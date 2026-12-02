@@ -69,6 +69,7 @@ Then open:
 - <http://localhost:8765/demo/element.html>: `<markdown-editor>` in a form.
 - <http://localhost:8765/demo/tinypad.html>: TinyPad, the tutorial's small word processor,
   on the bare `VirtualTextView`.
+- <http://localhost:8765/demo/maxmark.html>: an example of a whole editor round the component, made to resemble MaxMark: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved.
 - <http://localhost:8765/test/index.html>: the tests (add `?steps=150` for a longer random
   run, or `?suites=parser,commands` for some of them).
 
@@ -103,6 +104,8 @@ What a page reads and calls:
 | `version` | Counts every change: compare it with the one saved to know if it is dirty. |
 | `selection`, `select(a, c)` | The selection as offsets in the Markdown. |
 | `undo()`, `redo()` | Unlimited, of the Markdown; a word typed is one step. |
+| `inOneStep(edits)` | Several edits, made in the function `edits`, as one step of undo (a page's Replace All). |
+| `offsetAt(position)`, `positionAt(offset)` | A position of the text view, `{ paragraph, index }`, as an offset in the Markdown, and back. |
 | `toggleInline(f)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'code'`, `'sub'`, `'sup'`. |
 | `isInline(f)` | Whether the selection is in that format. |
 | `setBlockType(t)` | `'paragraph'`, `'h1'`...`'h6'`, `'quote'`, `'bullet'`, `'number'`, |
@@ -257,7 +260,7 @@ clipboard.
 
 ## Not done yet
 
-- find and replace, spelling.
+- find and replace of the editor's own (the example page, `demo/maxmark.html`, has its own, made of what the view gives a page), spelling.
 - Code highlighting by language, pasting pictures.
 - Table commands beyond typing in cells, Tab and Enter (rows and columns added or deleted,
   alignment).
