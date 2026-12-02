@@ -36,9 +36,17 @@ rule. It is right for a copy, and for a selection of the whole text.
 
 Section 5 of `documents/claude-code-review-2026-12-01.md`.
 
+MaxPad was looked at since (2026-12-02; `Deletion` in
+`MaxMark.Editing/MarkdownViewController.Commands.cs`, and `Documents/maxmark-editing.md` in
+MarkdownTools): there the marker goes only with "a selection of a paragraph's whole text and
+its end", one that starts at the start of the text and ends at the start of a later line. A
+selection of a part of the text, the first word, leaves the `# ` or the `- ` where it is. So
+this editor takes the marker more often than MaxPad does.
+
 **Q: Should a delete, a cut or typing over a selection that takes only a part of the text
 leave the `# ` or `- ` in place, the marker going only when the whole text is selected or
-the selection reaches into another paragraph? Or does the rule stay as it is?**
+the selection reaches into another paragraph? I propose to follow MaxPad, as above. Or does
+the rule stay as it is?**
 
 # END-OF-TO-DO
 
