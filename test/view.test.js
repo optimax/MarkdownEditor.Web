@@ -230,6 +230,24 @@ test('a right-click puts the text area under the pointer, for the browser\'s Cut
     equal(document.elementFromPoint(x, y) === view.input, false, 'back at the caret');
 });
 
+test('a letter\'s chord is the letter the key types, whatever its place', () => {
+    const chord = (init) => keyChord(new KeyboardEvent('keydown', init));
+    equal(chord({ key: 'z', code: 'KeyZ', ctrlKey: true }), 'Ctrl+Z');
+    equal(chord({ key: 'z', code: 'KeyY', ctrlKey: true }), 'Ctrl+Z', 'QWERTZ: its Z is where a US keyboard has Y');
+    equal(chord({ key: 'y', code: 'KeyZ', ctrlKey: true }), 'Ctrl+Y', 'QWERTZ: and its Y where that has Z');
+    equal(chord({ key: 'a', code: 'KeyQ', ctrlKey: true }), 'Ctrl+A', 'AZERTY');
+    equal(chord({ key: 'Z', code: 'KeyW', ctrlKey: true, shiftKey: true }), 'Ctrl+Shift+Z', 'AZERTY, with Shift');
+    equal(chord({ key: 'm', code: 'Semicolon', ctrlKey: true }), 'Ctrl+M', 'AZERTY: its M is on no letter\'s key');
+    equal(chord({ key: ',', code: 'KeyW', ctrlKey: true }), 'Ctrl+,', 'Dvorak: a letter\'s key that types a comma');
+    equal(chord({ key: 'я', code: 'KeyZ', ctrlKey: true }), 'Ctrl+Z', 'a Cyrillic layout: by the key\'s place');
+    equal(chord({ key: 'ς', code: 'KeyW', ctrlKey: true }), 'Ctrl+W', 'a Greek layout: by the key\'s place');
+    equal(chord({ key: '∫', code: 'KeyB', altKey: true }), 'Alt+B', 'a Mac\'s Option and a letter');
+    equal(chord({ key: 'Dead', code: 'KeyN', altKey: true }), 'Alt+N', 'a dead key');
+    equal(chord({ key: '&', code: 'Digit1', ctrlKey: true }), 'Ctrl+1', 'AZERTY: a digit by its key\'s place');
+    equal(chord({ key: ' ', code: 'Space', ctrlKey: true }), 'Ctrl+Space');
+    equal(chord({ key: 'Enter', code: 'Enter', shiftKey: true }), 'Shift+Enter');
+});
+
 test('a character typed with AltGr is no chord of a keymap', () => {
     const chord = (init) => keyChord(new KeyboardEvent('keydown', init));
     const altGr = { ctrlKey: true, altKey: true }; // (how Windows gives AltGr to a page)

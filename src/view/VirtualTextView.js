@@ -114,14 +114,19 @@ export function typesWithAltGr(event) {
 }
 
 /**
- * The name of a key with its modifiers, as a keymap names it: "Ctrl+B", "Ctrl+Shift+Z", "Shift+Enter". A character
+ * The name of a key with its modifiers, as a keymap names it: "Ctrl+B", "Ctrl+Shift+Z", "Shift+Enter". A letter is the
+ * one the key types, whatever its place (QWERTZ's Z, AZERTY's A: by its place Ctrl+Z was Ctrl+Y there). A letter's key
+ * that types no ASCII character -- a Cyrillic or a Greek layout's, a Mac's Option and a letter -- is the letter of its
+ * place on a US keyboard, and a digit's key is the digit of its place (AZERTY types its digits with Shift). A character
  * typed with AltGr is the character alone ("ł"), which is no key of a keymap.
  */
 export function keyChord(event) {
     if (typesWithAltGr(event)) return event.key;
+    const code = event.code ?? '';
     let key = event.key;
-    if (/^Key[A-Z]$/.test(event.code ?? '')) key = event.code.slice(3);
-    else if (/^Digit\d$/.test(event.code ?? '')) key = event.code.slice(5);
+    if (/^[a-z]$/i.test(key ?? '')) key = key.toUpperCase();
+    else if (/^Key[A-Z]$/.test(code)) key = /^[!-~]$/.test(key ?? '') ? key : code.slice(3);
+    else if (/^Digit\d$/.test(code)) key = code.slice(5);
     else if (key && key.length === 1) key = key.toUpperCase();
     if (key === ' ') key = 'Space';
     const parts = [];

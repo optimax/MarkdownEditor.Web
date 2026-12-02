@@ -1347,6 +1347,12 @@ Ctrl+\] are the browser's, so the lists are on the keys Google Docs uses (Ctrl+S
 and 9) and the quote, the code block and the line on Ctrl+Alt. The editor takes Ctrl+Shift+R
 while it has the focus, so the browser does not reload the page.
 
+**Other keyboards.** A letter's key is the key that types the letter on your keyboard:
+Ctrl+Z is the key marked Z, wherever it is (a German keyboard has Z and Y the other way
+round, a French one has A where others have Q). On a keyboard that types no Latin letters
+(Russian, Greek), the keys are those in the same places as on a US keyboard. The digits'
+keys are the digits' whatever they type without Shift.
+
 **AltGr types.** On Windows, AltGr is Ctrl and Alt together, and many keyboard layouts type a
 character with it: the Polish ł is AltGr+L and ć is AltGr+C, the German @ is AltGr+Q, the
 French @ is AltGr+0. Such a key types its character, and is not the shortcut on the same

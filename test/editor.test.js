@@ -134,6 +134,27 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     checkView(editor);
 });
 
+test('Ctrl and a letter is the letter the layout types: QWERTZ\'s Z undoes, AZERTY\'s A selects all', async () => {
+    const editor = makeEditor('abc');
+    editor.select(3);
+    await type(editor, 'd');
+    equal(editor.value, 'abcd');
+    await press(editor, 'y', { ctrlKey: true, code: 'KeyZ' }); // (QWERTZ: the key marked Y, where a US keyboard has Z)
+    equal(editor.value, 'abcd', 'Ctrl+Y with nothing undone does nothing');
+    await press(editor, 'z', { ctrlKey: true, code: 'KeyY' }); // (QWERTZ: the key marked Z)
+    equal(editor.value, 'abc', 'Ctrl+Z undoes');
+    await press(editor, 'y', { ctrlKey: true, code: 'KeyZ' });
+    equal(editor.value, 'abcd', 'Ctrl+Y redoes');
+    await press(editor, 'z', { ctrlKey: true, code: 'KeyW' }); // (AZERTY: the key marked Z)
+    equal(editor.value, 'abc', 'Ctrl+Z on AZERTY');
+    await press(editor, 'a', { ctrlKey: true, code: 'KeyQ' }); // (AZERTY: the key marked A)
+    const { anchor, caret } = editor.selection;
+    equal([Math.min(anchor, caret), Math.max(anchor, caret)], [0, 3], 'Ctrl+A selects all');
+    await press(editor, 'н', { ctrlKey: true, code: 'KeyY' }); // (a Cyrillic layout: the key where a US keyboard has Y)
+    equal(editor.value, 'abcd', 'by its place, Ctrl+Y, where the layout types no Latin letter');
+    checkView(editor);
+});
+
 test('AltGr and a key types its character: Ctrl+Alt+L is the line, AltGr+L the letter', async () => {
     const editor = makeEditor('a\n\nb');
     editor.select(1);
