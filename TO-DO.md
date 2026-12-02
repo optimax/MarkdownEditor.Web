@@ -25,19 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## A Test Suite That Fails to Load Is Skipped
-
-The loop that imports the suites (`test/index.html:25`) swallows every import error whose
-text has "Failed to fetch". Chrome says that of a suite file that is not there, and also
-of a suite whose own import cannot be fetched (a source module renamed or removed). The
-suite's tests are then never registered, and the page reports the other suites' tests
-with 0 failed.
-
-Count a suite that cannot be imported as a failure, shown in the page and in
-`window.testResults`.
-
-Finding 8 of `documents/claude-code-review-2026-12-01.md`.
-
 ## Delete in an Empty Paragraph Strips the Next Block's Marker
 
 With the caret in an empty paragraph, `deleteForward` (`src/markdown/commands.js:514`)

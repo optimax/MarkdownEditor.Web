@@ -347,3 +347,21 @@ Done (commit 2476229): `insertAfterBlock` puts its block after the last line of 
 paragraph's block (section 7.4 of `documents/implementation.md`), tested for code (fenced
 and indented), a table, HTML and front matter, in a quote and in a list item. A fence that
 nothing closes still takes what is put after it as code, as it takes all that follows.
+
+## [DONE] A Test Suite That Fails to Load Is Skipped
+
+The loop that imports the suites (`test/index.html:25`) swallows every import error whose
+text has "Failed to fetch". Chrome says that of a suite file that is not there, and also
+of a suite whose own import cannot be fetched (a source module renamed or removed). The
+suite's tests are then never registered, and the page reports the other suites' tests
+with 0 failed.
+
+Count a suite that cannot be imported as a failure, shown in the page and in
+`window.testResults`.
+
+Finding 8 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 1a62d47): a suite that cannot be loaded, for any reason, is a failed test of
+its own, "the suite ... loads", in the page and in `window.testResults`, and the other
+suites still run (section 13 of `documents/implementation.md`). Seen with
+`?suites=parser,nosuchsuite`: 14 passed, 1 failed.
