@@ -782,3 +782,31 @@ for a name that is not in it (section 11 of `documents/implementation.md`, chapt
 name changed with the behaviour: the tooltip of a name that is no command has the name in
 it, and is no longer the name alone. Seen in the browser: `bolld` greyed between Bold and
 `h2`.
+
+## [DONE] Ctrl+Alt and a Digit for the Headings on Spanish and French Keyboards
+
+The quote, the code block and the line left Ctrl+Alt+Q, C and L for MaxMark's and MarkPad's
+keys (commit 4a3f8b2; the user: "avoid conflicts with non-English characters, especially
+Polish, Spanish, and French"). One set of the editor's keys is still on Ctrl+Alt: Ctrl+Alt+0
+to Ctrl+Alt+6, the headings' second keys beside Ctrl+0 to Ctrl+6, there "for a browser that
+keeps Ctrl+digits" (section 11 of `documents/implementation.md`). They are neither MaxMark's
+nor MarkPad's. AltGr and a digit types a character on a Spanish keyboard (1 to 6: `|`, `@`,
+`#`, `~`, `€`, `¬`) and on a French one (0 and 2 to 6: `@`, `~`, `#`, `{`, `[`, `|`); on a
+Polish one it types nothing. Nothing is swallowed: since commit 0019f52 the character is
+typed, and Ctrl+Alt and that digit is then no key on that keyboard, Ctrl and the digit being
+the key there.
+
+Q: Do Ctrl+Alt+0 to Ctrl+Alt+6 go as well, so that the editor has no key on Ctrl+Alt at
+all, or do they stay for the keyboards where they type nothing? I left them in place.
+
+A: Remove them. (The user, 2026-12-02, in the session's conversation.)
+
+Done (commit 1170eff): Ctrl+Alt+0 to 6 are removed, and no key of the editor's is on Ctrl
+and Alt (section 11 of `documents/implementation.md`; `README.md`; chapters 11.1, 26 and 39
+of `documents/user-manual.md`). The headings are on Ctrl+0 to 6, the toolbar's list, and
+Ctrl+= and Ctrl+-, which is what a browser that keeps Ctrl and a digit for its tabs leaves.
+Two tests that pressed Ctrl+Alt and a digit for a heading now expect nothing of it. The
+view's rule that a character typed with AltGr is typing stays, for the keys a host binds,
+and TinyPad, the view's demo, keeps its own Ctrl+Alt+1 to 3, as the WPF control's tutorial
+has them: say if those should go too. Tried in the demo with real keys: Ctrl+Alt+2 does
+nothing, Ctrl+2 makes a Heading 2.
