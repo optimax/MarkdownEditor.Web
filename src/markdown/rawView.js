@@ -242,11 +242,20 @@ export class RawMode {
         });
     }
 
-    /** The view's text made the document while staying in the view (what a page that saves wants first). */
+    /**
+     * The view's text made the document while staying in the view (what a page that saves wants first). Leaving the view
+     * and entering it again each load its paragraphs, which puts it at its top: the caret's line goes back where it was
+     * on the screen, as when the views are switched, or, the caret out of sight, the view where it was scrolled to.
+     */
     commit() {
         if (!this.session) return;
+        const view = this.view;
+        const top = view.caret ? view.lineTopInView(view.caret) : null;
+        const scrolled = view.scroller.scrollTop;
         this.exit();
         this.enter();
+        if (top !== null && view.caret) view.scrollToLineAt(view.caret, top);
+        else view.scroller.scrollTop = scrolled;
     }
 
     /** Another document is coming: the view's text is not wanted, and nothing of it becomes the document. */

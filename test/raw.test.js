@@ -73,6 +73,28 @@ test('text changed in the source is the document, one undo step', async () => {
     ok(!editor.rawMode);
 });
 
+test('commit() in the raw view makes the text the document, and leaves the view where it was scrolled to', () => {
+    const source = Array.from({ length: 400 }, (_, i) => `paragraph ${i + 1}`).join('\n\n');
+    const editor = makeEditor(source, { rawMode: true });
+    const view = editor.view;
+    editor.select(source.length);
+    view.scrollToLineAt(view.caret, 100);
+    ok(view.scroller.scrollTop > 1000, 'scrolled down to the caret, in the last paragraph');
+    typeInto(editor, 'x');
+    const top = view.lineTopInView(view.caret), version = editor.controller.version;
+    editor.raw.commit();
+    equal([editor.rawMode, editor.controller.getMarkdown()], [true, source + 'x'], 'the document, and still the raw view');
+    ok(editor.controller.version > version, 'a step of the document\'s history');
+    ok(Math.abs(view.lineTopInView(view.caret) - top) < 1, 'the caret\'s line where it was on the screen');
+    // (the caret out of sight: the view stays where it was scrolled to)
+    view.scroller.scrollTop = 500;
+    typeInto(editor, 'y');
+    view.scroller.scrollTop = 500;
+    editor.raw.commit();
+    ok(Math.abs(view.scroller.scrollTop - 500) < 1, `scrolled to 500 still, not ${view.scroller.scrollTop}`);
+    equal(editor.controller.getMarkdown(), source + 'xy');
+});
+
 test('the paragraph numbers of the two views agree', () => {
     const editor = makeEditor('# T\n\ntext\nmore\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\nx\n```\n\n- i\n- j',
         { showParagraphNumbers: true });
