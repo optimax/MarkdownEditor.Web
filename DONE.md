@@ -466,3 +466,21 @@ a new editor's when it is put back (section 12 of `documents/implementation.md`,
 removal: a page that takes the element out and puts it back later, rather than moving it in
 one call, starts with a new history. Tested for a move, a removal and a return; memory was
 not measured.
+
+## [DONE] The Server's Root Shows the Demo Holding "Not found: sample.md"
+
+`tools/serve.ps1` (line 32) answers `/` with `demo/index.html` in place, so the page's
+relative addresses are resolved against the root: `sample.md` is asked for at
+`/sample.md`, which is not there. The demo (`demo/index.html:58`) loads the answer's text
+without looking at `response.ok`, so the editor's document is "Not found: sample.md".
+`http://localhost:8765/` is the address `serve.ps1` prints.
+
+Answer `/` with a redirect to `/demo/index.html`, and have the demo check the response.
+
+Finding 14 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit ccfe314): `/` is a redirect to `/demo/index.html`, and a folder asked for
+without its last slash (`/demo`, which had the same fault) a redirect to the address with
+it; the demo shows a message of its own when its sample cannot be loaded (section 13 of
+`documents/implementation.md`). Seen in the browser: the root opens the demo with its
+sample, `/demo` and `/test` go to their pages, a file that is not there is still a 404.

@@ -25,18 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## The Server's Root Shows the Demo Holding "Not found: sample.md"
-
-`tools/serve.ps1` (line 32) answers `/` with `demo/index.html` in place, so the page's
-relative addresses are resolved against the root: `sample.md` is asked for at
-`/sample.md`, which is not there. The demo (`demo/index.html:58`) loads the answer's text
-without looking at `response.ok`, so the editor's document is "Not found: sample.md".
-`http://localhost:8765/` is the address `serve.ps1` prints.
-
-Answer `/` with a redirect to `/demo/index.html`, and have the demo check the response.
-
-Finding 14 of `documents/claude-code-review-2026-12-01.md`.
-
 ## An Unknown Toolbar Item's Name Written as HTML
 
 `_buildToolbar` (`src/MarkdownEditor.js:721`) puts a name that has no icon into its
