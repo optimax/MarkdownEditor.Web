@@ -388,3 +388,27 @@ blank paragraph it takes out the paragraph's line (`BlankLineRange`) and leaves 
 block alone, so this was a bug, and `deleteBlank` now does the same (section 7.2 of
 `documents/implementation.md`). MaxPad's rule for the empty last line of the text came
 with it: the line goes and the caret goes up to the end of the paragraph before it.
+
+## [DONE] Entities in a Link's Address and Title Not Decoded
+
+`unescape` (`src/markdown/inlines.js:33`), which `parseLinkDestination` and
+`parseLinkTitle` use, takes away backslash escapes only. CommonMark also reads entity and
+numeric character references there: `[a](http://x.test/?a=1&amp;b=2)` is read with
+`&amp;` in its address, and Ctrl+click opens that address as it is. A picture's address
+is read the same way.
+
+Decode the references in both functions, as commonmark.js's `unescapeString` does. The
+parser has no table of named entities (an entity in the text is shown as it is written),
+so say which references are decoded: the numeric ones and `&amp;`, `&lt;`, `&gt;` and
+`&quot;` at the least. Add tests.
+
+Finding 10 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit ff20f12): read as commonmark.js's `unescapeString` reads them, in a link's,
+a picture's and a definition's address and title (section 5.2 of
+`documents/implementation.md`). Decided by Claude, for the user to overrule: the references
+read are the numeric ones and six named ones, `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`
+and `&nbsp;`; any other name stays as written, since a table of HTML's two thousand names
+would be a file copied from someone else (`AGENTS.md`, section 8, rule 10). The limit is in
+chapter 38 of `documents/user-manual.md`. A link or a picture written by a command has
+`&amp;` for an ampersand that would be read as the start of a reference.

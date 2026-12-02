@@ -25,21 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Entities in a Link's Address and Title Not Decoded
-
-`unescape` (`src/markdown/inlines.js:33`), which `parseLinkDestination` and
-`parseLinkTitle` use, takes away backslash escapes only. CommonMark also reads entity and
-numeric character references there: `[a](http://x.test/?a=1&amp;b=2)` is read with
-`&amp;` in its address, and Ctrl+click opens that address as it is. A picture's address
-is read the same way.
-
-Decode the references in both functions, as commonmark.js's `unescapeString` does. The
-parser has no table of named entities (an entity in the text is shown as it is written),
-so say which references are decoded: the numeric ones and `&amp;`, `&lt;`, `&gt;` and
-`&quot;` at the least. Add tests.
-
-Finding 10 of `documents/claude-code-review-2026-12-01.md`.
-
 ## A Heading Made of a Paragraph With a Hard Break Keeps a Backslash
 
 `rewrite` (`src/markdown/blocks.js:163`) joins the paragraph's lines with spaces, as they
