@@ -25,17 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## A `src` That Cannot Be Loaded Is an Unhandled Rejection
-
-`_load` (`src/element.js:120`) throws in a promise nothing catches, and the page is told
-nothing. Two changes of `src` close together may also end with the first file, if its
-answer comes last. Both are read from the code and were not tried: try them first. Then
-tell the page of a file that could not be loaded, and let only the last `src` asked for
-set the value.
-
-Section 4 of `documents/claude-code-review-2026-12-01.md`, "A `src` that cannot be loaded
-is an unhandled rejection".
-
 ## A Code Span Over Two Lines of a Quote Shows the Quote's Marker
 
 Found by Claude on 2026-12-02, while working on the task "A Code Span's Padding Is Shown".

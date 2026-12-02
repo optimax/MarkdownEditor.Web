@@ -597,3 +597,21 @@ both and is not all spaces), so the padding is the span's syntax: hidden with it
 shown with them at the caret, taken off with them (section 5.2 of
 `documents/implementation.md`). Found on the way and made a task of its own: "A Code Span
 Over Two Lines of a Quote Shows the Quote's Marker".
+
+## [DONE] A `src` That Cannot Be Loaded Is an Unhandled Rejection
+
+`_load` (`src/element.js:120`) throws in a promise nothing catches, and the page is told
+nothing. Two changes of `src` close together may also end with the first file, if its
+answer comes last. Both are read from the code and were not tried: try them first. Then
+tell the page of a file that could not be loaded, and let only the last `src` asked for
+set the value.
+
+Section 4 of `documents/claude-code-review-2026-12-01.md`, "A `src` that cannot be loaded
+is an unhandled rejection".
+
+Done (commit 4c45a9f): both were tried first and seen: the rejection nothing caught, and
+the first of two files being the document when its answer came last. The element now raises
+`error` (`detail.src`, `detail.status`, `detail.error`) and keeps its document, raises
+`load` (`detail.src`) when the file is its document, and takes only the answer to the last
+`src` asked for (section 12 of `documents/implementation.md`, chapter 36.3 of
+`documents/user-manual.md`). The two events are additions to the element's.
