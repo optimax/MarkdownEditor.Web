@@ -25,20 +25,6 @@ it) and Ctrl+Shift+K for the code block (Typora's key for code fences), each tri
 first for a use of the browser's own, with the Ctrl+Alt keys kept for the layouts where they
 work. Or other keys, or none, the toolbar being enough?**
 
-## Pasting a Clipboard With No Text Deletes the Selection
-
-`_onPaste` (`src/view/VirtualTextView.js:2314`) passes on `getData('text/plain')`, which
-is an empty string, not null, when the clipboard holds no text (a copied picture, a
-file). The `paste` case of `_onEditCommand` (`src/markdown/controller.js:443`) raises
-`pasteother` only for null, and otherwise inserts what it was given over the selection:
-the selection is deleted, and `pasteother`, which section 8 of
-`documents/implementation.md` says such a paste raises, never is.
-
-Pass null when the clipboard has no `text/plain` type, or take an empty string as no text
-in the controller; either way the selection stays and `pasteother` is raised. Add a test.
-
-Finding 4 of `documents/claude-code-review-2026-12-01.md`.
-
 ## Edits at the End of a Setext or Closed ATX Heading Break It
 
 A heading's projected paragraph ends after its trailing syntax: a setext heading's

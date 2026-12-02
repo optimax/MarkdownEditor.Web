@@ -256,10 +256,30 @@ that starts or ends outside the table too.
 
 Finding 3 of `documents/claude-code-review-2026-12-01.md`.
 
-Done: a selection with an end in a cell and the other end out of that cell is left alone by
-Delete, Backspace, Cut, Enter, Shift+Enter, typing and pasting (`spansCells`, as MaxPad's
+Done (commit a204759): a selection with an end in a cell and the other end out of that cell
+is left alone by Delete, Backspace, Cut, Enter, Shift+Enter, typing and pasting
+(`spansCells`, as MaxPad's
 `SpansCells`: "a selection over more than one cell is not typed over, cut or deleted";
 section 7.2 of `documents/implementation.md`). That covers a selection that starts or ends
 outside the table; one from before a table to after it takes the table whole. Cut still
 copies the selection, where MaxPad copies nothing: the view copies before it asks for the
 cut.
+
+## [DONE] Pasting a Clipboard With No Text Deletes the Selection
+
+`_onPaste` (`src/view/VirtualTextView.js:2314`) passes on `getData('text/plain')`, which
+is an empty string, not null, when the clipboard holds no text (a copied picture, a
+file). The `paste` case of `_onEditCommand` (`src/markdown/controller.js:443`) raises
+`pasteother` only for null, and otherwise inserts what it was given over the selection:
+the selection is deleted, and `pasteother`, which section 8 of
+`documents/implementation.md` says such a paste raises, never is.
+
+Pass null when the clipboard has no `text/plain` type, or take an empty string as no text
+in the controller; either way the selection stays and `pasteother` is raised. Add a test.
+
+Finding 4 of `documents/claude-code-review-2026-12-01.md`.
+
+Done (commit 40ea38d): the view gives null for a clipboard with no text, from a paste event
+and from Ctrl+Shift+V's `readText`, and the controller takes any empty text for none: the
+selection stays and `pasteother` is raised (sections 4.7 and 8 of
+`documents/implementation.md`).
