@@ -700,3 +700,54 @@ MarkdownTools' `TO-DO.md` already when this task was taken up, written the same 
 committed there: "A Selection From the Start of a Paragraph's Text Takes Its Marker
 (MaxMark)". It was read against this editor's `selectedRange` and `insertText`, and says
 what they do; nothing was added to it.
+
+## [DONE] A `<markdown-editor>` Taken Out of the Page Keeps Its History
+
+The user, 2026-12-02: "keep the history instead." Since commit b1badb2 the element destroys
+its editor a microtask after it leaves the page, if it is still out of one, and keeps only
+its Markdown (`disconnectedCallback`, `_kept`, in `src/element.js`; section 12 of
+`documents/implementation.md`). Put back later, it builds a new editor: the undo history,
+the caret, the scroll position and what a script set on `element.editor` (a theme object,
+the page's own toolbar buttons) are gone. A page that takes a view out and puts it back in
+separate steps, as tab panels and routers do, loses them.
+
+Keep the editor while the element is out of the page, with its history, its caret and what
+was set on it, and `element.editor` the same object throughout. What made the first change
+necessary must still hold: an element that is dropped for good has to be collectable. So
+let go, while it is out of the page, of what keeps the editor within reach from outside the
+element (the listener on `matchMedia('(pointer: fine)')`, and whatever else of the editor
+or the view is registered on the document, the window or an observer), and take it up again
+when the element is back. `_kept` and the building of a second editor then go, and with
+them the `src` document's `_loadedSrc` and `_srcBase` if nothing else needs them.
+
+Check that the view is right after the return (its layout, a size changed meanwhile, the
+caret's blink, screen reader mode following the pointer again), and that an attribute
+changed while the element was out is applied. Update the tests of
+`test/element.test.js` ("an element taken out of the page gives up its editor..."), which
+expect a new editor now, with the user's approval of that change being this task; add one
+for undo after a return. Update section 12 of `documents/implementation.md` and chapter
+36.3 of `documents/user-manual.md`. Memory was not measured for the first change: measure
+it here if it can be, or say that it was not.
+
+Done (commit 8d5a6ee): the element keeps its editor, the same object throughout, and the
+editor lets go, while the element is out of a page, of what holds it from outside
+(`MarkdownEditor.disconnect()`: the listener on `matchMedia('(pointer: fine)')` and the
+view's observer of its size), taking it up again on the way back (`connect()`), where the
+view is laid out whole for its size then and scrolled to where it was. `_kept`, `_loadedSrc`
+and `_srcBase` are gone. The two methods are additions to the editor's and the view's, for
+a page that takes out the element of an editor it made itself. Section 12 of
+`documents/implementation.md` and chapter 36.3 of `documents/user-manual.md` say it.
+
+Memory was measured, in Chrome (the Claude desktop app's browser pane), with weak references
+and memory pressure, a page having no way to ask for a collection: of 25 editors of a
+400-paragraph document whose hosts were dropped with nothing let go of, 25 were still in
+memory after two rounds of pressure; of 25 let go of, none. With only the listener taken off
+none of 20 stayed, with only the observer disconnected all 20 did: the listener is what held
+them. Of 20 `<markdown-editor>` elements made and removed, one was left after the second
+round.
+
+Checked after a return: the layout (and in a narrower place), the scroll position, the
+caret's blink, the focus (the view is without it once out of the page), screen reader mode,
+an attribute changed and text typed while the element was out, and undo and redo. In the
+element's demo, with real keys: text typed, the element out for 400 ms and back, more typed,
+two undos.

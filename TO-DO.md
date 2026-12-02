@@ -8,34 +8,6 @@ Title: TO-DO
 >
 ---
 
-## A `<markdown-editor>` Taken Out of the Page Keeps Its History
-
-The user, 2026-12-02: "keep the history instead." Since commit b1badb2 the element destroys
-its editor a microtask after it leaves the page, if it is still out of one, and keeps only
-its Markdown (`disconnectedCallback`, `_kept`, in `src/element.js`; section 12 of
-`documents/implementation.md`). Put back later, it builds a new editor: the undo history,
-the caret, the scroll position and what a script set on `element.editor` (a theme object,
-the page's own toolbar buttons) are gone. A page that takes a view out and puts it back in
-separate steps, as tab panels and routers do, loses them.
-
-Keep the editor while the element is out of the page, with its history, its caret and what
-was set on it, and `element.editor` the same object throughout. What made the first change
-necessary must still hold: an element that is dropped for good has to be collectable. So
-let go, while it is out of the page, of what keeps the editor within reach from outside the
-element (the listener on `matchMedia('(pointer: fine)')`, and whatever else of the editor
-or the view is registered on the document, the window or an observer), and take it up again
-when the element is back. `_kept` and the building of a second editor then go, and with
-them the `src` document's `_loadedSrc` and `_srcBase` if nothing else needs them.
-
-Check that the view is right after the return (its layout, a size changed meanwhile, the
-caret's blink, screen reader mode following the pointer again), and that an attribute
-changed while the element was out is applied. Update the tests of
-`test/element.test.js` ("an element taken out of the page gives up its editor..."), which
-expect a new editor now, with the user's approval of that change being this task; add one
-for undo after a return. Update section 12 of `documents/implementation.md` and chapter
-36.3 of `documents/user-manual.md`. Memory was not measured for the first change: measure
-it here if it can be, or say that it was not.
-
 ## A Toolbar Item Whose Name Is No Command Is Shown Disabled
 
 The user, 2026-12-02: "Show them disabled." Since commit 944c598 a toolbar item's name that
