@@ -222,6 +222,31 @@ test('a table cell\'s pipes stay what they were when text is taken out of it', (
     checkCells(commands.backspace, '| a\\|¦b | c |\n| - | - |', '| a\\¦b | c |\n| - | - |', 2);
 });
 
+test('text typed in a cell its row does not have makes the cell, with the pipes the row lacks', () => {
+    // (the caret is in a cell the view shows at the row's end; `cell` says which, as the view's caret does)
+    const typeIn = (source, column, text) => {
+        const state = new MarkdownState(source);
+        const cell = state.paragraphs.find((p) => p.cell?.missing && p.cell.column === column);
+        return marked(commands.insertText(state, { anchor: cell.start, caret: cell.start }, text, cell));
+    };
+    equal(typeIn('| a | b |\n| - | - |\n| c', 1, 'x'), '| a | b |\n| - | - |\n| c | x¦ |');
+    equal(typeIn('| a | b |\n| - | - |\n| c |', 1, 'x'), '| a | b |\n| - | - |\n| c | x¦ |');
+    equal(typeIn('| a | b |\n| - | - |\nc', 1, 'x'), '| a | b |\n| - | - |\nc | x¦ |');
+    equal(typeIn('| a | b | e |\n| - | - | - |\n| c', 2, 'x'), '| a | b | e |\n| - | - | - |\n| c |  | x¦ |');
+    equal(typeIn('| a | b | e |\n| - | - | - |\n| c | d  ', 2, 'x|y'), '| a | b | e |\n| - | - | - |\n| c | d | x\\|y¦ |');
+    equal(typeIn('> | a | b |\n> | - | - |\n> | c\n\nz', 1, 'x'), '> | a | b |\n> | - | - |\n> | c | x¦ |\n\nz');
+    equal(typeIn('| a | b |\n| - | - |\n| c\\|', 1, 'x'), '| a | b |\n| - | - |\n| c\\| | x¦ |');
+    // (the place alone, the row's end: the end of its last cell's text, where no pipe closes it -- what is typed there
+    // stays in that cell -- and the first cell the row lacks, where one does)
+    const typed = (state, selection) => commands.insertText(state, selection, 'x');
+    check(typed, '| a | b |\n| - | - |\n| c¦', '| a | b |\n| - | - |\n| cx¦');
+    check(typed, '| a | b |\n| - | - |\n| c |¦', '| a | b |\n| - | - |\n| c | x¦ |');
+    const cellAt = (source) => new MarkdownState(source).paragraphAt(source.length).cell;
+    equal([cellAt('| a | b |\n| - | - |\n| c').column, cellAt('| a | b |\n| - | - |\n| c').missing], [0, false]);
+    equal([cellAt('| a | b |\n| - | - |\n| c |').column, cellAt('| a | b |\n| - | - |\n| c |').missing], [1, true]);
+    check(commands.backspace, '| a | b |\n| - | - |\n| c¦', '| a | b |\n| - | - |\n| ¦');
+});
+
 test('a selection across the cells of a table is not typed over, cut or deleted (MaxPad\'s SpansCells)', () => {
     const typed = (state, selection) => commands.insertText(state, selection, 'x');
     const table = '| «a | b» |\n| --- | --- |\n| c | d |';

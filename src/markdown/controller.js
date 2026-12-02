@@ -160,6 +160,7 @@ export class MarkdownController extends EventTarget {
     /** Toggles an inline format: 'strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'. */
     toggleInline(format) {
         this._syncFromView();
+        if (this._missingCell()) return; // (a cell its row does not have: no text to format, nor a place to put a pair)
         this._run(() => toggleInline(this.state, this.selection, format), 'format');
     }
 
@@ -430,15 +431,25 @@ export class MarkdownController extends EventTarget {
 
     // ---- Edit commands from the view -------------------------------------------------------------------------------
 
+    // The paragraph of the view's caret when it is a cell its row does not have (a row written with fewer cells than the
+    // table has columns), which the view shows at the row's end. That place of the source may be the end of the row's
+    // last cell too, and is taken for it (`toView`): only the view's caret says that the caret is in the cell.
+    _missingCell() {
+        const { anchor, caret } = this.selection;
+        const p = anchor === caret ? this.state.paragraphs[this.view.caret?.paragraph] : null;
+        return commands.isMissingCell(p) && p.start === caret ? p : null;
+    }
+
     _onEditCommand(event) {
         event.preventDefault(); // (the view's own editing never runs: the source is the authority)
         this._syncFromView();
         const { command, text } = event.detail;
         const state = this.state, selection = this.selection;
         const collapsed = selection.anchor === selection.caret;
+        const missing = this._missingCell();
         switch (command) {
             case 'insertText':
-                return this.apply(commands.insertText(state, selection, text), 'typing');
+                return this.apply(commands.insertText(state, selection, text, missing), 'typing');
             case 'paste':
                 // (no text to paste -- the clipboard holds a picture, a file, nothing: the selection stays, and the
                 // host is told, which may know what to do with what the clipboard does hold)
@@ -447,7 +458,7 @@ export class MarkdownController extends EventTarget {
                     return;
                 }
                 this.history.seal();
-                this.apply(commands.insertText(state, selection, text), 'paste');
+                this.apply(commands.insertText(state, selection, text, missing), 'paste');
                 return this.history.seal();
             case 'enter':
                 this.history.seal();
@@ -458,8 +469,10 @@ export class MarkdownController extends EventTarget {
                 this.apply(commands.softBreak(state, selection), 'enter');
                 return this.history.seal();
             case 'backspace':
+                if (missing) return undefined; // (nothing in it to take: not the end of the cell before it)
                 return this.apply(commands.backspace(state, selection), collapsed ? 'backspace' : 'delete-selection');
             case 'deleteWordBack':
+                if (missing) return undefined;
                 return this.apply(commands.backspace(state, selection, true), 'backspace');
             case 'delete':
                 return this.apply(commands.deleteForward(state, selection), collapsed ? 'delete' : 'delete-selection');

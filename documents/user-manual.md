@@ -1121,6 +1121,8 @@ of each line.
   cannot hold a bare `|`.
 - A cell is one line: a line break typed or pasted into it becomes a space.
 - Spaces typed at the end of a cell show while the caret is after them.
+- A row written with fewer cells than the table has columns shows the cells it lacks empty.
+  Typing in one of them writes it into the row, with the `|` marks the row lacked.
 - A selection that reaches from one cell into another, or from a cell out of the table, is
   not typed over, deleted or cut: that would take the edges of the cells with it. (Cut still
   copies it.) Bold and the other formats go on each cell's text. To take a table out, select

@@ -137,15 +137,22 @@ export function deleteSelection(state, selection) {
 
 // ---- Typing ------------------------------------------------------------------------------------------------------
 
-/** Text typed or pasted at the caret, over the selection: nothing, over one that reaches across the cells of a table. */
-export function insertText(state, selection, text) {
+/**
+ * Text typed or pasted at the caret, over the selection: nothing, over one that reaches across the cells of a table.
+ * `cell` is the paragraph the caret is in when that is a cell its row does not have (`isMissingCell`), which only the
+ * view's caret can say: such a cell is at the row's end, a place of the source that the end of the row's last cell may
+ * be too, and that place alone is taken for the end of that cell's text.
+ */
+export function insertText(state, selection, text, cell = null) {
     let [a, b] = ordered(selection);
     if (spansCells(state, a, b)) return null;
     text = text.replace(/\r\n?/g, '\n');
-    const paragraph = state.paragraphAt(a);
+    const paragraph = a === b && cell ? cell : state.paragraphAt(a);
     if (paragraph?.kind === 'cell') {
         // (a table cell is one line, and a pipe in it is text: the cell's own pipes stay the cell's)
-        return cellEdit(state, a, b, cellText(text.replace(/\n/g, ' '), backslashesBefore(state.source, a)));
+        const typed = text.replace(/\n/g, ' ');
+        if (a === b && isMissingCell(paragraph)) return typeInMissingCell(state, paragraph, cellText(typed));
+        return cellEdit(state, a, b, cellText(typed, backslashesBefore(state.source, a)));
     }
     if (a === b && paragraph?.kind === 'blank' && /\S/.test(text) && paragraph.lastLine + 1 < state.lines.length) {
         // (text typed on an empty paragraph is a block of its own: the blank line after it is kept)
@@ -194,6 +201,32 @@ function cellEdit(state, from, to, text) {
     const after = source.slice(0, from) + insert + source.slice(to, to + run) + pad + source.slice(to + run);
     if (after === source) return null;
     return result(after, from + text.length);
+}
+
+// The row of its table that a cell's paragraph is of.
+const rowOf = (p) => p.cell.table.block.rows.find((row) => !row.delimiter && row.line === p.firstLine);
+
+/**
+ * Whether a cell's paragraph is a cell its row does not have: the row is written with fewer cells than the table has
+ * columns ("| c" under a header of two), and the view shows the ones it lacks empty, at the row's end.
+ */
+export function isMissingCell(p) {
+    return p?.kind === 'cell' && p.cell.missing === true;
+}
+
+// Text typed into a cell its row does not have: the cell is made, with the pipes the row lacks -- its last cell closed,
+// an empty cell for each one missing before this one -- so that the text is this cell's. Put at the row's end as it
+// was, it was more of the row's last cell ("| c" became "| cx").
+function typeInMissingCell(state, p, text) {
+    if (!text) return null;
+    const source = state.source, row = rowOf(p);
+    let at = state.lineEnd(p.firstLine);
+    while (at > state.marksEnd(p.firstLine) && (source[at - 1] === ' ' || source[at - 1] === '\t')) at--;
+    const last = row.cells[row.cells.length - 1];
+    const closed = source[at - 1] === '|' && (!last || last.right === at - 1);
+    const before = (closed ? '' : ' |') + '  |'.repeat(p.cell.column - row.cells.length) + ' ';
+    const after = source.slice(0, at) + before + text + ' |' + source.slice(state.lineEnd(p.firstLine));
+    return result(after, at + before.length + text.length);
 }
 
 const backslashesBefore = (source, at) => {

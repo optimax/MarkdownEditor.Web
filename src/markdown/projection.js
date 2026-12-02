@@ -442,7 +442,7 @@ class Projector {
                 this.add(builder.finish({
                     kind: 'cell', styleId: styleIdOf(header ? 'table-header' : 'table-cell', quotes, lists), block: leaf,
                     firstLine: row.line, lastLine: row.line, contentStart: start,
-                    cell: { table, row: rowIndex, column, align: leaf.alignments[column] ?? null, header },
+                    cell: { table, row: rowIndex, column, align: leaf.alignments[column] ?? null, header, missing: !cell },
                 }));
             }
             rowIndex++;
@@ -732,6 +732,15 @@ export class Projection {
             const middle = (low + high + 1) >> 1;
             if (paragraphs[middle].start <= offset) low = middle;
             else high = middle - 1;
+        }
+        // (the cells a table's row does not have are at the row's end, and so is the end of the text of its last cell
+        // when no pipe closes it: that place is the text's end, so that what is typed there stays in its cell. A cell
+        // the row lacks is reached by the view's own moves -- Tab, an arrow, a click -- and the place is the first of
+        // them where a pipe closes the row)
+        while (low > 0 && paragraphs[low].cell?.missing && paragraphs[low].start === offset) {
+            const before = paragraphs[low - 1];
+            if (before.firstLine !== paragraphs[low].firstLine || !(before.cell?.missing || before.end === offset)) break;
+            low--;
         }
         const paragraph = paragraphs[low];
         if (offset < paragraph.start) return { paragraph: low, index: 0 };

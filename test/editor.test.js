@@ -134,6 +134,27 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     checkView(editor);
 });
 
+test('a row with fewer cells than its table: typing at its end, and in a cell it lacks', async () => {
+    const start = '| a | b |\n| - | - |\n';
+    const editor = makeEditor(start + '| c');
+    const at = () => [editor.view.caret.paragraph, editor.view.caret.index];
+    editor.select(start.length + 3); // (the end of "c", which is the end of the row: no pipe closes it)
+    equal(at(), [2, 1], 'the end of the cell\'s text, not the cell the row lacks');
+    await type(editor, 'xy');
+    equal([editor.value, at()], [start + '| cxy', [2, 3]], 'typed at the end of the row\'s text: in its cell');
+    // (the cell the row lacks, the view's fourth paragraph: its caret put there, as a click or Tab does)
+    editor.view.setCaret({ paragraph: 3, index: 0 });
+    await press(editor, 'Backspace');
+    await press(editor, 'Delete');
+    await press(editor, 'b', { ctrlKey: true });
+    equal(editor.value, start + '| cxy', 'nothing in it to take, or to make bold');
+    await type(editor, 'zw');
+    equal([editor.value, at()], [start + '| cxy | zw |', [3, 2]], 'typed in it: the cell made');
+    checkView(editor);
+    editor.undo();
+    equal(editor.value, start + '| cxy | z |', 'an undo');
+});
+
 test('Enter at the end of a line inside a paragraph makes two paragraphs, with no empty one between', async () => {
     const editor = makeEditor('first line\nsecond line');
     editor.select(10);
