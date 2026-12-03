@@ -20,12 +20,33 @@ $types = @{
 
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
-$listener.Start()
-Write-Host "Serving $root at http://localhost:$Port/ (Ctrl+C to stop)"
+try {
+    $listener.Start()
+} catch {
+    Write-Host "Cannot serve at http://localhost:$Port/: $($_.Exception.GetBaseException().Message)"
+    exit 1
+}
+# (in a console, Ctrl+C is read as a key, not sent as a signal: the server stops at once, and a batch file that ran it
+# goes on without asking whether to terminate)
+$keys = -not [Console]::IsInputRedirected
+$how = 'Ctrl+C to stop'
+if ($keys) {
+    [Console]::TreatControlCAsInput = $true
+    $how = 'Ctrl+C or Esc to stop'
+}
+Write-Host "Serving $root at http://localhost:$Port/ ($how)"
 
 try {
-    while ($listener.IsListening) {
-        $context = $listener.GetContext()
+    :serving while ($listener.IsListening) {
+        # (waited for in steps: a call that waits until a request comes holds off Ctrl+C until then)
+        $waiting = $listener.GetContextAsync()
+        while (-not $waiting.Wait(100)) {
+            if ($keys -and [Console]::KeyAvailable) {
+                $key = [Console]::ReadKey($true)
+                if ($key.KeyChar -eq [char]3 -or $key.Key -eq 'Escape') { break serving }
+            }
+        }
+        $context = $waiting.Result
         $response = $context.Response
         try {
             $asked = $context.Request.Url.AbsolutePath
@@ -63,5 +84,7 @@ try {
         }
     }
 } finally {
+    if ($keys) { [Console]::TreatControlCAsInput = $false }
     $listener.Stop()
+    Write-Host 'Stopped.'
 }

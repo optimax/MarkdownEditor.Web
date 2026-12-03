@@ -1248,14 +1248,25 @@ asked for `/sample.md` and loaded the server's "Not found: sample.md" as its doc
 demo now checks that answer too (2026-12-02, finding 14 of
 `documents/claude-code-review-2026-12-01.md`).
 
+The server waits for each request in steps of 100 ms (`GetContextAsync`), not in one call
+that returns only when a request comes (`GetContext`), during which PowerShell does not act
+on Ctrl+C: the server could be stopped only by closing its window (2026-12-02, the user:
+"run-test-editor console cannot be closed with Ctrl+C or any other way than bu closing its
+window"). In a console, Ctrl+C is read as a key (`TreatControlCAsInput`), as Esc is, and
+stops the server between two steps; being no signal, it does not reach a batch file that ran
+the server either, which goes on to its end without asking "Terminate batch job (Y/N)?".
+Where its input is not a console (the browser pane's launch configuration), Ctrl+C is the
+signal it was, which the steps let PowerShell act on. A port the server cannot take (another
+program's) is said in one line, and the script ends with exit code 1.
+
 `run-test-editor.bat`, at the root (2026-12-02, the user: "create a run-test.bat in the root to run
 the test WebMark editor"; then "rename run-test.bat to run-test-editor.bat"), opens `demo/webmark.html` in the default browser. It first asks
 for the page at `http://localhost:8765/` (or the port given as its argument): where a server
 answers, such as one another session or window started, it only opens the page. Otherwise it
 runs `tools/serve.ps1` in its own window, and a PowerShell beside it opens the page as soon
-as the server answers, waiting ten seconds at most; closing the window stops the server, and
-a server that cannot start (its port taken by another program) leaves its error on screen
-(`pause`).
+as the server answers, waiting ten seconds at most; Ctrl+C or Esc stops the server, and the
+batch file ends with it (a window that it opened closes), and a server that cannot start
+(its port taken by another program) leaves its error on screen (`pause`).
 
 ------
 

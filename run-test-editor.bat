@@ -1,7 +1,7 @@
 @echo off
 rem Runs WebMark, the example editor (demo\webmark.html), in the default browser. The folder is served at
-rem http://localhost:8765/ by tools\serve.ps1 in this window (close it, or Ctrl+C, to stop the server); where a
-rem server answers there already, such as one another window started, the page is opened from it.
+rem http://localhost:8765/ by tools\serve.ps1 in this window (Ctrl+C or Esc stops the server, and the window with it);
+rem where a server answers there already, such as one another window started, the page is opened from it.
 rem
 rem   run-test-editor.bat [port]
 
