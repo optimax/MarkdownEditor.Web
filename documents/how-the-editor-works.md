@@ -53,7 +53,7 @@ demo/                   the editor, the element in a form, TinyPad,
                         WebMark, an example editor (webmark.html)
 test/                   a browser test runner and the tests
 tools/serve.ps1         a local web server for the demos and tests
-run-test.bat            the server, and WebMark opened in the browser
+run-test-editor.bat     the server, and WebMark opened in the browser
 ```
 
 How they map to MarkdownTools (MaxPad) and to Delphi/Markdown (MarkPad):
@@ -1248,8 +1248,8 @@ asked for `/sample.md` and loaded the server's "Not found: sample.md" as its doc
 demo now checks that answer too (2026-12-02, finding 14 of
 `documents/claude-code-review-2026-12-01.md`).
 
-`run-test.bat`, at the root (2026-12-02, the user: "create a run-test.bat in the root to run
-the test WebMark editor"), opens `demo/webmark.html` in the default browser. It first asks
+`run-test-editor.bat`, at the root (2026-12-02, the user: "create a run-test.bat in the root to run
+the test WebMark editor"; then "rename run-test.bat to run-test-editor.bat"), opens `demo/webmark.html` in the default browser. It first asks
 for the page at `http://localhost:8765/` (or the port given as its argument): where a server
 answers, such as one another session or window started, it only opens the page. Otherwise it
 runs `tools/serve.ps1` in its own window, and a PowerShell beside it opens the page as soon

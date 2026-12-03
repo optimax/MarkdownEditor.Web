@@ -120,10 +120,10 @@ powershell -ExecutionPolicy Bypass -File tools/serve.ps1
 ```
 
 It serves the folder at `http://localhost:8765/`, an address that takes the browser to the
-demo. `run-test.bat`, in the same folder, does it in one step: it starts the server in its
+demo. `run-test-editor.bat`, in the same folder, does it in one step: it starts the server in its
 window (close the window to stop it) and opens WebMark, the example editor, in the default
 browser; where a server answers at the address already, it only opens the page.
-`run-test.bat 8800` uses another port. Any other static server works as well, for example
+`run-test-editor.bat 8800` uses another port. Any other static server works as well, for example
 Python's:
 
 ```bash
