@@ -137,7 +137,7 @@ The agent rules (2026-12-02, the user's decision for every project of theirs): `
 
 **MarkPad beside MaxMark** (2026-12-02, the user: "Whenever MaxMark is mentioned, MarkPad should be, too"; asked whether in the editor's own documents too: "Yes, those too"): `README.md`, `implementation.md` (whose section 9 holds the rule), the user manual, the document and this file name MarkPad wherever they name MaxMark or MaxPad. What they say of MarkPad was checked in its manual and its source (`Delphi/Markdown`), and where it differs they say so: MarkPad has no document of its editing rules; a selection from the start of a paragraph's text takes the marker there only with the whole text and its end; no raw line-ending marks were found in it. Not changed: the comments in the source, which name MaxPad alone (the user, asked whether they should name MarkPad too: "Leave the comments"), and the user's words where they are quoted.
 
-`TO-DO.md` has no task left.
+`TO-DO.md` has three open tasks, split on 2026-12-02 from one entry that was written when MaxMark took this editor's rule for a selection from the start of a paragraph's text: "Text Left by a Selection From the Start of an Item's Text Joins the Item Above" (a fault to fix, with what MaxMark's tests expect), "Can a Selection End at the Start of the Next Paragraph's Text, and What Should It Take?" (a check, and a question for the user if it can), and "MaxMark's and MarkPad's Rule for a Selection From the Start of a Paragraph's Text Is Described as It Was" (two passages to correct, after the other two). None is started.
 
 ## Design decisions
 
