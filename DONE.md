@@ -1050,3 +1050,12 @@ The tooltip does not give the full path of the file being edited. These are loca
 
 **Recommended: a folder opened once.** It is the most a page can truly know, and it needs no typing. A full path would need WebMark to be a program of its own in place of a page (a desktop shell round it), which is a different project: say if that is what is wanted. Until this is answered the tooltip stays as it is.
 
+## [DONE] Caret Behind Paragraph Mark
+
+![pasted-4](<TO-DO.images/pasted-4.png>)
+
+In an empty paragraph, caret is positioned to the right of the paragraph mark. It should be the opposite.
+
+Done (commit 9d1e52c): the caret is drawn before the ¶ of an empty paragraph, as it is before the ¶ at the end of a paragraph with text. With the marks on, the end of a paragraph is a span holding a zero-width space, with the ¶ drawn before it by CSS, and the browser gives it two rectangles, the ¶ and the space; the caret took the last one's left, which is right of the ¶. It takes the left of the first rectangle on the end's last line now (`_eolRect` in `src/view/VirtualTextView.js`). The same mistake left the ¶ out of a selection that goes past a paragraph's end, which was drawn from right of the ¶: it is drawn over it now. This holds in the raw Markdown view too, which is the same view. A test in `test/view.test.js` holds both (it fails without the fix).
+
+Checked in the demo, in the Claude desktop app's browser pane (Chrome): the marks on, Enter twice at the end of the quote, the caret seen left of the empty paragraph's ¶; a line break typed after a letter, the caret before the ¶ again; Shift+Up over paragraph ends, the ¶ highlighted. Tests: 132 passed, 0 failed, with `?steps=150` too. Not tried in another browser.
