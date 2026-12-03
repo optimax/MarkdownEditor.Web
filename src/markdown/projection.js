@@ -500,20 +500,48 @@ class Projector {
         this.add(paragraph);
     }
 
-    // The list a blank line is between two items of (or in an item of), if any.
+    // The list a blank line is a paragraph of, if any: one between two blocks of an item of it, or between two of its
+    // items when the line's white space reaches the text of the outermost item it is in. An empty line between two
+    // items that does not reach it is no paragraph of the list: text typed on it ends every list, so it is an empty
+    // paragraph of the top level, as the one after a list is. (MaxPad's `ProjectBlankLinesIn`, its "BUG: List
+    // Persists" of 2026-10-28: Enter on an empty item in the middle of a list left a paragraph drawn as the list's,
+    // further in, which went to the margin when something was typed in it.)
     listAround(line) {
         let before = line - 1, after = line + 1;
         while (before >= 0 && !this.cover[before] && !this.itemStartingOn(before)) before--;
         while (after < this.lines.length && !this.cover[after] && !this.itemStartingOn(after)) after++;
         if (before < 0 || after >= this.lines.length) return null;
+        const blockOn = (at) => this.cover[at] ?? this.itemStartingOn(at);
         const listsOf = (at) => {
             const lists = [];
-            let block = this.cover[at] ?? this.itemStartingOn(at);
-            for (; block; block = block.parent) if (block.type === 'list') lists.push(block);
+            for (let block = blockOn(at); block; block = block.parent) if (block.type === 'list') lists.push(block);
             return lists;
         };
         const above = listsOf(before), below = new Set(listsOf(after));
-        return above.find((list) => below.has(list)) ?? null;
+        const list = above.find((each) => below.has(each)) ?? null;
+        if (!list) return null;
+        const itemOn = (at) => {
+            let block = blockOn(at);
+            while (block && block.parent !== list) block = block.parent;
+            return block;
+        };
+        if (itemOn(before) === itemOn(after)) return list;
+        // (the outermost item the line before is in; one that a quote is round is left the list's, as MaxPad's)
+        let outermost = null, quoted = false;
+        for (let block = blockOn(before); block; block = block.parent) {
+            if (block.type === 'item') {
+                outermost = block;
+                quoted = false;
+            } else if (block.type === 'blockquote') {
+                quoted = true;
+            }
+        }
+        if (!outermost || quoted) return list;
+        let columns = 0;
+        for (const ch of this.source.slice(this.lines[line].start, this.lines[line].end)) {
+            columns += ch === '\t' ? 4 - (columns % 4) : 1;
+        }
+        return columns >= outermost.markerOffset + outermost.padding ? list : null;
     }
 }
 

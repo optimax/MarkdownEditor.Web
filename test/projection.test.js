@@ -73,6 +73,22 @@ test('an empty item of a list has the style and the marker of the items beside i
     equal([bullets[1] === bullets[0], bullets[3] === bullets[2], bullets[2] === bullets[0]], [true, true, false]);
 });
 
+test('an empty line between two items of a list is a plain empty paragraph, unless indented as the item\'s text', () => {
+    // (text typed on it ends every list: MaxPad's ProjectBlankLinesIn, its "BUG: List Persists". It was the list's,
+    // drawn further in, and went to the margin when something was typed in it: Enter twice in the middle of a list)
+    equal(styles('1. a\n2. b\n\n\n3. c'), ['list.l1', 'list.l1', 'blank', 'list.l1']);
+    equal(styles('- a\n\n\n\n- b'), ['bullet.l1', 'blank', 'blank', 'bullet.l1']);
+    equal(styles('- a\n  - b\n\n\n  - c'), ['bullet.l1', 'bullet.l2', 'blank', 'bullet.l2']);
+    equal(styles('- a\n  - b\n\n\n- c'), ['bullet.l1', 'bullet.l2', 'blank', 'bullet.l1']);
+    equal(styles('1. a\n\n  \n2. b'), ['list.l1', 'blank', 'list.l1'], 'two spaces do not reach the text after "1. "');
+    // (white space that reaches the text of the outermost item: a paragraph of the list still)
+    equal(styles('1. a\n\n   \n2. b'), ['list.l1', 'list.l1', 'list.l1']);
+    equal(styles('- a\n  - b\n\n  \n  - c'), ['bullet.l1', 'bullet.l2', 'bullet.l2', 'bullet.l2']);
+    // (between two blocks of one item it is the item's; after a list it is plain, as ever)
+    equal(styles('- a\n\n\n  b'), ['bullet.l1', 'bullet.l1', 'bullet.l1']);
+    equal(styles('- a\n\n\nb'), ['bullet.l1', 'blank', 'p']);
+});
+
 test('every paragraph is its stretch of the source', () => {
     const source = '# T\n\n> q *e*\n> r\n\n- a\n  - b\n\n```js\nx\n```\n\n| a | b |\n|---|---|\n| 1 |\n\n---\n\n\ntext';
     const doc = parseMarkdown(source);
