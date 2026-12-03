@@ -130,6 +130,24 @@ test('Delete over a selection from an item\'s start of text sets what is left ap
     equal(editor.value, start, 'and one undo for both');
 });
 
+test('Delete over a selection that ends at the start of the next item\'s text leaves that item an item', async () => {
+    const start = '1. one\n2. two\n3. three';
+    for (const key of ['Delete', 'Backspace']) {
+        const editor = makeEditor(start);
+        editor.select(3, 10); // (from the start of the first item's text to the start of the second's: Shift+Down)
+        await press(editor, key);
+        equal(editor.value, '2. two\n3. three', `${key}: the first item's line goes, and the second keeps its marker`);
+        equal(editor.selection, { anchor: 3, caret: 3 }, 'the caret at the start of the second item\'s text');
+        equal(editor.blockType, 'number', 'still an item of the numbered list');
+        checkView(editor);
+        editor.undo();
+        equal([editor.value, editor.selection], [start, { anchor: 3, caret: 10 }], 'one undo: the items, and the selection');
+        editor.redo();
+        equal(editor.value, '2. two\n3. three');
+        checkView(editor);
+    }
+});
+
 test('typing, Enter in a list, and leaving it', async () => {
     const editor = makeEditor('- a');
     editor.select(3);

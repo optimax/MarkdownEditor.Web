@@ -520,6 +520,23 @@ Delete:
 
 Enter and Shift+Enter over such a selection delete it the same way, and then make their break.
 
+A selection that goes on to the start of the next paragraph's text leaves that paragraph as it is, with its marker. Shift+Down from the start of a list item's text selects the item, up to the start of the next item's text, and Delete then takes the item and leaves the next one an item:
+
+```markdown
+1. «one
+2. »two
+3. three
+```
+
+Delete:
+
+```markdown
+2. ¦two
+3. three
+```
+
+Cut and Copy take the same: the first item with its marker, and nothing of the second. It is the same before a heading, which keeps its `#` marks. A selection that starts inside the first item's text is deleted as it is selected, and what is left of the two items is one item.
+
 ## 10. Paragraphs and line breaks
 
 ### 10.1 Enter
@@ -2315,7 +2332,6 @@ To change the Markdown at a place of the view yourself, `offsetAt(position)` giv
   and is then given the `drop`.
 - **Pasting** takes the clipboard's plain text: formats copied from a web page or a word
   processor are not turned into Markdown.
-- **Deleting a list item selected with Shift+Down** (from the start of its text to the start of the next item's) takes the next item's marker off as well: to delete an item and leave the next one as it is, select to the end of the item's own line (Shift+End) and press Delete twice, once for the item and once for the empty line it leaves. Whether Shift+Down is to do the same is being decided.
 - **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as WebMark (`demo/webmark.html`) does.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.

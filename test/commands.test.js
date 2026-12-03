@@ -380,7 +380,6 @@ test('text left by a selection that took its paragraph\'s marker is set apart fr
     check(erase, 'a\n#«# Ti»tle', 'a\n\n¦tle'); // (from inside the hashes, shown at the caret)
     check(erase, 'a\n«# Ti»tle', 'a\n\n¦tle'); // (from the start of the line)
     check(erase, 'x\n- «a\n- b »c', 'x\n\n¦c'); // (over two items: what is left of the second)
-    check(erase, 'x\n- «a\n- »b', 'x\n\n¦b');
     // (nothing is put in where nothing would continue: after a heading, a blank line, code, a table, at the start)
     check(erase, '# A\n# «B »c', '# A\n¦c');
     check(erase, '- a\n\n- «b »c', '- a\n\n¦c');
@@ -401,6 +400,60 @@ test('text left by a selection that took its paragraph\'s marker is set apart fr
     check((state, selection) => commands.insertText(state, selection, 'x'), '- a\n- «b »c', '- a\n- x¦c');
     const { source, selection } = parse('- a\n- «b »c');
     equal(commands.copiedText(new MarkdownState(source), selection), '- b ');
+});
+
+test('a selection from the start of a paragraph\'s text to the start of a later one\'s leaves that one its marker', () => {
+    // (the lines before the later paragraph go whole and it stays what it was, the caret at the start of its text:
+    // the user, 2026-12-02, "Yes, keep it". MaxPad's cases: DeleteTests,
+    // ASelectionOfAWholeParagraph_GoesWithWhatIsInFrontOfIt. Shift+Down from the start of an item's text ends there)
+    const erase = commands.deleteSelection; // (Cut's, too)
+    for (const command of [erase, commands.deleteForward, commands.backspace]) {
+        check(command, '- «a\n- »b', '- ¦b');
+        check(command, '1. «one\n2. »two\n3. three', '2. ¦two\n3. three');
+    }
+    check(erase, '- a\n- «b\n- »c', '- a\n- ¦c');
+    check(erase, '- «a\n- b\n- »c', '- ¦c'); // (over an item between them)
+    check(erase, '- «a\n\n- »b', '- ¦b'); // (the blank line between them goes with the first)
+    check(erase, '- [ ] «a\n- [ ] »b', '- [ ] ¦b'); // (a task: the caret after its box)
+    check(erase, '# «A\n\n# »B', '# ¦B');
+    check(erase, '> «q\n>\n> »r', '> ¦r');
+    check(erase, '- «a\n  - »b', '  - ¦b'); // (an item of a list in the first: its line as it is written)
+    check(erase, '- «a\n- »', '- ¦'); // (an empty item)
+    check(erase, '«a\n\n    »code', '    ¦code'); // (a line of code keeps its indentation)
+    check(erase, '- «a\n-» b', '- ¦b'); // (the end inside the later one's marker, shown at the caret)
+    // (from the start of the first one's line, of a paragraph with nothing in front of it, and of an empty paragraph:
+    // MaxPad leaves these three as they are)
+    check(erase, '«- a\n- »b', '- ¦b');
+    check(erase, '«a\n\n- »b', '- ¦b');
+    check(erase, 'a\n\n«\n- »b', 'a\n\n- ¦b');
+    check(erase, '> a\n>\n>«\n> - »b', '> a\n>\n> - ¦b'); // (an empty paragraph of a quote goes with its ">")
+    // (under a line of a paragraph the later one stays what it was: a bullet starts a list there, an item numbered 2
+    // would be more of the paragraph, and a blank line goes before it)
+    check(erase, 'x\n- «a\n- »b', 'x\n- ¦b');
+    check(erase, 'x\n1. «a\n2. »b', 'x\n\n2. ¦b');
+    check(erase, '> x\n> 1. «a\n> 2. »b', '> x\n>\n> 2. ¦b');
+    // (not from the start of the text, nor the end of it alone: what is left joins the later one's text, as ever)
+    check(erase, '- a«b\n- »c', '- a¦c');
+    check(erase, '- a«\n- »b', '- a¦b');
+    // (to the start of the later one's line, to a paragraph with nothing in front of it, to the end of its text: as ever)
+    check(erase, '- «a\n»- b', '¦- b');
+    check(erase, '«A\n\n»# text', '¦# text');
+    check(erase, '- «a\n\n»text', '¦text');
+    check(erase, '- «a\n- b»', '¦');
+    check(erase, '«text\n\n| »a | b |\n| --- | --- |', null); // (into a table's cell: not deleted, as ever)
+    // (a paragraph with only its item's indentation in front of it has no marker to keep: as ever, and never code)
+    check(erase, '- «a\n\n  »b', '¦b');
+    check(erase, '10. «a\n\n    »b', '¦b');
+    // (Copy takes the same lines, and nothing of the later paragraph; Enter deletes them first)
+    const copy = (text) => {
+        const { source, selection } = parse(text);
+        return commands.copiedText(new MarkdownState(source), selection);
+    };
+    equal(copy('- «a\n- »b'), '- a\n');
+    equal(copy('1. «one\n2. »two\n3. three'), '1. one\n');
+    equal(copy('- a«b\n- »c'), 'b\n- ');
+    // (text typed over the selection takes the selection's place only, as ever)
+    check((state, selection) => commands.insertText(state, selection, 'x'), '- «a\n- »b', '- x¦b');
 });
 
 test('inline formats on a selection', () => {
