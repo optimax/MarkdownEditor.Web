@@ -141,7 +141,7 @@ comes with it.
   page uses updates it too; its chapter 38 lists the known limits, and a fix takes its entry
   off.
 - **`README.md`** keeps its tables of options, members, events and keys current.
-- **MarkPad beside MaxMark.** Wherever a document here mentions MaxMark (or MaxPad, its old name), it mentions MarkPad too (2026-12-02, the user: "Whenever MaxMark is mentioned, MarkPad should be, too"; asked whether in the editor's own documents as well as in what they say of WebMark: "Yes, those too"). Say of MarkPad only what its manual or its source shows (`Delphi/Markdown`: `MarkPad/Documents/user-manual-markpad.md`, `MarkPad/implementation.md`, `MarkPad/Source`, `RichText/Source`, `MarkdownParser/Source`); where MarkPad differs from MaxMark, or was not checked, say that instead. Words of the user's that are quoted stay as they were said.
+- **MarkPad beside MaxMark.** Wherever a document here mentions MaxMark (or MaxPad, its old name), it mentions MarkPad too (2026-12-02, the user: "Whenever MaxMark is mentioned, MarkPad should be, too"; asked whether in the editor's own documents as well as in what they say of WebMark: "Yes, those too"). Say of MarkPad only what its manual or its source shows (`Delphi/Markdown`: `MarkPad/Documents/user-manual-markpad.md`, `MarkPad/implementation.md`, `MarkPad/Source`, `RichText/Source`, `MarkdownParser/Source`); where MarkPad differs from MaxMark, or was not checked, say that instead. Words of the user's that are quoted stay as they were said. The comments in the source, which name MaxPad alone for the C# classes and files they cite, stay as they are (2026-12-02, the user, asked whether they should name MarkPad too: "Leave the comments").
 
 ------
 
