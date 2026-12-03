@@ -8,13 +8,7 @@ Title: TO-DO
 >
 ---
 
-## Save Icon
-
-![pasted-2](<TO-DO.images/pasted-2.png>)
-
-This icon has lost any resemblance to its prototype: a diskette. It needs to be square, not skinny and tall. Make it a pixel or two wider than tall, in fact.
-
-## The List Commands Take an Empty List Item for a Paragraph
+## [WORKING] The List Commands Take an Empty List Item for a Paragraph
 
 Found while doing "List Indentation While Editing" (commit 9044b0e), with real keys in the demo.
 
