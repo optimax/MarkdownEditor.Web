@@ -1006,16 +1006,6 @@ With the caret on an item that has no text yet (`2. ` between `1. a` and `3. c`)
 
 **Done when** `blockType` on an empty item is its list's type, the list command that made it takes it out of its list, the other list commands change its kind, tests hold both, and it is tried with real keys.
 
-## List Indentation While Editing
-
-![pasted](<TO-DO.images/pasted.png>)
-
-When inserting an item into a list, the indentation seems too deep while the items is still empty. As soon as something is typed in, the number 3 list item jumps and aligns with the other numbers. Otherwise it stays deeply indented even when the caret is not on it.
-
-Done (commit 9044b0e): an item with nothing on its line was styled one list level deeper than the items beside it, `list.l2` in a list of `list.l1`. `placeOf` in `src/markdown/projection.js`, asked for the place of the item itself (`emptyItem`), counted the item's own list twice: once on the way up from the item, and once more for the item. So the empty item was drawn further in, a bullet with the next level's mark too, with the caret on it or not, and came back to its place when something was typed in it and its paragraph was a block of the item. The list is counted once now.
-
-Checked: `test/index.html?steps=150`, 129 passed, 0 failed (Chrome, the Claude desktop app's browser pane), with a test in `test/projection.test.js` (numbered and bulleted items, an item of a list in an item, a list in a quote, and the markers). Tried with real keys in `demo/index.html`: Enter at the end of the second item of a numbered list, the new item's number in line with the others with the caret on it and after the caret left it; Enter at the end of a bullet of a list in an item. Section 6.3 of `documents/how-the-editor-works.md` says it. Found on the way, and a task of its own in `TO-DO.md`: the list commands take an empty item for a paragraph.
-
 Done (commit b97bb5d): `itemOf` in `src/markdown/blocks.js` starts at the paragraph's block, which for an item with no text is the item itself. `blockType` on such an item is its list's type (`number`, `bullet`; an empty item of a list in an item has its own list's kind, not the outer item's), the toolbar shows the list's button pressed, and the demo's status bar says "number". The command of its own list takes it out of the list, an empty paragraph where it was, as Enter on an empty item does (`1. a`, `2. ¦`, `3. c` is `1. a`, an empty line, `¦`, `3. c`); another list's command changes its kind (`2. ` is `- `), the task command makes it `- [ ] `, and a heading's an empty heading. Nothing else asks `itemOf`: the editing commands go by the paragraph's `itemLine`, which an empty item had already.
 
 Left as it is, and not asked for: a selection of several items with an empty one among them (`- «a`, `- `, `- b»`), taken out of its list, leaves one empty paragraph more than it should between them, each of the two paragraphs putting its own blank line before it. Before this change the command did nothing with such a selection. Say if it should be put right.
