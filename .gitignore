@@ -1,6 +1,9 @@
 # MarkdownEditor.Web: plain JavaScript, no build step and no dependencies, so there is no
 # build output to ignore; only what editors, tools and the operating system leave behind.
 
+# Downloads kept beside the project, never committed
+.downloads/
+
 # Claude Code's local settings and its worktrees (its launch.json starts the server for
 # Claude's browser)
 .claude/
