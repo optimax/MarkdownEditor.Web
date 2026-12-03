@@ -54,26 +54,6 @@ Found with the task above ("Text Left by a Selection From the Start of an Item's
 
 **Recommended: yes.** Shift+Down and Delete is how a line is deleted, and the item after it should not change. It is what you decided for MaxMark on 2026-09-24, and MarkPad's tests hold the same. Until this is answered it stays as it is ("no").
 
-## MaxMark's and MarkPad's Rule for a Selection From the Start of a Paragraph's Text Is Described as It Was
-
-Found with the task "Text Left by a Selection From the Start of an Item's Text Joins the Item Above". Do it after that task and the one after it: it reports what they change and find.
-
-**What is out of date.**
-
-- Section 7.2 of `documents/how-the-editor-works.md`, the paragraph after the table of commands: "MaxPad, until it does, takes the marker only with the paragraph's whole text and its end (its `Deletion`), and so does MarkPad (`Deletion` in `MarkPad.Editing.Controller.pas`)."
-- `handoff.md`: "MaxMark is to follow: the task is in MarkdownTools' `TO-DO.md` ... Both were written in another session and are not committed there."
-
-**What is so.** Since MarkdownTools commit `c486211` (2026-12-02) MaxMark takes the marker as this editor does, however little of the text the selection takes. MarkPad, as its source was on 2026-12-02, still takes it only with the paragraph's whole text and its end (`Deletion` in `MarkPad.Editing.Controller.pas`; `Tests.EditingDelete.pas`): check that this is still so before writing it.
-
-**What to do.** Correct the two passages, naming MarkPad beside MaxMark (`implementation.md`, section 9). Say where the three editors differ once the two tasks above are done:
-
-- what the first task leaves as a difference from MaxMark, which should be nothing (if Enter or Shift+Enter over the selection still differ, say how);
-- what the second task found: that the selection cannot be made here, or that it can and what each editor does with it; if its question is still waiting for the user, say that it is being asked.
-
-Look at chapter 9.3 of `documents/user-manual.md` too: it states the rule for writers, and should not say anything of MaxMark or MarkPad that is no longer so.
-
-**Done when** the two passages, and the manual if it needed it, say what is true of MaxMark and of MarkPad. Only documents change, so no test is run for it.
-
 ## [QUESTION] A Selection of an Item's Marker Alone, Deleted, Leaves Its Text in the Item Above
 
 Found while doing "Text Left by a Selection From the Start of an Item's Text Joins the Item Above" (commit 63a6ba3), with real keys in the demo.

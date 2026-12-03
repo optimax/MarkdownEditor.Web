@@ -856,3 +856,29 @@ Done (commit 63a6ba3): `deleteSelection` puts a line ending before the text that
 Guessed, and said in section 7.2 of `documents/how-the-editor-works.md`: a range from the very start of the line (Shift+Home from inside the text, which takes the marker shown at the caret with it) is set apart too, which MaxMark's `Deletion` leaves as it is. Not done, and asked of the user instead: a selection of the marker alone (the task "A Selection of an Item's Marker Alone, Deleted, Leaves Its Text in the Item Above").
 
 Tests: `test/commands.test.js` and `test/editor.test.js`; 126 passed, 0 failed, with `?steps=150`. Tried with real keys in the demo (the Claude desktop app's browser pane, Chrome): the first word of a second item selected and deleted, Ctrl+Z, and Shift+Home with Backspace. Not tried: Cut with a real clipboard, and any other browser.
+
+## [DONE] MaxMark's and MarkPad's Rule for a Selection From the Start of a Paragraph's Text Is Described as It Was
+
+Found with the task "Text Left by a Selection From the Start of an Item's Text Joins the Item Above". Do it after that task and the one after it: it reports what they change and find.
+
+**What is out of date.**
+
+- Section 7.2 of `documents/how-the-editor-works.md`, the paragraph after the table of commands: "MaxPad, until it does, takes the marker only with the paragraph's whole text and its end (its `Deletion`), and so does MarkPad (`Deletion` in `MarkPad.Editing.Controller.pas`)."
+- `handoff.md`: "MaxMark is to follow: the task is in MarkdownTools' `TO-DO.md` ... Both were written in another session and are not committed there."
+
+**What is so.** Since MarkdownTools commit `c486211` (2026-12-02) MaxMark takes the marker as this editor does, however little of the text the selection takes. MarkPad, as its source was on 2026-12-02, still takes it only with the paragraph's whole text and its end (`Deletion` in `MarkPad.Editing.Controller.pas`; `Tests.EditingDelete.pas`): check that this is still so before writing it.
+
+**What to do.** Correct the two passages, naming MarkPad beside MaxMark (`implementation.md`, section 9). Say where the three editors differ once the two tasks above are done:
+
+- what the first task leaves as a difference from MaxMark, which should be nothing (if Enter or Shift+Enter over the selection still differ, say how);
+- what the second task found: that the selection cannot be made here, or that it can and what each editor does with it; if its question is still waiting for the user, say that it is being asked.
+
+Look at chapter 9.3 of `documents/user-manual.md` too: it states the rule for writers, and should not say anything of MaxMark or MarkPad that is no longer so.
+
+**Done when** the two passages, and the manual if it needed it, say what is true of MaxMark and of MarkPad. Only documents change, so no test is run for it.
+
+Done (commit 34b304a): section 7.2 of `documents/how-the-editor-works.md` says that MaxMark has taken the rule since MarkdownTools' `c486211`, and that MarkPad has not: its `Deletion` (`MarkPad.Editing.Controller.pas`, read on 2026-12-02) takes the marker only with the paragraph's whole text and its end, so `# «Title »here` is `# ¦here` there. `handoff.md` no longer says that MaxMark is to follow: both of MarkdownTools' tasks are done there (`c486211`, and `b3b71b1` for Cut over a selection across cells).
+
+Where the editors differ now, as the section says: a range from the very start of the line is set apart here and not in MaxMark; a selection of the marker alone is deleted as it is in both, and asked of the user; a selection that ends at the start of the next paragraph's text takes that paragraph's marker here and not in MaxMark or MarkPad, and is asked of the user; and, found while checking, a range that takes the whole of a bold construct at the start of the text takes the marker here (`# **«Bold»** x` is `¦ x`), where MaxMark's `Deletion` would not (what MaxMark leaves of that line was not tried). Enter and Shift+Enter over the selection are Delete and then the break in both, so the first task left no difference there.
+
+Chapter 9.3 of the user manual names neither editor and needed no change. Only documents changed, and no test was run for it. Guessed: that the difference found with the bold construct needs no question of its own; say if it does.
