@@ -1017,3 +1017,21 @@ TODO: There still is a problem when the paragraph after 2 is plain.
 Done (commit 70b08d2), for what the line above says: after Enter on an empty item in the middle of a list (Enter twice at the end of item 2), the empty paragraph that is left between the items was styled as the list's, `list.l1`, and drawn at the items' text; text typed in it ends the list, so it went to the margin with the first letter. An empty line between two items whose white space does not reach the text of the outermost item it is in is a plain empty paragraph now (style `blank`), at the margin, where what is typed in it stays (`listAround` in `src/markdown/projection.js`). One between two blocks of one item, or indented as the item's text, is still the list's. It is MaxMark's rule and MarkPad's (`ProjectBlankLinesIn` in `MaxMark.Projection/MarkdownProjection.cs` and in `MarkPad.Projection.pas`, from MaxMark's "BUG: List Persists" of 2026-10-28). Guessed: that this is the case meant by "when the paragraph after 2 is plain"; with Enter once at the end of the last item, a plain paragraph following the list, the new item was in line already.
 
 Checked: `test/index.html?steps=150`, 131 passed, 0 failed (Chrome, the Claude desktop app's browser pane), with a test in `test/projection.test.js`. Tried with real keys in `demo/index.html`: Enter twice at the end of the second of three numbered items (an empty paragraph at the margin), then a letter typed (it stays there). Section 6.2 of `documents/how-the-editor-works.md` says it.
+
+## [DONE] Save Icon
+
+![pasted-2](<TO-DO.images/pasted-2.png>)
+
+This icon has lost any resemblance to its prototype: a diskette. It needs to be square, not skinny and tall. Make it a pixel or two wider than tall, in fact.
+
+Done (commit 8bb078c): the Save icon of WebMark's toolbar (`ICONS.save` in `demo/webmark/app.js`) is a diskette 18 units wide and 16 tall in the icons' square of 24, where it was 14 wide and 18 tall: its body with the cut corner, the shutter at the top and the label at the bottom. Drawn at the toolbar's 18 pixels with its stroke it measures 14.8 by 13.3 pixels, one and a half wider than tall (measured in the page: the drawing's box and the stroke's width).
+
+Checked by looking at `demo/webmark.html` in the Claude desktop app's browser pane (Chrome), at 100%. No test draws the toolbar's icons, so none was run for it. Guessed: that the icon meant is WebMark's, the only Save icon there is (the editor's own toolbar has none, and the demo's "Download .md" is a button with words).
+
+![pasted-3](<TO-DO.images/pasted-3.png>)
+
+TODO: Now the icon is too wide. Make it square.
+
+Done (commit de6183b), for what the line above says: the icon is a square, 16 by 16 units in the icons' square of 24 (`ICONS.save` in `demo/webmark/app.js`): 13.3 by 13.3 pixels as the toolbar draws it, stroke included (measured in the page). It keeps the height it had and loses two units of width; the shutter and the label are narrower to match.
+
+Checked by looking at `demo/webmark.html` in the Claude desktop app's browser pane (Chrome), at 100%. No test draws the toolbar's icons, so none was run for it. Guessed: 16 by 16 and not 18 by 18, the height having drawn no remark.
