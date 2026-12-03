@@ -8,7 +8,13 @@ Title: TO-DO
 >
 ---
 
-## [QUESTION] A Selection of an Item's Marker Alone, Deleted, Leaves Its Text in the Item Above
+## List Indentation While Editing
+
+![pasted](<TO-DO.images/pasted.png>)
+
+When inserting an item into a list, the indentation seems too deep while the items is still empty. As soon as something is typed in, the number 3 list item jumps and aligns with the other numbers. Otherwise it stays deeply indented even when the caret is not on it.
+
+## A Selection of an Item's Marker Alone, Deleted, Leaves Its Text in the Item Above
 
 Found while doing "Text Left by a Selection From the Start of an Item's Text Joins the Item Above" (commit 63a6ba3), with real keys in the demo.
 
@@ -36,6 +42,8 @@ gives
 **Recommended: yes.** Someone who deletes the marker wants a paragraph, and the two ways of taking a marker off would then agree. MaxMark deletes such a selection as it is, as this editor does now, so "yes" would be one more difference from MaxMark, to be said in the documents; MarkPad was not tried. Until this is answered it stays as it is ("no").
 
 Deleting a part of the marker (the `-` alone) stays plain editing of the syntax either way.
+
+A: (Yes)
 
 # END-OF-TO-DO
 
