@@ -882,3 +882,57 @@ Done (commit 34b304a): section 7.2 of `documents/how-the-editor-works.md` says t
 Where the editors differ now, as the section says: a range from the very start of the line is set apart here and not in MaxMark; a selection of the marker alone is deleted as it is in both, and asked of the user; a selection that ends at the start of the next paragraph's text takes that paragraph's marker here and not in MaxMark or MarkPad, and is asked of the user; and, found while checking, a range that takes the whole of a bold construct at the start of the text takes the marker here (`# **«Bold»** x` is `¦ x`), where MaxMark's `Deletion` would not (what MaxMark leaves of that line was not tried). Enter and Shift+Enter over the selection are Delete and then the break in both, so the first task left no difference there.
 
 Chapter 9.3 of the user manual names neither editor and needed no change. Only documents changed, and no test was run for it. Guessed: that the difference found with the bold construct needs no question of its own; say if it does.
+
+## [DONE] Can a Selection End at the Start of the Next Paragraph's Text, and What Should It Take?
+
+Found with the task above ("Text Left by a Selection From the Start of an Item's Text Joins the Item Above"), for the record and to check.
+
+**The case.** A selection from the start of one paragraph's text to the start of the next paragraph's text, after that one's marker: `- «a` / `- »b`.
+
+| Editor | Deleted, it leaves | Why |
+| --- | --- | --- |
+| This one | `¦b` | `selectedRange` takes the second item's marker too (tried 2026-12-02: `deleteSelection` gives `b`, and Copy takes `- a` / `- `) |
+| MaxMark | `- ¦b` | it takes the lines before that paragraph whole and leaves the later paragraph's marker (the user's decision for MaxMark, 2026-09-24; `Deletion` and `InFrontOfALaterParagraph`) |
+| MarkPad | `- ¦b` | as MaxMark: its `Deletion` takes the lines before the later line whole and puts the caret at the start of that line's text, and its test holds it (`Tests.EditingDelete.pas`: `- «a\n- »b` gives `- ¦b`; looked up 2026-12-02) |
+
+**What to do.**
+
+1. Find out whether a user can make this selection in the editor at all. Try, with real keys and the mouse in `demo/index.html`, on two items and on a paragraph before a heading: Shift+End and then Shift+Right; Shift+Down from the start of an item's text; Shift+Ctrl+Right; a drag that ends at the start of the next item's text; a double and a triple click with Shift. The view steps over hidden syntax, so the caret may never stop between a marker and its text from the left: say which of them ends there.
+2. If none does: say so in section 7.2 of `documents/how-the-editor-works.md` (the case, what `selectedRange` would do with it, and that no key or click makes it), and the task is done.
+3. If one does: do not change the rule. Put the question to the user here, as `TO-DO-INSTRUCTIONS.md` asks (the case with its example, the two outcomes in plain words, which one is recommended and why), mark this task `[QUESTION]`, and go on with the next task.
+
+**Done when** the finding is in the document, and the question is asked or shown not to be needed. No source changes without the user's answer.
+
+**Found (2026-12-02, with real keys in the demo): the selection can be made, with one key.** With the caret at the start of an item's text, Shift+Down selects to the start of the next item's text; so do Shift+End and then Shift+Right three times (to the next line's start, then over the two characters of its marker, which shows once the caret is on that line). The finding is in section 7.2 of `documents/how-the-editor-works.md`, and chapter 38 of the user manual lists it. Nothing in the source was changed.
+
+**The situation.** To delete an item of a list, a writer puts the caret at the start of its text, presses Shift+Down and then Delete. The item goes, as meant, and so does the marker of the item after it:
+
+```markdown
+1. «one
+2. »two
+3. three
+```
+
+**Delete gives**
+
+```markdown
+¦two
+3. three
+```
+
+"two" is no item any more. And since a list that starts at 3 cannot begin right under a paragraph, Markdown reads `3. three` as more of that paragraph: the rest of the list is one paragraph, "two 3. three". With bullets, `- «a` / `- »b` leaves `b`, a paragraph, where `- b` was meant.
+
+Q: Should a selection that ends at the start of the next paragraph's text leave that paragraph's marker, as MaxMark and MarkPad do?
+
+- Yes, as MaxMark and MarkPad: what is selected goes, and the next item stays an item: `2. ¦two` / `3. three`, and `- ¦b`. Cut and Copy take the same: the first item with its marker and its line ending, and nothing of the second.
+- No, as it is now: the next item's marker goes too, and it becomes a paragraph.
+
+Recommended: yes. Shift+Down and Delete is how a line is deleted, and the item after it should not change. It is what you decided for MaxMark on 2026-09-24, and MarkPad's tests hold the same.
+
+A: Yes, keep it. (The user, 2026-12-02, in the session's conversation, where the question was put as "After Shift+Down and Delete on a list item, should the next item keep its marker?")
+
+Done (commit a38d746): a selection from the start of a paragraph's text that ends in a later paragraph, in what its block puts in front of its text or at the start of that text, takes the lines before that paragraph whole and nothing of it (`wholeLinesBefore` in `src/markdown/commands.js`, asked by `selectedRange`). `- «a`, `- »b` deleted is `- ¦b`, and `1. «one`, `2. »two`, `3. three` is `2. ¦two`, `3. three`, the caret at the start of the next item's text (`linesDeleted`). Delete, Backspace, Cut, Enter and Shift+Enter over the selection follow it, and Copy takes `- a` with its line ending and nothing of the second item. Text typed or pasted over the selection replaces the selection only, as before.
+
+Guessed, and said in section 7.2 of `documents/how-the-editor-works.md` as differences from MaxMark: a selection from the very start of the first paragraph's line, from the start of a paragraph with nothing in front of its text, and from an empty paragraph leaves the later paragraph its marker too (MaxMark's `Deletion` leaves those ranges as they are, by its source); where the later paragraph, come up right under a line of a paragraph, would not be what it was, a blank line goes before it (`x`, `1. «a`, `2. »b` is `x`, a blank line, `2. ¦b`: an item numbered 2 does not start a list under a paragraph); and a later paragraph with only its item's indentation in front of its text (an item's second paragraph) is taken as before, since it has no marker to keep and four spaces left in front of it would make it code. Say if any of the three should be as in MaxMark.
+
+Checked: `test/index.html?steps=150`, 128 passed, 0 failed (Chrome, the Claude desktop app's browser pane), with a test of the rule in `test/commands.test.js` and one through the editor in `test/editor.test.js`. Tried with real keys in `demo/index.html`: Shift+Down from the start of a numbered item's text and Delete, and Ctrl+Z; the same on a heading, with Backspace; Shift+End, Shift+Right three times and Delete on a bullet; a numbered item right under a paragraph. Not tried: Cut with the real clipboard (the pane gives the page none), and any browser but Chrome. Section 7.2 of the document, chapters 9.3 and 38 of the user manual and `handoff.md` are brought up to date.
