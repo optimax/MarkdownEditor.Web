@@ -8,7 +8,7 @@ Title: TO-DO
 >
 ---
 
-## [WORKING] Can a Selection End at the Start of the Next Paragraph's Text, and What Should It Take?
+## [QUESTION] Can a Selection End at the Start of the Next Paragraph's Text, and What Should It Take?
 
 Found with the task above ("Text Left by a Selection From the Start of an Item's Text Joins the Item Above"), for the record and to check.
 
@@ -18,7 +18,7 @@ Found with the task above ("Text Left by a Selection From the Start of an Item's
 | --- | --- | --- |
 | This one | `¦b` | `selectedRange` takes the second item's marker too (tried 2026-12-02: `deleteSelection` gives `b`, and Copy takes `- a` / `- `) |
 | MaxMark | `- ¦b` | it takes the lines before that paragraph whole and leaves the later paragraph's marker (the user's decision for MaxMark, 2026-09-24; `Deletion` and `InFrontOfALaterParagraph`) |
-| MarkPad | not looked up | look it up, and say (`Deletion` in `MarkPad.Editing.Controller.pas`, `MarkPad/Tests/Tests.EditingDelete.pas`) |
+| MarkPad | `- ¦b` | as MaxMark: its `Deletion` takes the lines before the later line whole and puts the caret at the start of that line's text, and its test holds it (`Tests.EditingDelete.pas`: `- «a\n- »b` gives `- ¦b`; looked up 2026-12-02) |
 
 **What to do.**
 
@@ -27,6 +27,32 @@ Found with the task above ("Text Left by a Selection From the Start of an Item's
 3. If one does: do not change the rule. Put the question to the user here, as `TO-DO-INSTRUCTIONS.md` asks (the case with its example, the two outcomes in plain words, which one is recommended and why), mark this task `[QUESTION]`, and go on with the next task.
 
 **Done when** the finding is in the document, and the question is asked or shown not to be needed. No source changes without the user's answer.
+
+**Found (2026-12-02, with real keys in the demo): the selection can be made, with one key.** With the caret at the start of an item's text, Shift+Down selects to the start of the next item's text; so do Shift+End and then Shift+Right three times (to the next line's start, then over the two characters of its marker, which shows once the caret is on that line). The finding is in section 7.2 of `documents/how-the-editor-works.md`, and chapter 38 of the user manual lists it. Nothing in the source was changed.
+
+**The situation.** To delete an item of a list, a writer puts the caret at the start of its text, presses Shift+Down and then Delete. The item goes, as meant, and so does the marker of the item after it:
+
+```markdown
+1. «one
+2. »two
+3. three
+```
+
+**Delete gives**
+
+```markdown
+¦two
+3. three
+```
+
+**"two" is no item any more. And since a list that starts at 3 cannot begin right under a paragraph, Markdown reads `3. three` as more of that paragraph: the rest of the list is one paragraph, "two 3. three". With bullets, `- «a` / `- »b` leaves `b`, a paragraph, where `- b` was meant.**
+
+**Q: Should a selection that ends at the start of the next paragraph's text leave that paragraph's marker, as MaxMark and MarkPad do?**
+
+- **Yes, as MaxMark and MarkPad:** what is selected goes, and the next item stays an item: `2. ¦two` / `3. three`, and `- ¦b`. Cut and Copy take the same: the first item with its marker and its line ending, and nothing of the second.
+- **No, as it is now:** the next item's marker goes too, and it becomes a paragraph.
+
+**Recommended: yes.** Shift+Down and Delete is how a line is deleted, and the item after it should not change. It is what you decided for MaxMark on 2026-09-24, and MarkPad's tests hold the same. Until this is answered it stays as it is ("no").
 
 ## MaxMark's and MarkPad's Rule for a Selection From the Start of a Paragraph's Text Is Described as It Was
 

@@ -2315,6 +2315,7 @@ To change the Markdown at a place of the view yourself, `offsetAt(position)` giv
   and is then given the `drop`.
 - **Pasting** takes the clipboard's plain text: formats copied from a web page or a word
   processor are not turned into Markdown.
+- **Deleting a list item selected with Shift+Down** (from the start of its text to the start of the next item's) takes the next item's marker off as well: to delete an item and leave the next one as it is, select to the end of the item's own line (Shift+End) and press Delete twice, once for the item and once for the empty line it leaves. Whether Shift+Down is to do the same is being decided.
 - **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as WebMark (`demo/webmark.html`) does.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.
