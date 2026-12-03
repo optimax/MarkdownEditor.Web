@@ -501,8 +501,24 @@ Delete:
 ¦here
 ```
 
-a paragraph now. Text typed over such a selection replaces the selected text only, and the
-heading stays a heading.
+a paragraph now. Text typed over such a selection replaces the selected text only, and the heading stays a heading.
+
+What is left is a paragraph of its own. Right under another paragraph or a list item, Markdown would read the line that is left as more of that one, so the editor puts an empty line before it:
+
+```markdown
+- one
+- «two »three
+```
+
+Delete:
+
+```markdown
+- one
+
+¦three
+```
+
+Enter and Shift+Enter over such a selection delete it the same way, and then make their break.
 
 ## 10. Paragraphs and line breaks
 

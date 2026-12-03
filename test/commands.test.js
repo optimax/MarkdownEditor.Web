@@ -366,6 +366,43 @@ test('a selection from the start of a heading\'s or an item\'s text takes the ma
     check(typed, '# «Title »here', '# x¦here');
 });
 
+test('text left by a selection that took its paragraph\'s marker is set apart from a paragraph on the line above', () => {
+    // (left right under a line of a paragraph, the text would be more of that paragraph, a lazy continuation line: a
+    // line ending goes before it. MaxPad's cases: DeleteTests, ASelectionFromTheStartOfTheText_TakesWhatIsInFrontOfIt)
+    const erase = commands.deleteSelection; // (Cut's, too)
+    for (const command of [erase, commands.deleteForward, commands.backspace]) {
+        check(command, '- a\n- «b »c', '- a\n\n¦c');
+        check(command, 'a\n# «T»x', 'a\n\n¦x');
+    }
+    check(erase, '- a\n- [ ] «b »c', '- a\n\n¦c'); // (after a task's box)
+    check(erase, '- a\n  - «b »c', '- a\n\n¦c'); // (an item of a list in the item above)
+    check(erase, '> a\n> - «b »c', '> a\n\n¦c'); // (in a quote: the line leaves it, and is set apart from it)
+    check(erase, 'a\n#«# Ti»tle', 'a\n\n¦tle'); // (from inside the hashes, shown at the caret)
+    check(erase, 'a\n«# Ti»tle', 'a\n\n¦tle'); // (from the start of the line)
+    check(erase, 'x\n- «a\n- b »c', 'x\n\n¦c'); // (over two items: what is left of the second)
+    check(erase, 'x\n- «a\n- »b', 'x\n\n¦b');
+    // (nothing is put in where nothing would continue: after a heading, a blank line, code, a table, at the start)
+    check(erase, '# A\n# «B »c', '# A\n¦c');
+    check(erase, '- a\n\n- «b »c', '- a\n\n¦c');
+    check(erase, '> a\n>\n- «b »c', '> a\n>\n¦c');
+    check(erase, '```\nx\n```\n- «b »c', '```\nx\n```\n¦c');
+    check(erase, '| a |\n|---|\n- «b »c', '| a |\n|---|\n¦c');
+    check(erase, '| a |\n|---|\n| x |\n- «b »c', '| a |\n|---|\n| x |\n¦c');
+    check(erase, '> «q »r', '¦r');
+    check(erase, '> «q\n> »r', '¦r');
+    check(erase, '- [ ] «a »b', '¦b');
+    // (nor where no text is left on the line, or the selection is from inside the text)
+    check(erase, '- a\n- «b»', '- a\n¦');
+    check(erase, 'a\n# T«it»le', 'a\n# T¦le');
+    // (Enter and Shift+Enter over the selection delete it as Delete does, then make their break)
+    check(commands.enter, '- a\n- «b »c', '- a\n\n\n¦c');
+    check(commands.softBreak, '- a\n- «b »c', '- a\n\n\\\n¦c');
+    // (text typed over it takes the selection's place only, the marker staying; Copy takes the marker, and no more)
+    check((state, selection) => commands.insertText(state, selection, 'x'), '- a\n- «b »c', '- a\n- x¦c');
+    const { source, selection } = parse('- a\n- «b »c');
+    equal(commands.copiedText(new MarkdownState(source), selection), '- b ');
+});
+
 test('inline formats on a selection', () => {
     const bold = (state, selection) => toggleInline(state, selection, 'strong');
     check(bold, 'a «b» c', 'a **«b»** c');

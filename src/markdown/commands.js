@@ -127,12 +127,40 @@ export function spansCells(state, a, b) {
     return first !== last && (first?.kind === 'cell' || last?.kind === 'cell');
 }
 
-/** Deletes the selection (Delete, Backspace or Cut over it): nothing, if it reaches across the cells of a table. */
+/**
+ * Deletes the selection (Delete, Backspace or Cut over it, and Enter and Shift+Enter before they make their break):
+ * nothing, if it reaches across the cells of a table. Text that a selection from the start of a paragraph's text leaves
+ * on its line, the marker gone, is set apart from a paragraph on the line before it by a line ending, the caret at
+ * its start (`continuesTheLineBefore`).
+ */
 export function deleteSelection(state, selection) {
     const [a, b] = selectedRange(state, selection);
     if (a === b || spansCells(state, a, b)) return null;
     if (state.paragraphAt(a)?.kind === 'cell') return cellEdit(state, a, b, '');
-    return result(state.replaced(a, b, ''), a);
+    const put = continuesTheLineBefore(state, a, b) ? '\n' : '';
+    return result(state.replaced(a, b, put), a + put.length);
+}
+
+/**
+ * Whether what is left of a line, when [a, b) goes, would be more of the paragraph on the line before it: [a, b) takes
+ * what a paragraph's block puts in front of its text, from the start of its line (a selection from the start of the
+ * text, `selectedRange`), text is left after it on the line, and the line before is a line of a paragraph. CommonMark
+ * reads such a line as that paragraph's own, a lazy continuation line: `- a`, `- «b »c` would be one item, "a c", and
+ * `a`, `# «T»x` one paragraph. After a heading, code, a table or a blank line nothing continues, and nothing is put
+ * in. (MaxPad's `ContinuesTheLineBefore`, with its conditions; as Backspace at the start of an item's text sets what
+ * is left apart, `removeItemMarker`.)
+ */
+function continuesTheLineBefore(state, a, b) {
+    const first = state.paragraphAt(a);
+    if (!first || !isTextKind(first) || a !== first.start || first.contentStart <= first.start) return false;
+    if (b <= first.contentStart) return false;
+    const line = state.lineAt(a);
+    if (line === 0 || state.lineStart(line) !== a || state.isBlankLine(line - 1)) return false;
+    if (!/\S/.test(state.source.slice(b, state.lineEnd(state.lineAt(b))))) return false;
+    // (the paragraph that the line before is a line of: a table's delimiter row is of none, and the paragraph found
+    // for its end is the one after it)
+    const end = state.lineEnd(line - 1), before = state.paragraphAt(end);
+    return before?.kind === 'paragraph' && end >= before.start && end <= before.end;
 }
 
 // ---- Typing ------------------------------------------------------------------------------------------------------
