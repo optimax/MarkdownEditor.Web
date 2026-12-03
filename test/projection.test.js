@@ -59,6 +59,20 @@ test('styles of paragraphs', () => {
     equal(styles('| a |\n|---|\n| b |'), ['table-header', 'table-cell']);
 });
 
+test('an empty item of a list has the style and the marker of the items beside it', () => {
+    // (it was a level deeper, `list.l2` in a list of `list.l1`, until something was typed in it: drawn further in, and
+    // a bullet with the next level's mark)
+    equal(styles('1. a\n2. \n3. c'), ['list.l1', 'list.l1', 'list.l1']);
+    equal(styles('1. a\n2.\n3. c'), ['list.l1', 'list.l1', 'list.l1']);
+    equal(styles('- a\n- '), ['bullet.l1', 'bullet.l1']);
+    equal(styles('- a\n  - b\n  - '), ['bullet.l1', 'bullet.l2', 'bullet.l2']);
+    equal(styles('> 1. a\n> 2. '), ['list.q1.l1', 'list.q1.l1']);
+    const markers = (source) => project(parseMarkdown(source)).paragraphs.map((p) => p.listMarker);
+    equal(markers('1. a\n2. \n3. c'), ['1.', '2.', '3.']);
+    const bullets = markers('- a\n- \n  - b\n  - ');
+    equal([bullets[1] === bullets[0], bullets[3] === bullets[2], bullets[2] === bullets[0]], [true, true, false]);
+});
+
 test('every paragraph is its stretch of the source', () => {
     const source = '# T\n\n> q *e*\n> r\n\n- a\n  - b\n\n```js\nx\n```\n\n| a | b |\n|---|---|\n| 1 |\n\n---\n\n\ntext';
     const doc = parseMarkdown(source);

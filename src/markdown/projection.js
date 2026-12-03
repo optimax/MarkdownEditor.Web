@@ -226,7 +226,9 @@ class Projector {
         return null;
     }
 
-    // How many quotes and lists a block is in, and the kind its paragraphs take from the innermost item.
+    // How many quotes and lists a block is in, and the kind its paragraphs take from the innermost item. A quote is in
+    // itself, for its own lines; an item is in its list, which the way up from it counts already (counted again, an
+    // empty item was drawn a level deeper than the items beside it, until something was typed in it).
     placeOf(block) {
         let quotes = 0, lists = 0, item = null;
         for (let up = block.parent; up; up = up.parent) {
@@ -235,10 +237,7 @@ class Projector {
             else if (up.type === 'item' && !item) item = up;
         }
         if (block.type === 'blockquote') quotes++;
-        if (block.type === 'item') {
-            item = block;
-            lists++;
-        }
+        if (block.type === 'item') item = block;
         return { quotes, lists, item };
     }
 
