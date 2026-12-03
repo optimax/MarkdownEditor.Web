@@ -32,7 +32,8 @@ MaxMark was called MaxPad until 2026-11-21, and the older documents and the comm
   and input methods are not tried yet: say so rather than assume.
 - Windows 11 is the development machine. `tools/serve.ps1` serves the folder at
   `http://localhost:8765/` with nothing but Windows PowerShell (ES modules are not loaded from
-  `file://` pages); `.claude/launch.json` starts it for Claude's browser.
+  `file://` pages); `.claude/launch.json` starts it for Claude's browser. `run-test.bat`
+  starts it and opens WebMark in the default browser, for the user.
 
 Do not introduce a framework, a bundler, TypeScript, npm packages or any other dependency
 unless the user asks for it.
