@@ -847,8 +847,8 @@ function stepTab(by) {
 const ICONS = {
     new: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
     open: '<path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 10H5z"/>',
-    // (a diskette: 18 wide and 16 tall, a little wider than tall as it is drawn, with its shutter and its label)
-    save: '<path d="M3 4h14l4 4v12H3z"/><path d="M7 4v5h8V4"/><path d="M7 20v-7h10v7"/>',
+    // (a diskette: a square, 16 by 16, with its cut corner, its shutter and its label)
+    save: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 4v4h7V4"/><path d="M8 20v-6h8v6"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/>',
