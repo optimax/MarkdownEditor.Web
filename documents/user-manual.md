@@ -1318,7 +1318,9 @@ These change what is shown, not the document. They can be switched on in a read-
 document too.
 
 **Paragraph marks** (the toolbar's ¶ button): a ¶ at the end of each paragraph and a ↵ at
-each line break, to see where paragraphs end and lines break.
+each line break, to see where paragraphs end and lines break. The caret at the end of a
+paragraph is before its ¶, in an empty paragraph too, and a selection that goes past the end
+of a paragraph takes its ¶ in.
 
 **Paragraph numbers** (the toolbar's # button): each paragraph's number in a column left of
 the text. A table's row counts as one paragraph. The raw Markdown view numbers its lines the

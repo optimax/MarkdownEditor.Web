@@ -153,6 +153,23 @@ test('positions, text and selection', () => {
     equal(view.caret, pos(1, 3), 'clamped to the document');
 });
 
+test('with the paragraph marks shown, the caret is before an empty paragraph\'s mark, and a selection takes the mark', () => {
+    const { view } = makeView(['ab', '', 'c']);
+    view.showFormattingMarks = true;
+    const mark = (i) => view._boxOf(i)._eol.getClientRects()[0];
+    const near = (a, b) => Math.abs(a - b) < 0.5;
+    const caretLeft = (p) => view._caretRect(p).left + view._pageRect().left;
+    ok(mark(1).width > 0, 'the mark is drawn');
+    ok(near(caretLeft(pos(1, 0)), mark(1).left), 'in the empty paragraph, left of its mark');
+    ok(near(caretLeft(pos(1, 0)), caretLeft(pos(2, 0))), 'where a line\'s text begins');
+    ok(near(caretLeft(pos(0, 2)), mark(0).left), 'at the end of a paragraph with text, left of its mark too');
+    const rects = view._rectsOfRanges([{ start: pos(0, 0), end: pos(2, 0) }], true);
+    ok(rects.some((rect) => near(rect.left, mark(0).left) && rect.right >= mark(0).right - 0.5),
+        'a selection past the end of a paragraph is drawn over its mark');
+    ok(rects.some((rect) => near(rect.left, mark(1).left) && rect.right >= mark(1).right - 0.5),
+        'and over an empty paragraph\'s');
+});
+
 test('screen reader mode: the text area holds the text round the caret as shown, its selection the view\'s', () => {
     const lineBreak = String.fromCharCode(0x2028);
     const { view } = makeView([

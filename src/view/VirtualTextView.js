@@ -1877,16 +1877,27 @@ export class VirtualTextView extends EventTarget {
             const rect = this._charRect(box, after);
             if (rect) return at(rect, rect.left);
         }
-        // nothing visible on the caret's side of a break, or an empty or wholly hidden paragraph: the end of the box
-        const eol = box._eol.getClientRects();
+        // nothing visible on the caret's side of a break, or an empty or wholly hidden paragraph: the end of the box,
+        // before its paragraph mark
+        const eol = this._eolRect(box);
         const style = this._paragraphStyle(this.paragraphs[position.paragraph].styleId);
-        if (eol.length && eol[eol.length - 1].height > 0) {
-            const rect = eol[eol.length - 1];
-            return at(rect, rect.left);
-        }
+        if (eol && eol.height > 0) return at(eol, eol.left);
         const boxRect = box.getBoundingClientRect();
         return { left: boxRect.left - page.left + style.padding[3] + style.border[3], top: boxRect.top - page.top,
             height: Math.max(2, Math.min(style.lineHeight, boxRect.height || style.lineHeight)) };
+    }
+
+    // Where the end of a box is drawn, on its last line: from the paragraph mark (¶), which is a fragment of its own when
+    // the marks are shown, to the end; null if not laid out.
+    _eolRect(box) {
+        const rects = box._eol.getClientRects();
+        if (!rects.length) return null;
+        const last = rects[rects.length - 1];
+        let left = last.left;
+        for (let k = rects.length - 2; k >= 0 && Math.abs(rects[k].top - last.top) < 1; k--) {
+            left = Math.min(left, rects[k].left);
+        }
+        return { left, right: last.right, top: last.top, bottom: last.bottom, height: last.height };
     }
 
     // The client rectangles of characters [from, to) of a box that can be seen.
@@ -2059,15 +2070,15 @@ export class VirtualTextView extends EventTarget {
                 const end = i === range.end.paragraph ? range.end.index : length;
                 const rects = mergeLines(this._rangeRectsInBox(box, start, end));
                 if (ends && i < range.end.paragraph) {
-                    const eol = box._eol.getClientRects();
+                    const rect = this._eolRect(box);
                     const style = this._paragraphStyle(this.paragraphs[i].styleId);
-                    if (eol.length) {
-                        const rect = eol[eol.length - 1];
+                    if (rect) {
                         const lastRect = rects[rects.length - 1];
                         const sameLine = lastRect && Math.abs(lastRect.top - rect.top) < rect.height;
                         const top = sameLine ? lastRect.top : rect.top;
                         const bottom = sameLine ? lastRect.bottom : rect.bottom;
-                        rects.push({ left: rect.left, right: rect.left + style.fontSize * 0.4, top, bottom });
+                        const right = Math.max(rect.right, rect.left + style.fontSize * 0.4);
+                        rects.push({ left: rect.left, right, top, bottom });
                     }
                 }
                 out.push(...rects);
