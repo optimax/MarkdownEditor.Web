@@ -29,8 +29,11 @@ export function blockTypeAt(state, offset) {
     return 'paragraph';
 }
 
+// The item a paragraph is in. The block of an item with nothing on its line is the item itself (the projection's
+// `emptyItem`), so the way up starts at the block: started above it, an empty item was in no item, a paragraph to the
+// list commands, or in the item round its list.
 function itemOf(p) {
-    for (let up = p.block?.parent; up; up = up.parent) if (up.type === 'item') return up;
+    for (let up = p.block; up; up = up.parent) if (up.type === 'item') return up;
     return null;
 }
 

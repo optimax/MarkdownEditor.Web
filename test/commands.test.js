@@ -5,7 +5,8 @@ import { MarkdownState } from '../src/markdown/state.js';
 import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
-    setBlockType, setHeadingLevel, stepHeadingLevel, insertTable, insertLink, insertImage, insertRule, insertCodeBlock,
+    setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, insertTable, insertLink, insertImage, insertRule,
+    insertCodeBlock,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -501,6 +502,24 @@ test('paragraph types', () => {
     check((state, selection) => setBlockType(state, selection, 'paragraph'), '- a\n- b¦', '- a\n\nb¦');
     check((state, selection) => setBlockType(state, selection, 'code'), 'a¦', '```¦\na\n```');
     check(insertTable, 'a¦', 'a\n\n| «Column 1» | Column 2 | Column 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |');
+});
+
+test('an item with no text yet is an item to the paragraph types', () => {
+    // (it was a paragraph to them: its own list's command wrote its marker again, "2. " as "1. ", or did nothing)
+    const type = (source, at) => blockTypeAt(new MarkdownState(source), at);
+    equal([type('1. a\n2. \n3. c', 8), type('- a\n- ', 6), type('- a\n-', 5)], ['number', 'bullet', 'bullet']);
+    equal(type('1. a\n\n   - ', 11), 'bullet', 'an empty item of a list in an item: its own list\'s kind');
+    equal(type('> - a\n> - ', 10), 'bullet');
+    const set = (to) => (state, selection) => setBlockType(state, selection, to);
+    // (its own list's command takes it out of the list, as Enter on it does: an empty paragraph where it was)
+    check(set('number'), '1. a\n2. ¦\n3. c', '1. a\n\n¦\n3. c');
+    check(set('bullet'), '- a\n- ¦', '- a\n\n¦');
+    check(set('paragraph'), '- a\n- ¦', '- a\n\n¦');
+    // (another list's command changes its kind, and a heading's makes it an empty heading)
+    check(set('bullet'), '1. a\n2. ¦\n3. c', '1. a\n- ¦\n3. c');
+    check(set('number'), '- a\n- ¦', '- a\n1. ¦');
+    check(set('task'), '- a\n- ¦', '- a\n- [ ] ¦');
+    check(set('h2'), '- a\n- ¦', '- a\n\n## ¦');
 });
 
 test('links: the selection made one, or the address of the one the caret is in changed (MaxPad\'s Ctrl+K)', () => {
