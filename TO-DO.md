@@ -8,5 +8,11 @@ Title: TO-DO
 >
 ---
 
+## Caret Behind Paragraph Mark
+
+![pasted-4](<TO-DO.images/pasted-4.png>)
+
+In an empty paragraph, caret is positioned to the right of the paragraph mark. It should be the opposite.
+
 # END-OF-TO-DO
 
