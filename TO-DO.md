@@ -34,5 +34,9 @@ Checked by looking at `demo/webmark.html` in the Claude desktop app's browser pa
 
 TODO: Now the icon is too wide. Make it square.
 
+## Tab Tooltip
+
+The tooltip does not give the full path of the file being edited. These are local files, so the path is essential.
+
 # END-OF-TO-DO
 
