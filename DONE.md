@@ -986,16 +986,6 @@ Where MaxMark and MarkPad differ, it is as MaxMark (`implementation.md`, section
 
 Checked: `test/index.html?steps=150`, 128 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Tried with real keys in `demo/index.html`: Shift+Down from the start of a numbered item's text and Delete; the same right under a paragraph (one paragraph left); Shift+Home from inside an item's text and Delete (set apart). MaxMark's and MarkPad's behavior is read from their source and their tests, not tried in them.
 
-## [DONE] Save Icon
-
-![pasted-2](<TO-DO.images/pasted-2.png>)
-
-This icon has lost any resemblance to its prototype: a diskette. It needs to be square, not skinny and tall. Make it a pixel or two wider than tall, in fact.
-
-Done (commit 8bb078c): the Save icon of WebMark's toolbar (`ICONS.save` in `demo/webmark/app.js`) is a diskette 18 units wide and 16 tall in the icons' square of 24, where it was 14 wide and 18 tall: its body with the cut corner, the shutter at the top and the label at the bottom. Drawn at the toolbar's 18 pixels with its stroke it measures 14.8 by 13.3 pixels, one and a half wider than tall (measured in the page: the drawing's box and the stroke's width).
-
-Checked by looking at `demo/webmark.html` in the Claude desktop app's browser pane (Chrome), at 100%. No test draws the toolbar's icons, so none was run for it. Guessed: that the icon meant is WebMark's, the only Save icon there is (the editor's own toolbar has none, and the demo's "Download .md" is a button with words).
-
 ## [DONE] The List Commands Take an Empty List Item for a Paragraph
 
 Found while doing "List Indentation While Editing" (commit 9044b0e), with real keys in the demo.
