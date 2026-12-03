@@ -537,6 +537,8 @@ Delete:
 
 Cut and Copy take the same: the first item with its marker, and nothing of the second. It is the same before a heading, which keeps its `#` marks. A selection that starts inside the first item's text is deleted as it is selected, and what is left of the two items is one item.
 
+While the caret is on a heading's or an item's line, its marker shows as text, and Home puts the caret before it. A selection from there takes the marker as it takes text. Deleting the marker alone, or the marker with some of the text after it, leaves a paragraph of its own: where it would be read as more of the paragraph or the item above it, the editor puts an empty line before it, as Backspace at the start of an item's text does (chapter 13.2). Deleting a part of the marker is editing the Markdown, and what is left is read as Markdown reads it. A selection from the very start of a line that goes on past the next paragraph's marker takes that marker too: to delete an item and leave the next one as it is, start the selection at the start of the item's text.
+
 ## 10. Paragraphs and line breaks
 
 ### 10.1 Enter
@@ -2332,6 +2334,8 @@ To change the Markdown at a place of the view yourself, `offsetAt(position)` giv
   and is then given the `drop`.
 - **Pasting** takes the clipboard's plain text: formats copied from a web page or a word
   processor are not turned into Markdown.
+- **Deleting the first item of a numbered list that is right under a paragraph**, with no empty line between them, leaves the items after it as text of that paragraph: Markdown starts a numbered list under a paragraph only with the number 1. Put an empty line between the paragraph and the list first.
+- **Deleting the first paragraph of a list item that has a second one**, selected up to the start of the second, leaves the second with its indentation. Under an item numbered 10 or more that is four spaces, and the paragraph is then shown as code: take the spaces off in the raw Markdown view.
 - **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as WebMark (`demo/webmark.html`) does.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.

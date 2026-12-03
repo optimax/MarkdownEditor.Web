@@ -50,11 +50,26 @@ function joinParagraphs(state, first, second, from = second.contentStart) {
  * all of is taken with its syntax (selecting "bold" in **bold** takes the asterisks too), and a selection from the start
  * of a paragraph's text takes what its block puts in front of it ("# ", "- "). Such a selection that ends in what the
  * block of a later paragraph puts in front of its text, or at the start of that text, takes the lines before that
- * paragraph whole and nothing of it: its marker stays (`wholeLinesBefore`).
+ * paragraph whole and nothing of it: its marker stays (`taken`).
  */
 export function selectedRange(state, selection) {
-    let [a, b] = ordered(selection);
-    if (a === b) return [a, b];
+    const { a, b } = taken(state, selection);
+    return [a, b];
+}
+
+/**
+ * What a selection takes (`selectedRange`), and whether it is from the start of a text: `{ a, b, fromText }`. It is,
+ * when it starts at the start of the text of a paragraph or a heading -- or inside what the block puts in front of that
+ * text, or after a delimiter that opens the text and goes with it -- and takes some of the text: then it takes what is
+ * in front of the text too, from the start of its line, and ends where `beforeALaterText` says. A selection from the
+ * very start of its line is taken as it is, with a later paragraph's marker if it reaches past one: the marker shown
+ * at the caret is text selected like any other. These are the conditions of MaxPad's `Deletion` (the user,
+ * 2026-12-02: "Do what MaxMark and MarkPad are doing").
+ */
+function taken(state, selection) {
+    const [from, to] = ordered(selection);
+    let a = from, b = to;
+    if (a === b) return { a, b, fromText: false };
     for (let round = 0; round < 8; round++) {
         let changed = false;
         for (const construct of constructsAround(state, a, b)) {
@@ -68,28 +83,25 @@ export function selectedRange(state, selection) {
         if (!changed) break;
     }
     const first = state.paragraphAt(a);
-    if (first && a <= first.contentStart && a > first.start && b > first.contentStart && isTextKind(first)) a = first.start;
-    return wholeLinesBefore(state, first, a, b) ?? [a, b];
+    if (!first || !isTextKind(first) || from <= first.start || a > first.contentStart || b <= first.contentStart) {
+        return { a, b, fromText: false };
+    }
+    return { a: first.start, b: beforeALaterText(state, first, b), fromText: true };
 }
 
 /**
- * The lines that [a, b) takes whole, when it is from the start of a paragraph -- of its text, with what its block puts
- * in front of it, or of an empty paragraph -- and ends in a later paragraph, in what its block puts in front of its
- * text or at the start of that text: from the start of the first one's line to the start of the later one's, and
- * nothing of the later one. `- «a`, `- »b` takes the first item's line and leaves `- b`, an item: Shift+Down from the
- * start of an item's text ends there, and deleted with the marker of the next, it left that one a paragraph (MaxPad's
- * `InFrontOfALaterParagraph`; the user, 2026-12-02: "Yes, keep it"). Null for any other range: one from inside a
- * paragraph's text is taken as it is, and what is left of that paragraph joins the text of the later one. Null too
- * when the later paragraph has only an indentation in front of its text, the room of the item it is in (an item's
- * second paragraph): it has no marker to keep, and left indented, its item gone, four spaces would make it code.
+ * Where a selection from the start of the text of `first` ends that reaches `b`: at the start of the line of `b` when
+ * `b` is in a later paragraph, in what its block puts in front of its text or at the start of that text, and at `b`
+ * otherwise. `- «a`, `- »b` takes the first item's line and leaves `- b`, an item: Shift+Down from the start of an
+ * item's text ends there, and deleted with the marker of the next, it left that one a paragraph (MaxPad's
+ * `InFrontOfALaterParagraph`; the user, 2026-12-02: "Yes, keep it"). What is in front of the later paragraph's text is
+ * its block's whatever it is, as in MaxPad: an item's marker, a heading's hashes, a quote's marker, the indentation of
+ * code or of an item's second paragraph.
  */
-function wholeLinesBefore(state, first, a, b) {
-    if (!first || a < first.start || a > first.contentStart || !(isTextKind(first) || first.kind === 'blank')) return null;
+function beforeALaterText(state, first, b) {
     const last = state.paragraphAt(b);
-    if (!last || last.start <= first.start || b <= last.start || b > last.contentStart) return null;
-    if (state.lineAt(last.contentStart) !== last.firstLine) return null;
-    if (isTextKind(last) && !/\S/.test(state.source.slice(last.start, last.contentStart))) return null;
-    return [first.start, state.lineStart(last.firstLine)];
+    if (!last || last.start <= first.start || b <= last.start || b > last.contentStart) return b;
+    return state.lineAt(last.contentStart) === last.firstLine ? state.lineStart(last.firstLine) : b;
 }
 
 // The inline constructs of the paragraphs from a to b that reach either of them.
@@ -151,44 +163,32 @@ export function spansCells(state, a, b) {
 
 /**
  * Deletes the selection (Delete, Backspace or Cut over it, and Enter and Shift+Enter before they make their break):
- * nothing, if it reaches across the cells of a table. Text that a selection from the start of a paragraph's text leaves
- * on its line, the marker gone, is set apart from a paragraph on the line before it by a line ending, the caret at
- * its start (`continuesTheLineBefore`). A selection that ended in front of a later paragraph's text leaves that
- * paragraph as it is (`wholeLinesBefore`), the caret at the start of its text (`linesDeleted`).
+ * nothing, if it reaches across the cells of a table. What goes is what `selectedRange` says. Where it ends at the start
+ * of a line, what follows comes up as it is, and nothing is put in: after a selection from the start of a paragraph's
+ * text (`taken`) the caret is at the start of the text that comes up, when that is on that line (`- «a`, `- »b` is
+ * `- ¦b`; MaxPad's `Deletion`). Text left on a line whose marker went, by a selection from the start of the paragraph's
+ * text or of its line, or of the marker alone, is set apart from a paragraph on the line before it by a line ending,
+ * the caret at its start (`continuesTheLineBefore`).
  */
 export function deleteSelection(state, selection) {
-    const [a, b] = selectedRange(state, selection);
+    const { a, b, fromText } = taken(state, selection);
     if (a === b || spansCells(state, a, b)) return null;
     if (state.paragraphAt(a)?.kind === 'cell') return cellEdit(state, a, b, '');
-    if (b < ordered(selection)[1]) return linesDeleted(state, a, b);
+    if (state.lineStart(state.lineAt(b)) === b) {
+        const text = fromText && b < state.source.length ? state.paragraphAt(b).contentStart : b;
+        const kept = text >= b && state.lineAt(text) === state.lineAt(b) ? text - b : 0;
+        return result(state.replaced(a, b, ''), a + kept);
+    }
     const put = continuesTheLineBefore(state, a, b) ? '\n' : '';
     return result(state.replaced(a, b, put), a + put.length);
 }
 
 /**
- * The lines [a, b) deleted, which a selection took whole that ended in front of the text of the paragraph at `b`
- * (`wholeLinesBefore`): that paragraph comes up as it is, with what its block puts in front of its text, and the caret
- * is at the start of that text, where the selection ended. Where the line it comes under would make it something
- * else -- under a line of a paragraph, an item of a numbered list that is not numbered 1 does not start a list, and
- * would be more of that paragraph -- a blank line goes before it: the source is read to see, as `unquote` does.
- */
-function linesDeleted(state, a, b) {
-    const kept = state.paragraphAt(b).contentStart - b;
-    const line = state.lineAt(a);
-    let source = state.replaced(a, b, '');
-    let caret = a + kept;
-    if (line > 0 && !state.isBlankLine(line - 1) && new MarkdownState(source).paragraphAt(caret).firstLine !== line) {
-        const blank = state.blankPrefix(state.lineAt(b)) + '\n';
-        source = source.slice(0, a) + blank + source.slice(a);
-        caret += blank.length;
-    }
-    return result(source, caret);
-}
-
-/**
  * Whether what is left of a line, when [a, b) goes, would be more of the paragraph on the line before it: [a, b) takes
- * what a paragraph's block puts in front of its text, from the start of its line (a selection from the start of the
- * text, `selectedRange`), text is left after it on the line, and the line before is a line of a paragraph. CommonMark
+ * what a paragraph's block puts in front of its text, from the start of its line -- all of it, alone (a selection of
+ * the marker, shown at the caret: the user, 2026-12-02, asked whether it should be set apart as Backspace sets it,
+ * "Yes") or with some of the text (a selection from the start of the text, `taken`, or of the line) -- text is left
+ * after it on the line, and the line before is a line of a paragraph. CommonMark
  * reads such a line as that paragraph's own, a lazy continuation line: `- a`, `- «b »c` would be one item, "a c", and
  * `a`, `# «T»x` one paragraph. After a heading, code, a table or a blank line nothing continues, and nothing is put
  * in. (MaxPad's `ContinuesTheLineBefore`, with its conditions; as Backspace at the start of an item's text sets what
@@ -197,7 +197,7 @@ function linesDeleted(state, a, b) {
 function continuesTheLineBefore(state, a, b) {
     const first = state.paragraphAt(a);
     if (!first || !isTextKind(first) || a !== first.start || first.contentStart <= first.start) return false;
-    if (b <= first.contentStart) return false;
+    if (b < first.contentStart) return false;
     const line = state.lineAt(a);
     if (line === 0 || state.lineStart(line) !== a || state.isBlankLine(line - 1)) return false;
     if (!/\S/.test(state.source.slice(b, state.lineEnd(state.lineAt(b))))) return false;
