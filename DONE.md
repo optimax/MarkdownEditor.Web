@@ -810,3 +810,49 @@ view's rule that a character typed with AltGr is typing stays, for the keys a ho
 and TinyPad, the view's demo, keeps its own Ctrl+Alt+1 to 3, as the WPF control's tutorial
 has them: say if those should go too. Tried in the demo with real keys: Ctrl+Alt+2 does
 nothing, Ctrl+2 makes a Heading 2.
+
+## [DONE] Text Left by a Selection From the Start of an Item's Text Joins the Item Above
+
+The user, 2026-12-02, asked for this entry when MaxMark took this editor's rule for a selection from the start of a paragraph's text (MarkdownTools commit `c486211`, its task "A Selection From the Start of a Paragraph's Text Takes Its Marker (MaxMark)"; `Deletion` in `MaxMark.Editing/MarkdownViewController.Commands.cs`, and the table of commands in `Documents/maxmark-editing.md`). Comparing the two found three things, which are this task and the two after it.
+
+**The fault.** A selection from the start of a later paragraph's text, deleted, takes the marker and leaves the rest of the line right under the paragraph before, and CommonMark reads that line as a lazy continuation of it. Tried here on 2026-12-02 with `commands.js` as it is (`«...»` is the selection, `¦` the caret):
+
+| Before | Now | What it is |
+| --- | --- | --- |
+| `- a` / `- «b »c` deleted | `- a` / `¦c` | one item, "a c" |
+| `a` / `# «T»x` deleted | `a` / `¦x` | one paragraph, "a x" |
+| `- a` / `- «b »c`, Shift+Enter | `- a\` / `  ¦c` | "c" a line of the item above, after a hard break |
+| `- a` / `- «b »c`, Enter | `- a` / `- ¦c` | two items (to compare with MaxMark's) |
+
+Delete, Backspace and `deleteSelection` give the first two rows alike. Text typed over the selection keeps the marker (`- a` / `- x¦c`) and is not part of this.
+
+**What to do.** Where a deleted selection takes the marker and leaves text on the line, and the line before is a line of a paragraph, put a line ending in front of what is left, the caret at its start. Backspace at the start of a later item already sets it apart this way ("after another item a blank line goes before it", section 7.2 of `documents/how-the-editor-works.md`), and MaxMark does it for such a selection since `c486211`: `ContinuesTheLineBefore`, called from `Deletion`. Its conditions are the ones to take: there is a line before; what is left on the line is not blank; the line before is not blank and is a paragraph's (after a heading nothing is put in).
+
+**What it should give**, from MaxMark's tests (`MaxMark.Editing.Tests/DeleteTests.cs`, `ASelectionFromTheStartOfTheText_TakesWhatIsInFrontOfIt`):
+
+| Before | After |
+| --- | --- |
+| `- a` / `- «b »c` | `- a` / blank line / `¦c` |
+| `a` / `# «T»x` | `a` / blank line / `¦x` |
+| `# A` / `# «B »c` | `# A` / `¦c` (after a heading: nothing would continue it) |
+| `> «q »r` | `¦r` (in a quote: the line leaves it) |
+| `- [ ] «a »b` | `¦b` (after a task's box) |
+
+Enter over such a selection, in MaxMark, "deletes it as Delete does, then makes its break" (`EnterOverASelectionFromTheStartOfTheText_TakesTheMarker_TypingDoesNot`, the same file): read what that test expects, and make Enter and Shift+Enter here give the same, or say in the document where and why this editor's differ.
+
+**Where.** `selectedRange` and `deleteSelection` in `src/markdown/commands.js`, and what deletes a selection through them: Delete, Backspace, Cut, Enter and Shift+Enter over a selection. Copy takes the same range and stays as it is.
+
+**Done when:**
+
+- `test/commands.test.js` has the cases of the two tables above, with Delete, Backspace, Cut, Enter and Shift+Enter over the selection, and one of text typed over it (the marker stays);
+- every suite passes, the random test too (`test/index.html?steps=150`): undo and redo take the line ending with the rest;
+- section 7.2 of `documents/how-the-editor-works.md` and chapter 9.3 of `documents/user-manual.md` say what is left and where the caret is;
+- it was tried with real keys in the demo.
+
+Then do the task after the next one, which reports this.
+
+Done (commit 63a6ba3): `deleteSelection` puts a line ending before the text that a selection from the start of a paragraph's text leaves on its line, when the line before is a line of a paragraph (`continuesTheLineBefore` in `src/markdown/commands.js`): `- a` / `- «b »c` is `- a`, an empty line, `¦c`, and `a` / `# «T»x` is `a`, an empty line, `¦x`, as MaxMark's tests expect; after a heading, code, a table or a blank line nothing is put in. Delete, Backspace, Cut, Enter and Shift+Enter over the selection all go through it. Enter then leaves `- a`, two empty lines, `¦c` (an empty paragraph before what is left, as Enter at the start of a paragraph makes), and Shift+Enter `- a`, an empty line, a line of a backslash, `¦c`: each is Delete and then its break, as in MaxMark.
+
+Guessed, and said in section 7.2 of `documents/how-the-editor-works.md`: a range from the very start of the line (Shift+Home from inside the text, which takes the marker shown at the caret with it) is set apart too, which MaxMark's `Deletion` leaves as it is. Not done, and asked of the user instead: a selection of the marker alone (the task "A Selection of an Item's Marker Alone, Deleted, Leaves Its Text in the Item Above").
+
+Tests: `test/commands.test.js` and `test/editor.test.js`; 126 passed, 0 failed, with `?steps=150`. Tried with real keys in the demo (the Claude desktop app's browser pane, Chrome): the first word of a second item selected and deleted, Ctrl+Z, and Shift+Home with Backspace. Not tried: Cut with a real clipboard, and any other browser.

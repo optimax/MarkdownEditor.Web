@@ -8,47 +8,7 @@ Title: TO-DO
 >
 ---
 
-## Text Left by a Selection From the Start of an Item's Text Joins the Item Above
-
-The user, 2026-12-02, asked for this entry when MaxMark took this editor's rule for a selection from the start of a paragraph's text (MarkdownTools commit `c486211`, its task "A Selection From the Start of a Paragraph's Text Takes Its Marker (MaxMark)"; `Deletion` in `MaxMark.Editing/MarkdownViewController.Commands.cs`, and the table of commands in `Documents/maxmark-editing.md`). Comparing the two found three things, which are this task and the two after it.
-
-**The fault.** A selection from the start of a later paragraph's text, deleted, takes the marker and leaves the rest of the line right under the paragraph before, and CommonMark reads that line as a lazy continuation of it. Tried here on 2026-12-02 with `commands.js` as it is (`«...»` is the selection, `¦` the caret):
-
-| Before | Now | What it is |
-| --- | --- | --- |
-| `- a` / `- «b »c` deleted | `- a` / `¦c` | one item, "a c" |
-| `a` / `# «T»x` deleted | `a` / `¦x` | one paragraph, "a x" |
-| `- a` / `- «b »c`, Shift+Enter | `- a\` / `  ¦c` | "c" a line of the item above, after a hard break |
-| `- a` / `- «b »c`, Enter | `- a` / `- ¦c` | two items (to compare with MaxMark's) |
-
-Delete, Backspace and `deleteSelection` give the first two rows alike. Text typed over the selection keeps the marker (`- a` / `- x¦c`) and is not part of this.
-
-**What to do.** Where a deleted selection takes the marker and leaves text on the line, and the line before is a line of a paragraph, put a line ending in front of what is left, the caret at its start. Backspace at the start of a later item already sets it apart this way ("after another item a blank line goes before it", section 7.2 of `documents/how-the-editor-works.md`), and MaxMark does it for such a selection since `c486211`: `ContinuesTheLineBefore`, called from `Deletion`. Its conditions are the ones to take: there is a line before; what is left on the line is not blank; the line before is not blank and is a paragraph's (after a heading nothing is put in).
-
-**What it should give**, from MaxMark's tests (`MaxMark.Editing.Tests/DeleteTests.cs`, `ASelectionFromTheStartOfTheText_TakesWhatIsInFrontOfIt`):
-
-| Before | After |
-| --- | --- |
-| `- a` / `- «b »c` | `- a` / blank line / `¦c` |
-| `a` / `# «T»x` | `a` / blank line / `¦x` |
-| `# A` / `# «B »c` | `# A` / `¦c` (after a heading: nothing would continue it) |
-| `> «q »r` | `¦r` (in a quote: the line leaves it) |
-| `- [ ] «a »b` | `¦b` (after a task's box) |
-
-Enter over such a selection, in MaxMark, "deletes it as Delete does, then makes its break" (`EnterOverASelectionFromTheStartOfTheText_TakesTheMarker_TypingDoesNot`, the same file): read what that test expects, and make Enter and Shift+Enter here give the same, or say in the document where and why this editor's differ.
-
-**Where.** `selectedRange` and `deleteSelection` in `src/markdown/commands.js`, and what deletes a selection through them: Delete, Backspace, Cut, Enter and Shift+Enter over a selection. Copy takes the same range and stays as it is.
-
-**Done when:**
-
-- `test/commands.test.js` has the cases of the two tables above, with Delete, Backspace, Cut, Enter and Shift+Enter over the selection, and one of text typed over it (the marker stays);
-- every suite passes, the random test too (`test/index.html?steps=150`): undo and redo take the line ending with the rest;
-- section 7.2 of `documents/how-the-editor-works.md` and chapter 9.3 of `documents/user-manual.md` say what is left and where the caret is;
-- it was tried with real keys in the demo.
-
-Then do the task after the next one, which reports this.
-
-## Can a Selection End at the Start of the Next Paragraph's Text, and What Should It Take?
+## [WORKING] Can a Selection End at the Start of the Next Paragraph's Text, and What Should It Take?
 
 Found with the task above ("Text Left by a Selection From the Start of an Item's Text Joins the Item Above"), for the record and to check.
 
@@ -87,6 +47,35 @@ Found with the task "Text Left by a Selection From the Start of an Item's Text J
 Look at chapter 9.3 of `documents/user-manual.md` too: it states the rule for writers, and should not say anything of MaxMark or MarkPad that is no longer so.
 
 **Done when** the two passages, and the manual if it needed it, say what is true of MaxMark and of MarkPad. Only documents change, so no test is run for it.
+
+## [QUESTION] A Selection of an Item's Marker Alone, Deleted, Leaves Its Text in the Item Above
+
+Found while doing "Text Left by a Selection From the Start of an Item's Text Joins the Item Above" (commit 63a6ba3), with real keys in the demo.
+
+**The situation.** With the caret on a list item, the item's marker shows as text. Home puts the caret before the marker, Shift+Right twice selects the marker alone, and Delete takes it off:
+
+```markdown
+- one
+«- »two
+```
+
+gives
+
+```markdown
+- one
+¦two
+```
+
+**Markdown reads `two` as more of the item above, so the result is one item, "one two", where the user took the marker off to make `two` a paragraph of its own. Backspace at the start of the item's text already avoids this: it takes the marker off and puts an empty line before `two`. It is the same with a heading's `# ` under a paragraph.**
+
+**Q: When a selection of exactly the marker is deleted, should the editor put an empty line before the text that is left, as Backspace does?**
+
+- **Yes:** `two` becomes a paragraph of its own under the list, as with Backspace at the start of the item's text.
+- **No:** it stays as it is now: the marker's characters are deleted like any other text, and the line joins the item above.
+
+**Recommended: yes.** Someone who deletes the marker wants a paragraph, and the two ways of taking a marker off would then agree. MaxMark deletes such a selection as it is, as this editor does now, so "yes" would be one more difference from MaxMark, to be said in the documents; MarkPad was not tried. Until this is answered it stays as it is ("no").
+
+Deleting a part of the marker (the `-` alone) stays plain editing of the syntax either way.
 
 # END-OF-TO-DO
 
