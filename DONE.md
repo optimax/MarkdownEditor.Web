@@ -1182,3 +1182,19 @@ MaxMark's "A Picture's Own Size: Its Address Everywhere": such a picture is list
 Done (Claude, 2026-12-05), with nothing to change: where the web follows a picture's address, an `img` element's `src` is one since "An `<img>` Alone Is a Picture at Its Own Size". The view resolves it as it resolves any picture's (`imageResolver`, the editor's `imageBase`), and WebMark's Images pane lists it (it reads the view's pictures). What else MaxMark's `031bde8` makes follow it (Rename and Delete Picture, Copy Picture, a picture cut or copied with its file, the addresses books and exports make relative) the web has none of.
 
 Checked in WebMark, by hand: `<img src="/TO-DO.images/pasted-2.png" alt="Saved" width="64">` typed at the end of the sample, and View > Images listing "Saved /TO-DO.images/pasted-2.png". No code changed, so no test was run for it.
+
+## [DONE] A Picture Resized by Dragging Its Handles (MaxMark `879e26b`)
+
+MaxMark's "A Picture's Own Size: Resized by Dragging": a picture chosen has handles; dragging one writes its size as an `<img>` with `width` and `height`.
+
+
+Done (Claude, 2026-12-05), as MaxMark's `879e26b`:
+
+- **The view:** a picture clicked is chosen (`chosenPicture`) and has a frame with eight handles in the overlay; a drag of one draws the picture at the width it is dragged to (a side's and a corner's by how far across, the top's and the bottom's by the height, in proportion; no narrower than 8 pixels nor wider than the text), and when it is let go raises `pictureresize` (`position`, `width`) and draws the picture as the document says again. A key, a click elsewhere, a double click or Shift lets it go; not in a read-only document. MaxMark has the WPF control's handles for this; the web view had none.
+- **The rewrite:** `resizePicture` in `blocks.js` (MaxMark's `ResizePictureAt`): `![text](cat.png "title")` is `<img src="cat.png" alt="text" title="title" width="120">`, an `img` has its `width` changed or given and its `height` taken away; the controller runs it for `pictureresize` (`resizePicture(position, width)`), one step of Undo, the picture still chosen.
+- Pro in MaxMark (as a table's columns dragged are); here as the parent task guessed, the web editor having no Pro.
+- **Not done:** cropping, which Beauty has and MaxMark did not do either.
+- The user manual (chapter 18) and `documents/how-the-editor-works.md` (sections 4.7, 4.9, 7.4 and 13) say so.
+- **Tests:** `commands.test.js`, MaxMark's cases and more (escaping, in a quote and a cell, the same width, no picture); `editor.test.js`, a click choosing the picture, its frame shown, a corner dragged 50 pixels writing the width, still chosen, Undo one step, a key letting it go.
+
+Checked: `test/index.html?steps=150`, 149 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by hand with the mouse: a click on a picture showed its frame and handles, the bottom right handle dragged wrote `<img src="/TO-DO.images/pasted-2.png" alt="A floppy" title="Save" width="120">`, the picture drawn 120 by 85 and still chosen, and Ctrl+Z put the Markdown picture back. Not tried: a touch screen or a pen (the handles take the mouse's events only), other browsers.

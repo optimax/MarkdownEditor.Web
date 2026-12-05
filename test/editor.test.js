@@ -907,6 +907,37 @@ test('typewriter scrolling holds the caret\'s line at the middle, the last one t
     equal([given.typewriterScrolling, given.view.typewriterScrolling], [true, true], 'the option');
 });
 
+test('a picture clicked is chosen, with handles; a handle dragged writes its width, one step; a key lets it go', async () => {
+    // (MaxPad's, its user's "A Picture's Own Size", part 3)
+    const editor = makeEditor('Text.\n\n![A floppy](/TO-DO.images/pasted-2.png "Save")\n\nAfter.');
+    const view = editor.view;
+    const image = view.content.querySelector('.vtv-image');
+    if (!image.complete) await new Promise((resolve) => image.addEventListener('load', resolve, { once: true }));
+    await tick();
+    const shown = view.content.querySelector('.vtv-image');
+    const at = shown.getBoundingClientRect();
+    const mouse = (target, type, x, y) => target.dispatchEvent(new MouseEvent(type,
+        { clientX: x, clientY: y, button: 0, detail: 1, bubbles: true, cancelable: true }));
+    mouse(shown, 'mousedown', at.left + at.width / 2, at.top + at.height / 2);
+    mouse(shown, 'mouseup', at.left + at.width / 2, at.top + at.height / 2);
+    equal([view.chosenPicture, view.frame.style.display], [{ paragraph: 1, after: 1 }, 'block'], 'chosen, its frame shown');
+    const corner = view.frame.querySelector('[data-handle="se"]');
+    mouse(corner, 'mousedown', at.right, at.bottom);
+    mouse(window, 'mousemove', at.right + 50, at.bottom + 7);
+    mouse(window, 'mouseup', at.right + 50, at.bottom + 7);
+    await tick();
+    const width = Math.round(at.width + 50);
+    equal(editor.value, `Text.\n\n<img src="/TO-DO.images/pasted-2.png" alt="A floppy" title="Save" width="${width}">\n\nAfter.`);
+    equal(view.chosenPicture, { paragraph: 1, after: 1 }, 'still chosen');
+    equal(Math.round(view.content.querySelector('.vtv-image').getBoundingClientRect().width), width, 'drawn at it');
+    editor.undo();
+    equal(editor.value, 'Text.\n\n![A floppy](/TO-DO.images/pasted-2.png "Save")\n\nAfter.', 'one step');
+    view.chosenPicture = { paragraph: 1, after: 1 };
+    await press(editor, 'ArrowRight');
+    equal([view.chosenPicture, view.frame.style.display], [null, ''], 'a key lets it go');
+    checkView(editor);
+});
+
 test('Shift+Delete with a clipboard that refuses: the page is told, and nothing is taken out', async () => {
     const editor = makeEditor('one two');
     let told = 0;

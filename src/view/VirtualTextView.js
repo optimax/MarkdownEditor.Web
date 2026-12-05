@@ -26,6 +26,9 @@ import {
 } from './text.js';
 
 const BUFFER = 600; // (pixels laid out above and below the viewport)
+// (a chosen picture's handles, by the side or corner each is at, and where: its left and top, in percent of the picture)
+const HANDLES = [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100],
+    ['sw', 0, 100], ['w', 0, 50]];
 const MIRROR_AROUND = 5, MIRROR_LIMIT = 200; // (screen reader mode: the paragraphs round the caret; a selection's most)
 const ZWSP = '\u200B';
 const BREAKS = /(\u2028)/; // (a run cut at its line breaks, each break kept as a piece of its own)
@@ -59,6 +62,9 @@ const CSS = `
 .vtv-table { border-collapse: collapse; }
 .vtv-table td { vertical-align: top; padding: 0; }
 .vtv-overlay, .vtv-underlay { position: absolute; inset: 0; pointer-events: none; }
+.vtv-frame { position: absolute; display: none; border: 1px solid #2f7de1; box-sizing: border-box; pointer-events: none; }
+.vtv-handle { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; box-sizing: border-box;
+  background: #ffffff; border: 1px solid #2f7de1; pointer-events: auto; }
 .vtv-gutter { position: absolute; top: 0; bottom: 0; box-sizing: border-box; overflow: hidden; pointer-events: none;
   user-select: none; display: none; }
 .vtv-gutter-label { position: absolute; white-space: nowrap; line-height: normal; }
@@ -192,6 +198,17 @@ export class VirtualTextView extends EventTarget {
         this.gutter = el('div', 'vtv-gutter'); // (left of the text: the paragraph numbers)
         this.page.append(this.underlay, this.gutter, this.content, this.overlay);
         this.overlay.append(this.caretElement, this.composition);
+        // (a picture chosen by a click: a frame round it, and eight handles that a drag gives it a width with)
+        this.frame = el('div', 'vtv-frame');
+        for (const [name, left, top] of HANDLES) {
+            const handle = el('div', 'vtv-handle');
+            handle.dataset.handle = name;
+            handle.style.cssText = `left:${left}%;top:${top}%;cursor:${name}-resize;`;
+            handle.addEventListener('mousedown', (e) => this._startResize(e, name));
+            this.frame.append(handle);
+        }
+        this.overlay.append(this.frame);
+        this._chosen = null; // ({ paragraph, after }: the chosen picture, drawn after character `after` of the paragraph)
         this.page.append(this.input);
         this.status = el('div', 'vtv-status'); // (what is said to a screen reader: `announce`)
         this.status.setAttribute('role', 'status');
@@ -1689,6 +1706,70 @@ export class VirtualTextView extends EventTarget {
         return image;
     }
 
+    // ---- A picture chosen, and resized by its handles ----------------------------------------------------------------
+
+    /**
+     * The picture chosen by a click, which has its handles: `{ paragraph, after }`, drawn after character `after` of the
+     * paragraph; null for none. Set it to choose one (or none); a key or a click elsewhere lets it go.
+     */
+    get chosenPicture() {
+        return this._chosen ? { ...this._chosen } : null;
+    }
+
+    set chosenPicture(picture) {
+        this._chosen = picture ? { paragraph: picture.paragraph, after: picture.after } : null;
+        this._drawOverlay();
+    }
+
+    // The element of the chosen picture, where it is laid out; null for none.
+    _chosenElement() {
+        if (!this._chosen) return null;
+        const box = this._boxOf(this._chosen.paragraph);
+        return box ? [...box.querySelectorAll('.vtv-image')].find((image) => image._after === this._chosen.after) ?? null
+            : null;
+    }
+
+    // A drag of a chosen picture's handle (MaxPad's, the WPF control's resizing of an object): the picture drawn at the
+    // width it is dragged to as it goes, no narrower than 8 pixels nor wider than the text; a side's handle gives it the
+    // width, a corner's too, the top's and the bottom's the width of the height they give, in proportion. Let go, the
+    // view raises 'pictureresize' (`detail.position`, the character the picture is drawn after; `detail.width`, whole
+    // pixels) for the host to write; the picture is drawn as the document says again.
+    _startResize(e, name) {
+        if (e.button !== 0 || this._readOnly) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const image = this._chosenElement();
+        if (!image) return;
+        this.focus();
+        const rect = image.getBoundingClientRect();
+        const start = { x: e.clientX, y: e.clientY, width: rect.width, height: rect.height };
+        const ratio = rect.width / Math.max(1, rect.height);
+        const most = Math.max(8, this.content.clientWidth || rect.width);
+        let width = rect.width;
+        const move = (event) => {
+            const dx = event.clientX - start.x, dy = event.clientY - start.y;
+            if (name.includes('e')) width = start.width + dx;
+            else if (name.includes('w')) width = start.width - dx;
+            else width = (start.height + (name === 's' ? dy : -dy)) * ratio;
+            width = Math.max(8, Math.min(most, width));
+            Object.assign(image.style, { width: width + 'px', height: '', aspectRatio: '' });
+            this._drawOverlay();
+        };
+        const up = () => {
+            window.removeEventListener('mousemove', move, true);
+            window.removeEventListener('mouseup', up, true);
+            const chosen = this._chosen;
+            if (chosen && Math.round(width) !== Math.round(start.width)) {
+                this.dispatchEvent(new CustomEvent('pictureresize', { cancelable: true,
+                    detail: { position: pos(chosen.paragraph, chosen.after - 1), width: Math.round(width) } }));
+            }
+            this._elements.clear(); // (drawn again as the document says)
+            this._afterHostChange(false);
+        };
+        window.addEventListener('mousemove', move, true);
+        window.addEventListener('mouseup', up, true);
+    }
+
     /** A function from a picture's address to the URL it is loaded from (relative addresses, say). */
     set imageResolver(fn) {
         this._resolveImage = fn;
@@ -2073,6 +2154,13 @@ export class VirtualTextView extends EventTarget {
     _drawOverlay() {
         if (!this._rendered) return;
         const page = this._pageRect();
+        const chosen = this._chosenElement();
+        const shown = chosen?.getBoundingClientRect();
+        this.frame.style.display = shown ? 'block' : '';
+        if (shown) {
+            Object.assign(this.frame.style, { left: shown.left - page.left + 'px', top: shown.top - page.top + 'px',
+                width: shown.width + 'px', height: shown.height + 'px' });
+        }
         const toPage = (rects, color, pool, className) => {
             let used = 0;
             for (const rect of rects) {
@@ -2273,6 +2361,10 @@ export class VirtualTextView extends EventTarget {
 
     _onKeyDown(e) {
         if (this._composing || e.isComposing || e.keyCode === 229) return;
+        if (this._chosen && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+            this._chosen = null; // (a key lets a chosen picture go)
+            this._drawOverlay();
+        }
         // (Escape with nothing selected, then Tab or Shift+Tab: the focus leaves the view, as the browser moves it, where
         // Tab is else the view's)
         const escaped = this._escaped;
@@ -2484,6 +2576,10 @@ export class VirtualTextView extends EventTarget {
         const page = this._pageRect();
         const hit = this._hit(e.clientX - page.left, e.clientY - page.top);
         if (!hit) return;
+        // (a click on a picture chooses it, and gives it its handles; a click elsewhere lets it go)
+        const picture = !this._readOnly && e.detail === 1 && !e.shiftKey && e.target instanceof Element
+            ? e.target.closest('.vtv-image') : null;
+        this._chosen = picture ? { paragraph: hit.position.paragraph, after: picture._after } : null;
         if (hit.link && (e.ctrlKey || e.metaKey)) {
             const detail = { link: hit.link, position: hit.position, event: e };
             this.dispatchEvent(new CustomEvent('hyperlinkclick', { detail }));

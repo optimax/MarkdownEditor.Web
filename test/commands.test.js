@@ -6,7 +6,7 @@ import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
-    insertRule, insertCodeBlock,
+    insertRule, insertCodeBlock, resizePicture,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -528,6 +528,26 @@ test('an item with no text yet is an item to the paragraph types', () => {
     check(set('number'), '- a\n- ¦', '- a\n1. ¦');
     check(set('task'), '- a\n- ¦', '- a\n- [ ] ¦');
     check(set('h2'), '- a\n- ¦', '- a\n\n## ¦');
+});
+
+test('a picture given a width, as a drag of its handles gives it: written as an img element (MaxPad\'s cases)', () => {
+    // (its user's "A Picture's Own Size", (b): a Markdown picture an img of its address, text and title; an img its width
+    // changed and its height taken away)
+    const resized = (before, width = 120) => {
+        const offset = before.indexOf('¦');
+        const source = before.replace('¦', '');
+        return resizePicture(new MarkdownState(source), offset, width)?.source ?? null;
+    };
+    equal(resized('a ¦![x y](p.png "T") b'), 'a <img src="p.png" alt="x y" title="T" width="120"> b');
+    equal(resized('¦<img src="p.png" width="10" height="40">'), '<img src="p.png" width="120">');
+    equal(resized('¦<img src="p.png" />'), '<img src="p.png" width="120" />');
+    equal(resized('a ¦<img src=p.png HEIGHT=5 alt=x> b', 64.4), 'a <img src=p.png alt=x width="64"> b');
+    equal(resized('¦![a "b" & <c>](my%20cat.png)'), '<img src="my%20cat.png" alt="a &quot;b&quot; &amp; &lt;c&gt;" width="120">');
+    equal(resized('> ¦![](p.png)'), '> <img src="p.png" alt="" width="120">', 'in a quote');
+    equal(resized('| ¦![](p.png) |\n| - |'), '| <img src="p.png" alt="" width="120"> |\n| - |', 'in a cell');
+    equal(resized('¦<img src="p.png" width="120">'), null, 'the same width: nothing');
+    equal(resized('a ¦b'), null, 'no picture there');
+    equal(resized('¦![](p.png)', 0), null, 'no width');
 });
 
 test('links: the selection made one, or the address of the one the caret is in changed (MaxPad\'s Ctrl+K)', () => {

@@ -1147,6 +1147,11 @@ description there.
   its height in proportion; `height` alone, the width in proportion; both, both. A size in
   pixels (`320` or `320px`); a percentage is not one. Its HTML shows with the caret in it, as a
   picture's Markdown does. Any other HTML is shown as it is written.
+- **Resizing a picture:** click it, and it has a frame with eight handles. Drag one to make
+  the picture wider or narrower; its height follows in proportion. When you let go, the
+  picture's Markdown is written as an `<img>` of that width (`![Chart](chart.png)` becomes
+  `<img src="chart.png" alt="Chart" width="320">`), one step of Undo. A key or a click
+  elsewhere lets the picture go.
 - Pictures cannot be pasted or dropped into the document yet (chapter 38): a picture is an
   address.
 

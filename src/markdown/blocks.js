@@ -4,6 +4,9 @@
 
 import { MarkdownState, lineEndOf } from './state.js';
 import { contentOf } from './commands.js';
+import { inlinesOf } from './formatting.js';
+import { plainText } from './projection.js';
+import { htmlImage } from './htmlImage.js';
 
 export const BLOCK_TYPES = ['paragraph', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'quote', 'bullet', 'number', 'task', 'code'];
 
@@ -413,3 +416,71 @@ export function insertImage(state, selection, address, description = '') {
 }
 
 export { MarkdownState };
+
+// ---- A picture's size ------------------------------------------------------------------------------------------------
+
+/**
+ * A picture given a width, in pixels, as a drag of its handles gives it (MaxPad's `ResizePictureAt`, its 879e26b, its
+ * user's "A Picture's Own Size", (b)): the picture whose syntax starts at `offset` (a Markdown picture's "!", an img
+ * element's "<") written as an img element of that width. `![text](cat.png "title")` is
+ * `<img src="cat.png" alt="text" title="title" width="120">`; an img has its width changed, or given one, and its height
+ * taken away, so that the height follows in proportion. The caret goes after it. Null where no picture starts there, or
+ * where nothing changes.
+ */
+export function resizePicture(state, offset, width) {
+    if (!(width >= 1)) return null;
+    const picture = pictureAt(state, offset);
+    if (!picture) return null;
+    const size = String(Math.round(width));
+    const written = state.source.slice(picture.start, picture.end);
+    const node = picture.node;
+    const text = node
+        ? `<img src="${attributeValue(node.destination ?? '')}" alt="${attributeValue(plainText(node.children ?? [],
+            state.source))}"` + (node.title ? ` title="${attributeValue(node.title)}"` : '') + ` width="${size}">`
+        : withWidth(written, size);
+    if (text === written) return null;
+    const caret = picture.start + text.length;
+    return { source: state.replaced(picture.start, picture.end, text), caret, anchor: caret };
+}
+
+const attributeValue = (text) =>
+    text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+// The picture whose syntax starts at `offset`: `{ start, end, node }`, the node a Markdown picture's, null for an img
+// element (inline, or a block of one); null where there is none.
+function pictureAt(state, offset) {
+    const p = state.paragraphAt(offset);
+    if (!p) return null;
+    if (p.block?.type === 'html_block') {
+        const end = state.lineEnd(p.firstLine);
+        return p.contentStart === offset && htmlImage(state.source.slice(offset, end)) ? { start: offset, end, node: null }
+            : null;
+    }
+    const find = (nodes) => {
+        for (const node of nodes ?? []) {
+            if (node.start === offset) {
+                if (node.type === 'image') return { start: node.start, end: node.end, node };
+                if (node.type === 'html' && htmlImage(state.source.slice(node.start, node.end))) {
+                    return { start: node.start, end: node.end, node: null };
+                }
+            }
+            if (node.start <= offset && offset < node.end) {
+                const inner = find(node.children);
+                if (inner) return inner;
+            }
+        }
+        return null;
+    };
+    return find(inlinesOf(p));
+}
+
+// An img element with its width changed, or given one at its end; its height taken away (MaxPad's `WithWidth`).
+function withWidth(img, size) {
+    const tag = img.replace(/\s+height\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+)/gi, '');
+    const width = /(\s)(width)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+)/i;
+    if (width.test(tag)) return tag.replace(width, `$1$2="${size}"`);
+    const close = tag.lastIndexOf('>');
+    let end = close > 0 && tag[close - 1] === '/' ? close - 1 : close;
+    while (end > 0 && /\s/.test(tag[end - 1])) end--;
+    return tag.slice(0, end) + ` width="${size}"` + tag.slice(end);
+}

@@ -44,6 +44,11 @@ export class MarkdownController extends EventTarget {
         listen('editcommand', (event) => this._onEditCommand(event));
         listen('selectionchange', () => this._onViewSelection());
         listen('runclick', (event) => this._onRunClick(event));
+        // (a picture's handle dragged: its width written, as MaxPad's)
+        listen('pictureresize', (event) => {
+            event.preventDefault();
+            this.resizePicture(event.detail.position, event.detail.width);
+        });
         // (the browser's Edit menu: not in a read-only document, which it would change)
         listen('undo', () => view.readOnly || this.undo());
         listen('redo', () => view.readOnly || this.redo());
@@ -205,6 +210,16 @@ export class MarkdownController extends EventTarget {
     /** Makes the paragraphs of the selection headings of `level` (1 to 6), or paragraphs (0); not a toggle. */
     setHeadingLevel(level) {
         this._run(() => blocks.setHeadingLevel(this.state, this.selection, level), 'block');
+    }
+
+    /**
+     * Gives the picture at `position` of the view (the character its syntax starts with: a Markdown picture's "!", an img
+     * element's "<") a width, in pixels: written as an img element of that width, one step of the history (MaxPad's
+     * `ResizePictureAt`, a handle of it dragged).
+     */
+    resizePicture(position, width) {
+        this._syncFromView();
+        this._run(() => blocks.resizePicture(this.state, this.state.projection.toSource(position), width), 'block');
     }
 
     /** What the caret is in made an ordinary paragraph, whatever its type (MaxPad's Ctrl+0). */
