@@ -3,6 +3,7 @@
 import { test, equal, ok } from './harness.js';
 import { parseMarkdown } from '../src/markdown/parser.js';
 import { project, viewRunsOf } from '../src/markdown/projection.js';
+import { htmlImage } from '../src/markdown/htmlImage.js';
 
 const projected = (source, caret = null) => {
     const doc = parseMarkdown(source);
@@ -29,6 +30,35 @@ test('blank lines: the first separates, each further one is an empty paragraph',
     equal(projected('\n\na'), ['', '', 'a']);
     equal(projected('> a\n>\n>'), ['⟦> ⟧a', '⟨>⟩']);
     equal(projected('-'), ['⟨-⟩']);
+});
+
+test('an img element alone is a picture at its size, in a line of text or as a block of one line (MaxPad\'s cases)', () => {
+    // (its user's "A Picture's Own Size", (b): <img src="chart.png" alt="Chart" width="320">)
+    const parsed = (html) => {
+        const picture = htmlImage(html);
+        return picture && [picture.src, picture.alt, picture.title, picture.width, picture.height];
+    };
+    equal(parsed('<img src="a.png" alt="A &amp; B" title="tip" width="320">'), ['a.png', 'A & B', 'tip', 320, null]);
+    equal(parsed('<IMG SRC=a.png WIDTH=320px HEIGHT=50 />'), ['a.png', null, null, 320, 50]);
+    equal(parsed('  <img src=\'b c.png\' height="50%">\n'), ['b c.png', null, null, null, null], 'a percentage is none');
+    for (const html of ['<img alt="no address">', '<img src="a.png"> and text', '<p><img src="a.png"></p>',
+        '<image src="a.png">']) equal(parsed(html), null, html);
+    const written = '<img src="a.png" width="9">';
+    const { srcStart, srcEnd } = htmlImage(written);
+    equal(written.slice(srcStart, srcEnd), '"a.png"', 'where its src is written');
+    const pictures = (source) => {
+        const doc = parseMarkdown(source);
+        return project(doc).paragraphs.map((p) => [p.kind, p.styleId,
+            viewRunsOf(p, null, doc).runs.filter((run) => run.image).map(({ image }) => [image.src, image.width, image.height])]);
+    };
+    equal(projected('a <img src="y.png" alt="why" width="100"> b'), ['a ⟦<⟧⟦img src="y.png" alt="why" width="100">⟧ b']);
+    equal(pictures('a <img src="y.png" alt="why" width="100"> b'), [['paragraph', 'p', [['y.png', 100, null]]]]);
+    equal(pictures('<img src="y.png"> '), [['paragraph', 'image', [['y.png', null, null]]]], 'alone: a picture paragraph');
+    equal(pictures('Text.\n\n<img src="y.png" height="40">\n'),
+        [['paragraph', 'p', []], ['paragraph', 'image', [['y.png', null, 40]]]], 'a block of one: a picture paragraph');
+    equal(projected('Text.\n\n<img src="y.png" height="40">\n')[1], '⟦<⟧⟦img src="y.png" height="40">⟧');
+    equal(pictures('<div>x</div>\n\n<img src="y.png">\ntwo lines\n').map(([kind, , images]) => [kind, images.length]),
+        [['html', 0], ['html', 0], ['html', 0]], 'other HTML as it is written');
 });
 
 test('==highlight== and ++underline++ are styled so, their marks hidden', () => {

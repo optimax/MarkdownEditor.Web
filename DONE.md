@@ -1158,3 +1158,18 @@ Done (Claude, 2026-12-05), as MaxMark's `85e2d78` (answers A1 (a) and A2 (a)), i
 - **Test:** `webmark.test.js`, what the status bar says (the selection's too, the singular).
 
 Checked: `test/index.html`, 146 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: "174 words" for the sample, and a triple click on its first paragraph, "37 of 174 words (200 characters)". Not tried: View > Word Count clicked off (the switch is the same as the status bar's).
+
+## [DONE] An `<img>` Alone Is a Picture at Its Own Size (MaxMark `d43e789`)
+
+MaxMark's "A Picture's Own Size: An `<img>` Read and Shown" (the user's answer (b)): inline HTML that is one `img` element with a `src`, or an HTML block of one on one line, is shown as a picture, at the `width` and `height` it gives.
+
+
+Done (Claude, 2026-12-05), as MaxMark's `d43e789` (its user's answer (b)):
+
+- **Read:** `htmlImage` (`src/markdown/htmlImage.js`, new: MaxMark's `HtmlImage.Parse`) reads one `img` element with a `src` and nothing else but white space, its attributes in any case, quoted with either quote or not, their character references read (`decodeReferences`, new in `inlines.js`); `width` and `height` in pixels, "320" or "320px", a percentage none.
+- **Shown:** inline HTML that is one is projected as a Markdown picture is, all syntax, the picture after its `<`; an HTML block of one on one line is a picture paragraph (kind `paragraph`, style `image`, centered), its line syntax shown with the caret on it. The view draws it at its width (its height in proportion), at its height (its width in proportion), or at both, kept in proportion where the text's width makes it narrower, never wider than the text. Any other HTML is shown as written.
+- **Not here:** MaxMark's exports at that size; the web exports nothing.
+- The user manual (chapter 18) and `documents/how-the-editor-works.md` (sections 4.1, 6.2 and 13) say so.
+- **Tests:** `projection.test.js`, MaxMark's cases (what is an `img` alone, where its `src` is written, inline, as a block, other HTML as written).
+
+Checked: `test/index.html?steps=150`, 147 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by script and seen: an `<img width="120">` in a line of text drawn 120 by 85 (its own 41 by 29), a block `<img height="60">` drawn 76 by 60 (34 by 27), and a Markdown picture at its own 325 by 141.

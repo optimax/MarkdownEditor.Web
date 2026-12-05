@@ -41,10 +41,6 @@ Not taken, and why:
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
 
-## An `<img>` Alone Is a Picture at Its Own Size (MaxMark `d43e789`)
-
-MaxMark's "A Picture's Own Size: An `<img>` Read and Shown" (the user's answer (b)): inline HTML that is one `img` element with a `src`, or an HTML block of one on one line, is shown as a picture, at the `width` and `height` it gives.
-
 ## An `<img>`'s src Is a Picture's Address Everywhere (MaxMark `031bde8`)
 
 MaxMark's "A Picture's Own Size: Its Address Everywhere": such a picture is listed, opened and followed as a picture of Markdown's is (WebMark's Images pane).

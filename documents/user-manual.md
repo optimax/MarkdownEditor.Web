@@ -1141,6 +1141,12 @@ description there.
 - A paragraph that holds only a picture shows it centered.
 - A relative address (`images/harbour.jpg`) is loaded from where the page says the
   document's pictures are (chapter 33).
+- **A picture of a size of its own** is written as HTML, as GitHub, VS Code, Typora and
+  Obsidian read it: `<img src="images/chart.png" alt="Chart" width="320">`. The editor shows
+  an `<img>` alone (in a line of text, or on a line of its own) as a picture at that width,
+  its height in proportion; `height` alone, the width in proportion; both, both. A size in
+  pixels (`320` or `320px`); a percentage is not one. Its HTML shows with the caret in it, as a
+  picture's Markdown does. Any other HTML is shown as it is written.
 - Pictures cannot be pasted or dropped into the document yet (chapter 38): a picture is an
   address.
 

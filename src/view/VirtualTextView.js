@@ -1663,11 +1663,17 @@ export class VirtualTextView extends EventTarget {
     }
 
     _imageElement(run, after) {
-        const { src, alt, title } = run.image;
+        const { src, alt, title, width, height } = run.image;
         const image = document.createElement('img');
         image.className = 'vtv-image';
         image.alt = alt ?? '';
         if (title) image.title = title;
+        // (a size of its own, in pixels, as a picture's own size is drawn: both as given, kept in proportion where the
+        // text's width makes it narrower; one, the other in proportion; neither, the picture's own -- never wider than
+        // the text)
+        if (width) image.style.width = width + 'px';
+        else if (height) image.style.height = height + 'px';
+        if (width && height) image.style.aspectRatio = `${width} / ${height}`;
         image._after = after;
         image.draggable = false;
         image.addEventListener('load', () => this._remeasureSoon());
@@ -2960,7 +2966,8 @@ function sameRuns(a, b) {
         const x = a[k], y = b[k];
         if (x.text !== y.text || !!x.bold !== !!y.bold || !!x.italic !== !!y.italic || !!x.hidden !== !!y.hidden ||
             (x.styleId ?? null) !== (y.styleId ?? null) || (x.link?.target ?? null) !== (y.link?.target ?? null) ||
-            (x.image?.src ?? null) !== (y.image?.src ?? null)) return false;
+            (x.image?.src ?? null) !== (y.image?.src ?? null) || (x.image?.width ?? null) !== (y.image?.width ?? null) ||
+            (x.image?.height ?? null) !== (y.image?.height ?? null)) return false;
     }
     return true;
 }

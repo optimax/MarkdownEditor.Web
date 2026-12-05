@@ -14,6 +14,7 @@
 // - A table is one paragraph per cell, row by row; its pipes and its delimiter row are in no paragraph.
 
 import { isEmphasis } from './inlines.js';
+import { htmlImage } from './htmlImage.js';
 
 export const SOFT_BREAK = '\u2028';
 
@@ -290,7 +291,7 @@ class Projector {
             case 'heading': return this.textBlock(leaf, 'h' + leaf.level);
             case 'thematic_break': return this.rule(leaf);
             case 'code_block': return leaf.fenced ? this.fencedCode(leaf) : this.indentedCode(leaf);
-            case 'html_block': return this.verbatim(leaf, 'html');
+            case 'html_block': return this.htmlBlock(leaf);
             case 'definitions': return this.verbatim(leaf, 'definition');
             case 'table': return this.table(leaf);
             case 'front_matter': return this.frontMatter(leaf);
@@ -320,7 +321,7 @@ class Projector {
                 }
             }
         }
-        if (kind === 'p' && !item && isImageOnly(leaf.inlines ?? [])) styleKind = 'image';
+        if (kind === 'p' && !item && isImageOnly(leaf.inlines ?? [], this.source)) styleKind = 'image';
         const paragraph = builder.finish({
             kind: kind === 'p' ? 'paragraph' : 'heading', styleId: styleIdOf(styleKind, quotes, lists), block: leaf,
             firstLine: first, lastLine: last, listMarker, contentStart,
@@ -393,6 +394,25 @@ class Projector {
     }
 
     // HTML, definitions and whatever else: each line as written (what the containers put in front of it hidden).
+    // An HTML block of one img element and nothing else, on one line, is a picture paragraph, as `![]()` alone is: the
+    // line's source all syntax, and the picture at its size (MaxPad's `ProjectHtmlPicture`, its user's "A Picture's Own
+    // Size", (b)). Any other is shown as it is written.
+    htmlBlock(leaf) {
+        const { start, end } = this.lines[leaf.firstLine];
+        const content = Math.min(this.prefixEnd(leaf.firstLine), end);
+        const picture = leaf.firstLine === leaf.lastLine ? htmlImage(this.source.slice(content, end)) : null;
+        if (!picture) return this.verbatim(leaf, 'html');
+        const { quotes, lists } = this.placeOf(leaf);
+        const builder = this.builder(start, end);
+        const owner = { kind: 'html-picture', start: content, end };
+        builder.syntax(content, end, owner);
+        builder.picture(content, picture, null);
+        this.add(builder.finish({
+            kind: 'paragraph', styleId: styleIdOf('image', quotes, lists), block: leaf, firstLine: leaf.firstLine,
+            lastLine: leaf.firstLine, contentStart: content,
+        }));
+    }
+
     verbatim(leaf, kind) {
         const { quotes, lists } = this.placeOf(leaf);
         for (let line = leaf.firstLine; line <= leaf.lastLine; line++) {
@@ -584,12 +604,13 @@ export function plainText(nodes, source) {
     return text;
 }
 
-// A paragraph of one picture and nothing else (a link around it, and white space, allowed).
-function isImageOnly(inlines) {
+// A paragraph of one picture and nothing else (a link around it, and white space, allowed); an img element alone is one.
+function isImageOnly(inlines, source) {
     const meaningful = inlines.filter((node) => !(node.type === 'text' && node.start === node.end));
     if (meaningful.length !== 1) return false;
     const [node] = meaningful;
     if (node.type === 'image') return true;
+    if (node.type === 'html') return !!htmlImage(source.slice(node.start, node.end));
     return node.type === 'link' && node.children.length === 1 && node.children[0].type === 'image';
 }
 
@@ -620,6 +641,14 @@ class Builder {
         for (let at = Math.max(from, this.start); at < Math.min(to, this.end); at++) {
             if (!this.kept?.[at - this.start]) this.owner[at - this.start] = owner;
         }
+    }
+
+    // A picture, drawn after the character of syntax at `at` (a Markdown picture's "!", an img element's "<"), where it is
+    // in the paragraph: `{ src, alt, title, width, height }`, its size in pixels where the element gives one.
+    picture(at, picture, link) {
+        if (at < this.start || at >= this.end) return;
+        const { src, alt = null, title = null, width = null, height = null } = picture;
+        this.images.set(at - this.start, { src, alt: alt ?? '', title, width, height, link });
     }
 
     shown(from, to, format, link) {
@@ -654,9 +683,17 @@ class Builder {
                 this.syntax(node.start, node.start + 1, node);
                 this.shown(node.start + 1, node.end, format, link);
                 break;
-            case 'html':
-                this.shown(node.start, node.end, format | F_HTML, link);
+            case 'html': {
+                // (an img element alone is a picture at its size: MaxPad's, its user's "A Picture's Own Size", (b))
+                const picture = htmlImage(this.source.slice(node.start, node.end));
+                if (picture) {
+                    this.syntax(node.start, node.end, node);
+                    this.picture(node.start, picture, link);
+                } else {
+                    this.shown(node.start, node.end, format | F_HTML, link);
+                }
                 break;
+            }
             case 'autolink': {
                 const target = { target: node.destination, title: null };
                 this.syntax(node.start, node.contentStart, node);
@@ -682,12 +719,9 @@ class Builder {
             }
             case 'image':
                 this.syntax(node.start, node.end, node);
-                if (node.start >= this.start && node.start < this.end) {
-                    this.images.set(node.start - this.start, {
-                        src: node.destination ?? '', alt: plainText(node.children ?? [], this.source),
-                        title: node.title ?? null, link,
-                    });
-                }
+                this.picture(node.start, {
+                    src: node.destination ?? '', alt: plainText(node.children ?? [], this.source), title: node.title ?? null,
+                }, link);
                 break;
             default:
                 if (isEmphasis(node.type)) {
@@ -750,7 +784,8 @@ export class ProjectedParagraph {
     get key() {
         return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.cell ? [this.cell.row,
             this.cell.column, this.cell.align, this.cell.table.columns] : null, this.runs.map((run) => [run.text,
-            run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.image?.src ?? null])]);
+            run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.image?.src ?? null, run.image?.width ?? null,
+            run.image?.height ?? null])]);
     }
 }
 

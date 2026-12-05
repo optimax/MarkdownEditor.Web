@@ -51,6 +51,10 @@ function referenceOf(reference) {
     return String.fromCodePoint(valid ? code : 0xFFFD);
 }
 
+/** Text with its character references made their characters, as an HTML attribute's value is read ("&amp;" is "&"). */
+export const decodeReferences = (text) => text.replace(/&(#[xX][a-fA-F0-9]{1,6}|#[0-9]{1,7}|[A-Za-z][A-Za-z0-9]{1,31});/g,
+    (match, reference) => referenceOf(reference) ?? match);
+
 /**
  * A link's address or its title as it is read (commonmark.js's unescapeString): its backslash escapes taken away, and its
  * character references made their characters -- "&amp;" in an address is "&". An escaped ampersand starts no reference.
