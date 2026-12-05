@@ -30,7 +30,7 @@ Not taken, and why:
 - **MaxMark's own files and settings** (`56472ba`, `f0285d7`, `5971272`, `f58ecde`).
 - **Rules and bookkeeping:** the masters of `AGENTS.md` and `TO-DO-INSTRUCTIONS.md` (`3889c16`, `bd2ee5c`, `88a8b12`), which this project has already (`6075717`, `38b3fbd`); the proposal of plugins (`63bb0a5`), which the user deferred; MaxMark's manual on stylesheets (`f36b929`); its assessment (`9eeee53`: WebMark's outline marks the heading the caret is under already); its `TO-DO.md` and `DONE.md`.
 
-## [QUESTION] A Selection From the Start of a Paragraph's Text Takes Only What It Selects (MaxMark `df06bf5`)
+## A Selection From the Start of a Paragraph's Text Takes Only What It Selects (MaxMark `df06bf5`)
 
 **The situation.** In `# Title here`, select "Title " and delete it. This editor leaves `here`, a paragraph: a selection that starts at the start of a heading's or an item's text takes the `# ` or the `- ` with it, however little of the text it takes (your answer of 2026-12-02 in this `TO-DO.md`: "As it is"). MaxMark took this rule from here on 2026-12-02 (`c486211`), and on 2026-12-03 you had it undone there: "Undo this change. Only take as much text as is actually selected." (`df06bf5`). MaxMark and MarkPad (its MP-238) leave `# here`, a heading: the marker goes only when the selection takes the paragraph's whole text and its end.**
 
@@ -40,6 +40,8 @@ Not taken, and why:
 - **(b) No, as it is:** the marker goes with any selection from the start of the text.
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
+
+A: (a)
 
 ## Symbol Replacements as You Type (MaxMark `1b42d42`)
 
