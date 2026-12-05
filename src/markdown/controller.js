@@ -19,6 +19,7 @@ import { EditHistory, difference } from './history.js';
 import * as commands from './commands.js';
 import { toggleInline, isInline } from './formatting.js';
 import * as blocks from './blocks.js';
+import { markdownFromClipboard, markersOf } from './html.js';
 
 /** The line ending a text uses ("\r\n", "\r" or "\n"; "\n" when it has none). */
 export function lineEndingOf(text) {
@@ -481,16 +482,22 @@ export class MarkdownController extends EventTarget {
         switch (command) {
             case 'insertText':
                 return this.apply(commands.insertText(state, selection, text, missing), 'typing');
-            case 'paste':
+            case 'paste': {
                 // (no text to paste -- the clipboard holds a picture, a file, nothing: the selection stays, and the
                 // host is told, which may know what to do with what the clipboard does hold)
                 if (!text) {
                     this.dispatchEvent(new CustomEvent('pasteother', { detail: event.detail }));
                     return;
                 }
+                // (text copied from a web page, Word or a mail program: its HTML as Markdown, in the document's own
+                // marks, where it says more than its plain text does -- MaxPad's Paste of formatted text; not for Paste
+                // as Plain Text, whose `plain` the view says)
+                const html = event.detail.plain ? null : event.detail.html;
+                const pasted = (html && markdownFromClipboard(html, markersOf(state.doc))) ?? text;
                 this.history.seal();
-                this.apply(commands.insertText(state, selection, text, missing), 'paste');
+                this.apply(commands.insertText(state, selection, pasted, missing), 'paste');
                 return this.history.seal();
+            }
             case 'enter':
                 this.history.seal();
                 this.apply(commands.enter(state, selection), 'enter');

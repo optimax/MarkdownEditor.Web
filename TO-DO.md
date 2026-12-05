@@ -41,10 +41,6 @@ Not taken, and why:
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
 
-## Paste Formatted Text as Markdown (MaxMark `08ba889`)
-
-MaxMark's "Paste Formatted Text as Markdown" (answers A1 to A3) and "Paste Formatted Text: A Key for Plain Text, and Free or Pro": Paste turns what is copied from a web page, Word or a mail program (the clipboard's HTML) into Markdown: its headings, emphasis, links, lists and tables; Ctrl+Shift+V pastes the plain text. Here Paste reads the plain text only (the clipboard's `text/html` is there to read).
-
 ## Typewriter Scrolling (MaxMark `24f0ab6`)
 
 MaxMark's "Typewriter Scrolling" (answers A1 and A2): View > Typewriter Scrolling holds the caret's line at the middle of the window. An option of the editor's, and WebMark's View menu.

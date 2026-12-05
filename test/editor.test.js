@@ -826,6 +826,51 @@ test('the clipboard\'s events: copy and cut give Markdown, paste reads it; in a 
     editor.readOnly = false;
 });
 
+test('a paste of formatted text is Markdown in the document\'s marks; Paste as Plain Text and Ctrl+Shift+V its text',
+    async () => {
+    // (MaxPad's Paste of text copied from a web page, Word or a mail program, and its Paste as Plain Text)
+    const editor = makeEditor('Some _em_ here.\n\n* item\n\nEnd');
+    const paste = (text, html) => {
+        const data = new DataTransfer();
+        data.setData('text/plain', text);
+        if (html) data.setData('text/html', html);
+        const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+        editor.view.input.dispatchEvent(event);
+    };
+    const end = 'Some _em_ here.\n\n* item\n\n'.length;
+    editor.select(end);
+    paste('Title\nan item', '<h2>Title</h2><ul><li>an <i>item</i></li></ul>');
+    equal(editor.value, 'Some _em_ here.\n\n* item\n\n## Title\n\n* an _item_End', 'the HTML, in the document\'s own marks');
+    editor.undo();
+    editor.select(end);
+    paste('just words', '<p>just words</p>');
+    equal(editor.value, 'Some _em_ here.\n\n* item\n\njust wordsEnd', 'HTML that says no more than its text: the text');
+    editor.undo();
+    // (Paste and Paste as Plain Text from a page's menu, and Ctrl+Shift+V: the clipboard read with read(), or with
+    // readText() alone)
+    const blob = (type, text) => new Blob([text], { type });
+    editor.view.clipboard = {
+        readText: async () => 'Title',
+        read: async () => [{ types: ['text/plain', 'text/html'], getType: async (type) =>
+            blob(type, type === 'text/html' ? '<h2>Title</h2>' : 'Title') }],
+        writeText: async () => {},
+    };
+    editor.select(end);
+    await editor.view.paste();
+    equal(editor.value, 'Some _em_ here.\n\n* item\n\n## TitleEnd', 'Paste: the HTML');
+    editor.undo();
+    editor.select(end);
+    await editor.view.paste({ plain: true });
+    equal(editor.value, 'Some _em_ here.\n\n* item\n\nTitleEnd', 'Paste as Plain Text: the text');
+    editor.undo();
+    editor.select(end);
+    await press(editor, 'V', { ctrlKey: true, shiftKey: true, code: 'KeyV' });
+    await tick();
+    equal(editor.value, 'Some _em_ here.\n\n* item\n\nTitleEnd', 'Ctrl+Shift+V: the text alone');
+    editor.view.clipboard = null;
+    checkView(editor);
+});
+
 test('Shift+Delete with a clipboard that refuses: the page is told, and nothing is taken out', async () => {
     const editor = makeEditor('one two');
     let told = 0;

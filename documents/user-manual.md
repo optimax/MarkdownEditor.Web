@@ -1288,10 +1288,18 @@ Enter, then paste
 | 1 | 2 |
 ```
 
-and the document has a table. What is pasted is always the clipboard's plain text: text
-copied from a web page or a word processor is pasted without its formats. Ctrl+Shift+V pastes
-the same. A clipboard that holds no text (a copied picture, a file) pastes nothing, and a
-selection stays as it is.
+and the document has a table.
+
+**Pasting formatted text makes Markdown of it.** Text copied from a web page, Word, Google
+Docs or a mail program is pasted as Markdown: its headings, bold, italic, underline,
+strikethrough, links, lists, quotes, code and tables are kept, written with the marks your
+document already uses (`_` or `*`, `-`, `*` or `+`, `1.` or `1)`). Pictures on the web are
+kept as pictures of their addresses. What says no more than its plain text (words alone,
+or Markdown copied from a program that colors it, as VS Code does) is pasted as its text.
+
+**Ctrl+Shift+V pastes the plain text**, without its formats, whatever was copied. A page
+may offer it in a menu too (WebMark's Edit > Paste as Plain Text). A clipboard that holds no
+text (a copied picture, a file) pastes nothing, and a selection stays as it is.
 
 Ctrl+X cuts (as does Shift+Delete). Pasted in a table cell, line breaks become spaces.
 
@@ -1407,9 +1415,9 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+Backspace, Ctrl+Delete | The word before or after |
 | Ctrl+Z | Undo |
 | Ctrl+Y, Ctrl+Shift+Z | Redo |
-| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste (as Markdown) |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste (as Markdown; formatted text made Markdown) |
 | Shift+Delete | Cut |
-| Ctrl+Shift+V | Paste |
+| Ctrl+Shift+V | Paste as plain text |
 
 **Moving and viewing**
 
@@ -2347,8 +2355,6 @@ To change the Markdown at a place of the view yourself, `offsetAt(position)` giv
   page. A page that takes drops on the editor itself (to upload a picture, say) listens for
   `dragover` on an element round it, sets `event.dataTransfer.dropEffect` to `'copy'` there,
   and is then given the `drop`.
-- **Pasting** takes the clipboard's plain text: formats copied from a web page or a word
-  processor are not turned into Markdown.
 - **Deleting the first item of a numbered list that is right under a paragraph**, with no empty line between them, leaves the items after it as text of that paragraph: Markdown starts a numbered list under a paragraph only with the number 1. Put an empty line between the paragraph and the list first.
 - **Deleting the first paragraph of a list item that has a second one**, selected up to the start of the second, leaves the second with its indentation. Under an item numbered 10 or more that is four spaces, and the paragraph is then shown as code: take the spaces off in the raw Markdown view.
 - **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as WebMark (`demo/webmark.html`) does.
@@ -2401,8 +2407,12 @@ in the browser's element inspector: each paragraph shows its classes there. For 
 and the toolbar, use a more specific selector (chapter 35.3). A theme object's value wins
 over the same custom property in a stylesheet.
 
-**The text pasted in has lost its formatting.** Pasting takes plain text. Formatting copied
-from this editor or another Markdown document is Markdown, and is kept.
+**The text pasted in has lost its formatting.** It was pasted with Ctrl+Shift+V, which
+pastes the plain text, or the program it was copied from put no formats on the clipboard.
+Formatting copied from this editor or another Markdown document is Markdown, and is kept.
+**Or it was pasted with Markdown's marks in it** (`**`, `#`): it was copied from a program
+that puts its text on the clipboard as HTML too, and says nothing in it that its plain text
+does not; the text is pasted as it is.
 
 **Typing `*` made the following text italic.** A `*` that pairs with another is emphasis.
 Type `\*` for a star.

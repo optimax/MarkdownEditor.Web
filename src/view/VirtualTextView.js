@@ -113,6 +113,16 @@ export function typesWithAltGr(event) {
     return !/^\p{L}$/u.test(key) || /^\p{Script=Latin}$/u.test(key);
 }
 
+// The clipboard's text and HTML, as the Async Clipboard API's read() gives them: the first item's of each.
+async function readTextAndHtml(clipboard) {
+    let text = null, html = null;
+    for (const item of await clipboard.read()) {
+        if (text === null && item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text();
+        if (html === null && item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+    }
+    return { text: text ?? '', html };
+}
+
 /**
  * The name of a key with its modifiers, as a keymap names it: "Ctrl+B", "Ctrl+Shift+Z", "Shift+Enter". A letter is the
  * one the key types, whatever its place (QWERTZ's Z, AZERTY's A: by its place Ctrl+Z was Ctrl+Y there). A letter's key
@@ -773,19 +783,30 @@ export class VirtualTextView extends EventTarget {
         return true;
     }
 
-    /** Pastes the clipboard's text at the caret ('clipboardunavailable', and nothing pasted, if it cannot be read). */
-    async paste() {
+    /**
+     * Pastes the clipboard's text at the caret ('clipboardunavailable', and nothing pasted, if it cannot be read): its HTML
+     * too, where the clipboard can be read so, for the host to make of it what it can (the 'paste' command's `html`),
+     * unless `plain` is true (Paste as Plain Text).
+     */
+    async paste({ plain = false } = {}) {
         if (!this.caret || this._readOnly) return;
-        let text;
+        let text, html = null;
         try {
             const clipboard = this.clipboard ?? navigator.clipboard;
             if (!clipboard?.readText) throw new Error('No clipboard to read.');
-            text = await clipboard.readText();
+            if (!plain && clipboard.read) {
+                try {
+                    ({ text, html } = await readTextAndHtml(clipboard));
+                } catch {
+                    text = await clipboard.readText(); // (read() refused where readText() is not: the text alone)
+                }
+            } else text = await clipboard.readText();
         } catch {
             this.dispatchEvent(new Event('clipboardunavailable'));
             return;
         }
-        this._command('paste', text || null); // (no text on the clipboard: null, as a paste event's)
+        // (no text on the clipboard: null, as a paste event's)
+        this._command('paste', text || null, { html: plain ? null : html || null, plain });
     }
 
     // ---- The rules of a delete, for a host that does its own --------------------------------------------------
@@ -2293,7 +2314,7 @@ export class VirtualTextView extends EventTarget {
             this.selectAll();
         } else if (chord === 'Ctrl+Shift+V') {
             handled();
-            this.paste();
+            this.paste({ plain: true }); // (Paste as Plain Text: the clipboard's text, whatever else it holds)
         }
     }
 
@@ -2394,8 +2415,10 @@ export class VirtualTextView extends EventTarget {
     _onPaste(e) {
         e.preventDefault();
         if (this._readOnly || !this.caret) return;
-        // (a clipboard that holds no text -- a picture, a file -- gives '' for it: null says that there is none)
-        this._command('paste', e.clipboardData?.getData('text/plain') || null);
+        // (a clipboard that holds no text -- a picture, a file -- gives '' for it: null says that there is none; and its
+        // HTML, for the host to make of it what it can)
+        const html = e.clipboardData?.getData('text/html') || null;
+        this._command('paste', e.clipboardData?.getData('text/plain') || null, { html, plain: false });
     }
 
     // ---- Mouse ----------------------------------------------------------------------------------------------------

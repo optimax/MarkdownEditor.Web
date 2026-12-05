@@ -1112,3 +1112,18 @@ Done (Claude, 2026-12-05), as MaxMark's `b4caa31`, `aefc27f` and `aa18b3c`:
 - **Tests:** the parser's (`==`, `++`, nested, inside a word, `C++`, `++a+`), the projection's (the styles, the marks hidden), and the formats' (Ctrl+U and Highlight on and off).
 
 Checked: `test/index.html?steps=150`, 135 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: the sample's underline and highlight drawn; a word double-clicked and Ctrl+Shift+H pressed, highlighted, and Ctrl+Z; in the raw view, Ctrl+H, `==` replaced with `++` by Replace All, and the formatted view showing the word underlined. Not tried: Ctrl+Shift+H in Firefox, whose key it is for the history window.
+
+## [DONE] Paste Formatted Text as Markdown (MaxMark `08ba889`)
+
+MaxMark's "Paste Formatted Text as Markdown" (answers A1 to A3) and "Paste Formatted Text: A Key for Plain Text, and Free or Pro": Paste turns what is copied from a web page, Word or a mail program (the clipboard's HTML) into Markdown: its headings, emphasis, links, lists and tables; Ctrl+Shift+V pastes the plain text. Here Paste reads the plain text only (the clipboard's `text/html` is there to read).
+
+
+Done (Claude, 2026-12-05), as MaxMark's `08ba889`:
+
+- **Paste** of text copied from a web page, Word, Google Docs or a mail program is Markdown: the paste's HTML (the paste event's `text/html`; for a page's Paste, the asynchronous clipboard's `read()`, where the browser allows it) is written with the document's own marks, in place of its text. `src/markdown/html.js` is new: MaxMark's `HtmlToMarkdown` (its tidying of Google Docs, Word's lists, addresses, scripts' links) and the HTML writer of its `EpubToMarkdown`, the HTML read by the browser's own `DOMParser` where MaxMark reads it with a reader of its own. HTML that says nothing plain text does not (VS Code's) is pasted as its text.
+- **Ctrl+Shift+V** pastes the plain text (`paste({ plain: true })`; it was the view's key for a paste through the asynchronous clipboard already). WebMark's Edit menu and right-click menu have **Paste as Plain Text**.
+- **Additions:** the paste's `editcommand` has `html` and `plain`; `paste()` takes `{ plain }`; `src/index.js` exports `htmlToMarkdown`, `markdownFromClipboard` and `markersOf`.
+- The user manual (chapters 22, 26 and 39; chapter 38's limit gone), `README.md` and `documents/how-the-editor-works.md` (sections 2, 4.7, 7.7, which is new, 8 and 13) say so.
+- **Tests:** `test/html.test.js` (new: MaxMark's cases, and the escaping) and the editor's (a paste with HTML, one with HTML of words alone, Paste, Paste as Plain Text and Ctrl+Shift+V through a clipboard given to the view).
+
+Checked: `test/index.html?steps=150`, 145 passed, 0 failed (Chrome, the Claude desktop app's browser pane). **Not tried by hand:** a page copied and pasted with the real clipboard, which the browser pane does not give a page (Ctrl+A, Ctrl+C on the test page and Ctrl+V in WebMark pasted nothing); nor from Word, Google Docs or a mail program. Their HTML in the tests is MaxMark's, written after what they put on the clipboard.
