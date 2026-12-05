@@ -5,8 +5,8 @@ import { MarkdownState } from '../src/markdown/state.js';
 import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
-    setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, insertTable, insertLink, insertImage, insertRule,
-    insertCodeBlock,
+    setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
+    insertRule, insertCodeBlock,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -571,4 +571,52 @@ test('heading levels, as MaxPad\'s Ctrl+0 to Ctrl+6, Ctrl+= and Ctrl+-', () => {
     check(level(2), '¦a\\\nb\n===', '## ¦a b');
     const quote = (state, selection) => setBlockType(state, selection, 'quote');
     check(quote, '¦a\\\nb', '> ¦a\\\n> b');
+});
+
+test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart, an empty item one empty paragraph', () => {
+    // (each type taken off by its own command: a heading's level, a list's, a quote's level, a block of code's fences)
+    check(makeParagraph, '## ab¦c', 'ab¦c');
+    check(makeParagraph, '> ## ab¦c', '> ab¦c');
+    check(makeParagraph, '> > a¦b', '> a¦b');
+    check(makeParagraph, '```\na¦b\n```', 'a¦b');
+    check(makeParagraph, 'ab¦c', null);
+    check(makeParagraph, '| a¦ |\n| - |', null);
+    // (an item's text set apart from a line of text right above it and right below it, which it would run into: the
+    // paragraph's lazy continuation, an item numbered 3 after a paragraph, an empty item as its setext underline)
+    check(makeParagraph, '- o¦ne\n- two\n- three', 'o¦ne\n\n- two\n- three');
+    check(makeParagraph, '- one\n- t¦wo\n- three', '- one\n\nt¦wo\n\n- three');
+    check(makeParagraph, '- one\n- two\n- thr¦ee', '- one\n- two\n\nthr¦ee');
+    check(makeParagraph, '1. one\n2. tw¦o\n3. three', '1. one\n\ntw¦o\n\n3. three');
+    check(makeParagraph, '- one\n- tw¦o\n- ', '- one\n\ntw¦o\n\n- ');
+    check(makeParagraph, '«- one\n- two»', '«one\n\ntwo»');
+    // MaxPad's cases ("BUG: Alt+0 on a Bullet Item", 2026-12-02): an empty item is one empty paragraph where it was, as
+    // Enter on it leaves the list. Its line, emptied, is a blank line: a blank line goes above it where neither line next
+    // to it is blank, and where both are, its line goes. The caret is in the empty paragraph.
+    const cases = [
+        ['- one\n- ¦\n- three', '- one\n\n\n- three'],
+        ['- one\n- ¦', '- one\n\n'],
+        ['- one\n- ¦\n', '- one\n\n'],
+        ['- one\n\n- ¦\n\n- three', '- one\n\n\n- three'],
+        ['- one\n- ¦\n\nafter', '- one\n\n\nafter'],
+        ['- one\n- ¦\n\n\nafter', '- one\n\n\n\nafter'],
+        ['- ¦\n\nafter', '\nafter'],
+        ['- ¦\n- b', '\n- b'],
+        ['- ¦', ''],
+        ['1. one\n2. ¦\n3. three', '1. one\n\n\n3. three'],
+        ['- [ ] one\n- [ ] ¦\n- [ ] three', '- [ ] one\n\n\n- [ ] three'],
+        ['> - one\n> - ¦\n> - three', '> - one\n>\n>\n> - three'],
+        ['«- one\n- \n- three»', 'one\n\n\nthree'],
+        ['«- one\n- \n- \n- four»', 'one\n\n\n\nfour'],
+        ['«- one\n\n- \n\n- three»', 'one\n\n\nthree'],
+    ];
+    for (const [before, after] of cases) {
+        const { source, selection } = parse(before);
+        const state = new MarkdownState(source);
+        const made = makeParagraph(state, selection);
+        const next = new MarkdownState(made.source);
+        equal(made.source, after, JSON.stringify(before));
+        equal(next.paragraphs.length, state.paragraphs.length, 'as many paragraphs: ' + JSON.stringify(before));
+        equal(next.paragraphIndexAt(made.caret), state.paragraphIndexAt(selection.caret), 'the caret in the paragraph that was the item');
+    }
+    equal(new MarkdownState('- one\n\n\n- three').paragraphAt(7).kind, 'blank');
 });

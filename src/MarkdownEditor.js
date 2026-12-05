@@ -113,7 +113,8 @@ const COMMANDS = new Map([
     ...['strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'].map(
         (format) => [format, (editor) => editor.toggleInline(format)]),
     ...[1, 2, 3, 4, 5, 6].map((level) => ['h' + level, (editor) => editor.setHeadingLevel(level)]),
-    ...['paragraph', 'quote', 'bullet', 'number', 'task'].map((type) => [type, (editor) => editor.setBlockType(type)]),
+    ['paragraph', (editor) => editor.makeParagraph()],
+    ...['quote', 'bullet', 'number', 'task'].map((type) => [type, (editor) => editor.setBlockType(type)]),
     ['undo', (editor) => editor.undo()],
     ['redo', (editor) => editor.redo()],
     ['codeblock', (editor) => editor.setBlockType('code')],
@@ -577,6 +578,14 @@ export class MarkdownEditor extends EventTarget {
         if (this._canFormat) this.controller.setHeadingLevel(level);
     }
 
+    /**
+     * What the caret is in made an ordinary paragraph, whatever its type: a heading, an item, a quote (a level), a block of
+     * code (Ctrl+0, and Paragraph in the toolbar's list).
+     */
+    makeParagraph() {
+        if (this._canFormat) this.controller.makeParagraph();
+    }
+
     /** One heading level deeper (`by` 1: a paragraph becomes Heading 1) or shallower (-1). */
     stepHeadingLevel(by) {
         if (this._canFormat) this.controller.stepHeadingLevel(by);
@@ -678,7 +687,8 @@ export class MarkdownEditor extends EventTarget {
         keys.set('Ctrl+Shift+X', run(() => this.toggleInline('strike')));
         keys.set('Ctrl+`', run(() => this.toggleInline('code')));
         keys.set('Ctrl+K', run(() => this.promptLink()));
-        for (let level = 0; level <= 6; level++) keys.set(`Ctrl+${level}`, run(() => this.setHeadingLevel(level)));
+        for (let level = 1; level <= 6; level++) keys.set(`Ctrl+${level}`, run(() => this.setHeadingLevel(level)));
+        keys.set('Ctrl+0', run(() => this.makeParagraph()));
         keys.set('Ctrl+Shift+7', run(() => this.setBlockType('number')));
         keys.set('Ctrl+Shift+8', run(() => this.setBlockType('bullet')));
         keys.set('Ctrl+Shift+9', run(() => this.setBlockType('task')));
@@ -770,7 +780,8 @@ export class MarkdownEditor extends EventTarget {
                 select.setAttribute('aria-label', 'Paragraph type');
                 for (const [value, label] of BLOCK_OPTIONS) select.append(new Option(label, value));
                 select.addEventListener('change', () => {
-                    this.setHeadingLevel(select.value === 'paragraph' ? 0 : +select.value[1]);
+                    if (select.value === 'paragraph') this.makeParagraph();
+                    else this.setHeadingLevel(+select.value[1]);
                     this.focus();
                 });
                 this.blockSelect = select;

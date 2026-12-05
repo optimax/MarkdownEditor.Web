@@ -882,7 +882,7 @@ function setType(type) {
     const editor = ed(), current = editor.blockType;
     if (type === current) return;
     if (/^h[1-6]$/.test(type)) editor.setHeadingLevel(+type[1]);
-    else if (type === 'paragraph' && /^h[1-6]$/.test(current)) editor.setHeadingLevel(0);
+    else if (type === 'paragraph') editor.makeParagraph();
     else editor.setBlockType(type);
 }
 
@@ -1230,7 +1230,7 @@ const MENUS = [
         '-',
         heading(1), heading(2), heading(3), heading(4), heading(5), heading(6),
         '-',
-        item('Paragraph', () => ed().setHeadingLevel(0), { shown: 'Ctrl+0', enabled: canFormat }),
+        item('Paragraph', () => ed().makeParagraph(), { shown: 'Ctrl+0', enabled: canFormat }),
         '-',
         block('Code Fences', 'code', 'Ctrl+Shift+C'),
         '-',

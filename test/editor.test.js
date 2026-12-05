@@ -229,6 +229,14 @@ test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- s
     equal(editor.selection.caret, 6, 'the caret stays in the text');
     equal(editor.zoom, 1, 'the keys no longer zoom');
     checkView(editor);
+    // (Ctrl+0 makes any type a paragraph, as MaxPad's: an item taken out of its list, set apart from the items round it)
+    editor.value = '- one\n- two\n- three';
+    editor.select(8);
+    await press(editor, '0', { ctrlKey: true, code: 'Digit0' });
+    equal(editor.value, '- one\n\ntwo\n\n- three');
+    editor.undo();
+    equal(editor.value, '- one\n- two\n- three');
+    checkView(editor);
 });
 
 test('a row with fewer cells than its table: typing at its end, and in a cell it lacks', async () => {

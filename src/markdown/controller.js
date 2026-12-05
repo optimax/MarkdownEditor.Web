@@ -206,6 +206,12 @@ export class MarkdownController extends EventTarget {
         this._run(() => blocks.setHeadingLevel(this.state, this.selection, level), 'block');
     }
 
+    /** What the caret is in made an ordinary paragraph, whatever its type (MaxPad's Ctrl+0). */
+    makeParagraph() {
+        this._syncFromView();
+        this._run(() => blocks.makeParagraph(this.state, this.selection), 'block');
+    }
+
     /** One heading level deeper (`by` 1: a paragraph becomes Heading 1) or shallower (-1), for each paragraph. */
     stepHeadingLevel(by) {
         this._run(() => blocks.stepHeadingLevel(this.state, this.selection, by), 'block');

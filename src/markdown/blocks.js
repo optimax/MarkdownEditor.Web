@@ -84,19 +84,41 @@ function touchedText(state, selection) {
     return state.paragraphs.slice(state.paragraphIndexAt(a), state.paragraphIndexAt(b) + 1).filter(textParagraph);
 }
 
+/**
+ * MaxPad's Ctrl+0, the Paragraph of the toolbar's list: what the caret is in made an ordinary paragraph, whatever its
+ * type, each type taken off by the command that puts it on (MaxPad's `TakeTypeOff`): a heading's level, a list's toggle
+ * (every paragraph the selection touches taken out of the list when all are its items), a quote's (one level) and a
+ * block of code's fences. MaxPad's user, 2026-10-08: "Ctrl+0 on any paragraph type, not just headings, should change the
+ * type of the paragraph to normal Paragraph". Nothing on a paragraph, a table, a rule or HTML.
+ */
+export function makeParagraph(state, selection) {
+    const type = blockTypeAt(state, selection.caret);
+    if (/^h[1-6]$/.test(type)) return setHeadingLevel(state, selection, 0);
+    if (['bullet', 'number', 'task', 'quote', 'code'].includes(type)) return setBlockType(state, selection, type);
+    return null;
+}
+
+const LIST_TYPES = ['bullet', 'number', 'task'];
+
 // The paragraphs written again, each as `targetOf` says, in one edit; the caret and the selection keep their places in
 // their paragraphs' text.
 function rewriteAll(state, selection, paragraphs, targetOf, unquote) {
     let source = state.source;
     const changes = [];
     let number = 1;
-    for (const p of paragraphs) {
-        const change = rewrite(state, p, targetOf(p), number, unquote);
+    // (the last line written and whether it is blank as written, for the paragraph right under it: an empty item taken
+    // out of its list is a blank line now, and an item set apart from the line under it ends with one)
+    let above = null;
+    paragraphs.forEach((p, i) => {
+        const blankAbove = p.firstLine === 0 ||
+            (above?.line === p.firstLine - 1 ? above.blank : state.isBlankLine(p.firstLine - 1));
+        const change = rewrite(state, p, targetOf(p), number, unquote, blankAbove, i === paragraphs.length - 1);
         if (change) {
             changes.push(change);
             number++;
         }
-    }
+        above = { line: p.lastLine, blank: !!change?.endsBlank };
+    });
     if (!changes.length) return null;
     // (the caret keeps its place in its paragraph's text)
     const mapOffset = (offset) => {
@@ -114,8 +136,10 @@ function rewriteAll(state, selection, paragraphs, targetOf, unquote) {
     return { source, caret: mapOffset(selection.caret), anchor: mapOffset(selection.anchor) };
 }
 
-// One paragraph written again as `target`: its lines, what its containers put in front of them kept.
-function rewrite(state, p, target, number, unquote) {
+// One paragraph written again as `target`: its lines, what its containers put in front of them kept. `blankAbove`:
+// whether the line above it is blank, as the paragraphs before it in the same edit are written; `last`: whether it is
+// the last paragraph of the edit.
+function rewrite(state, p, target, number, unquote, blankAbove, last) {
     const own = p.itemLine ?? null;
     const lastLine = p.block.setext ? p.lastLine - 1 : p.lastLine;
     const breaks = hardBreaksOf(p.block.inlines);
@@ -173,17 +197,43 @@ function rewrite(state, p, target, number, unquote) {
             contentOffset = head.outer.length + hashes.length;
         }
     }
-    const start = state.lineStart(p.firstLine);
+    let start = state.lineStart(p.firstLine);
     let end = state.lineEnd(p.lastLine);
-    // (an item made something else after another item: a blank line keeps it from going on in that item)
-    if (own && target !== 'bullet' && target !== 'number' && target !== 'task' && p.firstLine > 0 &&
-        !state.isBlankLine(p.firstLine - 1)) {
+    let endsBlank = false;
+    if (own && !LIST_TYPES.includes(target)) {
+        // An item taken out of its list: its text is a paragraph of its own, as it was an item of its own (MaxPad's
+        // `WriteLines`). A blank line sets it apart from a line of text right above it and, the last of the edit, right
+        // below it, which it would run into: a line after a paragraph's is more of it, an item numbered 3 does not begin
+        // a list after a paragraph, and an empty item under one is its setext underline (MaxPad's user, 2026-10-08:
+        // "Ctrl+0 on a list item joins with previous paragraph").
+        // (made a heading or a quote, only the line above: a heading is not run into, and a quote's lines are its own)
         const bp = state.blankPrefix(p.firstLine, state.marks(p.firstLine).find((mark) => mark.block === own)?.start);
-        text = bp + '\n' + text;
-        contentOffset += bp.length + 1;
+        const plain = target === 'paragraph';
+        if (plain && lines.length === 1 && !/\S/.test(head.content)) {
+            // An empty item is one empty paragraph where it was, as Enter on it leaves the list (MaxPad's user,
+            // 2026-12-02, "BUG: Alt+0 on a Bullet Item"): its line, emptied, is a blank line of its own. Where neither
+            // line next to it is blank, a blank line goes above it; where one is, nothing; where both are, its line goes,
+            // with the line ending before it (at the start of the document, the one after it).
+            const blankBelow = p.firstLine + 1 < state.lines.length && state.isBlankLine(p.firstLine + 1);
+            if (blankAbove && blankBelow) {
+                if (p.firstLine === 0) end = state.lineStart(1);
+                else start -= 1;
+                return { start, end, text: '', contentStart: head.contentStart, newContentStart: 0, endsBlank: true };
+            }
+            text = blankAbove || blankBelow ? bp : bp + '\n' + bp;
+            return { start, end, text, contentStart: head.contentStart, newContentStart: text.length, endsBlank: true };
+        }
+        if (!blankAbove) {
+            text = bp + '\n' + text;
+            contentOffset += bp.length + 1;
+        }
+        if (plain && last && p.lastLine + 1 < state.lines.length && !state.isBlankLine(p.lastLine + 1)) {
+            text += '\n' + bp;
+            endsBlank = true;
+        }
     }
     if (text === state.source.slice(start, end)) return null;
-    return { start, end, text, contentStart: head.contentStart, newContentStart: contentOffset };
+    return { start, end, text, contentStart: head.contentStart, newContentStart: contentOffset, endsBlank };
 }
 
 // The hard breaks among a block's inlines, in emphasis and links too.

@@ -112,6 +112,7 @@ What a page reads and calls:
 | `setBlockType(t)` | `'paragraph'`, `'h1'`...`'h6'`, `'quote'`, `'bullet'`, `'number'`, |
 | | `'task'` or `'code'`; again on the same type makes paragraphs again. |
 | `blockType` | The type of the paragraph at the caret. |
+| `makeParagraph()` | What the caret is in made an ordinary paragraph, whatever its type (Ctrl+0). |
 | `insertTable()` | Also `insertRule()`, `insertCodeBlock()`, `insertLink(url)`, |
 | | `insertImage(url, alt)`. |
 | `execute(name)` | Any toolbar command by name (`'h2'`, `'bullet'`, `'link'`...). `MarkdownEditor.isCommand(name)` says whether a name is one. |
@@ -198,7 +199,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
 | Ctrl+\`, Ctrl+Shift+X | Inline code, strikethrough |
 | Ctrl+K | A link |
-| Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6, paragraph |
+| Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6; an ordinary paragraph, whatever it was |
 | Ctrl+=, Ctrl+- | One heading level deeper (a paragraph becomes Heading 1), shallower |
 | Ctrl+Shift+7, 8, 9 | Numbered list, bullet list, task list |
 | Ctrl+Shift+Q, C, L | Quote, code block, horizontal line |

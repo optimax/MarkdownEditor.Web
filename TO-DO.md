@@ -30,10 +30,6 @@ Not taken, and why:
 - **MaxMark's own files and settings** (`56472ba`, `f0285d7`, `5971272`, `f58ecde`).
 - **Rules and bookkeeping:** the masters of `AGENTS.md` and `TO-DO-INSTRUCTIONS.md` (`3889c16`, `bd2ee5c`, `88a8b12`), which this project has already (`6075717`, `38b3fbd`); the proposal of plugins (`63bb0a5`), which the user deferred; MaxMark's manual on stylesheets (`f36b929`); its assessment (`9eeee53`: WebMark's outline marks the heading the caret is under already); its `TO-DO.md` and `DONE.md`.
 
-## Ctrl+0 on an Empty List Item Makes One Empty Paragraph (MaxMark `ddd121c`)
-
-MaxMark's "BUG: Alt+0 on a Bullet Item" (its `DONE.md`): Ctrl+0, or the list command toggled off, on an empty item made it two empty paragraphs; it is one now, where the item was, as Enter on the item leaves the list. Found with it: Ctrl+0 on an item right above an empty item made it a setext heading, the `- ` taken for its underline. Check both here and follow MaxMark.
-
 ## Ctrl+- Toggles a Bullet; Ctrl+Shift+= and Ctrl+Shift+- Change a Heading's Level (MaxMark `7dc9b0f`)
 
 MaxMark's "Toggle Bullet" (the user's answer (a)): Ctrl+- toggles a bullet item, beside Ctrl+Shift+]; One Heading Level Deeper and Shallower move together to Ctrl+Shift+= and Ctrl+Shift+-; Ctrl+= is no key of MaxMark's now. Here Ctrl+= and Ctrl+- are the heading's level (`README.md`, the table of keys). Follow MaxMark, in the editor, TinyPad's and WebMark's menus and the documents.
@@ -132,5 +128,9 @@ MaxMark's "A Formatting Bar Beside the Selection": a selection let go with the m
 ## Shift+Enter at the End of a Paragraph Waits for What Is Typed Next (MaxMark `5dbea0a`)
 
 MaxMark's "BUG: Press Shift+Enter at End of Para": at the end of a paragraph Shift+Enter wrote a backslash and a line ending, and the backslash showed. Now the break waits for what is typed next, as a format asked for in an empty paragraph waits; Backspace, Undo or a move of the caret drops it. Check what this editor does and follow.
+
+## A Heading Made of a List Item Stays in Its Item (MaxMark)
+
+Found with "Ctrl+0 on an Empty List Item Makes One Empty Paragraph" (Claude, 2026-12-04). Ctrl+1 on `- two` makes `- # two` in MaxMark, a heading in the item: "A list item's marker is part of the item, not of the paragraph, and stays where it is" (`MaxMark/Services/ParagraphService.cs`; its test `TheLevelOfAnItemAboveAnEmptyOne_LeavesTheEmptyOneAnItem`). Here it makes `# two`, taken out of the list, a blank line above it (`rewrite` in `src/markdown/blocks.js`). Follow MaxMark, and look at what a quote made of an item does there too.
 
 # END-OF-TO-DO

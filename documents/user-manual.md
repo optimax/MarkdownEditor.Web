@@ -388,7 +388,7 @@ and buttons of its own (the demo adds three): chapter 31.
 | Button | What it does | Keys |
 | --- | --- | --- |
 | Undo, Redo | A step back, or forward again (chapter 21) | Ctrl+Z, Ctrl+Y |
-| Paragraph or heading (a list) | The paragraph at the caret as a paragraph or a heading of level 1 to 6 | Ctrl+0 to Ctrl+6 |
+| Paragraph or heading (a list) | The paragraph at the caret as a heading of level 1 to 6, or, Paragraph, as an ordinary paragraph, whatever it is | Ctrl+1 to Ctrl+6, Ctrl+0 |
 | Bold | `**bold**` | Ctrl+B |
 | Italic | `*italic*` | Ctrl+I |
 | Underline | `==underline==` | Ctrl+U |
@@ -635,7 +635,7 @@ caret is at the start of what follows; after Backspace, at the end of what came 
 | To | Do |
 | --- | --- |
 | make the paragraph a heading of level 1 to 6 | Ctrl+1 to Ctrl+6, or the toolbar's list |
-| make a heading a paragraph again | Ctrl+0, or Paragraph in the list |
+| make a heading a paragraph again | Ctrl+0, or Paragraph in the list. Ctrl+0 makes any paragraph an ordinary one: an item is taken out of its list, a quote loses a level, a block of code its fences. An item's text is set apart from the items round it by blank lines, and an empty item is one empty paragraph where it was, as Enter on it leaves the list. |
 | go one level deeper (a paragraph becomes Heading 1) | Ctrl+= |
 | go one level higher (Heading 1 becomes a paragraph) | Ctrl+- |
 | go one level deeper or higher with the caret at the start of the heading's text | Tab, Shift+Tab |
@@ -1379,7 +1379,7 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+\` | Inline code |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6 | Heading 1 to 6 |
-| Ctrl+0 | A paragraph |
+| Ctrl+0 | An ordinary paragraph, whatever the paragraph is (a heading, an item, a quote, code) |
 | Ctrl+= | One heading level deeper (a paragraph becomes Heading 1) |
 | Ctrl+- | One heading level higher (Heading 1 becomes a paragraph) |
 | Ctrl+Shift+7 | Numbered list |
@@ -1554,7 +1554,8 @@ document or in the raw Markdown view.
 | `toggleInline(format)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'code'`, `'sub'` or `'sup'`, on or off (chapter 12). |
 | `isInline(format)` | Whether the selection (or the caret) is in that format. |
 | `setBlockType(type)` | The paragraphs the selection touches made `'paragraph'`, `'h1'` to `'h6'`, `'quote'`, `'bullet'`, `'number'`, `'task'` or `'code'`; the same type again makes them paragraphs. |
-| `setHeadingLevel(level)` | Headings of `level` 1 to 6, or paragraphs for 0. Not a switch. |
+| `setHeadingLevel(level)` | Headings of `level` 1 to 6, or paragraphs for 0 (headings alone). Not a switch. |
+| `makeParagraph()` | What the caret is in made an ordinary paragraph, whatever its type: Ctrl+0 (chapter 11.1). |
 | `stepHeadingLevel(by)` | One level deeper (`1`) or higher (`-1`). |
 | `insertTable(columns, rows)` | A table after the paragraph (3 and 2 if not given). |
 | `insertRule()` | A horizontal line after the paragraph. |
