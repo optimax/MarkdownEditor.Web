@@ -219,3 +219,7 @@ every test passes. There is nothing to build or publish (sections 6 and 11).
 
 Git writes the working files with CRLF line endings on checkout: a scripted edit has to allow
 `\r\n`.
+
+### Git Bash's `sed -i` Writes a CRLF File Back With LF
+
+`sed -i` in Git Bash wrote `demo/webmark/app.js`, `test/editor.test.js` and `TO-DO.md` back with LF line endings (2026-12-05). Git stores the same either way, but the working file is no longer like the others: edit with the edit tool, or with a script that keeps the file's own line endings.
