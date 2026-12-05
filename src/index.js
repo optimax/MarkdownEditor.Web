@@ -13,6 +13,7 @@ export { MARKDOWN_CSS, injectMarkdownStylesheet } from './markdown/stylesheet.js
 export { RawMode, RawHistory, rawStarts, rawTexts, rawTypes, sourceOfRaw, standInFor } from './markdown/rawView.js';
 export { parseMarkdown } from './markdown/parser.js';
 export { htmlToMarkdown, markdownFromClipboard, markersOf } from './markdown/html.js';
+export { pipeTable, rowsOf } from './markdown/commands.js';
 export { project, viewRunsOf, styleIdOf, parseStyleId } from './markdown/projection.js';
 export { MarkdownState } from './markdown/state.js';
 export { VirtualTextView, GutterContent, keyChord } from './view/VirtualTextView.js';

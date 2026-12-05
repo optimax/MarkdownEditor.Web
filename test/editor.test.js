@@ -879,6 +879,32 @@ test('a paste of formatted text is Markdown in the document\'s marks; Paste as P
     checkView(editor);
 });
 
+test('rows from a spreadsheet pasted: a table, or a table\'s cells filled, before its HTML; Paste as Plain Text as text', async () => {
+    const editor = makeEditor('Text.');
+    const paste = (text, html) => {
+        const data = new DataTransfer();
+        data.setData('text/plain', text);
+        if (html) data.setData('text/html', html);
+        editor.view.input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    };
+    editor.select(5);
+    paste('a\tb\n1\t2\n');
+    equal(editor.value, 'Text.\n\n| a | b |\n| --- | --- |\n| 1 | 2 |', 'outside a table: a table');
+    editor.undo();
+    equal(editor.value, 'Text.', 'one step');
+    editor.value = '| a | b |\n| --- | --- |\n| 1 | 2 |';
+    editor.select(editor.value.indexOf('1'));
+    paste('x\ty\nz\tw', '<table><tr><td>x</td><td>y</td></tr><tr><td>z</td><td>w</td></tr></table>');
+    equal(editor.value, '| a | b |\n| --- | --- |\n| x | y |\n| z | w |', 'in a table, rows with HTML too: its cells');
+    editor.undo();
+    editor.view.clipboard = { readText: async () => 'x\ty', writeText: async () => {} };
+    editor.select(editor.value.indexOf('1'));
+    await editor.view.paste({ plain: true });
+    equal(editor.value, '| a | b |\n| --- | --- |\n| x\ty1 | 2 |', 'Paste as Plain Text: the text');
+    editor.view.clipboard = null;
+    checkView(editor);
+});
+
 test('typewriter scrolling holds the caret\'s line at the middle, the last one too; off, as before', async () => {
     // (MaxPad's View > Typewriter Scrolling, its user's answers of 2026-12-03)
     const source = Array.from({ length: 200 }, (_, i) => `paragraph ${i + 1}`).join('\n\n');

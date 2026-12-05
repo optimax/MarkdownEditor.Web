@@ -504,13 +504,25 @@ export class MarkdownController extends EventTarget {
                     this.dispatchEvent(new CustomEvent('pasteother', { detail: event.detail }));
                     return;
                 }
+                // (rows of cells between tabs, as a spreadsheet copies them, with the caret in a table: its cells
+                // filled -- MaxPad's 00a78e7, before the HTML, which Excel puts on the clipboard too)
+                const plain = event.detail.plain;
+                const rows = plain ? null : commands.rowsOf(text);
+                const from = Math.min(selection.anchor, selection.caret), to = Math.max(selection.anchor, selection.caret);
+                const at = missing ?? state.paragraphAt(from);
+                let edit = null;
+                if (rows && at?.kind === 'cell' && !commands.spansCells(state, from, to)) {
+                    edit = commands.fillCells(state, at, rows);
+                }
                 // (text copied from a web page, Word or a mail program: its HTML as Markdown, in the document's own
                 // marks, where it says more than its plain text does -- MaxPad's Paste of formatted text; not for Paste
                 // as Plain Text, whose `plain` the view says)
-                const html = event.detail.plain ? null : event.detail.html;
-                const pasted = (html && markdownFromClipboard(html, markersOf(state.doc))) ?? text;
+                const html = plain || edit ? null : event.detail.html;
+                const markdown = html ? markdownFromClipboard(html, markersOf(state.doc)) : null;
+                // (rows outside a table, with no HTML that says more: a table of them -- MaxPad's 9855cca)
+                if (!edit && !markdown && rows) edit = commands.pasteRowsAsTable(state, selection, rows);
                 this.history.seal();
-                this.apply(commands.insertText(state, selection, pasted, missing), 'paste');
+                this.apply(edit ?? commands.insertText(state, selection, markdown ?? text, missing), 'paste');
                 return this.history.seal();
             }
             case 'enter':

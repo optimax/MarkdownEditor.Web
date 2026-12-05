@@ -1265,3 +1265,30 @@ Done (Claude, 2026-12-05), in WebMark, as MaxMark's `6ccc546`, `041a211` and `c6
 - **Test:** `webmark.test.js`, the start day read and written, and the days a user writes.
 
 Checked: `test/index.html`, 153 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: View > Tasks listing the sample's two tasks, the open one first; a click on its box checking it in the text, the caret staying where it was; Ctrl+Z; Hide Until... from the task's right-click menu, "tomorrow" typed: `🛫 2026-12-06` written at the end of the task's line, and the pane listing only the task done.
+
+## [DONE] Rows Pasted as a Table: Outside a Table (MaxMark `9855cca`)
+
+MaxMark's "Rows Pasted as a Table: Outside a Table": text of rows of cells between tabs, as a spreadsheet copies them, is pasted as a table.
+
+Done (Claude, 2026-12-05), as MaxMark's `9855cca` (its user's answer: through Paste, with Paste as Plain Text the alternative):
+
+- **Pasted outside a table,** text whose every line has a tab between its cells (`rowsOf` in `src/markdown/commands.js`; one line of two cells too, as MaxMark guessed) is a pipe table (`pipeTable`, as Insert Table writes one: the first row its header, a pipe in a cell escaped), a blank line before and after it where the text has none, the caret at its end, one step of Undo (`pasteRowsAsTable`). Rows that come with HTML that says more (Excel's table) are pasted as that HTML's Markdown, which is a table too.
+- **Not** in code or HTML, nor in a quote or a list item, where it is pasted as text (guessed: a table there would need the container's marks on its lines); nor with Paste as Plain Text.
+- `src/index.js` exports `pipeTable` and `rowsOf`.
+- The user manual (chapters 19.1 and 22), `README.md` and `documents/how-the-editor-works.md` (sections 4.7 and 13) say so.
+- **Tests:** `commands.test.js` (the rows read, the table, pasted at the end of a paragraph, alone, between paragraphs, over a selection; in a quote and in code none) and `editor.test.js` (a paste of rows, one step of Undo).
+
+Checked: `test/index.html?steps=150`, 156 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried: rows copied from a real spreadsheet, the pane giving a page no clipboard.
+
+## [DONE] Rows Pasted as a Table: Into a Table (MaxMark `00a78e7`)
+
+MaxMark's "Rows Pasted as a Table: Into a Table": rows pasted with the caret in a table fill its cells.
+
+Done (Claude, 2026-12-05), as MaxMark's `00a78e7`:
+
+- **Pasted with the caret in a table cell,** rows of cells between tabs fill its cells from that one, across and down (`fillCells` in `src/markdown/commands.js`): a cell the row lacks is made at its end, the cells past the table's last column are left out (as MaxMark guessed, rather than adding columns), and rows are added after the table where it has too few. One step of Undo; the caret at the end of the first cell filled.
+- **Before the HTML,** which Excel puts on the clipboard too, so that its rows fill the cells rather than make a table of their own (the controller's paste). Paste as Plain Text pastes them as text.
+- The user manual (chapter 19.1) and `documents/how-the-editor-works.md` (sections 4.7 and 13) say so.
+- **Tests:** `commands.test.js` (from the caret's cell, rows added; the cells past the last column; a cell the row lacks) and `editor.test.js` (rows with HTML too, pasted in a table: its cells; Paste as Plain Text: the text).
+
+Checked: `test/index.html?steps=150`, 156 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried: rows copied from Excel itself.

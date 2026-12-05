@@ -1194,6 +1194,13 @@ A table can also be pasted as Markdown, or written in the raw Markdown view (cha
 cannot be typed line by line in the formatted view, as Enter makes a new paragraph at the end
 of each line.
 
+**Rows copied from a spreadsheet** (Excel, Google Sheets, LibreOffice), or any text whose
+lines have their cells between tabs, are pasted as a table: its first row the header, a blank
+line before and after it. Pasted with the caret in a table, they fill its cells from the one
+the caret is in, across and down; rows are added where the table has too few, and cells past
+its last column are left out. Either is one step of Undo. Ctrl+Shift+V pastes the rows as
+they are, as text. In code, a quote or a list item they are pasted as text too.
+
 ### 19.2 Writing in a table
 
 | Keys | In a table |
@@ -1318,6 +1325,9 @@ Enter, then paste
 ```
 
 and the document has a table.
+
+**Rows copied from a spreadsheet** are pasted as a table, or into the table the caret is in
+(chapter 19.1).
 
 **Pasting formatted text makes Markdown of it.** Text copied from a web page, Word, Google
 Docs or a mail program is pasted as Markdown: its headings, bold, italic, underline,

@@ -44,14 +44,6 @@ MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the 
 
 **Recommended: (a).** It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.**
 
-## Rows Pasted as a Table: Outside a Table (MaxMark `9855cca`)
-
-MaxMark's "Rows Pasted as a Table: Outside a Table": text of rows of cells between tabs, as a spreadsheet copies them, is pasted as a table.
-
-## Rows Pasted as a Table: Into a Table (MaxMark `00a78e7`)
-
-MaxMark's "Rows Pasted as a Table: Into a Table": rows pasted with the caret in a table fill its cells.
-
 ## A CSV Opened Is a Document of One Table (MaxMark `a239087`)
 
 MaxMark's "Rows Pasted as a Table: A CSV Opened": a `.csv` or a `.tsv` opened becomes a Markdown document of one table. WebMark's.

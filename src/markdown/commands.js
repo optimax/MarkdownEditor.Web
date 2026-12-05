@@ -216,6 +216,98 @@ function continuesTheLineBefore(state, a, b) {
     return before?.kind === 'paragraph' && end >= before.start && end <= before.end;
 }
 
+// ---- Rows pasted as a table -------------------------------------------------------------------------------------
+
+/**
+ * The rows of text whose cells are between tabs, as a spreadsheet copies them (MaxPad's 9855cca): every line has a tab
+ * (one line of two cells is rows too), a line ending at the end left out; null for any other text.
+ */
+export function rowsOf(text) {
+    const lines = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+    if (!lines.length || !lines.every((line) => line.includes('\t'))) return null;
+    return lines.map((line) => line.split('\t').map((cell) => cell.trim()));
+}
+
+/** Rows as a pipe table, as Insert Table writes one: the first row its header, a pipe in a cell escaped. */
+export function pipeTable(rows) {
+    const columns = Math.max(...rows.map((row) => row.length));
+    const line = (row) => '| ' + Array.from({ length: columns }, (_, i) => cellText(row[i] ?? '')).join(' | ') + ' |';
+    return [line(rows[0]), '|' + ' --- |'.repeat(columns), ...rows.slice(1).map(line)].join('\n');
+}
+
+/**
+ * Rows pasted outside a table: a pipe table where the selection was, a blank line before and after it where the text
+ * has none, the caret at its end (MaxPad's 9855cca). Null in code, HTML, a table or a container (a quote, a list
+ * item), where the rows are pasted as their text.
+ */
+export function pasteRowsAsTable(state, selection, rows) {
+    const deleted = ordered(selection)[0] === ordered(selection)[1] ? null : deleteSelection(state, selection);
+    if (ordered(selection)[0] !== ordered(selection)[1] && !deleted) return null;
+    const at = deleted ? deleted.caret : selection.caret;
+    const next = deleted ? new MarkdownState(deleted.source) : state;
+    const p = next.paragraphAt(at);
+    if (p && !['paragraph', 'heading', 'blank'].includes(p.kind)) return null;
+    if (next.marks(next.lineAt(at)).length) return null;
+    const before = next.source.slice(0, at), after = next.source.slice(at);
+    const lead = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+    const tail = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+    const table = pipeTable(rows);
+    return result(before + lead + table + tail + after, at + lead.length + table.length);
+}
+
+/**
+ * Rows pasted with the caret in a table cell (`p`): its cells filled from that one, across and down, the cells past
+ * the table's last column left out and rows added where it has too few; the caret at the end of the first cell's text
+ * (MaxPad's 00a78e7).
+ */
+export function fillCells(state, p, rows) {
+    const block = p.cell.table.block, columns = p.cell.table.columns;
+    const table = block.rows.filter((row) => !row.delimiter);
+    const r0 = p.cell.row, c0 = p.cell.column;
+    const edits = [];
+    const added = [];
+    let first = null;
+    rows.forEach((cells, i) => {
+        const texts = cells.slice(0, Math.max(0, columns - c0)).map((cell) => cellText(cell));
+        const row = table[r0 + i];
+        if (!row) {
+            added.push(Array.from({ length: columns }, (_, k) => (k >= c0 ? texts[k - c0] ?? '' : '')));
+            return;
+        }
+        const missing = [];
+        texts.forEach((text, j) => {
+            const cell = row.cells[c0 + j];
+            if (cell) {
+                edits.push({ start: cell.start, end: cell.end, text });
+                if (i === 0 && j === 0) first = { start: cell.start, length: text.length };
+            } else {
+                missing[c0 + j] = text;
+            }
+        });
+        if (missing.length) {
+            // (the cells the row lacks, made at its end: an empty one for each one before them)
+            let end = state.lineEnd(row.line);
+            while (end > row.start && /[ \t]/.test(state.source[end - 1])) end--;
+            const closed = state.source[end - 1] === '|';
+            let text = closed ? '' : ' |';
+            for (let k = row.cells.length; k < missing.length; k++) text += ` ${missing[k] ?? ''} |`;
+            edits.push({ start: end, end, text });
+        }
+    });
+    let source = state.source;
+    for (const edit of [...edits].sort((x, y) => y.start - x.start)) {
+        source = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+    }
+    if (added.length) {
+        const shift = edits.reduce((sum, edit) => sum + edit.text.length - (edit.end - edit.start), 0);
+        const end = state.lineEnd(block.lastLine) + shift;
+        const lines = added.map((row) => '\n| ' + row.join(' | ') + ' |').join('');
+        source = source.slice(0, end) + lines + source.slice(end);
+    }
+    if (source === state.source) return null;
+    return result(source, first ? first.start + first.length : p.start);
+}
+
 // ---- Typing ------------------------------------------------------------------------------------------------------
 
 /**

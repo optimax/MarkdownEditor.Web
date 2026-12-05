@@ -536,6 +536,30 @@ test('an item with no text yet is an item to the paragraph types', () => {
     check(set('h2'), '- a\n- ¦', '- a\n\n## ¦');
 });
 
+test('rows of cells between tabs pasted: a table outside a table, its cells filled inside one (MaxPad\'s)', () => {
+    equal(commands.rowsOf('Name\tAge\r\nAnn\t30\n'), [['Name', 'Age'], ['Ann', '30']], 'a spreadsheet\'s rows');
+    equal(commands.rowsOf('a\tb'), [['a', 'b']], 'one line of two cells is rows too');
+    equal(commands.rowsOf('no tabs\nhere'), null);
+    equal(commands.rowsOf('a\tb\nno tab'), null, 'every line has a tab');
+    const rows = [['Name', 'Age'], ['Bob', '4|2']];
+    const table = '| Name | Age |\n| --- | --- |\n| Bob | 4\\|2 |';
+    equal(commands.pipeTable(rows), table, 'the first row its header, a pipe in a cell escaped');
+    const outside = (state, selection) => commands.pasteRowsAsTable(state, selection, rows);
+    check(outside, 'Text¦', 'Text\n\n' + table + '¦');
+    check(outside, '¦', table + '¦');
+    check(outside, 'Before\n\n¦\n\nAfter', 'Before\n\n' + table + '¦\n\nAfter');
+    check(outside, 'a «x» b', 'a \n\n' + table + '¦\n\n b', 'over a selection');
+    check(outside, '> q¦', null, 'in a quote: as text');
+    check(outside, '```\nx¦\n```', null, 'in code: as text');
+    const fill = (text) => (state, selection) => commands.fillCells(state, state.paragraphAt(selection.caret),
+        commands.rowsOf(text));
+    check(fill('x\ty\nz\tw\nu\tv'), '| a | b |\n| --- | --- |\n| ¦1 | 2 |',
+        '| a | b |\n| --- | --- |\n| x¦ | y |\n| z | w |\n| u | v |', 'from the caret\'s cell, rows added');
+    check(fill('x\ty\tz'), '| a | b | c |\n| --- | --- | --- |\n| 1 | ¦2 | 3 |',
+        '| a | b | c |\n| --- | --- | --- |\n| 1 | x¦ | y |', 'the cells past the last column left out');
+    check(fill('x\ty'), '| a | b |\n| --- | --- |\n| ¦1 |', '| a | b |\n| --- | --- |\n| x¦ | y |', 'a cell the row lacks made');
+});
+
 test('an empty paragraph made a heading, an item, a task or a quote has its marker written on its line', () => {
     // (MaxPad's `WriteOnBlank`: the caret on an empty paragraph, and the selection reaching nothing else)
     const level = (n) => (state, selection) => setHeadingLevel(state, selection, n);
