@@ -10,7 +10,7 @@ Title: TO-DO
 
 ## [IDLE] Update to MaxMark's and MarkPad's Level
 
-Waits for its parts, the tasks below (2026-12-04).
+Waits for the user's answers to its two questions below (2026-12-05); its other parts are done and in `DONE.md`.
 
 The user, 2026-12-04: "Bring Markdown.Web up to date with the latest changes to MarkdownTools and Delphi/Markdown."
 
