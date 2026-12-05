@@ -11,6 +11,7 @@ import { MarkdownController } from './markdown/controller.js';
 import { MarkdownStyleProvider, RawStyleProvider } from './markdown/styleProvider.js';
 import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
+import { SelectionBar } from './selectionBar.js';
 import { symbolOf } from './markdown/symbols.js';
 
 const CSS = `
@@ -107,6 +108,14 @@ const LABELS = {
     zoom: 'Zoom (click for 100%; Ctrl+wheel zooms too)',
 };
 
+// (the formatting bar's buttons, MaxPad's SelectionBar's: Bold, Italic, Hyperlink, Heading 2 and Bullet List, the
+// toolbar's icons and labels; Heading 2's, which the toolbar has not, MaxPad's)
+const SELECTION_BAR = ['strong', 'em', 'link', 'h2', 'bullet'];
+const SELECTION_BAR_H2 = {
+    label: 'Heading 2 (Ctrl+2)',
+    icon: '<path d="M4,4 V20 M14,4 V20 M4,12 H14 M17,20 H22 C22,17 17,17 17,14.5 C17,12 22,12 22,14.5"/>',
+};
+
 const BLOCK_OPTIONS = [['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'],
     ['h4', 'Heading 4'], ['h5', 'Heading 5'], ['h6', 'Heading 6']];
 
@@ -200,7 +209,8 @@ export class MarkdownEditor extends EventTarget {
      *   paragraph's number in a gutter left of the text), showParagraphTypes (each paragraph's type there),
      *   showOutline (headings that can be collapsed: the marks beside them there that fold what they head; false by
      *   default, the page's to offer), screenReader ('auto', the default, 'on' or 'off': `screenReader`),
-     *   typewriterScrolling (the caret's line held at the middle as you type: `typewriterScrolling`; false by default) }
+     *   typewriterScrolling (the caret's line held at the middle as you type: `typewriterScrolling`; false by default),
+     *   selectionBar (a bar of formats beside a selection made with the mouse: `selectionBar`; true by default) }
      */
     constructor(target, options = {}) {
         super();
@@ -244,6 +254,7 @@ export class MarkdownEditor extends EventTarget {
         this._buildToolbar();
         this._bindKeys();
         this._bindSuggestions();
+        this._bindSelectionBar();
         const changed = () => {
             this._refreshToolbar();
             this.dispatchEvent(new Event('change'));
@@ -320,6 +331,7 @@ export class MarkdownEditor extends EventTarget {
 
     set rawMode(on) {
         if (!!on === this.raw.isOn) return;
+        this.formatBar?.close(); // (the raw view's text has no formats to set)
         const caret = this.view.caret;
         const top = caret ? this.view.lineTopInView(caret) : null;
         // (with the caret out of sight, the place being read is the line at the top of the window, which stays at the top,
@@ -383,6 +395,7 @@ export class MarkdownEditor extends EventTarget {
 
     set readOnly(value) {
         this.view.readOnly = !!value;
+        if (value) this.formatBar?.close();
         this.controller.refreshReveal(); // (a read-only document shows no syntax at the caret)
         this._refreshToolbar();
     }
@@ -618,9 +631,62 @@ export class MarkdownEditor extends EventTarget {
     /** Takes the editor out of the page. */
     destroy() {
         this.suggestions.close();
+        this.formatBar.close();
         this._finePointer?.removeEventListener?.('change', this._onPointerChange);
         this.view.destroy();
         this.root.remove();
+    }
+
+    // ---- The formatting bar beside a selection ------------------------------------------------------------------------
+
+    /**
+     * A small bar of the common formats beside a selection made with the mouse (MaxPad's, its 8a5ed4c; MarkPad's the
+     * same): Bold, Italic, Link, Heading 2 and Bullet list, as the toolbar runs them. It shows just above where a
+     * selection was let go, fades as the pointer goes away from it and is gone when it is far; a key, a click in the
+     * text, the selection gone, the wheel or the editor losing the focus put it away. Not in the raw view, nor in a
+     * read-only document. On by default; false turns it off.
+     */
+    get selectionBar() {
+        return this.options.selectionBar !== false;
+    }
+
+    set selectionBar(on) {
+        this.options.selectionBar = !!on;
+        if (!on) this.formatBar.close();
+    }
+
+    _bindSelectionBar() {
+        const items = SELECTION_BAR.map((name) => (name === 'h2' ? { name, ...SELECTION_BAR_H2 }
+            : { name, label: LABELS[name], icon: ICONS[name] }));
+        this.formatBar = new SelectionBar(this.body, items, (name) => {
+            this.execute(name);
+            if (name !== 'link') this.focus();
+        });
+        // (a press of the left button in the text, not on its scroll bar, and the button let go: after the view has made
+        // its selection of the press and the drag, and its own mouseup is done, the bar where the pointer is)
+        this.view.scroller.addEventListener('mousedown', (event) => {
+            this.formatBar.close();
+            if (event.button !== 0 || this.view._onScrollBar(event)) return;
+            window.addEventListener('mouseup', (up) => {
+                setTimeout(() => this._showSelectionBar(up.clientX, up.clientY), 0);
+            }, { once: true });
+        });
+        this.view.addEventListener('key', () => this.formatBar.close());
+        this.view.addEventListener('blur', () => this.formatBar.close());
+        this.body.addEventListener('wheel', () => this.formatBar.close(), { passive: true }); // (the text scrolls away)
+        this.controller.addEventListener('selectionchange', () => {
+            if (!this.view.hasSelection) this.formatBar.close();
+        });
+    }
+
+    // The formatting bar shown just above (`clientX`, `clientY`), where a selection was let go: if there is one, and the
+    // bar is on, in the formatted view of a document that can be changed, with no picture chosen.
+    _showSelectionBar(clientX, clientY) {
+        if (!this.selectionBar || this.raw.isOn || this.readOnly || !this.view.hasSelection || this.view.chosenPicture) {
+            this.formatBar.close();
+            return;
+        }
+        this.formatBar.showAt(clientX, clientY);
     }
 
     // ---- Lists of what can be typed: "/" commands ------------------------------------------------------------------

@@ -1064,6 +1064,74 @@ test('a flavor\'s commands: what GitHub\'s or CommonMark\'s has not is off, in t
     checkView(editor);
 });
 
+test('a formatting bar beside a selection let go with the mouse: its formats run, it fades, a key puts it away', async () => {
+    // (MaxPad's MainWindowTests.SelectionBar, its 8a5ed4c)
+    const editor = makeEditor('First.\n\nSecond.\n\nThird.\n\nOne two three\n\nAfter.');
+    const view = editor.view, at = editor.value.indexOf('One');
+    const bar = () => editor.body.querySelector('.mde-selection-bar');
+    const mouse = (target, type, x, y) => target.dispatchEvent(new MouseEvent(type,
+        { clientX: x, clientY: y, button: 0, detail: 1, bubbles: true, cancelable: true }));
+    let up = null;
+    const drag = async (from, to) => {
+        const a = view.getCaretRect(editor.positionAt(at + from)), b = view.getCaretRect(editor.positionAt(at + to));
+        up = { x: b.left, y: b.top + b.height / 2 };
+        mouse(view.scroller, 'mousedown', a.left + 1, a.top + a.height / 2);
+        mouse(window, 'mousemove', up.x, up.y);
+        mouse(window, 'mouseup', up.x, up.y);
+        await tick();
+    };
+    await drag(4, 7);
+    equal([editor.selection.anchor - at, editor.selection.caret - at, !!bar()], [4, 7, true], 'the word dragged over: the bar');
+    equal([...bar().querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
+        ['Bold', 'Italic', 'Link', 'Heading 2', 'Bullet list'], 'its buttons, as MaxPad\'s');
+    const place = bar().getBoundingClientRect();
+    equal([Math.round(place.bottom), Math.round((place.left + place.right) / 2)], [Math.round(up.y - 12), Math.round(up.x)],
+        '12 pixels above where it was let go, in the middle of it');
+    bar().querySelector('[data-command="strong"]').click();
+    equal([editor.value.slice(at), !!bar(), editor.view.hasSelection], ['One **two** three\n\nAfter.', true, true],
+        'Bold runs on the selection, which stays, and so does the bar');
+    mouse(window, 'mousemove', place.right + 84, place.top);
+    ok(Math.abs(editor.formatBar.opacity - (1 - 76 / 152)) < 0.01, 'fading as the pointer goes away');
+    mouse(window, 'mousemove', place.right, place.top + 4);
+    equal(editor.formatBar.opacity, 1, 'wholly there near it');
+    mouse(window, 'mousemove', place.right + 200, place.top);
+    equal(bar(), null, 'gone when the pointer is far');
+    await drag(4, 7);
+    await press(editor, 'Shift');
+    equal(bar(), null, 'a key puts it away');
+    await drag(4, 7);
+    editor.select(at + 2);
+    equal(bar(), null, 'and the selection gone');
+    await drag(4, 7);
+    editor.body.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }));
+    equal(bar(), null, 'and the wheel');
+    await drag(4, 4);
+    equal(bar(), null, 'a click, which selects nothing: none');
+    const first = view.getCaretRect({ paragraph: 0, index: 0 }), end = view.getCaretRect({ paragraph: 0, index: 5 });
+    mouse(view.scroller, 'mousedown', first.left + 1, first.top + first.height / 2);
+    mouse(window, 'mousemove', end.left, end.top + end.height / 2);
+    mouse(window, 'mouseup', end.left, end.top + end.height / 2);
+    await tick();
+    equal(Math.round(bar().getBoundingClientRect().top), Math.round(editor.body.getBoundingClientRect().top),
+        'let go on the first line: held at the top of the editor');
+    editor.selectionBar = false;
+    await drag(4, 7);
+    equal([editor.view.hasSelection, bar()], [true, null], 'off');
+    editor.selectionBar = true;
+    editor.readOnly = true;
+    await drag(4, 7);
+    equal(bar(), null, 'not in a read-only document');
+    editor.readOnly = false;
+    editor.rawMode = true;
+    mouse(view.scroller, 'mousedown', 0, 0);
+    mouse(window, 'mouseup', 0, 0);
+    editor.select(0, 3);
+    await tick();
+    equal(bar(), null, 'nor in the raw view');
+    editor.rawMode = false;
+    checkView(editor);
+});
+
 test('symbols as you type: a space after -> makes it →; not at a line\'s start, in code or a word; Ctrl+Z takes it back', async () => {
     // (MaxPad's SymbolReplacements, its 1b42d42)
     equal([symbolOf('->'), symbolOf('Wait...'), symbolOf('word--'), symbolOf('(tm)'), symbolOf(':-)')],

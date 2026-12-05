@@ -1339,3 +1339,13 @@ Done on 2026-12-05, as MaxMark's `aa59676` (MarkPad's manual says the same of Ma
 Where it differs: MaxMark chooses the flavor beside its Properties' front matter box, which WebMark has never had; WebMark writes the line on OK alone. Also `flavorOf` now reads as MaxMark's does: the front matter as the parser reads it (part 1's regex found a "front matter" after a `---` rule), and a comment after the line, and names with digits.
 
 Tests: parser (MaxMark's FlavorTests cases, the front matter's edges). All suites pass with `?steps=150`. The dialog was tried in the browser pane: GitHub's chosen adds the front matter in the document's CRLF, Undo takes it back, WebMark's own takes it out again. Tried in Chrome only.
+
+## [DONE] A Formatting Bar Beside the Selection (MaxMark `8a5ed4c`)
+
+MaxMark's "A Formatting Bar Beside the Selection": a selection let go with the mouse shows a small bar of formats just above the pointer.
+
+Done on 2026-12-05, as MaxMark's `8a5ed4c` (MarkPad's the same, its MP-267). The editor has a formatting bar (`src/selectionBar.js`, the editor's `formatBar`): Bold, Italic, Link, Heading 2 and Bullet list, with the toolbar's icons and labels; Heading 2's icon is MaxMark's. It shows 12 pixels above where a selection made with the mouse was let go. It fades as the pointer goes away and is gone 160 pixels off. A key, a click in the text, the selection gone, the editor losing the focus or the wheel puts it away. It is not shown in the raw view or a read-only document. The `selectionBar` option and property, on by default as MaxMark's setting is, turn it off; WebMark has no Options dialog to offer it in, so it keeps it on.
+
+Where it differs: MaxMark's bar shows in a read-only document with its commands off, and its popup may go past the window's right edge. A finger's drag scrolls rather than selects, so only the mouse (and a pen, through the mouse's events) shows it: tried with the mouse only.
+
+Tests: editor (the bar's place, its buttons, Bold, the fading, what puts it away, where it is not shown). All suites pass. Tried in the browser pane with a real drag: the bar over the pointer, Italic run from it, faded at about 77 pixels away. Tried in Chrome only.

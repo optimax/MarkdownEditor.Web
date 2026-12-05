@@ -58,10 +58,6 @@ MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or afte
 
 **Recommended: (a).** Every emoji by the names people search for, as in MaxMark, at no cost to a page that does not use them; the Unicode License only asks for its notice. Until you answer, nothing is done.**
 
-## A Formatting Bar Beside the Selection (MaxMark `8a5ed4c`)
-
-MaxMark's "A Formatting Bar Beside the Selection": a selection let go with the mouse shows a small bar of formats just above the pointer.
-
 ## Shift+Enter at the End of a Paragraph Waits for What Is Typed Next (MaxMark `5dbea0a`)
 
 MaxMark's "BUG: Press Shift+Enter at End of Para": at the end of a paragraph Shift+Enter wrote a backslash and a line ending, and the backslash showed. Now the break waits for what is typed next, as a format asked for in an empty paragraph waits; Backspace, Undo or a move of the caret drops it. Check what this editor does and follow.

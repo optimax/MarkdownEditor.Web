@@ -453,6 +453,10 @@ On an empty line, a heading's, a list's and a quote's command (from the list, th
 toolbar) write their marker on it: `## `, `- `, `- [ ] `, `1. ` (carrying on the numbering of a
 list above), `> `.
 
+### 8.2 The formatting bar
+
+When you select text with the mouse, a small bar shows just above where you let go: **Bold**, **Italic**, **Link**, **Heading 2** and **Bullet list**, as the toolbar has them. Move the pointer to it and click; the selection stays, so you can use more than one. Moving the pointer away fades it, and it is gone when the pointer is far; a key, a click in the text, or the mouse wheel puts it away at once. It is not shown in the raw Markdown view or a read-only document. A page can turn it off (`selectionBar: false`, chapter 27). MaxMark and MarkPad have the same bar, which their Tools > Options > Editing turns off.
+
 ## 9. Moving, selecting and deleting
 
 ### 9.1 The keys
@@ -1540,6 +1544,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `toolbar` | `true` | `true` for the whole toolbar, `false` for none, or a list of items and your own buttons (chapter 31). |
 | `slashCommands` | `true` | A list of commands when `/` is typed at the start of a line or after a space (chapter 8.1). Also a property. |
 | `symbolReplacements` | `true` | `->` made → and the other symbols as a space is typed after them (chapter 10.4). Also a property. |
+| `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `readOnly` | `false` | The document can be read, selected and copied, not changed (chapter 34). |
 | `revealSyntax` | `true` | Show the syntax at the caret. `false` never shows it. |
 | `revealUnfocused` | `false` | Show the syntax at the caret while the editor does not have the focus too. |
