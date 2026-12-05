@@ -3,7 +3,8 @@
 import { test, equal } from './harness.js';
 import { SOFT_BREAK } from '../src/index.js';
 import {
-    shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, withLineEnding, decodeBytes,
+    shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
+    decodeBytes,
     encodeText,
 } from '../demo/webmark/text.js';
 
@@ -62,6 +63,11 @@ test('WebMark: the case of letters', () => {
 test('WebMark: the counts and the line endings', () => {
     equal(countsOf('one two - three\nfour'), { characters: 20, words: 4 });
     equal(countsOf(''), { characters: 0, words: 0 });
+    // (the status bar's, MaxMark's: the document's words, and the selection's words and characters)
+    equal(countsSaid(1234, null), '1,234 words');
+    equal(countsSaid(1, null), '1 word');
+    equal(countsSaid(1234, { words: 56, characters: 310 }), '56 of 1,234 words (310 characters)');
+    equal(countsSaid(1234, { words: 1, characters: 1 }), '1 of 1,234 words (1 character)');
     equal(withLineEnding('a\r\nb\nc\rd', '\r\n'), 'a\r\nb\r\nc\r\nd');
     equal(withLineEnding('a\r\nb\nc\rd', '\n'), 'a\nb\nc\nd');
     equal(withLineEnding('a\r\n\r\nb', '\r'), 'a\r\rb');

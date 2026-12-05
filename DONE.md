@@ -1143,3 +1143,18 @@ Done (Claude, 2026-12-05), as MaxMark's `24f0ab6` (answers A1 (a), a command of 
 - **Test:** the editor's (a jump, a key and typing at the middle, the last line too, the room below the end; off, a key leaving the line near the top).
 
 Checked: `test/index.html`, 146 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: View > Typewriter Scrolling, a click in the first paragraph and Down twelve times: the caret's heading at the middle of the editor. Not tried: other browsers, a long document typed in.
+
+## [DONE] Counts of the Selection's Words (MaxMark `85e2d78`)
+
+MaxMark's "Counts of the Selection" (answers A1 and A2): the status bar counts the document's words, and while text is selected the selection's words and characters ("56 of 1,234 words"). WebMark counts the selection's characters and not its words.
+
+
+Done (Claude, 2026-12-05), as MaxMark's `85e2d78` (answers A1 (a) and A2 (a)), in WebMark:
+
+- **The status bar** says the document's words, "1,234 words", and while text is selected the selection's words and characters, "56 of 1,234 words (310 characters)"; it said "N characters · N words", and the selection's characters after the position, which no longer says them. "1 word", "1 character". The words are those of the text as it is shown (in the raw view, the Markdown's), counted as File > Properties counts them (`countsOf`); what is said is `countsSaid` in `demo/webmark/text.js`.
+- **Speed:** as before, the document is counted a quarter of a second after it stops changing, and the selection 120 ms after it does; MaxMark counts on another thread, which a page would need a worker for, and the count of the 2,085-paragraph manual was quick enough on the page's own (WebMark's F1, 2026-12-02).
+- **Off:** View > Wor_d Count, on to begin with, remembered (MaxMark's is in Tools > Options > View; WebMark has no Options).
+- `documents/how-the-editor-works.md` (sections 11.1 and 13) says so.
+- **Test:** `webmark.test.js`, what the status bar says (the selection's too, the singular).
+
+Checked: `test/index.html`, 146 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: "174 words" for the sample, and a triple click on its first paragraph, "37 of 174 words (200 characters)". Not tried: View > Word Count clicked off (the switch is the same as the status bar's).

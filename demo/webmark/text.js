@@ -144,6 +144,18 @@ export function countsOf(text) {
     return { characters: text.length, words };
 }
 
+/**
+ * What the status bar says of the counts (MaxMark's, its user's answer A1 (a) of "Counts of the Selection"): the
+ * document's words, "1,234 words", and while text is selected the selection's words and characters, "56 of 1,234 words
+ * (310 characters)". `selection` is null or the selection's `{ characters, words }`.
+ */
+export function countsSaid(words, selection) {
+    const said = (count, one, many) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
+    if (!selection) return said(words, 'word', 'words');
+    return `${selection.words.toLocaleString('en-US')} of ${said(words, 'word', 'words')} ` +
+        `(${said(selection.characters, 'character', 'characters')})`;
+}
+
 // ---- Line endings -------------------------------------------------------------------------------------------------
 
 export const ENDING_NAMES = { '\r\n': 'CRLF', '\n': 'LF', '\r': 'CR' };

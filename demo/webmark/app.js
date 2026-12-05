@@ -21,7 +21,7 @@ import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
 import * as files from './files.js';
 import {
-    shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, ENDING_NAMES,
+    shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS,
 } from './text.js';
 
@@ -41,7 +41,7 @@ const SETTINGS_KEY = 'webmark-settings';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
-    sideWidth: 260, typewriter: false,
+    sideWidth: 260, typewriter: false, wordCount: true,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -1047,11 +1047,19 @@ function refresh() {
     $('status-file').title = doc.handle ? 'A file on this computer' : 'Not saved in a file yet';
 }
 
-let selected = 0;
+// (the document's words, counted a little after the last change, and the selection's counts, or null)
+let documentWords = 0;
+let selected = null;
 
 function showPosition() {
-    const where = $('status-position').dataset.where ?? '';
-    $('status-position').textContent = selected ? `${where} · ${selected.toLocaleString('en-US')} selected` : where;
+    $('status-position').textContent = $('status-position').dataset.where ?? '';
+}
+
+// The counts, MaxMark's: "1,234 words", and with a selection "56 of 1,234 words (310 characters)"; none with View >
+// Word Count off (MaxMark's Tools > Options > View).
+function showCounts() {
+    $('status-counts').hidden = !settings.wordCount;
+    $('status-counts').textContent = settings.wordCount ? countsSaid(documentWords, selected) : '';
 }
 
 // (what takes a pass over the document is done a little after the last change, once: the panes, the counts, the
@@ -1061,27 +1069,29 @@ function later(delay = 250) {
     clearTimeout(laterTimer);
     laterTimer = setTimeout(() => {
         if (!active) return;
-        const { characters, words } = countsOf(shownTextOf(ed().view));
-        const said = (count) => count.toLocaleString('en-US');
-        $('status-counts').textContent = `${said(characters)} characters · ${said(words)} words`;
+        documentWords = countsOf(shownTextOf(ed().view)).words;
         rebuildPanes();
         if (find.open) search(false);
         countSelection();
     }, delay);
 }
 
+// The selection's words and characters, of the text as it is shown (in the raw view, the Markdown's).
 function countSelection() {
     const view = active?.editor.view, selection = view?.selection;
-    selected = 0;
+    selected = null;
     if (selection) {
+        const pieces = [];
         for (let p = selection.start.paragraph; p <= selection.end.paragraph; p++) {
             const shown = shownOf(view.getParagraph(p));
             const from = p === selection.start.paragraph ? shownBefore(shown, selection.start.index) : 0;
             const to = p === selection.end.paragraph ? shownBefore(shown, selection.end.index) : shown.text.length;
-            selected += Math.max(0, to - from) + (p < selection.end.paragraph ? 1 : 0);
+            pieces.push(shown.text.slice(from, Math.max(from, to)));
         }
+        selected = countsOf(pieces.join('\n'));
     }
     showPosition();
+    showCounts();
 }
 
 let selectionTimer = 0;
@@ -1210,6 +1220,7 @@ const MENUS = [
         switchOf('Outline Mar_ks', 'outlineMarks'),
         switchOf('_Toolbar', 'toolbar'),
         switchOf('_Status bar', 'statusBar'),
+        switchOf('Wor_d Count', 'wordCount', { enabled: () => settings.statusBar }),
         '-',
         item('Co_llapse All', () => ed().collapseAll(), { enabled: folds }),
         item('Ex_pand All', () => ed().expandAll(), { enabled: folds }),
