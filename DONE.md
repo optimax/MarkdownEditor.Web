@@ -1173,3 +1173,12 @@ Done (Claude, 2026-12-05), as MaxMark's `d43e789` (its user's answer (b)):
 - **Tests:** `projection.test.js`, MaxMark's cases (what is an `img` alone, where its `src` is written, inline, as a block, other HTML as written).
 
 Checked: `test/index.html?steps=150`, 147 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by script and seen: an `<img width="120">` in a line of text drawn 120 by 85 (its own 41 by 29), a block `<img height="60">` drawn 76 by 60 (34 by 27), and a Markdown picture at its own 325 by 141.
+
+## [DONE] An `<img>`'s src Is a Picture's Address Everywhere (MaxMark `031bde8`)
+
+MaxMark's "A Picture's Own Size: Its Address Everywhere": such a picture is listed, opened and followed as a picture of Markdown's is (WebMark's Images pane).
+
+
+Done (Claude, 2026-12-05), with nothing to change: where the web follows a picture's address, an `img` element's `src` is one since "An `<img>` Alone Is a Picture at Its Own Size". The view resolves it as it resolves any picture's (`imageResolver`, the editor's `imageBase`), and WebMark's Images pane lists it (it reads the view's pictures). What else MaxMark's `031bde8` makes follow it (Rename and Delete Picture, Copy Picture, a picture cut or copied with its file, the addresses books and exports make relative) the web has none of.
+
+Checked in WebMark, by hand: `<img src="/TO-DO.images/pasted-2.png" alt="Saved" width="64">` typed at the end of the sample, and View > Images listing "Saved /TO-DO.images/pasted-2.png". No code changed, so no test was run for it.

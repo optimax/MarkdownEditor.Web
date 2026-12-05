@@ -41,10 +41,6 @@ Not taken, and why:
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
 
-## An `<img>`'s src Is a Picture's Address Everywhere (MaxMark `031bde8`)
-
-MaxMark's "A Picture's Own Size: Its Address Everywhere": such a picture is listed, opened and followed as a picture of Markdown's is (WebMark's Images pane).
-
 ## A Picture Resized by Dragging Its Handles (MaxMark `879e26b`)
 
 MaxMark's "A Picture's Own Size: Resized by Dragging": a picture chosen has handles; dragging one writes its size as an `<img>` with `width` and `height`.
