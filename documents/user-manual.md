@@ -1304,7 +1304,9 @@ back to the formatted view.
 
 - **Looking changes nothing.** The caret and the selection stay where they were, the text on
   the screen stays where it was, and going back leaves the document and its undo history as
-  they were.
+  they were. With the caret on the screen, its line stays where it was; scrolled away from the
+  caret, the line at the top of the window stays at the top, so that you go on reading where
+  you were.
 - **You can edit the Markdown there**, as plain text: typing, Enter (a new line), Backspace,
   Delete, Tab, copy, cut and paste. Undo and redo work there an edit at a time.
 - **What you changed becomes the document when you go back**, as one step: one Ctrl+Z in

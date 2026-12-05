@@ -122,6 +122,31 @@ test('commit() in the raw view makes the text the document, and leaves the view 
     equal(editor.controller.getMarkdown(), source + 'xy');
 });
 
+test('the caret out of sight, the line at the top of the window stays at the top as the views are switched', () => {
+    // (MaxPad's since its user's answer (b) of 2026-12-03, "keep the place": the caret's line went to the middle)
+    const source = Array.from({ length: 400 }, (_, i) => `paragraph ${i + 1}`).join('\n\n');
+    const editor = makeEditor(source);
+    const view = editor.view;
+    editor.select(0);
+    const lineAtTop = () => {
+        const box = view.scroller.getBoundingClientRect();
+        const position = view.positionFromPoint(box.left + box.width / 2, box.top + 1);
+        const offset = editor.offsetAt(position);
+        return { line: source.slice(0, offset).split('\n').length, top: view.getCaretRect(position).top - box.top };
+    };
+    for (const raw of [true, false]) {
+        view.scroller.scrollTop = 3000;
+        view._layout();
+        const before = lineAtTop();
+        ok(view.lineTopInView(view.caret) === null && before.line > 10, 'the caret out of sight, far above');
+        editor.rawMode = raw;
+        const after = lineAtTop();
+        equal(after.line, before.line, `the same line at the top (${raw ? 'into' : 'out of'} the raw view)`);
+        ok(Math.abs(after.top - before.top) < 1, `as far from the top: ${after.top}, not ${before.top}`);
+        equal(editor.selection.caret, 0, 'the caret where it was');
+    }
+});
+
 test('the paragraph numbers of the two views agree', () => {
     const editor = makeEditor('# T\n\ntext\nmore\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\nx\n```\n\n- i\n- j',
         { showParagraphNumbers: true });

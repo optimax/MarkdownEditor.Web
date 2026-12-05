@@ -254,7 +254,8 @@ export class MarkdownEditor extends EventTarget {
     /**
      * Whether the raw Markdown view is on: the document's source shown and edited as it is, in place of the formatted
      * text (MaxPad's View > Raw Markdown). Looking changes nothing; text changed there becomes the document when the view
-     * is left, as one step of the history. The caret, the selection and the caret's line on the screen stay.
+     * is left, as one step of the history. The caret and the selection stay, and so does the place being read: the
+     * caret's line where it was on the screen, or, the caret out of sight, the line at the top of the window.
      */
     get rawMode() {
         return this.raw.isOn;
@@ -264,14 +265,28 @@ export class MarkdownEditor extends EventTarget {
         if (!!on === this.raw.isOn) return;
         const caret = this.view.caret;
         const top = caret ? this.view.lineTopInView(caret) : null;
+        // (with the caret out of sight, the place being read is the line at the top of the window, which stays at the top,
+        // as MaxPad's since its user's answer (b) of 2026-12-03, "keep the place"; the caret's line went to the middle)
+        const read = top === null ? this._topLine() : null;
         if (on) this.raw.enter();
         else this.raw.exit();
         const now = this.view.caret;
-        if (now) {
+        if (read) this.view.scrollToLineAt(this.positionAt(read.offset), read.top);
+        else if (now) {
             if (top !== null) this.view.scrollToLineAt(now, top);
             else this.view.scrollToMiddle(now);
         }
         this._modeChanged();
+    }
+
+    // The line at the top of what can be seen, as an offset in the source, and how far its top is from the top of what can
+    // be seen (above it when the line is cut); null when nothing is laid out there.
+    _topLine() {
+        const box = this.view.scroller.getBoundingClientRect();
+        const position = this.view.positionFromPoint(box.left + box.width / 2, box.top + 1);
+        const rect = position && this.view.getCaretRect(position);
+        if (!rect) return null;
+        return { offset: this.offsetAt(position), top: rect.top - box.top };
     }
 
     toggleRawMode() {

@@ -1086,3 +1086,14 @@ Done (Claude, 2026-12-04), as MaxMark's `7dc9b0f`:
 - **Tests:** the editor's key test presses Ctrl+Shift+= and Ctrl+Shift+-, Ctrl+- twice (a bullet, then a paragraph again), and Ctrl+= (nothing done, the event not prevented).
 
 Checked: `test/index.html`, 133 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried by hand: the browser pane's tool sends none of these keys (it keeps the zoom keys), so they were pressed only as events made by the tests; nor in other browsers, where the page's taking Ctrl+- from the browser's zoom was not seen.
+
+## [DONE] The Place Being Read Kept Across a Switch of Views (MaxMark `677a20e`)
+
+MaxMark's "Source and Formatted Text Side by Side" (the user's answer (b)): switching between the formatted and the raw view with the caret out of sight keeps the line at the top of the window at the top, where it put the caret's line in the middle. Check what this editor's raw view does (`rawView.js`) and follow.
+
+Done (Claude, 2026-12-04), as MaxMark's `677a20e`: switching between the formatted and the raw view with the caret out of sight keeps the line at the top of the window at the top (`_topLine` in `src/MarkdownEditor.js`: the position at the top of what can be seen, as an offset in the source, put back with `scrollToLineAt`). It put the caret's line in the middle, MaxMark's rule of 2026-09-28 until then. With the caret in sight its line stays where it was, as before. The other half of MaxMark's commit, a document opened again coming back where it was read, is not for a page, which knows a file by its name alone (the parent task's list).
+
+- The user manual (chapter 23) and `documents/how-the-editor-works.md` (sections 9 and 13) say so.
+- **Test:** `raw.test.js`, the views switched both ways in a document of 400 paragraphs scrolled to 3000 pixels, the caret in the first: the same line at the top, as far from the top. It fails with the old rule, which scrolled back to the caret.
+
+Checked: `test/index.html`, 134 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by hand: the caret in the first paragraph, the page scrolled down with the wheel, Ctrl+Shift+R twice: the numbered list and the code at the top in both views. Not tried: other browsers.
