@@ -616,7 +616,8 @@ test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart,
         const next = new MarkdownState(made.source);
         equal(made.source, after, JSON.stringify(before));
         equal(next.paragraphs.length, state.paragraphs.length, 'as many paragraphs: ' + JSON.stringify(before));
-        equal(next.paragraphIndexAt(made.caret), state.paragraphIndexAt(selection.caret), 'the caret in the paragraph that was the item');
+        equal(next.paragraphIndexAt(made.caret), state.paragraphIndexAt(selection.caret),
+            'the caret in the paragraph that was the item');
     }
     equal(new MarkdownState('- one\n\n\n- three').paragraphAt(7).kind, 'blank');
 });

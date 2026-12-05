@@ -210,17 +210,30 @@ test('the caret moved with the keys is where the next edit goes', async () => {
     checkView(editor);
 });
 
-test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+= and Ctrl+- step the level', async () => {
+test('Ctrl and a number makes a heading, Ctrl+0 a paragraph; Ctrl+Shift+= and Ctrl+Shift+- step the level', async () => {
     const editor = makeEditor('Title\n\nText');
     editor.select(2);
     await press(editor, '2', { ctrlKey: true, code: 'Digit2' });
     equal(editor.value, '## Title\n\nText');
     await press(editor, '0', { ctrlKey: true, code: 'Digit0' });
     equal(editor.value, 'Title\n\nText');
-    await press(editor, '=', { ctrlKey: true, code: 'Equal' });
-    await press(editor, '=', { ctrlKey: true, code: 'Equal' });
+    await press(editor, '+', { ctrlKey: true, shiftKey: true, code: 'Equal' });
+    await press(editor, '+', { ctrlKey: true, shiftKey: true, code: 'Equal' });
     equal(editor.value, '## Title\n\nText');
+    await press(editor, '_', { ctrlKey: true, shiftKey: true, code: 'Minus' });
+    equal(editor.value, '# Title\n\nText');
+    // (Ctrl+= is no key of the editor's, as MaxPad's since its "Toggle Bullet": the browser's zoom has it)
+    const zoomIn = new KeyboardEvent('keydown', { key: '=', code: 'Equal', ctrlKey: true, cancelable: true });
+    editor.view.input.dispatchEvent(zoomIn);
+    await tick();
+    equal([editor.value, zoomIn.defaultPrevented], ['# Title\n\nText', false]);
+    // (Ctrl+- a bullet, as Ctrl+Shift+8: a toggle, Markdown's bullet)
     await press(editor, '-', { ctrlKey: true, code: 'Minus' });
+    equal(editor.value, '- Title\n\nText');
+    await press(editor, '-', { ctrlKey: true, code: 'Minus' });
+    equal(editor.value, 'Title\n\nText');
+    editor.undo();
+    editor.undo();
     equal(editor.value, '# Title\n\nText');
     await press(editor, '3', { ctrlKey: true, altKey: true, code: 'Digit3' });
     equal(editor.value, '# Title\n\nText', 'Ctrl+Alt and a digit is no key of the editor\'s: it is AltGr and the digit');

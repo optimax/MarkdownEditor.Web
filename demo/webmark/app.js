@@ -908,7 +908,8 @@ const TOOLBAR = [
     inline('code', 'Inline code (Ctrl+`)', 'code'),
     { icon: 'link', title: 'Hyperlink (Ctrl+K)', run: () => ed().promptLink(), enabled: canFormat },
     {
-        icon: 'bullet', title: 'Bullet List (Ctrl+Shift+8)', run: () => ed().setBlockType('bullet'), enabled: canFormat,
+        icon: 'bullet', title: 'Bullet List (Ctrl+Shift+8, Ctrl+-)', run: () => ed().setBlockType('bullet'),
+        enabled: canFormat,
         pressed: () => ed().blockType === 'bullet',
     },
     {
@@ -1225,8 +1226,8 @@ const MENUS = [
         })) },
     ] },
     { label: '_Paragraph', items: [
-        item('Increase Heading Level', () => ed().stepHeadingLevel(1), { shown: 'Ctrl+=', enabled: canFormat }),
-        item('Decrease Heading Level', () => ed().stepHeadingLevel(-1), { shown: 'Ctrl+-', enabled: canFormat }),
+        item('Increase Heading Level', () => ed().stepHeadingLevel(1), { shown: 'Ctrl+Shift+=', enabled: canFormat }),
+        item('Decrease Heading Level', () => ed().stepHeadingLevel(-1), { shown: 'Ctrl+Shift+-', enabled: canFormat }),
         '-',
         heading(1), heading(2), heading(3), heading(4), heading(5), heading(6),
         '-',
@@ -1237,7 +1238,7 @@ const MENUS = [
         block('Quote', 'quote', 'Ctrl+Shift+Q'),
         '-',
         block('Ordered List', 'number', 'Ctrl+Shift+7'),
-        block('Bullet List', 'bullet', 'Ctrl+Shift+8'),
+        block('Bullet List', 'bullet', 'Ctrl+Shift+8, Ctrl+-'),
         block('Task List', 'task', 'Ctrl+Shift+9'),
     ] },
     { label: '_Table', items: [

@@ -200,8 +200,9 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+\`, Ctrl+Shift+X | Inline code, strikethrough |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6; an ordinary paragraph, whatever it was |
-| Ctrl+=, Ctrl+- | One heading level deeper (a paragraph becomes Heading 1), shallower |
+| Ctrl+Shift+=, Ctrl+Shift+- | One heading level deeper (a paragraph becomes Heading 1), shallower |
 | Ctrl+Shift+7, 8, 9 | Numbered list, bullet list, task list |
+| Ctrl+- | Bullet list, as Ctrl+Shift+8 |
 | Ctrl+Shift+Q, C, L | Quote, code block, horizontal line |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+Shift+R | The raw Markdown view on or off |
@@ -210,7 +211,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Escape, then Tab | Out of the editor (Tab alone indents) |
 | Ctrl and the mouse wheel | Zoom (about 2% a notch) |
 
-The keys are MaxPad's and MarkPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches none when the page takes them; in one that keeps them, the headings are the toolbar's list, and Ctrl+= and Ctrl+-. Their Ctrl+Shift+T, \[ and \] are the browser's own, so the lists are on Google Docs' keys. The quote, the code block and the line are on MaxPad's and MarkPad's own keys: Ctrl+Shift+C is the browser's key for its developer tools, which the editor takes while it has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox, where the quote is the toolbar's. A character typed with AltGr is typed (the Polish ł, the Spanish and the French @), and no key of the editor's is on Ctrl and Alt, which is AltGr on Windows.
+The keys are MaxPad's and MarkPad's. A browser gives the page Ctrl+1 to Ctrl+6 before it switches tabs with them, and switches none when the page takes them; in one that keeps them, the headings are the toolbar's list, and Ctrl+Shift+= and Ctrl+Shift+-. Ctrl+- is a bullet, Markdown's `-`, and Ctrl+= is no key of the editor's: the browser's zoom has it (MaxMark's and MarkPad's keys since 2026-12-02). Their Ctrl+Shift+T, \[ and \] are the browser's own, so the lists are on Google Docs' keys. The quote, the code block and the line are on MaxPad's and MarkPad's own keys: Ctrl+Shift+C is the browser's key for its developer tools, which the editor takes while it has the focus (F12 opens them still), and Ctrl+Shift+Q quits Firefox, where the quote is the toolbar's. A character typed with AltGr is typed (the Polish ł, the Spanish and the French @), and no key of the editor's is on Ctrl and Alt, which is AltGr on Windows.
 
 ## How it is built
 

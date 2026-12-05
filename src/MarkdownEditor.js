@@ -95,7 +95,7 @@ const ZOOM_STEP = 10, MIN_ZOOM = 0.25, MAX_ZOOM = 5;
 const LABELS = {
     undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', strong: 'Bold (Ctrl+B)', em: 'Italic (Ctrl+I)', underline: 'Underline (Ctrl+U)',
     strike: 'Strikethrough (Ctrl+Shift+X)', code: 'Inline code (Ctrl+`)', quote: 'Quote (Ctrl+Shift+Q)',
-    bullet: 'Bullet list (Ctrl+Shift+8)', number: 'Numbered list (Ctrl+Shift+7)', task: 'Task list (Ctrl+Shift+9)',
+    bullet: 'Bullet list (Ctrl+Shift+8, Ctrl+-)', number: 'Numbered list (Ctrl+Shift+7)', task: 'Task list (Ctrl+Shift+9)',
     codeblock: 'Code block (Ctrl+Shift+C)', link: 'Link (Ctrl+K)', image: 'Picture', table: 'Table',
     rule: 'Horizontal line (Ctrl+Shift+L)', marks: 'Paragraph marks', block: 'Paragraph or heading (Ctrl+0 to Ctrl+6)',
     raw: 'Markdown source (Ctrl+Shift+R)', numbers: 'Paragraph numbers', types: 'Paragraph types',
@@ -708,17 +708,22 @@ export class MarkdownEditor extends EventTarget {
             this.zoom = this.zoom * Math.pow(0.98, notches);
         }, { passive: false });
         // (keys by where they are, whatever a layout types with them: the backquote, ` on most layouts and Dead on some;
-        // and the = and - keys of Ctrl+= and Ctrl+-, MaxPad's heading level one deeper or shallower, with the number pad's)
+        // and the = and - keys: Ctrl+- a bullet, as Ctrl+Shift+8, Markdown's bullet, and Ctrl+Shift+= and Ctrl+Shift+-
+        // the heading level one deeper or shallower, as MaxPad's since its user's "Toggle Bullet" of 2026-12-02, which
+        // moved the pair from Ctrl+= and Ctrl+-. Ctrl+= is no key of the editor's, and the browser's zoom has it; so has
+        // Ctrl and the number pad's + and -, which were the pair's too until then.)
         const byCode = {
             Backquote: () => this.toggleInline('code'),
-            Equal: () => this.stepHeadingLevel(1), NumpadAdd: () => this.stepHeadingLevel(1),
-            Minus: () => this.stepHeadingLevel(-1), NumpadSubtract: () => this.stepHeadingLevel(-1),
+            Minus: () => this.setBlockType('bullet'),
+            'Shift+Equal': () => this.stepHeadingLevel(1),
+            'Shift+Minus': () => this.stepHeadingLevel(-1),
         };
         // (a key with no code -- a virtual keyboard's, a remote desktop's -- by what it types)
-        const codeOf = { '`': 'Backquote', '=': 'Equal', '+': 'NumpadAdd', '-': 'Minus' };
+        const codeOf = { '`': 'Backquote', '=': 'Equal', '+': 'Equal', '-': 'Minus', '_': 'Minus' };
         this.view.addEventListener('key', (event) => {
             const { event: key } = event.detail;
-            const command = byCode[key.code || codeOf[key.key]];
+            const code = key.code || codeOf[key.key];
+            const command = byCode[(key.shiftKey && code !== 'Backquote' ? 'Shift+' : '') + code];
             if (command && (key.ctrlKey || key.metaKey) && !key.altKey) {
                 event.preventDefault();
                 command();

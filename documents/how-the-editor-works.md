@@ -800,7 +800,7 @@ pressed.
   fenced block round the paragraphs, or takes the fences of the block the caret is in away.
 - `makeParagraph(state, selection)`: MaxPad's and MarkPad's Ctrl+0, the Paragraph of the toolbar's list: what the caret is in made an ordinary paragraph, whatever its type, each type taken off by the command that puts it on (MaxPad's `TakeTypeOff`): a heading's level (`setHeadingLevel` 0), a list's own command (every paragraph the selection touches taken out of the list when all are its items, as the toggle does), a quote's (a level) and a block of code's fences. MaxPad's user, 2026-10-08: "Ctrl+0 on any paragraph type, not just headings, should change the type of the paragraph to normal Paragraph". Nothing on a paragraph, a table, a rule or HTML. Until 2026-12-04, Ctrl+0 was `setHeadingLevel` 0, which left an item, a quote and code as they were.
 - `setHeadingLevel(state, selection, level)`: MaxPad's and MarkPad's Ctrl+1 to Ctrl+6: headings of that level, or paragraphs for 0 (headings alone). Not a toggle: one that is that already is left alone.
-- `stepHeadingLevel(state, selection, by)`: MaxPad's and MarkPad's Ctrl+= and Ctrl+-: one level deeper (a paragraph becomes Heading 1, Heading 6 stays) or shallower (Heading 1 becomes a paragraph).
+- `stepHeadingLevel(state, selection, by)`: MaxPad's and MarkPad's Ctrl+Shift+= and Ctrl+Shift+-: one level deeper (a paragraph becomes Heading 1, Heading 6 stays) or shallower (Heading 1 becomes a paragraph).
 - All three keep the caret and the selection at their places in the text (`rewriteAll`).
 - `insertRule`, `insertTable(columns, rows)` (its first header cell selected),
   `insertCodeBlock(language)`: a block after the block at the caret (or in place of an empty
@@ -1044,8 +1044,9 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   | Ctrl+K | a link (asked for with `prompt`) |
   | Ctrl+1 to Ctrl+6 | `setHeadingLevel` |
   | Ctrl+0 | `makeParagraph` |
-  | Ctrl+=, Ctrl+- | `stepHeadingLevel` |
+  | Ctrl+Shift+=, Ctrl+Shift+- | `stepHeadingLevel` |
   | Ctrl+Shift+7, 8, 9 | numbered list, bullet list, task list |
+  | Ctrl+- | bullet list, as Ctrl+Shift+8 |
   | Ctrl+Shift+Q, C, L | quote, code block, horizontal line (MaxPad's and MarkPad's keys) |
   | Ctrl+Shift+R | the raw Markdown view on or off (`toggleRawMode`) |
   | Alt+F10 | the focus to the toolbar (`focusToolbar`), as in the editors of the web |
@@ -1067,7 +1068,9 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   quits Firefox, which asks first: there the quote is the toolbar's. In the Claude desktop
   app's browser pane the three keys, pressed, do their commands.
 
-  **No key of the editor's is on Ctrl and Alt.** Ctrl+Alt+0 to 6, the headings' second keys beside Ctrl+0 to 6 ("for a browser that keeps Ctrl+digits"), are gone as well (the user, 2026-12-02, asked whether they should go: "Remove them"): AltGr and a digit types a character on a Spanish keyboard (1 to 6) and on a French one (0 and 2 to 6), and they were neither MaxPad's nor MarkPad's. In a browser that keeps Ctrl and a digit for its tabs, the headings are the toolbar's list, and Ctrl+= and Ctrl+-. Nor is any key of TinyPad's, the view's demo (`demo/tinypad.html`): the WPF control's tutorial has Ctrl+Alt+1 to 3 for its headings, and here they have no keys, only their buttons (the user, 2026-12-02, of those keys: "they should go").
+  **No key of the editor's is on Ctrl and Alt.** Ctrl+Alt+0 to 6, the headings' second keys beside Ctrl+0 to 6 ("for a browser that keeps Ctrl+digits"), are gone as well (the user, 2026-12-02, asked whether they should go: "Remove them"): AltGr and a digit types a character on a Spanish keyboard (1 to 6) and on a French one (0 and 2 to 6), and they were neither MaxPad's nor MarkPad's. In a browser that keeps Ctrl and a digit for its tabs, the headings are the toolbar's list, and Ctrl+Shift+= and Ctrl+Shift+-.
+
+  **Ctrl+- is a bullet, and the heading's level is Ctrl+Shift+= and Ctrl+Shift+-** (2026-12-04), as MaxMark's and MarkPad's since MaxMark's `7dc9b0f` (its user's "Toggle Bullet", answer (a), 2026-12-02: "Make Ctrl+- toggle bullet points (like Ctrl+Shift+]) by default"; the pair moved together from Ctrl+= and Ctrl+-). Ctrl+= is no key of the editor's, and the browser's zoom has it; so has Ctrl and the number pad's + and -, which were the pair's too until then. The = and - keys are taken by where they are (`code`, `Equal` and `Minus`), Shift or not, whatever a layout types with them, as before. Nor is any key of TinyPad's, the view's demo (`demo/tinypad.html`): the WPF control's tutorial has Ctrl+Alt+1 to 3 for its headings, and here they have no keys, only their buttons (the user, 2026-12-02, of those keys: "they should go").
 - **Zoom** is Ctrl and the mouse wheel, about 2% a notch, as MaxPad's and MarkPad's (no keys); the browser's own page zoom is kept out. The toolbar's last items are MaxPad's and MarkPad's Zoom Out, the zoom itself and Zoom In (2026-11-03, TO-DO "Scaling Editor Content"): `zoomOut()` and `zoomIn()` step 10 percent of the text's own size from the whole percent, within the view's 25% to 500% (a button is off at its end); the zoom's button says it (`103%`, whatever made it, the wheel too) and puts it back at 100% (`resetZoom()`, MaxPad's and MarkPad's Actual Size). They are view items, on in a read-only document and in the raw view. `zoomchange` follows every change of `zoom`.
 - **The toolbar:** buttons with inline SVG icons that do not take the focus (a click keeps
   the caret in the editor), and a list of paragraph and heading levels. After every change

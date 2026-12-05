@@ -1073,3 +1073,16 @@ Done (Claude, 2026-12-04), in `src/markdown/blocks.js`, as MaxMark's `ddd121c` a
 - `documents/how-the-editor-works.md` (sections 7.4, 11 and 13), the user manual (chapters 8, 11.1, 26 and 29) and `README.md` say so.
 
 Checked: `test/index.html?steps=150`, 133 passed, 0 failed, no errors in the console (Chrome, the Claude desktop app's browser pane). In the demo, with real keys: Ctrl+0 on an item of a CRLF document took it out of its list, blank lines above and below, and Ctrl+Z put it back. Not tried: other browsers.
+
+## [DONE] Ctrl+- Toggles a Bullet; Ctrl+Shift+= and Ctrl+Shift+- Change a Heading's Level (MaxMark `7dc9b0f`)
+
+MaxMark's "Toggle Bullet" (the user's answer (a)): Ctrl+- toggles a bullet item, beside Ctrl+Shift+]; One Heading Level Deeper and Shallower move together to Ctrl+Shift+= and Ctrl+Shift+-; Ctrl+= is no key of MaxMark's now. Here Ctrl+= and Ctrl+- are the heading's level (`README.md`, the table of keys). Follow MaxMark, in the editor, TinyPad's and WebMark's menus and the documents.
+
+Done (Claude, 2026-12-04), as MaxMark's `7dc9b0f`:
+
+- **Ctrl+-** toggles a bullet item, as Ctrl+Shift+8 does (the toolbar's button, its tooltip and WebMark's Paragraph menu show both). **Ctrl+Shift+=** and **Ctrl+Shift+-** make the heading one level deeper and shallower. The = and - keys are still taken by where they are (`code`), whatever a layout types with them.
+- **Ctrl+= is no key of the editor's,** as in MaxMark, and is left to the browser, whose zoom has it; so is Ctrl and the number pad's + and -, which were the pair's too here (MaxMark binds only the main keys). Guessed: let through rather than taken and ignored.
+- `README.md`, the user manual (chapters 8, 11.1, 26 and 39) and `documents/how-the-editor-works.md` (sections 7.4 and 11) say so.
+- **Tests:** the editor's key test presses Ctrl+Shift+= and Ctrl+Shift+-, Ctrl+- twice (a bullet, then a paragraph again), and Ctrl+= (nothing done, the event not prevented).
+
+Checked: `test/index.html`, 133 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried by hand: the browser pane's tool sends none of these keys (it keeps the zoom keys), so they were pressed only as events made by the tests; nor in other browsers, where the page's taking Ctrl+- from the browser's zoom was not seen.

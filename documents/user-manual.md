@@ -395,7 +395,7 @@ and buttons of its own (the demo adds three): chapter 31.
 | Strikethrough | `~~strikethrough~~` | Ctrl+Shift+X |
 | Inline code | `` `code` `` | Ctrl+\` |
 | Quote | `> ` before each line | Ctrl+Shift+Q |
-| Bullet list | `- ` items | Ctrl+Shift+8 |
+| Bullet list | `- ` items | Ctrl+Shift+8, Ctrl+- |
 | Numbered list | `1. `, `2. ` items | Ctrl+Shift+7 |
 | Task list | `- [ ] ` items | Ctrl+Shift+9 |
 | Code block | ```` ``` ```` fences around the paragraphs | Ctrl+Shift+C |
@@ -636,8 +636,8 @@ caret is at the start of what follows; after Backspace, at the end of what came 
 | --- | --- |
 | make the paragraph a heading of level 1 to 6 | Ctrl+1 to Ctrl+6, or the toolbar's list |
 | make a heading a paragraph again | Ctrl+0, or Paragraph in the list. Ctrl+0 makes any paragraph an ordinary one: an item is taken out of its list, a quote loses a level, a block of code its fences. An item's text is set apart from the items round it by blank lines, and an empty item is one empty paragraph where it was, as Enter on it leaves the list. |
-| go one level deeper (a paragraph becomes Heading 1) | Ctrl+= |
-| go one level higher (Heading 1 becomes a paragraph) | Ctrl+- |
+| go one level deeper (a paragraph becomes Heading 1) | Ctrl+Shift+= |
+| go one level higher (Heading 1 becomes a paragraph) | Ctrl+Shift+- |
 | go one level deeper or higher with the caret at the start of the heading's text | Tab, Shift+Tab |
 | type it | `## ` at the start of the paragraph |
 
@@ -651,7 +651,7 @@ Ctrl+2:
 ## Getting there¦
 ```
 
-Ctrl+= (one level deeper):
+Ctrl+Shift+= (one level deeper):
 
 ```markdown
 ### Getting there¦
@@ -661,7 +661,7 @@ Ctrl+1 to Ctrl+6 are not switches: Ctrl+2 on a Heading 2 leaves it as it is. Eve
 the selection touches is changed.
 
 Some browsers switch tabs with Ctrl+1 to Ctrl+6. Chrome lets the editor have them while it
-has the focus. In a browser that keeps them, use the toolbar's list, or Ctrl+= and Ctrl+-,
+has the focus. In a browser that keeps them, use the toolbar's list, or Ctrl+Shift+= and Ctrl+Shift+-,
 which make the heading one level deeper or higher.
 
 ### 11.2 Writing in a heading
@@ -1380,10 +1380,10 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6 | Heading 1 to 6 |
 | Ctrl+0 | An ordinary paragraph, whatever the paragraph is (a heading, an item, a quote, code) |
-| Ctrl+= | One heading level deeper (a paragraph becomes Heading 1) |
-| Ctrl+- | One heading level higher (Heading 1 becomes a paragraph) |
+| Ctrl+Shift+= | One heading level deeper (a paragraph becomes Heading 1) |
+| Ctrl+Shift+- | One heading level higher (Heading 1 becomes a paragraph) |
 | Ctrl+Shift+7 | Numbered list |
-| Ctrl+Shift+8 | Bullet list |
+| Ctrl+Shift+8, Ctrl+- | Bullet list |
 | Ctrl+Shift+9 | Task list |
 | Ctrl+Shift+Q | Quote |
 | Ctrl+Shift+C | Code block |
@@ -2368,7 +2368,7 @@ script ran before the element was in the page, or the selector is wrong. A
 or it is read-only, or the page gave `revealSyntax: false`.
 
 **Ctrl+1 switches the browser's tab.** Some browsers keep Ctrl+1 to Ctrl+6. Use the toolbar's
-list, or Ctrl+= and Ctrl+-.
+list, or Ctrl+Shift+= and Ctrl+Shift+-.
 
 **Ctrl+Alt and a key does nothing, or types a character.** On Windows Ctrl+Alt is AltGr, which
 many keyboards type characters with, so the editor has no command there (chapter 26). The
