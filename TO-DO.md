@@ -30,7 +30,7 @@ Not taken, and why:
 - **MaxMark's own files and settings** (`56472ba`, `f0285d7`, `5971272`, `f58ecde`).
 - **Rules and bookkeeping:** the masters of `AGENTS.md` and `TO-DO-INSTRUCTIONS.md` (`3889c16`, `bd2ee5c`, `88a8b12`), which this project has already (`6075717`, `38b3fbd`); the proposal of plugins (`63bb0a5`), which the user deferred; MaxMark's manual on stylesheets (`f36b929`); its assessment (`9eeee53`: WebMark's outline marks the heading the caret is under already); its `TO-DO.md` and `DONE.md`.
 
-## [QUESTION] Copy That Reads Right (MaxMark `7426d9d`)
+## Copy That Reads Right (MaxMark `7426d9d`)
 
 MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the formatted view, Copy puts on the clipboard the text as it reads, beside the Markdown. Read what MaxMark puts in each of the clipboard's formats before changing this editor's Copy, which other pages rely on.
 
@@ -44,7 +44,9 @@ MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the 
 
 **Recommended: (a).** It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.**
 
-## [QUESTION] Emoji by Name (MaxMark `33cbce1`)
+A: (a)
+
+## Emoji by Name (MaxMark `33cbce1`)
 
 MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or after white space, and two letters or more of a name, open a list of emoji by name. Look first at where MaxMark's names come from, and whether they may be copied here (`AGENTS.md`, section 2.2; `implementation.md`, Rule 10).
 
@@ -57,5 +59,7 @@ MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or afte
 - **(c) No:** the web editor has no emoji by name.
 
 **Recommended: (a).** Every emoji by the names people search for, as in MaxMark, at no cost to a page that does not use them; the Unicode License only asks for its notice. Until you answer, nothing is done.**
+
+A: (a)
 
 # END-OF-TO-DO
