@@ -122,20 +122,22 @@ const SLASH_COMMANDS = [
     { label: 'Paragraph', detail: 'Ctrl+0', run: (editor) => editor.makeParagraph() },
     { label: 'Bullet List', detail: 'Ctrl+-', run: (editor) => editor.setBlockType('bullet') },
     { label: 'Numbered List', also: 'ordered', detail: 'Ctrl+Shift+7', run: (editor) => editor.setBlockType('number') },
-    { label: 'Task List', also: 'checkbox todo', detail: 'Ctrl+Shift+9', run: (editor) => editor.setBlockType('task') },
+    { label: 'Task List', also: 'checkbox todo', detail: 'Ctrl+Shift+9', marks: 'task',
+        run: (editor) => editor.setBlockType('task') },
     { label: 'Quote', also: 'blockquote', detail: 'Ctrl+Shift+Q', run: (editor) => editor.setBlockType('quote') },
     { label: 'Code Block', also: 'fences', detail: 'Ctrl+Shift+C', run: (editor) => editor.setBlockType('code') },
     { label: 'Horizontal Line', also: 'rule divider', detail: 'Ctrl+Shift+L', run: (editor) => editor.insertRule() },
-    { label: 'Table', run: (editor) => editor.insertTable() },
+    { label: 'Table', marks: 'table', run: (editor) => editor.insertTable() },
     { label: 'Picture', also: 'image', run: (editor) => editor.promptImage(), later: true },
     { label: 'Bold', also: 'strong', detail: 'Ctrl+B', run: (editor) => editor.toggleInline('strong') },
     { label: 'Italic', also: 'emphasis', detail: 'Ctrl+I', run: (editor) => editor.toggleInline('em') },
-    { label: 'Underline', detail: 'Ctrl+U', run: (editor) => editor.toggleInline('underline') },
-    { label: 'Strikethrough', detail: 'Ctrl+Shift+X', run: (editor) => editor.toggleInline('strike') },
-    { label: 'Highlight', also: 'mark', detail: 'Ctrl+Shift+H', run: (editor) => editor.toggleInline('highlight') },
+    { label: 'Underline', detail: 'Ctrl+U', marks: 'underline', run: (editor) => editor.toggleInline('underline') },
+    { label: 'Strikethrough', detail: 'Ctrl+Shift+X', marks: 'strike', run: (editor) => editor.toggleInline('strike') },
+    { label: 'Highlight', also: 'mark', detail: 'Ctrl+Shift+H', marks: 'highlight',
+        run: (editor) => editor.toggleInline('highlight') },
     { label: 'Inline Code', detail: 'Ctrl+`', run: (editor) => editor.toggleInline('code') },
-    { label: 'Subscript', run: (editor) => editor.toggleInline('sub') },
-    { label: 'Superscript', run: (editor) => editor.toggleInline('sup') },
+    { label: 'Subscript', marks: 'sub', run: (editor) => editor.toggleInline('sub') },
+    { label: 'Superscript', marks: 'sup', run: (editor) => editor.toggleInline('sup') },
     { label: 'Link', also: 'hyperlink', detail: 'Ctrl+K', run: (editor) => editor.promptLink(), later: true },
     { label: 'Raw Markdown', also: 'source', detail: 'Ctrl+Shift+R', run: (editor) => editor.toggleRawMode() },
     { label: 'Paragraph Marks', run: (editor) => void (editor.showFormattingMarks = !editor.showFormattingMarks) },
@@ -154,6 +156,12 @@ function slashMatches(command, query) {
     const words = `${command.label} ${command.also ?? ''}`.toLowerCase().split(/\s+/);
     return words.some((word) => word.startsWith(q)) || command.label.toLowerCase().replace(/\s+/g, '').startsWith(q);
 }
+
+// The marks each flavor has not, whose commands are off in a document of it (MaxPad's a8d914b).
+const NOT_IN_FLAVOR = {
+    gfm: new Set(['highlight', 'underline', 'sub', 'sup']),
+    commonmark: new Set(['highlight', 'underline', 'sub', 'sup', 'strike', 'table', 'task']),
+};
 
 const COMMANDS = new Map([
     ...['strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup'].map(
@@ -350,6 +358,23 @@ export class MarkdownEditor extends EventTarget {
     // Whether the commands that format the document can run: not in a read-only document, nor in the raw view.
     get _canFormat() {
         return !this.readOnly && !this.raw.isOn;
+    }
+
+    /**
+     * The Markdown the document is written in, as its front matter says (`markdown: gfm`, `markdown: commonmark`):
+     * 'gfm', 'commonmark', or 'maxmark', MaxPad's own, every extension.
+     */
+    get flavor() {
+        return this.controller.state.doc.flavor ?? 'maxmark';
+    }
+
+    /**
+     * Whether the document's flavor has the marks a command writes (MaxPad's a8d914b): a format's name ('highlight',
+     * 'underline', 'sub', 'sup', 'strike'), 'table' or 'task'. In GitHub's, Highlight, Underline, Subscript and
+     * Superscript are off; in CommonMark, Strikethrough, the table and the task list too.
+     */
+    hasMarks(name) {
+        return !NOT_IN_FLAVOR[this.flavor]?.has(name);
     }
 
     get readOnly() {
@@ -710,7 +735,9 @@ export class MarkdownEditor extends EventTarget {
             this._closeSuggestions();
             return;
         }
-        const items = SLASH_COMMANDS.filter((command) => slashMatches(command, query)).slice(0, 30)
+        const items = SLASH_COMMANDS
+            .filter((command) => (!command.marks || this.hasMarks(command.marks)) && slashMatches(command, query))
+            .slice(0, 30)
             .map((command) => ({ ...command, take: () => this._takeSlash(command) }));
         if (!items.length) this._closeSuggestions();
         else this.suggestions.show(items, rect);
@@ -776,7 +803,7 @@ export class MarkdownEditor extends EventTarget {
 
     /** Toggles an inline format: 'strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup'. */
     toggleInline(format) {
-        if (this._canFormat) this.controller.toggleInline(format);
+        if (this._canFormat && this.hasMarks(format)) this.controller.toggleInline(format);
     }
 
     isInline(format) {
@@ -785,7 +812,7 @@ export class MarkdownEditor extends EventTarget {
 
     /** 'paragraph', 'h1' to 'h6', 'quote', 'bullet', 'number', 'task' or 'code' (a toggle, as the toolbar's buttons). */
     setBlockType(type) {
-        if (this._canFormat) this.controller.setBlockType(type);
+        if (this._canFormat && (type !== 'task' || this.hasMarks('task'))) this.controller.setBlockType(type);
     }
 
     /** Headings of `level` (1 to 6), or paragraphs (0), of the paragraphs the selection touches: not a toggle. */
@@ -812,7 +839,7 @@ export class MarkdownEditor extends EventTarget {
     }
 
     insertTable(columns = 3, rows = 2) {
-        if (this._canFormat) this.controller.insertTable(columns, rows);
+        if (this._canFormat && this.hasMarks('table')) this.controller.insertTable(columns, rows);
     }
 
     insertRule() {
@@ -1150,7 +1177,9 @@ export class MarkdownEditor extends EventTarget {
             if (pressed !== null) button.setAttribute('aria-pressed', String(pressed));
             if (item === 'undo') button.disabled = readOnly || !this.canUndo;
             else if (item === 'redo') button.disabled = readOnly || !this.canRedo;
-            else if (!VIEW_ITEMS.has(item)) button.disabled = readOnly || (raw && !RAW_ITEMS.has(item));
+            else if (!VIEW_ITEMS.has(item)) {
+                button.disabled = readOnly || (raw && !RAW_ITEMS.has(item)) || !this.hasMarks(item);
+            }
         }
         if (this.blockSelect) {
             const known = BLOCK_OPTIONS.some(([value]) => value === type);

@@ -551,6 +551,7 @@ test('rows of cells between tabs pasted: a table outside a table, its cells fill
     check(outside, 'a «x» b', 'a \n\n' + table + '¦\n\n b', 'over a selection');
     check(outside, '> q¦', null, 'in a quote: as text');
     check(outside, '```\nx¦\n```', null, 'in code: as text');
+    check(outside, '---\nmarkdown: commonmark\n---\n\nText¦', null, 'in CommonMark, which has no tables: as text');
     const fill = (text) => (state, selection) => commands.fillCells(state, state.paragraphAt(selection.caret),
         commands.rowsOf(text));
     check(fill('x\ty\nz\tw\nu\tv'), '| a | b |\n| --- | --- |\n| ¦1 | 2 |',

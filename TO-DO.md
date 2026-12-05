@@ -58,10 +58,6 @@ MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or afte
 
 **Recommended: (a).** Every emoji by the names people search for, as in MaxMark, at no cost to a page that does not use them; the Unicode License only asks for its notice. Until you answer, nothing is done.**
 
-## Markdown Flavor: Written by It (MaxMark `a8d914b`)
-
-MaxMark's "Markdown Flavor: Written by It": the commands that would write marks the document's flavor has not are off.
-
 ## Markdown Flavor: Shown and Chosen in Properties (MaxMark `aa59676`)
 
 MaxMark's "Markdown Flavor: Chosen in Properties": File > Properties shows the document's flavor and changes it. WebMark's.

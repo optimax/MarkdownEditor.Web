@@ -247,6 +247,7 @@ export function pasteRowsAsTable(state, selection, rows) {
     const next = deleted ? new MarkdownState(deleted.source) : state;
     const p = next.paragraphAt(at);
     if (p && !['paragraph', 'heading', 'blank'].includes(p.kind)) return null;
+    if (state.doc.flavor === 'commonmark') return null; // (a flavor of no tables: the rows as text)
     if (next.marks(next.lineAt(at)).length) return null;
     const before = next.source.slice(0, at), after = next.source.slice(at);
     const lead = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';

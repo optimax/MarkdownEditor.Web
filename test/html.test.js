@@ -108,9 +108,22 @@ test('the document\'s own markers write its emphasis and lists; an _ inside a wo
 
 test('a document\'s markers are the first of each kind it has, or MaxPad\'s', () => {
     equal(markersOf(parseMarkdown('Some __strong__, _em_ and *other*.\n\n* item\n\n- other\n\n1) one\n')),
-        { emphasis: '_', strong: '_', bullet: '*', ordered: ')' });
+        { emphasis: '_', strong: '_', bullet: '*', ordered: ')', flavor: 'maxmark' });
     equal(markersOf(parseMarkdown('Plain.\n')), DEFAULT_MARKERS);
-    equal({ ...DEFAULT_MARKERS }, { emphasis: '*', strong: '*', bullet: '-', ordered: '.' });
+    equal({ ...DEFAULT_MARKERS }, { emphasis: '*', strong: '*', bullet: '-', ordered: '.', flavor: 'maxmark' });
+    equal(markersOf(parseMarkdown('---\nmarkdown: gfm\n---\n\nPlain.\n')).flavor, 'gfm', 'and its flavor');
+});
+
+test('a flavor writes only its own marks: the others\' text as text, CommonMark\'s table as paragraphs', () => {
+    // (MaxPad's a8d914b, "Markdown Flavor", part 2)
+    const html = '<p><mark>m</mark> <u>u</u> <s>s</s> x<sup>2</sup> H<sub>2</sub>O</p>';
+    const gfm = { ...DEFAULT_MARKERS, flavor: 'gfm' }, commonmark = { ...DEFAULT_MARKERS, flavor: 'commonmark' };
+    equal(htmlToMarkdown(html, DEFAULT_MARKERS), '==m== ++u++ ~~s~~ x^2^ H~2~O', 'MaxPad\'s own: every mark');
+    equal(htmlToMarkdown(html, gfm), 'm u ~~s~~ x2 H2O', 'GitHub\'s: strikethrough alone');
+    equal(htmlToMarkdown(html, commonmark), 'm u s x2 H2O', 'CommonMark\'s: none');
+    const table = '<table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>';
+    equal(htmlToMarkdown(table, gfm), '| a | b |\n| --- | --- |\n| 1 | 2 |');
+    equal(htmlToMarkdown(table, commonmark), 'a | b\n\n1 | 2', 'no tables: a paragraph a row');
 });
 
 test('what would be syntax is escaped, and so is what would begin a block', () => {

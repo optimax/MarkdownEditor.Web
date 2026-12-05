@@ -6,7 +6,7 @@
 // addresses. Its emphasis and its lists are written with the document's own marks (`markersOf`).
 
 /** The marks MaxPad writes with, for a document that has none of its own yet. */
-export const DEFAULT_MARKERS = Object.freeze({ emphasis: '*', strong: '*', bullet: '-', ordered: '.' });
+export const DEFAULT_MARKERS = Object.freeze({ emphasis: '*', strong: '*', bullet: '-', ordered: '.', flavor: 'maxmark' });
 
 /**
  * The marks a document (a parsed one: `parseMarkdown`'s) writes its emphasis and its lists with, which Markdown gives a
@@ -42,6 +42,7 @@ export function markersOf(doc) {
     return {
         emphasis: found.emphasis ?? DEFAULT_MARKERS.emphasis, strong: found.strong ?? DEFAULT_MARKERS.strong,
         bullet: found.bullet ?? DEFAULT_MARKERS.bullet, ordered: found.ordered ?? DEFAULT_MARKERS.ordered,
+        flavor: doc.flavor ?? 'maxmark',
     };
 }
 
@@ -477,6 +478,10 @@ class Writer {
                 .map((cell) => oneLine(this.inlineOf(cell.childNodes)).replaceAll('|', '\\|')))
             .filter((row) => row.length > 0);
         if (!rows.length) return null;
+        // (a flavor of no tables, CommonMark's: each row a paragraph of its cells -- MaxPad's, "Markdown Flavor", part 2)
+        if (this.markers.flavor === 'commonmark') {
+            return rows.map((row) => row.filter((cell) => cell).join(' | ')).filter((row) => row).join('\n\n');
+        }
         const columns = Math.max(...rows.map((row) => row.length));
         const line = (row) => '| ' + Array.from({ length: columns }, (_, i) => row[i] ?? '').join(' | ') + ' |';
         return [line(rows[0]), '|' + ' --- |'.repeat(columns), ...rows.slice(1).map(line)].join('\n');
@@ -527,6 +532,8 @@ class Writer {
         const run = this.runOf(node.childNodes);
         const inner = finished(run);
         let mark = null;
+        // (== highlight, ++ underline, ^ and ~ only in MaxPad's own flavor; ~~ in GitHub's too: elsewhere, the text)
+        const maxMarks = this.markers.flavor === 'maxmark', gitHubs = maxMarks || this.markers.flavor === 'gfm';
         switch (name) {
             case 'strong': case 'b':
                 mark = emphasisNextTo(this.markers.strong, text.value, node).repeat(2);
@@ -535,19 +542,19 @@ class Writer {
                 mark = emphasisNextTo(this.markers.emphasis, text.value, node);
                 break;
             case 'u': case 'ins':
-                mark = '++';
+                if (maxMarks) mark = '++';
                 break;
             case 'mark':
-                mark = '==';
+                if (maxMarks) mark = '==';
                 break;
             case 's': case 'strike': case 'del':
-                mark = '~~';
+                if (gitHubs) mark = '~~';
                 break;
             case 'sup':
-                if (!inner.includes(' ')) mark = '^';
+                if (maxMarks && !inner.includes(' ')) mark = '^';
                 break;
             case 'sub':
-                if (!inner.includes(' ')) mark = '~';
+                if (maxMarks && !inner.includes(' ')) mark = '~';
                 break;
             default:
                 break;

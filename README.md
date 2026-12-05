@@ -115,6 +115,8 @@ What a page reads and calls:
 | `setBlockType(t)` | `'paragraph'`, `'h1'`...`'h6'`, `'quote'`, `'bullet'`, `'number'`, |
 | | `'task'` or `'code'`; again on the same type makes paragraphs again. |
 | `blockType` | The type of the paragraph at the caret. |
+| `flavor` | The Markdown the document is written in, as its front matter's `markdown:` says: `'gfm'`, `'commonmark'`, or `'maxmark'` (every extension). |
+| `hasMarks(name)` | Whether the flavor has the marks a command writes (`'highlight'`, `'strike'`, `'table'`, `'task'`...): those it has not are off. |
 | `makeParagraph()` | What the caret is in made an ordinary paragraph, whatever its type (Ctrl+0). |
 | `insertTable()` | Also `insertRule()`, `insertCodeBlock()`, `insertLink(url)`, |
 | | `insertImage(url, alt)`. |

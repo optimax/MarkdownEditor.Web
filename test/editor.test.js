@@ -1019,6 +1019,51 @@ test('commands by typing "/": a list narrowed as you type; Enter runs one where 
     checkView(editor);
 });
 
+test('a flavor\'s commands: what GitHub\'s or CommonMark\'s has not is off, in the toolbar and the "/" list', async () => {
+    // (MaxPad's a8d914b, "Markdown Flavor", part 2)
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const gfm = '---\nmarkdown: gfm\n---\n\nText';
+    const editor = new MarkdownEditor(stage, { markdown: gfm, revealUnfocused: true,
+        toolbar: ['highlight', 'underline', 'strike', 'strong', 'task', 'table'] });
+    editor.focus();
+    const off = () => [...editor.toolbar.querySelectorAll('button')].map((button) => button.disabled);
+    editor.select(editor.value.length); // (in the text, not the front matter, where nothing is formatted)
+    equal([editor.flavor, editor.hasMarks('highlight'), editor.hasMarks('strike')], ['gfm', false, true]);
+    equal(off(), [true, true, false, false, false, false], 'GitHub\'s: highlight and underline off');
+    editor.select(editor.value.length - 2, editor.value.length);
+    editor.toggleInline('highlight');
+    editor.toggleInline('sup');
+    equal(editor.value, gfm, 'Highlight and Superscript do nothing');
+    editor.toggleInline('strike');
+    equal(editor.value, '---\nmarkdown: gfm\n---\n\nTe~~xt~~', 'Strikethrough as ever');
+    const commonmark = '---\nmarkdown: commonmark\n---\n\nText';
+    editor.value = commonmark;
+    editor.select(editor.value.length);
+    equal(editor.flavor, 'commonmark');
+    equal(off(), [true, true, true, false, true, true], 'CommonMark\'s: strikethrough, the task list and the table too');
+    editor.select(editor.value.length);
+    editor.setBlockType('task');
+    editor.insertTable();
+    editor.toggleInline('strike');
+    equal(editor.value, commonmark, 'they do nothing');
+    editor.setBlockType('bullet');
+    equal(editor.value, '---\nmarkdown: commonmark\n---\n\n- Text', 'a list as ever');
+    editor.value = 'Text\n\n';
+    editor.select(0);
+    equal([editor.flavor, off()], ['maxmark', [false, false, false, false, false, false]], 'MaxPad\'s own: all of them');
+    const list = () => editor.suggestions.isOpen ? editor.suggestions.items.map((item) => item.label) : [];
+    editor.value = '---\nmarkdown: commonmark\n---\n\n';
+    editor.select(editor.value.length);
+    await type(editor, '/');
+    const labels = list();
+    ok(labels.includes('Heading 1') && labels.includes('Bullet List'), 'the "/" list has the blocks');
+    equal(['Task List', 'Table', 'Strikethrough', 'Highlight', 'Underline', 'Subscript', 'Superscript']
+        .filter((label) => labels.includes(label)), [], 'and leaves out what CommonMark has not');
+    await press(editor, 'Escape');
+    checkView(editor);
+});
+
 test('symbols as you type: a space after -> makes it →; not at a line\'s start, in code or a word; Ctrl+Z takes it back', async () => {
     // (MaxPad's SymbolReplacements, its 1b42d42)
     equal([symbolOf('->'), symbolOf('Wait...'), symbolOf('word--'), symbolOf('(tm)'), symbolOf(':-)')],

@@ -1321,3 +1321,11 @@ Done (Claude, 2026-12-05), as MaxMark's `f798228` and `69fbe19` (its user's answ
 - **Tests:** `parser.test.js` (the flavor read, and what each reads) and `incremental.test.js` (a GitHub-flavored document among its random edits, which read in part or anew must give a whole reading).
 
 Checked: `test/index.html?steps=150`, 157 passed, 0 failed (Chrome, the Claude desktop app's browser pane).
+
+## [DONE] Markdown Flavor: Written by It (MaxMark `a8d914b`)
+
+MaxMark's "Markdown Flavor: Written by It": the commands that would write marks the document's flavor has not are off.
+
+Done on 2026-12-05, as MaxMark's `a8d914b` (MarkPad's manual says the same of MarkPad). `MarkdownEditor` has `flavor` (the document's: 'gfm', 'commonmark' or 'maxmark') and `hasMarks(name)`; `toggleInline`, `setBlockType('task')` and `insertTable` do nothing for the marks the flavor has not (GitHub's: highlight, underline, sub, sup; CommonMark's: strike, table and task too). The toolbar shows those buttons disabled and the `/` list leaves them out. WebMark's toolbar, its Format, Insert, Paragraph and Table menus, and its paragraph type box (Task List) turn them off. A paste of HTML writes the flavor's marks alone (`markersOf` gives the flavor; the `Writer`): in CommonMark a table is a paragraph of each row, cells between ` | `. Rows between tabs make no table in CommonMark.
+
+Tests: editor (the toolbar, the commands and the `/` list in each flavor), html (each flavor's marks, CommonMark's table), commands (rows as text in CommonMark). All suites pass with `?steps=150`. WebMark's menus, toolbar and type box looked at in the browser pane, in a CommonMark document. Tried in Chrome only.

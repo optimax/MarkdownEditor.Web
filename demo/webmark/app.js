@@ -1003,8 +1003,10 @@ function setType(type) {
     else editor.setBlockType(type);
 }
 
+// (a format the document's flavor has not, `markdown: gfm` or `commonmark`, is off: MaxMark's "Markdown Flavor", part 2)
+const hasMarks = (name) => () => canFormat() && ed().hasMarks(name);
 const inline = (format, title, icon) => ({
-    icon, title, run: () => ed().toggleInline(format), enabled: canFormat, pressed: () => ed().isInline(format),
+    icon, title, run: () => ed().toggleInline(format), enabled: hasMarks(format), pressed: () => ed().isInline(format),
 });
 const TOOLBAR = [
     { icon: 'new', title: 'New', run: newDoc },
@@ -1144,6 +1146,7 @@ function refresh() {
     const type = editor.blockType;
     typeBox.value = [...TYPES, ...SHOWN_TYPES].some(([value]) => value === type) ? type : 'paragraph';
     typeBox.disabled = !canFormat();
+    typeBox.querySelector('option[value="task"]').disabled = !editor.hasMarks('task'); // (CommonMark has no task list)
     $('replace-one').disabled = $('replace-all').disabled = replaceText.disabled = !canEdit();
 
     $('status-modified').textContent = dirty ? 'Modified' : '';
@@ -1245,11 +1248,11 @@ async function act(command) {
 // answers itself, in the text, is `shown` only.
 const item = (label, run, more = {}) => ({ label, run: () => act(run), ...more });
 const block = (label, type, shown) => item(label, () => ed().setBlockType(type),
-    { shown, enabled: canFormat, checked: () => ed().blockType === (type === 'code' ? 'code' : type) });
+    { shown, enabled: hasMarks(type), checked: () => ed().blockType === (type === 'code' ? 'code' : type) });
 const heading = (level) => item(`Heading ${level}`, () => ed().setHeadingLevel(level),
     { shown: `Ctrl+${level}`, enabled: canFormat, checked: () => ed().blockType === `h${level}` });
 const format = (label, name, shown) => item(label, () => ed().toggleInline(name),
-    { shown, enabled: canFormat, checked: () => ed().isInline(name) });
+    { shown, enabled: hasMarks(name), checked: () => ed().isInline(name) });
 const switchOf = (label, setting, more = {}) => item(label, () => setView({ [setting]: !settings[setting] }),
     { checked: () => settings[setting], ...more });
 const width = (label, pixels) => item(label, () => {
@@ -1348,9 +1351,9 @@ const MENUS = [
         item('_Hyperlink...', () => ed().promptLink(), { shown: 'Ctrl+K', enabled: canFormat }),
         item('Remove Hyperlin_k', () => ed().insertLink(''), { enabled: () => canFormat() && !!linkAtCaret() }),
         item('_Image...', () => ed().promptImage(), { enabled: canFormat }),
-        item('_Checkbox', () => ed().setBlockType('task'), { enabled: canFormat }),
+        item('_Checkbox', () => ed().setBlockType('task'), { enabled: hasMarks('task') }),
         item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat }),
-        item('_Table...', insertTable, { enabled: canFormat }),
+        item('_Table...', insertTable, { enabled: hasMarks('table') }),
         '-',
         item('_Date and Time', insertDateTime, { enabled: canEdit }),
         { label: 'Special Ch_aracter', items: SPECIAL_CHARACTERS.map(([character, name]) => ({
@@ -1375,7 +1378,7 @@ const MENUS = [
         block('Task List', 'task', 'Ctrl+Shift+9'),
     ] },
     { label: '_Table', items: [
-        item('_Insert Table...', insertTable, { enabled: canFormat }),
+        item('_Insert Table...', insertTable, { enabled: hasMarks('table') }),
     ] },
     { label: 'F_ormat', items: [
         format('_Bold', 'strong', 'Ctrl+B'),
@@ -1441,7 +1444,7 @@ const contextMenu = () => [
     item('Copy Link _Address', () => navigator.clipboard.writeText(linkAtCaret().link.target),
         { enabled: () => !!linkAtCaret() }),
     '-',
-    { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: canFormat })] },
+    { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: hasMarks('table') })] },
 ];
 
 async function keyboardShortcuts() {
