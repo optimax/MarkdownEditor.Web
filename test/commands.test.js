@@ -540,11 +540,11 @@ test('an item with no text yet is an item to the paragraph types', () => {
     check(set('number'), '1. a\n2. ¦\n3. c', '1. a\n\n¦\n3. c');
     check(set('bullet'), '- a\n- ¦', '- a\n\n¦');
     check(set('paragraph'), '- a\n- ¦', '- a\n\n¦');
-    // (another list's command changes its kind, and a heading's makes it an empty heading)
+    // (another list's command changes its kind, and a heading's makes it an empty heading, in the item as MaxPad's)
     check(set('bullet'), '1. a\n2. ¦\n3. c', '1. a\n- ¦\n3. c');
     check(set('number'), '- a\n- ¦', '- a\n1. ¦');
     check(set('task'), '- a\n- ¦', '- a\n- [ ] ¦');
-    check(set('h2'), '- a\n- ¦', '- a\n\n## ¦');
+    check(set('h2'), '- a\n- ¦', '- a\n- ## ¦');
 });
 
 test('rows of cells between tabs pasted: a table outside a table, its cells filled inside one (MaxPad\'s)', () => {
@@ -661,6 +661,31 @@ test('heading levels, as MaxPad\'s Ctrl+0 to Ctrl+6, Ctrl+= and Ctrl+-', () => {
     check(level(2), '¦a\\\nb\n===', '## ¦a b');
     const quote = (state, selection) => setBlockType(state, selection, 'quote');
     check(quote, '¦a\\\nb', '> ¦a\\\n> b');
+});
+
+test('a heading or a quote made of a list item stays in its item, as MaxPad\'s', () => {
+    // (MaxPad's: "A list item's marker is part of the item, not of the paragraph, and stays where it is"; its
+    // ParagraphServiceTests' TheLevelOfAnItemAboveAnEmptyOne_LeavesTheEmptyOneAnItem)
+    const level = (n) => (state, selection) => setHeadingLevel(state, selection, n);
+    const step = (by) => (state, selection) => stepHeadingLevel(state, selection, by);
+    const quote = (state, selection) => setBlockType(state, selection, 'quote');
+    check(level(1), '- one\n- t¦wo', '- one\n- # t¦wo');
+    check(level(2), '- one\n- t¦wo\n- three', '- one\n- ## t¦wo\n- three');
+    check(level(1), '- one\n- t¦wo\n- ', '- one\n- # t¦wo\n- ', 'the empty item under it stays one');
+    check(step(1), '1. one\n2. t¦wo', '1. one\n2. # t¦wo');
+    check(level(2), '- o¦ne\n  more', '- ## o¦ne more', 'its lines one heading, in the item');
+    check(level(1), '> - t¦wo', '> - # t¦wo');
+    check(level(1), '- [ ] ta¦sk', '- [ ] # ta¦sk', 'a task\'s box stays with its marker');
+    check(level(0), '- one\n- # t¦wo', '- one\n- t¦wo', 'and back: a paragraph of the item');
+    check(makeParagraph, '- one\n- # t¦wo', '- one\n- t¦wo', 'Ctrl+0 takes the heading off, and leaves the item');
+    check(makeParagraph, '- one\n- t¦wo', '- one\n\nt¦wo', 'and then the item\'s marker');
+    check(quote, '- one\n- t¦wo', '- one\n- > t¦wo', 'a quote in the item');
+    check(quote, '- o¦ne\n  more', '- > o¦ne\n  > more');
+    check(quote, '- [ ] ta¦sk', '- > [ ] ta¦sk', 'a task\'s box with its text');
+    check(quote, '- one\n- > t¦wo', '- one\n- t¦wo', 'a quote in an item is a quote: its command takes it off');
+    check(makeParagraph, '- one\n- > t¦wo', '- one\n- t¦wo');
+    equal([blockTypeAt(new MarkdownState('- > two'), 5), blockTypeAt(new MarkdownState('> - two'), 5)], ['quote', 'bullet'],
+        'what holds it nearest names it');
 });
 
 test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart, an empty item one empty paragraph', () => {

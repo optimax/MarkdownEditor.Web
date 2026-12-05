@@ -661,6 +661,7 @@ Ctrl+Z right after puts back what you typed. A page can turn it off
 | --- | --- |
 | make the paragraph a heading of level 1 to 6 | Ctrl+1 to Ctrl+6, or the toolbar's list |
 | make a heading a paragraph again | Ctrl+0, or Paragraph in the list. Ctrl+0 makes any paragraph an ordinary one: an item is taken out of its list, a quote loses a level, a block of code its fences. An item's text is set apart from the items round it by blank lines, and an empty item is one empty paragraph where it was, as Enter on it leaves the list. |
+| make a list item a heading | Ctrl+1 to Ctrl+6, as in any paragraph: the heading stays in the item (`- # two`), as a quote made of an item does (`- > two`). Ctrl+0 then takes the heading off, and the item stays; Ctrl+0 again takes the item out of its list. MaxMark and MarkPad do the same. |
 | go one level deeper (a paragraph becomes Heading 1) | Ctrl+Shift+= |
 | go one level higher (Heading 1 becomes a paragraph) | Ctrl+Shift+- |
 | go one level deeper or higher with the caret at the start of the heading's text | Tab, Shift+Tab |

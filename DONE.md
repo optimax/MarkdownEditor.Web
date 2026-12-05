@@ -1359,3 +1359,16 @@ Done on 2026-12-05, as MaxMark's `5dbea0a` (MarkPad's the same, its MP-270). Thi
 Now the break waits for what is typed next. `commands.waitingBreak` says where: a caret with nothing after it in its paragraph but syntax or white space. The controller (`_waitBreak`, `_takeBreaks`, `_dropBreak`) shows the paragraph with a break for each Shift+Enter and the caret after them, and leaves the source untouched. Typing or a paste there writes the breaks, in the paragraph's quote and item, with what is typed, one step. Backspace or Undo takes them back; a move of the caret, Enter or any other command drops them first. A selection reaching the paragraph's end is taken out first, and then the break waits, as MaxMark's.
 
 Tests: commands (where a break waits), editor (the whole flow; the view's check leaves out a waiting break's characters, as MaxMark's does). All suites pass with `?steps=150`. Tried by hand in WebMark in the browser pane: Shift+Enter at the end of a quote, then typing, wrote `\`, a line ending and `> `. Tried in Chrome only.
+
+## [DONE] A Heading Made of a List Item Stays in Its Item (MaxMark)
+
+Found with "Ctrl+0 on an Empty List Item Makes One Empty Paragraph" (Claude, 2026-12-04). Ctrl+1 on `- two` makes `- # two` in MaxMark, a heading in the item: "A list item's marker is part of the item, not of the paragraph, and stays where it is" (`MaxMark/Services/ParagraphService.cs`; its test `TheLevelOfAnItemAboveAnEmptyOne_LeavesTheEmptyOneAnItem`). Here it makes `# two`, taken out of the list, a blank line above it (`rewrite` in `src/markdown/blocks.js`). Follow MaxMark, and look at what a quote made of an item does there too.
+
+Done on 2026-12-05, as MaxMark's `ParagraphService` (MarkPad's `MarkPad.Paragraphs` does the same). A list item's marker is part of the item and stays where it is:
+- Ctrl+1 to Ctrl+6, or Ctrl+Shift+=, on `- two` make `- # two`, a heading in the item. A task keeps its box after the marker: `- [ ] # two`.
+- Quote makes `- > two`. A task's box goes with the text into the quote, as MaxMark's.
+- Ctrl+0 on `- # two` gives `- two`, and Ctrl+0 again takes the item out of its list. A quote in an item, unquoted, is a paragraph of the item again.
+
+`blockTypeAt` now names a paragraph by what holds it nearest, as MaxMark's `TagOf` does: `- > two` is a quote, so the quote's command takes off the quote it put on. WebMark's type box says so too. An empty item made a heading stays an item (`- ## `), as MaxMark's code does: the old test that expected `## ` out of the list was mine, from the old rule, and now expects that.
+
+Tests: commands (MaxMark's case of an item above an empty one, and the rest). All suites pass with `?steps=150`. Tried by hand in WebMark: Ctrl+2 on a numbered item gave `1. ## Numbered lists`, and Ctrl+0 gave it back. Tried in Chrome only.
