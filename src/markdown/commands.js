@@ -630,6 +630,29 @@ export function addTableRow(state, p, atEnd = false) {
 
 // ---- Shift+Enter ---------------------------------------------------------------------------------------------------
 
+/**
+ * Where Shift+Enter's break waits for what is typed next (MaxPad's `PendingBreak.cs`, its 5dbea0a; its user's "BUG: Press
+ * Shift+Enter at End of Para"): at the end of a paragraph's text -- the caret with nothing after it in its paragraph but
+ * syntax, or white space -- where CommonMark has no break (a backslash there is a backslash, and the empty line after it
+ * would end the paragraph). `{ at, continuation }`: the end of the paragraph, where the break is written when text
+ * follows it, and what each new line of it starts with (a quote's markers, an item's indentation); null where the break
+ * is written at once (`softBreak`).
+ */
+export function waitingBreak(state, selection) {
+    const [a, b] = ordered(selection);
+    if (a !== b) return null;
+    const p = state.paragraphAt(a);
+    if (!p || p.kind !== 'paragraph' || p.isEmpty || a < p.start || a > p.end) return null;
+    const index = a - p.start; // (the view's index: a paragraph's runs are its source from its start)
+    let at = 0;
+    for (const run of p.runs) {
+        const end = at + run.text.length;
+        if (run.owner === null && end > index && /\S/.test(run.text.slice(Math.max(0, index - at)))) return null;
+        at = end;
+    }
+    return { at: p.end, continuation: state.continuationPrefix(p.firstLine) };
+}
+
 /** Shift+Enter: a hard break in a paragraph (a backslash and a line ending); a new line in code; nothing elsewhere. */
 export function softBreak(state, selection) {
     const [a, b] = ordered(selection);

@@ -200,7 +200,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Keys | What they do |
 | --- | --- |
 | Enter | A new paragraph; in a list, a new item; on an empty item, out of the list |
-| Shift+Enter | A line break inside the paragraph (a backslash hard break) |
+| Shift+Enter | A line break inside the paragraph (a backslash hard break; at its end, written with what is typed next) |
 | Backspace, Delete | At a block's edge: join, take off a list's marker or a quote level |
 | Tab, Shift+Tab | At an item's start: in or out a level; at a heading's: its level |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline (`++text++`) |

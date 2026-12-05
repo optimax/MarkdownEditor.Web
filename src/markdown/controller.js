@@ -8,8 +8,9 @@
 //   controller handles every command (including the ones it decides do nothing).
 // - One primitive: every command ends in `apply`: the source is replaced, read again, the view given just the paragraphs
 //   that changed, the caret put where the command leaves it, and the change recorded in the history.
-// - The caret is a place in the source. The view maps a position to the source through the projection; a place the view
-//   has none for (after a line break that ends the text) is remembered while the view's caret is where it was put.
+// - The caret is a place in the source. The view maps a position to the source through the projection.
+// - A line break asked for at the end of a paragraph waits for what is typed next: the view shows it, the source has it
+//   not (`_waitBreak`, MaxPad's PendingBreak.cs).
 // - The syntax of the paragraph the caret is in is shown, and hidden again when the caret leaves it (`restyleParagraph`:
 //   the same text, so nothing is edited or recorded); the caret on either fence of a block of code shows both.
 
@@ -20,6 +21,7 @@ import * as commands from './commands.js';
 import { toggleInline, isInline } from './formatting.js';
 import * as blocks from './blocks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
+import { SOFT_BREAK } from '../view/model.js';
 
 /** The line ending a text uses ("\r\n", "\r" or "\n"; "\n" when it has none). */
 export function lineEndingOf(text) {
@@ -37,6 +39,7 @@ export class MarkdownController extends EventTarget {
         this.selection = { anchor: 0, caret: 0 };
         this._placed = null; // (the view's selection as the controller last put it)
         this._revealed = []; // ({ paragraph object, index }: the view paragraphs whose syntax is shown)
+        this._break = null; // (the line breaks that wait at the end of a paragraph: `_waitBreak`)
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
         const listen = (type, handler) => view.addEventListener(type, (event) => {
             if (!this.suspended) handler(event);
@@ -63,6 +66,7 @@ export class MarkdownController extends EventTarget {
      */
     suspend() {
         this.history.seal();
+        this._break = null; // (the view is given another's text)
         this.suspended = true;
         this._revealed = [];
         this._placed = null;
@@ -75,6 +79,7 @@ export class MarkdownController extends EventTarget {
      */
     resume(source, caret, anchor = caret) {
         this.suspended = false;
+        this._break = null;
         const changed = source !== this.state.source;
         if (changed) {
             const change = difference(this.state.source, source, Math.min(caret, anchor));
@@ -101,6 +106,7 @@ export class MarkdownController extends EventTarget {
         this.state = new MarkdownState(source, { caret: 0 });
         this.history.clear();
         this._revealed = [];
+        this._break = null;
         this.view.setParagraphs(this.state.paragraphs.map((p) => this._viewParagraph(p)));
         this.selection = { anchor: 0, caret: 0 };
         this._showSelection(false);
@@ -155,7 +161,7 @@ export class MarkdownController extends EventTarget {
     }
 
     get canUndo() {
-        return this.history.canUndo;
+        return this.history.canUndo || !!this._break; // (a break that waits is taken back by Undo)
     }
 
     get canRedo() {
@@ -163,6 +169,11 @@ export class MarkdownController extends EventTarget {
     }
 
     undo() {
+        // (a break that waits is the last thing done: Undo takes it back)
+        if (this._dropBreak()) {
+            this._showSelection(true);
+            return;
+        }
         const step = this.history.undo();
         if (!step) return;
         const source = this.state.source;
@@ -310,6 +321,7 @@ export class MarkdownController extends EventTarget {
     // The source changed (`change`: where, and how many characters went and came; read again only where it can have
     // made a difference, MarkdownState.edited), and the view is given the paragraphs that differ.
     _setSource(source, caret, anchor = caret, change = null) {
+        this._dropBreak(); // (the view shows the paragraph as the projection has it before the edit replaces it)
         const old = this.state;
         caret = Math.max(0, Math.min(caret, source.length));
         anchor = Math.max(0, Math.min(anchor, source.length));
@@ -329,6 +341,7 @@ export class MarkdownController extends EventTarget {
     }
 
     _select(anchor, caret) {
+        this._dropBreak();
         this.selection = { anchor, caret };
         this.view.batch(() => {
             this._unrevealAll(null);
@@ -378,6 +391,19 @@ export class MarkdownController extends EventTarget {
         const placed = this._placed;
         if (placed && samePosition(placed.caret, view.caret) && samePosition(placed.anchor, view.anchor)) return false;
         const projection = this.state.projection;
+        if (this._break) {
+            // (the caret moved from where breaks wait: they wait no longer, and the paragraph is shown as it is, the
+            // caret and the anchor in it held inside its text)
+            const { index } = this._break, moved = { caret: view.caret, anchor: view.anchor };
+            this._dropBreak();
+            const p = this.state.paragraphs[index];
+            const inside = (at) => projection.toSource(at.paragraph === index
+                ? { paragraph: index, index: Math.min(at.index, p.end - p.start) } : at);
+            this.selection = { anchor: inside(moved.anchor), caret: inside(moved.caret) };
+            this.history.seal();
+            this.view.batch(() => this._showSelection(false));
+            return true;
+        }
         this.selection = { anchor: projection.toSource(view.anchor), caret: projection.toSource(view.caret) };
         this._placed = { caret: view.caret, anchor: view.anchor };
         this.history.seal();
@@ -393,6 +419,7 @@ export class MarkdownController extends EventTarget {
     // The paragraphs whose syntax is shown at the caret: its own, and the other fence of a block of code. (None in a
     // read-only document, which is read as the formatted text it is: the user, 2026-11-03.)
     _reveal() {
+        if (this._break) return; // (its paragraph is shown with the breaks, and the syntax at the caret: `_waitBreak`)
         const caret = this.selection.caret;
         const paragraphs = this.state.paragraphs;
         const wanted = [];
@@ -491,18 +518,40 @@ export class MarkdownController extends EventTarget {
         event.preventDefault(); // (the view's own editing never runs: the source is the authority)
         this._syncFromView();
         const { command, text } = event.detail;
+        // (breaks that wait at the end of a paragraph wait for typing or a paste; Backspace takes them back, and any other
+        // command drops them first: `_waitBreak`)
+        if (this._break && !['insertText', 'paste', 'softBreak', 'copy'].includes(command)) {
+            this._dropBreak();
+            this.view.batch(() => this._showSelection(true));
+            if (command === 'backspace' || command === 'deleteWordBack') return undefined;
+        }
         const state = this.state, selection = this.selection;
         const collapsed = selection.anchor === selection.caret;
         const missing = this._missingCell();
         switch (command) {
-            case 'insertText':
-                return this.apply(commands.insertText(state, selection, text, missing), 'typing');
+            case 'insertText': {
+                const breaks = this._takeBreaks();
+                if (!breaks) return this.apply(commands.insertText(state, selection, text, missing), 'typing');
+                // (after the breaks that wait there: they and the first letter one step)
+                this.history.seal();
+                this.apply(commands.insertText(this.state, this.selection, breaks + text), 'typing');
+                return this.history.seal();
+            }
             case 'paste': {
                 // (no text to paste -- the clipboard holds a picture, a file, nothing: the selection stays, and the
                 // host is told, which may know what to do with what the clipboard does hold)
                 if (!text) {
                     this.dispatchEvent(new CustomEvent('pasteother', { detail: event.detail }));
                     return;
+                }
+                const breaks = this._takeBreaks();
+                if (breaks) {
+                    // (after the breaks that wait there, the text, or its HTML as Markdown: no table of rows)
+                    const html = event.detail.plain ? null : event.detail.html;
+                    const markdown = html ? markdownFromClipboard(html, markersOf(state.doc)) : null;
+                    this.history.seal();
+                    this.apply(commands.insertText(this.state, this.selection, breaks + (markdown ?? text)), 'paste');
+                    return this.history.seal();
                 }
                 // (rows of cells between tabs, as a spreadsheet copies them, with the caret in a table: its cells
                 // filled -- MaxPad's 00a78e7, before the HTML, which Excel puts on the clipboard too)
@@ -529,10 +578,24 @@ export class MarkdownController extends EventTarget {
                 this.history.seal();
                 this.apply(commands.enter(state, selection), 'enter');
                 return this.history.seal();
-            case 'softBreak':
+            case 'softBreak': {
+                let waiting = commands.waitingBreak(state, selection);
+                if (!waiting && !collapsed) {
+                    // (a selection to the end of a paragraph: taken out, one step, and then the break waits there)
+                    const deleted = commands.deleteSelection(state, selection);
+                    const at = deleted && { anchor: deleted.caret, caret: deleted.caret };
+                    if (deleted && commands.waitingBreak(new MarkdownState(deleted.source, { caret: deleted.caret }), at)) {
+                        this.history.seal();
+                        this.apply(deleted, 'delete-selection');
+                        waiting = commands.waitingBreak(this.state, this.selection);
+                    }
+                }
+                if (waiting) return this._waitBreak(waiting);
+                this._dropBreak();
                 this.history.seal();
                 this.apply(commands.softBreak(state, selection), 'enter');
                 return this.history.seal();
+            }
             case 'backspace':
                 if (missing) return undefined; // (nothing in it to take: not the end of the cell before it)
                 return this.apply(commands.backspace(state, selection), collapsed ? 'backspace' : 'delete-selection');
@@ -558,6 +621,63 @@ export class MarkdownController extends EventTarget {
             default:
                 return undefined;
         }
+    }
+
+    // ---- A line break that waits (MaxPad's PendingBreak.cs, its 5dbea0a) --------------------------------------------
+
+    // Shift+Enter at the end of a paragraph (`commands.waitingBreak`): CommonMark has no way to write a break there -- a
+    // backslash at the end of a paragraph is a backslash, and the empty line after it ends the paragraph -- so the break
+    // waits for what is typed next, as MaxPad's does: the view shows the paragraph with it (one more for each Shift+Enter),
+    // the syntax at the caret shown, the caret on the new line; the source is as it was, and the caret in it at the
+    // paragraph's end. What is typed or pasted there goes in after the breaks (`_takeBreaks`); Backspace or Undo takes
+    // them back, and anything else drops them first: a move of the caret, Enter, a command.
+    _waitBreak({ at, continuation }) {
+        const index = this.state.projection.paragraphAt(at);
+        if (this._break && (this._break.at !== at || this._break.index !== index)) this._dropBreak();
+        const count = (this._break?.count ?? 0) + 1;
+        const shown = this._viewParagraph(this.state.paragraphs[index], at);
+        shown.runs.push({ text: SOFT_BREAK.repeat(count), bold: false, italic: false, hidden: false, styleId: null,
+            link: null, image: null });
+        const length = shown.runs.reduce((sum, run) => sum + run.text.length, 0);
+        this.history.seal();
+        this.selection = { anchor: at, caret: at };
+        this.view.batch(() => {
+            this._unrevealAll(null);
+            this.view.replaceParagraphs(index, 1, [shown], { scrollCaretIntoView: true });
+            this._break = { at, index, count, continuation, shown: this.view.paragraphs[index] };
+            this.view.setCaret({ paragraph: index, index: length }, { scroll: true });
+            this._placed = { caret: this.view.caret, anchor: this.view.anchor };
+        });
+        this.dispatchEvent(new Event('selectionchange'));
+    }
+
+    // What is typed or pasted where breaks wait goes in after them: the breaks as the source writes them (a backslash, a
+    // line ending, and what the paragraph's next line starts with), the caret at their place; '' where none wait.
+    _takeBreaks() {
+        if (!this._break) return '';
+        const { at, count, continuation } = this._break;
+        this._dropBreak();
+        this.selection = { anchor: at, caret: at };
+        return ('\\\n' + continuation).repeat(count);
+    }
+
+    // The breaks that wait no longer: the view shows the paragraph as the projection has it again (if it still shows the
+    // one with them). True if any waited.
+    _dropBreak() {
+        if (!this._break) return false;
+        const { index, shown } = this._break;
+        this._break = null;
+        const p = this.state.paragraphs[index];
+        if (p && this.view.paragraphs[index] === shown) {
+            const paragraph = this._viewParagraph(p);
+            this.view.batch(() => this.view.replaceParagraphs(index, 1, [paragraph], { scrollCaretIntoView: false }));
+        }
+        return true;
+    }
+
+    /** The view's paragraph that shows breaks waiting at its end (`_waitBreak`), and how many; null if none wait. */
+    get waitingBreak() {
+        return this._break ? { paragraph: this._break.index, count: this._break.count } : null;
     }
 
     // A click on a task's box checks or unchecks it (the caret stays where it was).

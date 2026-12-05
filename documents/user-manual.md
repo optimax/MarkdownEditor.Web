@@ -599,6 +599,8 @@ violets are blue.
 is one paragraph of two lines. (Two spaces at the end of a line are a line break too: the
 editor reads them in a document, and writes a backslash itself.)
 
+At the end of a paragraph the caret goes to the new line, and the break is written with what you type there: Markdown has no way to end a paragraph with a break (a backslash there would be shown as a backslash). Moving the caret away first, Enter, Backspace or Undo takes the break back. MaxMark and MarkPad do the same.
+
 Shift+Enter in a heading, a table cell or an empty paragraph does nothing; in code it is
 Enter.
 

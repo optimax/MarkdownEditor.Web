@@ -2,7 +2,7 @@
 // command the check MaxPad.Editing.Tests make: the view is what the source says (each paragraph's text and style), and
 // only the caret's paragraph shows its syntax.
 import { test, equal, ok } from './harness.js';
-import { MarkdownEditor, DEFAULT_TOOLBAR } from '../src/index.js';
+import { MarkdownEditor, DEFAULT_TOOLBAR, SOFT_BREAK } from '../src/index.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import { viewRunsOf } from '../src/markdown/projection.js';
 import { symbolOf } from '../src/markdown/symbols.js';
@@ -30,7 +30,8 @@ async function press(editor, key, modifiers = {}) {
     await tick();
 }
 
-// The view is what the source says, and the syntax shown is the caret's paragraph's (and its fence's partner's).
+// The view is what the source says, and the syntax shown is the caret's paragraph's (and its fence's partner's); a
+// paragraph with line breaks waiting at its end shows them after its text, with its syntax (as MaxPad's check does).
 function checkView(editor) {
     const source = editor.controller.state.source;
     const state = new MarkdownState(source, { caret: editor.controller.state.caret });
@@ -38,20 +39,23 @@ function checkView(editor) {
     equal(view.paragraphCount, state.paragraphs.length, 'the view has the projection\'s paragraphs');
     const caret = editor.controller.selection.caret;
     const shown = new Set(editor.controller._revealed.map((r) => r.index));
+    const waiting = editor.controller.waitingBreak;
     for (let i = 0; i < state.paragraphs.length; i++) {
         const p = state.paragraphs[i];
-        equal(view.getParagraphText(i), p.text, `paragraph ${i}'s text`);
+        const breaks = waiting?.paragraph === i ? SOFT_BREAK.repeat(waiting.count) : '';
+        equal(view.getParagraphText(i), p.text + breaks, `paragraph ${i}'s text`);
         equal(view.paragraphs[i].styleId, p.styleId, `paragraph ${i}'s style`);
         // (a fence shown as the partner of the one the caret is on shows as though the caret were at its start)
         const partner = (p.kind === 'fence' || p.kind === 'fence-close') && !(caret >= p.start && caret <= p.end);
-        const at = shown.has(i) ? (partner ? p.start : caret) : null;
+        const at = breaks ? caret : shown.has(i) ? (partner ? p.start : caret) : null;
         const expected = viewRunsOf(p, at, state.doc).runs.map((run) => [run.text, run.hidden, run.styleId]);
+        if (breaks) expected.push([breaks, false, null]);
         const actual = view.paragraphs[i].runs.map((run) => [run.text, !!run.hidden, run.styleId ?? null]);
         equal(actual, expected, `paragraph ${i}'s runs`);
     }
     const index = state.projection.paragraphAt(caret);
     const p = state.paragraphs[index];
-    if (caret >= p.start && caret <= p.end) ok(shown.has(index), 'the caret\'s paragraph shows its syntax');
+    if (!waiting && caret >= p.start && caret <= p.end) ok(shown.has(index), 'the caret\'s paragraph shows its syntax');
 }
 
 test('several edits of a page\'s are one step of undo (inOneStep)', async () => {
@@ -1061,6 +1065,70 @@ test('a flavor\'s commands: what GitHub\'s or CommonMark\'s has not is off, in t
     equal(['Task List', 'Table', 'Strikethrough', 'Highlight', 'Underline', 'Subscript', 'Superscript']
         .filter((label) => labels.includes(label)), [], 'and leaves out what CommonMark has not');
     await press(editor, 'Escape');
+    checkView(editor);
+});
+
+test('Shift+Enter at the end of a paragraph: the break waits for what is typed next (MaxPad\'s SoftBreakTests)', async () => {
+    // (MaxPad's 5dbea0a, its user's "BUG: Press Shift+Enter at End of Para")
+    const editor = makeEditor('Some **text**\n\nNext.');
+    const view = editor.view;
+    const shift = () => press(editor, 'Enter', { shiftKey: true });
+    editor.select(13);
+    await shift();
+    equal([editor.value, view.getParagraphText(0), view.caret, editor.selection.caret],
+        ['Some **text**\n\nNext.', 'Some **text**' + SOFT_BREAK, { paragraph: 0, index: 14 }, 13],
+        'the source as it was; the view shows the break, the caret on the new line');
+    checkView(editor);
+    equal(editor.canUndo, true, 'Undo can take it back');
+    await type(editor, 'x');
+    equal(editor.value, 'Some **text**\\\nx\n\nNext.', 'typing writes it, after the bold');
+    checkView(editor);
+    await type(editor, 'yz');
+    editor.undo();
+    editor.undo();
+    equal(editor.value, 'Some **text**\n\nNext.', 'the break and the first letter one step');
+    await shift();
+    await press(editor, 'Backspace');
+    equal([editor.value, view.getParagraphText(0), editor.selection.caret], ['Some **text**\n\nNext.', 'Some **text**', 13],
+        'Backspace takes it back');
+    checkView(editor);
+    await shift();
+    editor.undo();
+    equal([editor.value, editor.controller.waitingBreak], ['Some **text**\n\nNext.', null], 'and so does Undo');
+    await shift();
+    await shift();
+    equal(view.getParagraphText(0), 'Some **text**' + SOFT_BREAK + SOFT_BREAK, 'two of them');
+    await press(editor, 'ArrowUp');
+    equal([editor.value, editor.controller.waitingBreak, view.getParagraphText(0)], ['Some **text**\n\nNext.', null,
+        'Some **text**'], 'a move of the caret drops them');
+    checkView(editor);
+    editor.select(13);
+    await shift();
+    await shift();
+    await type(editor, 'x');
+    equal(editor.value, 'Some **text**\\\n\\\nx\n\nNext.', 'two written');
+    editor.value = 'Some text\n\nNext.';
+    editor.select(9);
+    await shift();
+    await press(editor, 'Enter');
+    equal(editor.value, 'Some text\n\n\nNext.', 'Enter drops it, and makes its own paragraph');
+    checkView(editor);
+    editor.value = '> - an item\n\nNext.';
+    editor.select(11);
+    await shift();
+    await type(editor, 'x');
+    equal(editor.value, '> - an item\\\n>   x\n\nNext.', 'in the paragraph\'s quote and item');
+    checkView(editor);
+    editor.value = 'Some text';
+    editor.select(5, 9);
+    await shift();
+    equal([editor.value, view.getParagraphText(0)], ['Some ', 'Some ' + SOFT_BREAK], 'a selection to the end: taken out, then it waits');
+    editor.undo();
+    editor.undo();
+    equal(editor.value, 'Some text', 'Undo: the break, then the text');
+    editor.select(2);
+    await shift();
+    equal(editor.value, 'So\\\nme text', 'inside the text: written at once, as ever');
     checkView(editor);
 });
 

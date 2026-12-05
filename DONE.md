@@ -1349,3 +1349,13 @@ Done on 2026-12-05, as MaxMark's `8a5ed4c` (MarkPad's the same, its MP-267). The
 Where it differs: MaxMark's bar shows in a read-only document with its commands off, and its popup may go past the window's right edge. A finger's drag scrolls rather than selects, so only the mouse (and a pen, through the mouse's events) shows it: tried with the mouse only.
 
 Tests: editor (the bar's place, its buttons, Bold, the fading, what puts it away, where it is not shown). All suites pass. Tried in the browser pane with a real drag: the bar over the pointer, Italic run from it, faded at about 77 pixels away. Tried in Chrome only.
+
+## [DONE] Shift+Enter at the End of a Paragraph Waits for What Is Typed Next (MaxMark `5dbea0a`)
+
+MaxMark's "BUG: Press Shift+Enter at End of Para": at the end of a paragraph Shift+Enter wrote a backslash and a line ending, and the backslash showed. Now the break waits for what is typed next, as a format asked for in an empty paragraph waits; Backspace, Undo or a move of the caret drops it. Check what this editor does and follow.
+
+Done on 2026-12-05, as MaxMark's `5dbea0a` (MarkPad's the same, its MP-270). This editor had the same bug: Shift+Enter at the end of a paragraph wrote `\` and a line ending, the paragraph showed "text\", and the caret was in a new empty paragraph.
+
+Now the break waits for what is typed next. `commands.waitingBreak` says where: a caret with nothing after it in its paragraph but syntax or white space. The controller (`_waitBreak`, `_takeBreaks`, `_dropBreak`) shows the paragraph with a break for each Shift+Enter and the caret after them, and leaves the source untouched. Typing or a paste there writes the breaks, in the paragraph's quote and item, with what is typed, one step. Backspace or Undo takes them back; a move of the caret, Enter or any other command drops them first. A selection reaching the paragraph's end is taken out first, and then the break waits, as MaxMark's.
+
+Tests: commands (where a break waits), editor (the whole flow; the view's check leaves out a waiting break's characters, as MaxMark's does). All suites pass with `?steps=150`. Tried by hand in WebMark in the browser pane: Shift+Enter at the end of a quote, then typing, wrote `\`, a line ending and `> `. Tried in Chrome only.

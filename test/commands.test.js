@@ -71,6 +71,17 @@ test('Shift+Enter', () => {
     check(commands.softBreak, 'ab¦cd', 'ab\\\n¦cd');
     check(commands.softBreak, '- ab¦cd', '- ab\\\n  ¦cd');
     check(commands.softBreak, '# a¦b', null);
+    // (at the end of a paragraph the break waits: MaxPad's PendingBreak, its 5dbea0a)
+    const waits = (text) => {
+        const { source, selection } = parse(text);
+        return commands.waitingBreak(new MarkdownState(source), selection);
+    };
+    equal([waits('Some text¦'), waits('Some **text¦**'), waits('Some *te¦xt*'), waits('ab¦cd'), waits('# Head¦')],
+        [{ at: 9, continuation: '' }, { at: 13, continuation: '' }, null, null, null],
+        'at the end, before the syntax that closes it, at its end; inside the text, a heading: none');
+    equal([waits('> - item¦'), waits('- a\n  b¦'), waits('a¦ \n'), waits('«ab»')],
+        [{ at: 8, continuation: '>   ' }, { at: 7, continuation: '  ' }, { at: 2, continuation: '' }, null],
+        'a quote\'s marker and an item\'s indentation; white space after it; a selection: none');
 });
 
 test('Backspace', () => {
