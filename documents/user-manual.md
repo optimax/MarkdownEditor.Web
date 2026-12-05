@@ -1272,6 +1272,19 @@ date: 2026-11-04
 # Release notes
 ```
 
+**The Markdown a document is written in.** A line `markdown: gfm` in the front matter says
+the document is written for GitHub: it is read with GitHub's extensions alone (tables, task
+lists, `~~strikethrough~~`), and `==text==`, `++text++`, `~text~` and `x^2^` are shown as
+typed, as GitHub shows them. `markdown: commonmark` reads it as CommonMark alone, with no
+tables, task lists or other extensions. Any other value, or none, reads it with all of the
+editor's (MaxMark's and MarkPad's, which do the same).
+
+```markdown
+---
+markdown: gfm
+---
+```
+
 **HTML** in a document is kept and shown as written, in its own color, not rendered: a block
 of HTML on lines of its own, or a tag in the text (`<kbd>Ctrl</kbd>`). The editor never
 turns HTML into what it would look like in a browser.

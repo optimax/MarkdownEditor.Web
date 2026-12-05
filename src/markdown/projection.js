@@ -335,6 +335,7 @@ class Projector {
     // A task's box ("[ ]" or "[x]" and a space) at the start of an item's first paragraph: drawn as a box; returns where
     // the task's text starts, or 0 when there is none.
     taskBox(leaf, builder) {
+        if (this.doc.flavor === 'commonmark') return 0; // (CommonMark has no task lists: "[ ]" is text)
         const at = leaf.lines[0].contentStart;
         const match = /^\[([ xX])\](?=[ \t]|$)/.exec(this.source.slice(at, at + 4));
         if (!match) return 0;

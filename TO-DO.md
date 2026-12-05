@@ -58,10 +58,6 @@ MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or afte
 
 **Recommended: (a).** Every emoji by the names people search for, as in MaxMark, at no cost to a page that does not use them; the Unicode License only asks for its notice. Until you answer, nothing is done.**
 
-## Markdown Flavor: Read by It (MaxMark `f798228`, `69fbe19`)
-
-MaxMark's "Markdown Flavor: Read by It" (answer (a)) and "BUG: A CommonMark Document's Text Is Hidden": a document is read in the flavor its front matter names (`markdown: gfm` with GitHub's extensions alone, `commonmark` with none).
-
 ## Markdown Flavor: Written by It (MaxMark `a8d914b`)
 
 MaxMark's "Markdown Flavor: Written by It": the commands that would write marks the document's flavor has not are off.

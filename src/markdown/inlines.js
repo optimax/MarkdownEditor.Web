@@ -163,15 +163,24 @@ class Node {
     }
 }
 
-/** The inlines of `text`, link reference definitions from `definitions` (a Map of normalized labels). */
-export function parseInlines(text, definitions) {
-    return new InlineParser(text, definitions ?? new Map()).parse();
+/**
+ * The inlines of `text`, link reference definitions from `definitions` (a Map of normalized labels), with the extras of
+ * `flavor` (`flavorOf`): MaxPad's own, 'maxmark', all of them; GitHub's, 'gfm', ~~strikethrough~~ alone (a single ~
+ * is text); 'commonmark' none.
+ */
+export function parseInlines(text, definitions, flavor = 'maxmark') {
+    return new InlineParser(text, definitions ?? new Map(), flavor).parse();
 }
 
+// The delimiters of each flavor beyond CommonMark's * and _.
+const EXTRAS = { maxmark: '~^=+', gfm: '~', commonmark: '' };
+
 class InlineParser {
-    constructor(text, definitions) {
+    constructor(text, definitions, flavor = 'maxmark') {
         this.text = text;
         this.definitions = definitions;
+        this.extras = EXTRAS[flavor] ?? EXTRAS.maxmark;
+        this.strikeOnly = flavor === 'gfm'; // (GitHub's tilde: two of them, strikethrough; one, text)
     }
 
     parse() {
@@ -214,8 +223,12 @@ class InlineParser {
             case '`':
                 this.parseBackticks();
                 return;
-            case '*': case '_': case '~': case '^': case '=': case '+':
+            case '*': case '_':
                 this.parseDelimiters(ch);
+                return;
+            case '~': case '^': case '=': case '+':
+                if (this.extras.includes(ch)) this.parseDelimiters(ch);
+                else this.text_(start, ++this.pos); // (not this flavor's: text)
                 return;
             case '[':
                 this.addBracket(this.text_(start, ++this.pos), false);
@@ -320,8 +333,8 @@ class InlineParser {
         let n = 0;
         while (text[start + n] === ch) n++;
         this.pos += n;
-        if ((ch === '=' || ch === '+') && n < 2) {
-            this.text_(start, this.pos); // (one "=" or "+" is text)
+        if ((ch === '=' || ch === '+' || (ch === '~' && this.strikeOnly)) && n < 2) {
+            this.text_(start, this.pos); // (one "=" or "+" is text, and one "~" in GitHub's flavor)
             return;
         }
         const before = start === 0 ? '\n' : text[start - 1];

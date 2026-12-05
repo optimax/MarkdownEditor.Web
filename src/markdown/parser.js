@@ -68,6 +68,19 @@ export function parseMarkdown(source) {
 }
 
 /**
+ * The Markdown a document says it is written in (MaxPad's flavors, its f798228; its user's answer (a) of "Markdown Flavor
+ * per Document"): `markdown: gfm` in its front matter is GitHub's, with GitHub's extensions alone (pipe tables, task
+ * lists, ~~strikethrough~~), `markdown: commonmark` CommonMark with none; any case, bare or quoted. Any other value, or
+ * none, is MaxPad's own: 'maxmark', every extension. The front matter is front matter in every flavor.
+ */
+export function flavorOf(source) {
+    const front = /^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(source);
+    const line = front && /^markdown[ \t]*:[ \t]*(["']?)([A-Za-z]+)\1[ \t]*$/m.exec(front[1]);
+    const name = line?.[2].toLowerCase();
+    return name === 'gfm' || name === 'commonmark' ? name : 'maxmark';
+}
+
+/**
  * The document of `source`, which is `old.source` with `change.removed` characters at `change.start` replaced by
  * `change.inserted` characters, read again only where the change can have made a difference (2026-11-04, the user:
  * "Implement incremental parsing to support long documents"). Returns `{ doc, window }`, or null when that cannot be
@@ -90,6 +103,7 @@ export function reparseMarkdown(old, source, change) {
     const { start, removed, inserted } = change;
     const delta = inserted - removed;
     if (old.source.length + delta !== source.length) return null;
+    if (flavorOf(source) !== (old.flavor ?? 'maxmark')) return null; // (another flavor: everything read anew)
     const oldLines = old.lines, oldFresh = old.fresh;
     const hasFrontMatter = old.root.children[0]?.type === 'front_matter';
     if (!hasFrontMatter && /^---[ \t]*(?:\n|$)/.test(source)) return null;
@@ -152,7 +166,7 @@ export function reparseMarkdown(old, source, change) {
         lineMarks[i] = old.lineMarks[i - lineDelta];
         fresh[i] = oldFresh[i - lineDelta];
     }
-    const doc = { source, lines, root, leaves, definitions: old.definitions, lineMarks, fresh };
+    const doc = { source, lines, root, leaves, definitions: old.definitions, lineMarks, fresh, flavor: parser.flavor };
     return { doc, window: { from, to, oldTo, delta, lineDelta } };
 }
 
@@ -220,6 +234,7 @@ const INLINE_OFFSET_KEYS = ['contentStart', 'contentEnd', 'textStart', 'textEnd'
 class BlockParser {
     constructor(source) {
         this.source = source;
+        this.flavor = flavorOf(source);
         this.lines = [];
         let start = 0;
         for (;;) {
@@ -253,7 +268,7 @@ class BlockParser {
         for (const leaf of leaves) this.parseInlinesOf(leaf);
         return {
             source: this.source, lines: this.lines, root: this.root, leaves,
-            definitions: this.definitions, lineMarks: this.lineMarks, fresh: this.fresh,
+            definitions: this.definitions, lineMarks: this.lineMarks, fresh: this.fresh, flavor: this.flavor,
         };
     }
 
@@ -672,13 +687,13 @@ class BlockParser {
             text += this.source.slice(start, lineEnd);
         });
         map.push(entries.length ? (lastEnd ?? this.lines[entries[entries.length - 1].line].end) : 0);
-        return absolute(parseInlines(text, this.definitions), map);
+        return absolute(parseInlines(text, this.definitions, this.flavor), map);
     }
 
     inlinesOfRange(start, end) {
         const map = [];
         for (let at = start; at <= end; at++) map.push(at);
-        return absolute(parseInlines(this.source.slice(start, end), this.definitions), map);
+        return absolute(parseInlines(this.source.slice(start, end), this.definitions, this.flavor), map);
     }
 }
 
@@ -720,7 +735,7 @@ const blockStarts = [
     // the delimiter row of a table, under its header row (before a list item can take "- | -")
     (parser, container) => {
         if (container.type !== 'paragraph' || container !== parser.tip || container.lines.length !== 1) return 0;
-        if (parser.indented) return 0;
+        if (parser.indented || parser.flavor === 'commonmark') return 0; // (CommonMark has no tables)
         const rest = parser.line.slice(parser.nextNonspace);
         if (!/^\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/.test(rest) || !rest.includes('-')) return 0;
         const header = parser.rowOf(container.lines[0].line, container.lines[0].contentStart);

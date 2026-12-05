@@ -1,5 +1,5 @@
 import { test, equal, ok } from './harness.js';
-import { parseMarkdown } from '../src/markdown/parser.js';
+import { parseMarkdown, flavorOf } from '../src/markdown/parser.js';
 import { parseInlines } from '../src/markdown/inlines.js';
 
 // The tree in short: each block as "type" or "type(detail)", containers with their children in brackets.
@@ -23,6 +23,23 @@ function inlines(text) {
     };
     return parseInlines(text).map(walk).join(' | ');
 }
+
+test('a document read in the flavor its front matter names (MaxPad\'s, markdown: gfm or commonmark)', () => {
+    equal([flavorOf('---\nmarkdown: gfm\n---\nx'), flavorOf('---\ntitle: t\nmarkdown: "CommonMark"\n---\n'),
+        flavorOf("---\nmarkdown: 'GFM'\n---"), flavorOf('---\nmarkdown: other\n---\nx'), flavorOf('markdown: gfm')],
+        ['gfm', 'commonmark', 'gfm', 'maxmark', 'maxmark'], 'any case, bare or quoted; else MaxPad\'s own');
+    const extras = '\n\n==h== ++u++ ~~s~~ ~b~ ^p^ *e*';
+    const of = (flavor) => {
+        const doc = parseMarkdown(`---\nmarkdown: ${flavor}\n---${extras}\n\n| a | b |\n| - | - |\n| 1 | 2 |`);
+        const walk = (node) => node.type + (node.children?.length ? `[${node.children.map(walk).join(',')}]` : '');
+        return [doc.flavor, doc.root.children.map((block) => block.type).join(','), doc.leaves[1].inlines.map(walk).join(',')];
+    };
+    equal(of('maxmark'), ['maxmark', 'front_matter,paragraph,table',
+        'highlight[text],text,underline[text],text,strike[text],text,sub[text],text,sup[text],text,em[text]']);
+    equal(of('gfm'), ['gfm', 'front_matter,paragraph,table', 'text,strike[text],text,em[text]'], 'GitHub\'s extensions');
+    equal(of('commonmark'), ['commonmark', 'front_matter,paragraph,paragraph', 'text,em[text]'], 'none');
+    equal([parseInlines('~a~ ~~b~~', null, 'gfm').map((node) => node.type)], [['text', 'strike']]);
+});
 
 test('paragraphs and headings', () => {
     equal(shape('a\nb\n\nc'), 'paragraph,paragraph');

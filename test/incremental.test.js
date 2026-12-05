@@ -60,6 +60,8 @@ const DOCUMENTS = [
     'Setext\n======\n\nAnother\n---\n\n<div>\nhtml\n</div>\n\n<!-- comment\nstill -->\n\n- [ ] task\n- [x] done',
     'plain\n\n\n\nblank lines\n\n\n> \n> quoted blank\n\n- item\n\n\n- far item\n\ntext [ref] here\n\n[ref]: /url "t"',
     '---\ntitle: front\n---\n\n# After front matter\n\nText.\n\n* a\n* b\n\n+ c\n\nlast line',
+    // (a flavor's: a change of the "markdown:" line reads everything anew)
+    '---\nmarkdown: gfm\n---\n\n==h== ~~s~~ ~b~ ^p^\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- [ ] task\n- [x] done',
 ];
 
 // What is typed or taken away: characters that make and unmake blocks, and plain ones.

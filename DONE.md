@@ -1306,3 +1306,18 @@ Done (Claude, 2026-12-05), in WebMark, as MaxMark's `a239087`:
 - **Test:** `webmark.test.js`, the rows of a CSV and a TSV (quotes, semicolons, tabs, a byte order mark, an empty line) and the names of such files.
 
 Checked: `test/index.html?steps=150`, 156 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by script: `people.csv` dropped on the documents opened as a changed `people.md`, a table of Name and Age with "Smith, J" in one cell, seen on the screen. Not tried: File > Open's dialog, Save and Reload from Disk of a CSV (the browser's own dialogs cannot be driven from here).
+
+## [DONE] Markdown Flavor: Read by It (MaxMark `f798228`, `69fbe19`)
+
+MaxMark's "Markdown Flavor: Read by It" (answer (a)) and "BUG: A CommonMark Document's Text Is Hidden": a document is read in the flavor its front matter names (`markdown: gfm` with GitHub's extensions alone, `commonmark` with none).
+
+Done (Claude, 2026-12-05), as MaxMark's `f798228` and `69fbe19` (its user's answer (a)):
+
+- **`markdown: gfm`** in the front matter reads and shows the document as GitHub does: pipe tables, task lists and `~~strikethrough~~`, nothing more (`==text==`, `++text++`, `~text~`, `x^2^` shown as typed). **`markdown: commonmark`** reads CommonMark alone: no table, a task's box text. Any other value, or none, is MaxMark's own, as before; any case, bare or quoted. The front matter is front matter in every flavor.
+- **Where:** `flavorOf` in `src/markdown/parser.js` (the document's `flavor`); the table's start asks it; `parseInlines` takes the flavor's delimiters alone; the projection draws no task box in CommonMark. An edit that changes the flavor reads the whole document again (`reparseMarkdown`); one elsewhere reads its stretch with the document's flavor.
+- **The CommonMark bug** MaxMark fixed (`69fbe19`, its inlines placed at their block's start) the web has not: its parser keeps every inline's place in every flavor.
+- **Guessed,** as MaxMark: the names, and that GitHub's flavor is the GFM specification's extensions (not GitHub.com's footnotes, alerts or math). GitHub's extended autolinks (`www.example.com` with no `<>`) the web reads in no flavor, MaxMark's own included.
+- The user manual (chapter 20) and `documents/how-the-editor-works.md` (sections 5, 7.6 and 13) say so.
+- **Tests:** `parser.test.js` (the flavor read, and what each reads) and `incremental.test.js` (a GitHub-flavored document among its random edits, which read in part or anew must give a whole reading).
+
+Checked: `test/index.html?steps=150`, 157 passed, 0 failed (Chrome, the Claude desktop app's browser pane).
