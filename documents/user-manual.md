@@ -437,6 +437,22 @@ and Redo are.
 
 Pointing at a button shows its name and its keys.
 
+### 8.1 Commands by typing `/`
+
+Type `/` at the start of a line, or after a space, and a list opens under the caret: the
+blocks to put in first (Heading 1 to 6, Paragraph, the lists, Quote, Code Block, Horizontal
+Line, Table, Picture), then the other commands (the formats, Link, the raw Markdown view, the
+paragraph marks, numbers and types, the zoom), each with its keys. Type on to narrow it:
+`/h2` leaves Heading 2, `/bul` Bullet List. Up and Down move in it; Enter, Tab or a click
+takes the `/` and what you typed after it out, and does the command there, one step of Undo.
+Escape, typing something it has nothing for, or moving the caret away closes it and leaves
+what you typed. After a letter or a digit (`and/or`, `1/2`) and in code, `/` is only a `/`.
+A page can turn it off (`slashCommands: false`, chapter 27).
+
+On an empty line, a heading's, a list's and a quote's command (from the list, the keys or the
+toolbar) write their marker on it: `## `, `- `, `- [ ] `, `1. ` (carrying on the numbering of a
+list above), `> `.
+
 ## 9. Moving, selecting and deleting
 
 ### 9.1 The keys
@@ -1493,6 +1509,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `markdown` | `''` | The document to start with. |
 | `theme` | `'light'` | `'light'`, `'dark'`, or a theme object (chapter 35). |
 | `toolbar` | `true` | `true` for the whole toolbar, `false` for none, or a list of items and your own buttons (chapter 31). |
+| `slashCommands` | `true` | A list of commands when `/` is typed at the start of a line or after a space (chapter 8.1). Also a property. |
 | `readOnly` | `false` | The document can be read, selected and copied, not changed (chapter 34). |
 | `revealSyntax` | `true` | Show the syntax at the caret. `false` never shows it. |
 | `revealUnfocused` | `false` | Show the syntax at the caret while the editor does not have the focus too. |

@@ -41,10 +41,6 @@ Not taken, and why:
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
 
-## Commands by Typing `/` (MaxMark `18134b1`)
-
-MaxMark's "Commands by Typing `/`" (the user's answer: blocks in Free, every command in Pro): `/` typed at the start of a line or after white space opens a list of commands, narrowed by what is typed after it.
-
 ## Symbol Replacements as You Type (MaxMark `1b42d42`)
 
 MaxMark's "Symbol Replacements as You Type": a space typed after `->` makes it an arrow, and so on (`<-`, `<->`, `=>`, `(c)`, `...`, the smileys). An option of the editor's.

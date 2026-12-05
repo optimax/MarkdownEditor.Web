@@ -52,7 +52,10 @@ export function setBlockType(state, selection, type) {
     const touched = state.paragraphs.slice(first, last + 1);
     if (type === 'code') return toggleCodeBlock(state, touched, a);
     const paragraphs = touched.filter(textParagraph);
-    if (!paragraphs.length) return null;
+    if (!paragraphs.length) {
+        const blank = blankAtCaret(state, selection);
+        return blank && type !== 'paragraph' ? writeOnBlank(state, blank, markerOf(state, blank, type)) : null;
+    }
     const all = paragraphs.every((p) => blockTypeAt(state, p.start) === type);
     const target = all ? 'paragraph' : type;
     return rewriteAll(state, selection, paragraphs, () => target, all && type === 'quote');
@@ -69,6 +72,8 @@ const typeOfLevel = (level) => (level === 0 ? 'paragraph' : 'h' + level);
  */
 export function setHeadingLevel(state, selection, level) {
     if (!(level >= 0 && level <= 6)) return null;
+    const blank = level > 0 && !touchedText(state, selection).length ? blankAtCaret(state, selection) : null;
+    if (blank) return writeOnBlank(state, blank, '#'.repeat(level) + ' ');
     const paragraphs = touchedText(state, selection).filter((p) => levelOf(p) !== level);
     return rewriteAll(state, selection, paragraphs, () => typeOfLevel(level), false);
 }
@@ -78,8 +83,60 @@ export function setHeadingLevel(state, selection, level) {
  * Heading 1 becoming a paragraph), for each paragraph the selection touches; one that can go no further stays.
  */
 export function stepHeadingLevel(state, selection, by) {
+    const blank = by > 0 && !touchedText(state, selection).length ? blankAtCaret(state, selection) : null;
+    if (blank) return writeOnBlank(state, blank, '# ');
     const paragraphs = touchedText(state, selection).filter((p) => levelOf(p) + by >= 0 && levelOf(p) + by <= 6);
     return rewriteAll(state, selection, paragraphs, (p) => typeOfLevel(levelOf(p) + by), false);
+}
+
+// The empty paragraph the selection is in, when it reaches nothing else; null for none (MaxPad's `BlankAtCaret`).
+function blankAtCaret(state, selection) {
+    const [a, b] = order(selection);
+    const index = state.paragraphIndexAt(a);
+    const p = state.paragraphs[index];
+    return p && p.kind === 'blank' && state.paragraphIndexAt(b) === index ? p : null;
+}
+
+// What an empty paragraph made `type` begins with (MaxPad's `MarkerOf`): a heading's hashes, a list item's marker (an
+// ordered one carrying on the numbering of the list above it), a task's box, a quote's marker.
+function markerOf(state, blank, type) {
+    const level = /^h([1-6])$/.exec(type);
+    if (level) return '#'.repeat(+level[1]) + ' ';
+    switch (type) {
+        case 'bullet': return '- ';
+        case 'task': return '- [ ] ';
+        case 'number': return numberBefore(state, blank.firstLine) + 1 + '. ';
+        case 'quote': return '> ';
+        default: return '';
+    }
+}
+
+// The number of the ordered item on the nearest line above that has text, blank lines between them (a loose list's)
+// passed over; 0 where that line begins no ordered item (MaxPad's `NumberBefore`).
+function numberBefore(state, line) {
+    for (let up = line - 1; up >= 0; up--) {
+        const text = state.lineText(up);
+        if (!/\S/.test(text)) continue;
+        const item = /^(?:[ \t]*>)*[ \t]*(\d{1,9})[.)][ \t]/.exec(text);
+        return item ? +item[1] : 0;
+    }
+    return 0;
+}
+
+/**
+ * An empty paragraph's line written with what a command puts there (MaxPad's `WriteOnBlank`): what its containers put
+ * in front of it kept, a line ending after it where the line under it has text, which would else run into it. The caret
+ * after what was written.
+ */
+function writeOnBlank(state, blank, text) {
+    if (!text) return null;
+    const line = blank.firstLine;
+    const start = state.lineStart(line), end = state.lineEnd(line);
+    const prefix = state.continuationPrefix(line).replace(/>$/, '> '); // (a quote's blank line, ">": "> " before text)
+    let written = prefix + text;
+    if (line + 1 < state.lines.length && /\S/.test(state.lineText(line + 1))) written += '\n';
+    const caret = start + prefix.length + text.length;
+    return { source: state.replaced(start, end, written), caret, anchor: caret };
 }
 
 function touchedText(state, selection) {

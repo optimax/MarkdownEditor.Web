@@ -97,6 +97,7 @@ of one). The options, all optional:
 | `showOutline` | Collapsible headings: triangles beside them fold what they head (off). |
 | `screenReader` | `'auto'` (on with a mouse, off on a touch screen), `'on'` or `'off'`: the text at the caret given to a screen reader. |
 | `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
+| `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 
 What a page reads and calls:
 

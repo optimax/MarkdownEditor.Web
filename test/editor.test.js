@@ -938,6 +938,53 @@ test('a picture clicked is chosen, with handles; a handle dragged writes its wid
     checkView(editor);
 });
 
+test('commands by typing "/": a list narrowed as you type; Enter runs one where the "/" was; Escape leaves the text', async () => {
+    // (MaxPad's, its 18134b1)
+    const editor = makeEditor('Text.\n\n');
+    const list = () => editor.suggestions.isOpen ? editor.suggestions.items.map((item) => item.label) : null;
+    editor.select(editor.value.length);
+    await type(editor, '/');
+    equal(list()?.slice(0, 3), ['Heading 1', 'Heading 2', 'Heading 3'], 'a "/" at a line\'s start: the blocks first');
+    await type(editor, 'h2');
+    equal(list(), ['Heading 2'], 'narrowed');
+    await press(editor, 'Enter');
+    equal([editor.value, list()], ['Text.\n\n## ', null], 'the "/h2" taken out, a Heading 2 there');
+    editor.undo();
+    equal(editor.value, 'Text.\n\n/h2', 'one step of Undo');
+    editor.value = 'Text.\n\n';
+    editor.select(editor.value.length);
+    await type(editor, '/bul');
+    await press(editor, 'ArrowDown');
+    await press(editor, 'ArrowUp');
+    await press(editor, 'Tab');
+    equal(editor.value, 'Text.\n\n- ', 'Tab takes the one marked');
+    editor.value = 'See ';
+    editor.select(4);
+    await type(editor, '/');
+    ok(list(), 'after a space');
+    await press(editor, 'Escape');
+    equal([editor.value, list()], ['See /', null], 'Escape: the "/" as typed');
+    await type(editor, 'x');
+    equal(list(), null, 'and it stays closed');
+    editor.value = 'See ';
+    editor.select(4);
+    await type(editor, '/qqq');
+    equal([editor.value, list()], ['See /qqq', null], 'typing past what matches: the text as typed');
+    editor.value = 'and';
+    editor.select(3);
+    await type(editor, '/');
+    equal(list(), null, 'after a letter: nothing');
+    editor.value = '```\ncode\n```';
+    editor.select(8);
+    await type(editor, ' /');
+    equal(list(), null, 'in code: nothing');
+    editor.slashCommands = false;
+    editor.value = '';
+    await type(editor, '/');
+    equal(list(), null, 'off');
+    checkView(editor);
+});
+
 test('Shift+Delete with a clipboard that refuses: the page is told, and nothing is taken out', async () => {
     const editor = makeEditor('one two');
     let told = 0;

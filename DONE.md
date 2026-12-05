@@ -1198,3 +1198,19 @@ Done (Claude, 2026-12-05), as MaxMark's `879e26b`:
 - **Tests:** `commands.test.js`, MaxMark's cases and more (escaping, in a quote and a cell, the same width, no picture); `editor.test.js`, a click choosing the picture, its frame shown, a corner dragged 50 pixels writing the width, still chosen, Undo one step, a key letting it go.
 
 Checked: `test/index.html?steps=150`, 149 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by hand with the mouse: a click on a picture showed its frame and handles, the bottom right handle dragged wrote `<img src="/TO-DO.images/pasted-2.png" alt="A floppy" title="Save" width="120">`, the picture drawn 120 by 85 and still chosen, and Ctrl+Z put the Markdown picture back. Not tried: a touch screen or a pen (the handles take the mouse's events only), other browsers.
+
+## [DONE] Commands by Typing `/` (MaxMark `18134b1`)
+
+MaxMark's "Commands by Typing `/`" (the user's answer: blocks in Free, every command in Pro): `/` typed at the start of a line or after white space opens a list of commands, narrowed by what is typed after it.
+
+Done (Claude, 2026-12-05), as MaxMark's `18134b1` (its user's answer: the blocks in Free, every command in Pro; here all, as the parent task guessed):
+
+- **Typing `/`** at the start of a line or after white space, in a paragraph or a heading, opens a list under the caret: Heading 1 to 6, Paragraph, Bullet List, Numbered List, Task List, Quote, Code Block, Horizontal Line, Table, Picture, then Bold to Superscript, Link, Raw Markdown, the paragraph marks, numbers and types, and the zoom, each with its key; 30 at most. Letters and digits typed after it narrow it (`/bul`, `/h2`); Up and Down, Enter or Tab, a click take one: the `/` and what followed it go, and the command runs there, one step of Undo (Picture and Link, which ask first, a step after it). Escape, typing past what matches, the caret moved away or the focus lost leave the text. After a letter or a digit, in code, HTML or a table, in the raw view and in a read-only document nothing opens.
+- **The list** is a module of its own, `src/suggest.js` (`SuggestionList`): MaxMark builds it on its `@` and `[[` lists, which the web has none of. It never takes the focus.
+- **Found on the way, and needed:** a heading's, a list's and a quote's command did nothing on an empty paragraph, so `/h2` alone on its line did nothing once it was taken out. They write their marker on the empty line now, as MaxMark's (`BlankAtCaret`, `WriteOnBlank`): `## `, `- `, `- [ ] `, `N. ` (the numbering of a list above carried on), `> `, with a line ending after it where the next line has text. The keys and the toolbar do so too.
+- **Off:** the option and property `slashCommands` (MaxMark's Tools > Options > Editing); on by default. WebMark offers no switch, having no Options.
+- **Guessed:** the list's commands beyond the blocks, and their other words (`also`) it is found by.
+- The user manual (chapters 8.1, new, and 27), `README.md` and `documents/how-the-editor-works.md` (sections 2, 7.4, 11 and 13) say so.
+- **Tests:** `editor.test.js` (`/h2` and Enter, one Undo, `/bul` and Tab, Escape, typing past what matches, after a letter, in code, off) and `commands.test.js` (an empty paragraph given its marker).
+
+Checked: `test/index.html?steps=150`, 151 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by hand: `/`, `t` and `a` typed on a line of their own, the list under the caret showing Task List (Ctrl+Shift+9) marked and Table. The pane's tool typing `/ta` at once is one insertion, and opens nothing, as a paste of it does not.

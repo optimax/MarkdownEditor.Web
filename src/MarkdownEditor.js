@@ -10,6 +10,7 @@ import { VirtualTextView, GutterContent, refuseDrops } from './view/VirtualTextV
 import { MarkdownController } from './markdown/controller.js';
 import { MarkdownStyleProvider, RawStyleProvider } from './markdown/styleProvider.js';
 import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
+import { SuggestionList } from './suggest.js';
 
 const CSS = `
 .mde { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 200px;
@@ -111,6 +112,48 @@ const BLOCK_OPTIONS = [['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', '
 // The commands by their names, each a function of the editor: the one list of the names there are. `execute` runs them
 // from it, and the toolbar asks it whether an item's name is a command (`MarkdownEditor.isCommand`), so that the two
 // cannot differ: a name that is not here is a button shown disabled, and `execute` throws for it.
+// The commands that "/" lists (MaxPad's, its 18134b1; its user's answer: "It lists blocks only in Free, and every
+// command in PRO" -- here, with no Pro, all): the blocks first, as MaxPad lists them, then the other commands, each with
+// its key. `also`: other words it is found by ("/h2", "/image"); `later`: it asks the user first, a step of its own.
+const SLASH_COMMANDS = [
+    ...[1, 2, 3, 4, 5, 6].map((level) => ({ label: `Heading ${level}`, also: `h${level}`, detail: `Ctrl+${level}`,
+        run: (editor) => editor.setHeadingLevel(level) })),
+    { label: 'Paragraph', detail: 'Ctrl+0', run: (editor) => editor.makeParagraph() },
+    { label: 'Bullet List', detail: 'Ctrl+-', run: (editor) => editor.setBlockType('bullet') },
+    { label: 'Numbered List', also: 'ordered', detail: 'Ctrl+Shift+7', run: (editor) => editor.setBlockType('number') },
+    { label: 'Task List', also: 'checkbox todo', detail: 'Ctrl+Shift+9', run: (editor) => editor.setBlockType('task') },
+    { label: 'Quote', also: 'blockquote', detail: 'Ctrl+Shift+Q', run: (editor) => editor.setBlockType('quote') },
+    { label: 'Code Block', also: 'fences', detail: 'Ctrl+Shift+C', run: (editor) => editor.setBlockType('code') },
+    { label: 'Horizontal Line', also: 'rule divider', detail: 'Ctrl+Shift+L', run: (editor) => editor.insertRule() },
+    { label: 'Table', run: (editor) => editor.insertTable() },
+    { label: 'Picture', also: 'image', run: (editor) => editor.promptImage(), later: true },
+    { label: 'Bold', also: 'strong', detail: 'Ctrl+B', run: (editor) => editor.toggleInline('strong') },
+    { label: 'Italic', also: 'emphasis', detail: 'Ctrl+I', run: (editor) => editor.toggleInline('em') },
+    { label: 'Underline', detail: 'Ctrl+U', run: (editor) => editor.toggleInline('underline') },
+    { label: 'Strikethrough', detail: 'Ctrl+Shift+X', run: (editor) => editor.toggleInline('strike') },
+    { label: 'Highlight', also: 'mark', detail: 'Ctrl+Shift+H', run: (editor) => editor.toggleInline('highlight') },
+    { label: 'Inline Code', detail: 'Ctrl+`', run: (editor) => editor.toggleInline('code') },
+    { label: 'Subscript', run: (editor) => editor.toggleInline('sub') },
+    { label: 'Superscript', run: (editor) => editor.toggleInline('sup') },
+    { label: 'Link', also: 'hyperlink', detail: 'Ctrl+K', run: (editor) => editor.promptLink(), later: true },
+    { label: 'Raw Markdown', also: 'source', detail: 'Ctrl+Shift+R', run: (editor) => editor.toggleRawMode() },
+    { label: 'Paragraph Marks', run: (editor) => void (editor.showFormattingMarks = !editor.showFormattingMarks) },
+    { label: 'Paragraph Numbers', run: (editor) => void (editor.showParagraphNumbers = !editor.showParagraphNumbers) },
+    { label: 'Paragraph Types', run: (editor) => void (editor.showParagraphTypes = !editor.showParagraphTypes) },
+    { label: 'Zoom In', run: (editor) => editor.zoomIn() },
+    { label: 'Zoom Out', run: (editor) => editor.zoomOut() },
+    { label: 'Actual Size', also: 'zoom', run: (editor) => editor.resetZoom() },
+];
+
+// Whether what is typed after "/" finds a command: a word of its name or of its other words begins with it, or its name
+// written as one word does ("/numberedl"). Letters and digits only, any case.
+function slashMatches(command, query) {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    const words = `${command.label} ${command.also ?? ''}`.toLowerCase().split(/\s+/);
+    return words.some((word) => word.startsWith(q)) || command.label.toLowerCase().replace(/\s+/g, '').startsWith(q);
+}
+
 const COMMANDS = new Map([
     ...['strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup'].map(
         (format) => [format, (editor) => editor.toggleInline(format)]),
@@ -191,6 +234,7 @@ export class MarkdownEditor extends EventTarget {
         this._applyThemeColors();
         this._buildToolbar();
         this._bindKeys();
+        this._bindSuggestions();
         const changed = () => {
             this._refreshToolbar();
             this.dispatchEvent(new Event('change'));
@@ -547,9 +591,112 @@ export class MarkdownEditor extends EventTarget {
 
     /** Takes the editor out of the page. */
     destroy() {
+        this.suggestions.close();
         this._finePointer?.removeEventListener?.('change', this._onPointerChange);
         this.view.destroy();
         this.root.remove();
+    }
+
+    // ---- Lists of what can be typed: "/" commands ------------------------------------------------------------------
+
+    /**
+     * Commands by typing "/" (MaxPad's, its 18134b1): a "/" typed at the start of a line or after white space, in the
+     * formatted view, outside code, opens a list of the blocks to put in and the other commands; letters and digits
+     * typed after it narrow it ("/bul", "/h2"); Enter, Tab or a click takes the "/" and what followed it out and runs
+     * the command there, one step of Undo; Escape, typing past what matches, or the caret moved away leaves the text
+     * as typed. After a letter or a digit ("and/or", "1/2") nothing opens. On by default; false turns it off.
+     */
+    get slashCommands() {
+        return this.options.slashCommands !== false;
+    }
+
+    set slashCommands(on) {
+        this.options.slashCommands = !!on;
+        if (!on) this._closeSuggestions();
+    }
+
+    _bindSuggestions() {
+        this.suggestions = new SuggestionList(this.body, (item) => item.take());
+        this._slash = null; // ({ start }: where the "/" is, in the source, while its list is open)
+        // (after the controller, which has made the edit: a "/" typed)
+        this.view.addEventListener('editcommand', (event) => {
+            if (event.detail.command === 'insertText' && event.detail.text === '/') this._openSlash();
+        });
+        const follow = () => {
+            if (this._slash) this._showSlash();
+        };
+        this.controller.addEventListener('change', follow);
+        this.controller.addEventListener('selectionchange', follow);
+        this.view.addEventListener('blur', () => this._closeSuggestions());
+        // (the list's keys, while it is open: before the view's own, which then do nothing)
+        this.view.addEventListener('key', (event) => {
+            const key = event.detail.event;
+            if (!this.suggestions.isOpen || key.ctrlKey || key.altKey || key.metaKey) return;
+            switch (key.key) {
+                case 'ArrowDown': this.suggestions.step(1); break;
+                case 'ArrowUp': this.suggestions.step(-1); break;
+                case 'Enter': case 'Tab': this.suggestions.pick(); break;
+                case 'Escape': this._closeSuggestions(); break;
+                default: return;
+            }
+            event.preventDefault();
+        });
+    }
+
+    _closeSuggestions() {
+        this._slash = null;
+        this.suggestions?.close();
+    }
+
+    // A "/" just typed: its list opened where commands may be put.
+    _openSlash() {
+        if (!this.slashCommands || this.raw.isOn || this.readOnly) return;
+        const { anchor, caret } = this.controller.selection;
+        const state = this.controller.state, source = state.source, start = caret - 1;
+        if (anchor !== caret || source[start] !== '/') return;
+        if (start > 0 && !/\s/.test(source[start - 1])) return; // (at the start of a line, or after white space)
+        const p = state.paragraphAt(start);
+        if (!p || !['paragraph', 'heading'].includes(p.kind)) return; // (not in code, HTML, a table...)
+        const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+        if ((source.slice(lineStart, start).match(/`/g) ?? []).length % 2 === 1) return; // (in a code span)
+        this._slash = { start };
+        this._showSlash();
+    }
+
+    // The list as what is typed after the "/" narrows it; closed when the caret leaves, or nothing matches.
+    _showSlash() {
+        const { start } = this._slash;
+        const { anchor, caret } = this.controller.selection;
+        const source = this.controller.state.source;
+        const query = source.slice(start + 1, caret);
+        const rect = this.view.caret && this.view.getCaretRect(this.view.caret);
+        if (anchor !== caret || caret <= start || source[start] !== '/' || !/^[\p{L}\p{N}]*$/u.test(query) || !rect) {
+            this._closeSuggestions();
+            return;
+        }
+        const items = SLASH_COMMANDS.filter((command) => slashMatches(command, query)).slice(0, 30)
+            .map((command) => ({ ...command, take: () => this._takeSlash(command) }));
+        if (!items.length) this._closeSuggestions();
+        else this.suggestions.show(items, rect);
+    }
+
+    // A command taken: the "/" and what followed it taken out, and the command run there, one step of Undo (a command
+    // that asks first, a step of its own after it).
+    _takeSlash(command) {
+        const start = this._slash?.start;
+        this._slash = null;
+        if (start === undefined) return;
+        const caret = this.controller.selection.caret;
+        if (command.later) {
+            this.controller.replace(start, caret, '', start);
+            command.run(this);
+        } else {
+            this.inOneStep(() => {
+                this.controller.replace(start, caret, '', start);
+                command.run(this);
+            });
+        }
+        this.focus();
     }
 
     // ---- Commands ----------------------------------------------------------------------------------------------------

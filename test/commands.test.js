@@ -530,6 +530,26 @@ test('an item with no text yet is an item to the paragraph types', () => {
     check(set('h2'), '- a\n- ¦', '- a\n\n## ¦');
 });
 
+test('an empty paragraph made a heading, an item, a task or a quote has its marker written on its line', () => {
+    // (MaxPad's `WriteOnBlank`: the caret on an empty paragraph, and the selection reaching nothing else)
+    const level = (n) => (state, selection) => setHeadingLevel(state, selection, n);
+    const set = (to) => (state, selection) => setBlockType(state, selection, to);
+    check(level(2), 'a\n\n¦', 'a\n\n## ¦');
+    check(level(2), '¦', '## ¦');
+    check(level(2), 'a\n\n¦\n\nb', 'a\n\n## ¦\n\nb');
+    check(level(2), 'a\n\n¦\nb', 'a\n\n## ¦\n\nb', 'a line ending where the line under it has text');
+    check(level(0), 'a\n\n¦', null);
+    check((state, selection) => stepHeadingLevel(state, selection, 1), 'a\n\n¦', 'a\n\n# ¦');
+    check(set('bullet'), 'a\n\n¦', 'a\n\n- ¦');
+    check(set('task'), 'a\n\n¦', 'a\n\n- [ ] ¦');
+    check(set('quote'), 'a\n\n¦', 'a\n\n> ¦');
+    check(set('h3'), 'a\n\n¦', 'a\n\n### ¦');
+    check(set('number'), '1. one\n2. two\n\n¦', '1. one\n2. two\n\n3. ¦', 'the numbering of the list above carried on');
+    check(set('number'), 'a\n\n¦', 'a\n\n1. ¦');
+    check(level(1), '> a\n>\n>¦', '> a\n>\n> # ¦', 'in a quote');
+    check(set('paragraph'), 'a\n\n¦', null);
+});
+
 test('a picture given a width, as a drag of its handles gives it: written as an img element (MaxPad\'s cases)', () => {
     // (its user's "A Picture's Own Size", (b): a Markdown picture an img of its address, text and title; an img its width
     // changed and its height taken away)
