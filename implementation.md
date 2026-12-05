@@ -58,7 +58,7 @@ fences, their emphasis characters) wherever the edit does not have to change the
 
 # 4. Markdown Standard
 
-**CommonMark is the authoritative source of Markdown behavior, and Markdig's interpretation of CommonMark is its reference**, as it is for MaxMark and for MarkPad, whose own parser reads Markdown as Markdig does. The extensions are theirs: pipe tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
+**CommonMark is the authoritative source of Markdown behavior, and Markdig's interpretation of CommonMark is its reference**, as it is for MaxMark and for MarkPad, whose own parser reads Markdown as Markdig does. The extensions are theirs: pipe tables, task lists, YAML front matter, `==highlight==`, `++underline++`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
 
 When Markdown interpretation is ambiguous, check the CommonMark specification, commonmark.js
 (which the parser follows) and Markdig before inventing semantics of the editor's own.

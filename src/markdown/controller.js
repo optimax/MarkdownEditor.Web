@@ -182,7 +182,7 @@ export class MarkdownController extends EventTarget {
 
     // ---- Commands a page calls -------------------------------------------------------------------------------------
 
-    /** Toggles an inline format: 'strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'. */
+    /** Toggles an inline format: 'strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup'. */
     toggleInline(format) {
         this._syncFromView();
         if (this._missingCell()) return; // (a cell its row does not have: no text to format, nor a place to put a pair)

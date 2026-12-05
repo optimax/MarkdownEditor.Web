@@ -14,7 +14,9 @@
 
 import { isWordCharacter } from '../view/text.js';
 
-export const DELIMITERS = { strong: '**', em: '*', underline: '==', strike: '~~', code: '`', sub: '~', sup: '^' };
+export const DELIMITERS = {
+    strong: '**', em: '*', highlight: '==', underline: '++', strike: '~~', code: '`', sub: '~', sup: '^',
+};
 export const FORMATS = Object.keys(DELIMITERS);
 
 const isSpace = (ch) => ch === ' ' || ch === '\t' || ch === '\n';
@@ -108,7 +110,8 @@ function constructAt(state, offset, format) {
 }
 
 /**
- * Toggles `format` ('strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup') on the selection, or at the caret:
+ * Toggles `format` ('strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup') on the selection, or at the
+ * caret:
  * `{ source, caret, anchor }`, the selection staying on the same text; null when nothing can be done there.
  */
 export function toggleInline(state, selection, format) {

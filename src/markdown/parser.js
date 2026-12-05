@@ -1,7 +1,8 @@
 // The Markdown DOM: CommonMark's block structure and inlines, read from the source with the place in the source of every
 // part kept, so that the view can show the source and every position in the view is a position in the source. The web
 // counterpart of MaxPad.Dom (which is Markdig's tree): the same block types, Markdig's extensions that MaxPad uses
-// (pipe tables, task lists, YAML front matter, ==underline==, ~~strikethrough~~, ~subscript~, ^superscript^).
+// (pipe tables, task lists, YAML front matter, ==highlight==, ++underline++, ~~strikethrough~~, ~subscript~,
+// ^superscript^).
 //
 // The source is read as lines joined by "\n" (the editor normalizes line endings on load and restores them on save).
 // Every block knows the lines it is on; every line knows what the containers put at its start (`lineMarks`).

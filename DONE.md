@@ -1097,3 +1097,18 @@ Done (Claude, 2026-12-04), as MaxMark's `677a20e`: switching between the formatt
 - **Test:** `raw.test.js`, the views switched both ways in a document of 400 paragraphs scrolled to 3000 pixels, the caret in the first: the same line at the top, as far from the top. It fails with the old rule, which scrolled back to the caret.
 
 Checked: `test/index.html`, 134 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by hand: the caret in the first paragraph, the page scrolled down with the wheel, Ctrl+Shift+R twice: the numbered list and the code at the top in both views. Not tried: other browsers.
+
+## [DONE] `==text==` Is Highlight, `++text++` Underline (MaxMark `b4caa31`, `aefc27f`, `aa18b3c`)
+
+MaxMark's "`==text==`: Underline or Highlight" (the user's answer (b): "as the others"), whose notes say that MarkPad and MarkdownEditor.Web follow: `==text==` is highlight, as Markdig's extension, Obsidian and Typora read it, and `++text++` underline; Ctrl+U writes `++`. "Old `==` Underlines After the Change" (answer (a)): the manual says how to underline the old marks again. The parser, the formatting, the stylesheet, the toolbar, TinyPad, WebMark, the tests and the documents.
+
+
+Done (Claude, 2026-12-05), as MaxMark's `b4caa31`, `aefc27f` and `aa18b3c`:
+
+- **Read and shown:** `==text==` is highlight, on a highlighter's yellow (MaxMark's and MarkPad's #FFF176; in the dark theme #6B6115, guessed: theirs is the same yellow in every look), and `++text++` underline, as Markdig's "marked" and "inserted", Obsidian and Typora read them (`inlines.js`: `+` a delimiter by `==`'s rules, two at a time, one `+` text, so `C++` stays text). The style is `highlight`, the class `mde-content-highlight`, its color `--mde-mark-background`.
+- **Written:** Ctrl+U writes `++`; the new Highlight, `toggleInline('highlight')`, Ctrl+Shift+H (MaxMark's key, Typora's), writes `==`, with a button after Strikethrough in the editor's default toolbar and in WebMark's, and an item in WebMark's Format menu. The member and the command are additions; `DEFAULT_TOOLBAR` has one item more.
+- **Old documents:** nothing converts them (MaxMark's answer (a) of "Old `==` Underlines After the Change"). The user manual says how: Replace `==` with `++` in the raw view.
+- `implementation.md` (section 4), `README.md`, the user manual (chapters 8, 12.1, 26, 29 and 31.1, and Appendices A, B and D), `documents/how-the-editor-works.md` (sections 5.2, 6.3, 7.3, 10, 11 and 13) and the demo's sample say so.
+- **Tests:** the parser's (`==`, `++`, nested, inside a word, `C++`, `++a+`), the projection's (the styles, the marks hidden), and the formats' (Ctrl+U and Highlight on and off).
+
+Checked: `test/index.html?steps=150`, 135 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: the sample's underline and highlight drawn; a word double-clicked and Ctrl+Shift+H pressed, highlighted, and Ctrl+Z; in the raw view, Ctrl+H, `==` replaced with `++` by Replace All, and the formatted view showing the word underlined. Not tried: Ctrl+Shift+H in Firefox, whose key it is for the history window.

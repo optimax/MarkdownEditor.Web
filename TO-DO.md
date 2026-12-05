@@ -41,10 +41,6 @@ Not taken, and why:
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
 
-## `==text==` Is Highlight, `++text++` Underline (MaxMark `b4caa31`, `aefc27f`, `aa18b3c`)
-
-MaxMark's "`==text==`: Underline or Highlight" (the user's answer (b): "as the others"), whose notes say that MarkPad and MarkdownEditor.Web follow: `==text==` is highlight, as Markdig's extension, Obsidian and Typora read it, and `++text++` underline; Ctrl+U writes `++`. "Old `==` Underlines After the Change" (answer (a)): the manual says how to underline the old marks again. The parser, the formatting, the stylesheet, the toolbar, TinyPad, WebMark, the tests and the documents.
-
 ## Paste Formatted Text as Markdown (MaxMark `08ba889`)
 
 MaxMark's "Paste Formatted Text as Markdown" (answers A1 to A3) and "Paste Formatted Text: A Key for Plain Text, and Free or Pro": Paste turns what is copied from a web page, Word or a mail program (the clipboard's HTML) into Markdown: its headings, emphasis, links, lists and tables; Ctrl+Shift+V pastes the plain text. Here Paste reads the plain text only (the clipboard's `text/html` is there to read).

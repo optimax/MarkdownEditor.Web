@@ -857,6 +857,7 @@ const ICONS = {
     em: '<path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4 9 20"/>',
     underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 21h16"/>',
     strike: '<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',
+    highlight: '<path d="M14 3l7 7-10 10H6v-5z"/><path d="M4 22h16"/>',
     code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
         '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
@@ -905,6 +906,7 @@ const TOOLBAR = [
     inline('em', 'Italic (Ctrl+I)', 'em'),
     inline('underline', 'Underline (Ctrl+U)', 'underline'),
     inline('strike', 'Strikethrough (Ctrl+Shift+X)', 'strike'),
+    inline('highlight', 'Highlight (Ctrl+Shift+H)', 'highlight'),
     inline('code', 'Inline code (Ctrl+`)', 'code'),
     { icon: 'link', title: 'Hyperlink (Ctrl+K)', run: () => ed().promptLink(), enabled: canFormat },
     {
@@ -1249,6 +1251,7 @@ const MENUS = [
         format('_Italic', 'em', 'Ctrl+I'),
         format('_Underline', 'underline', 'Ctrl+U'),
         format('_Strikethrough', 'strike', 'Ctrl+Shift+X'),
+        format('_Highlight', 'highlight', 'Ctrl+Shift+H'),
         format('Inline _code', 'code', 'Ctrl+`'),
         '-',
         format('Subscr_ipt', 'sub'),

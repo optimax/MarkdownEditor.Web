@@ -49,6 +49,7 @@ const ICONS = {
     em: '<path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4 9 20"/>',
     underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 21h16"/>',
     strike: '<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',
+    highlight: '<path d="M14 3l7 7-10 10H6v-5z"/><path d="M4 22h16"/>', // (a highlighter, MaxPad's)
     code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
     quote: '<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2' +
         '-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2-2-2h-4c-1.25 0-2 .75-2 1.97V11' +
@@ -78,9 +79,9 @@ const ICONS = {
 };
 
 /** The toolbar's items, in order ('|' a separator): what `toolbar: true` shows. */
-export const DEFAULT_TOOLBAR = ['undo', 'redo', '|', 'block', '|', 'strong', 'em', 'underline', 'strike', 'code', '|',
-    'quote', 'bullet', 'number', 'task', 'codeblock', '|', 'link', 'image', 'table', 'rule', '|', 'marks', 'numbers',
-    'types', 'raw', '|', 'zoomout', 'zoom', 'zoomin'];
+export const DEFAULT_TOOLBAR = ['undo', 'redo', '|', 'block', '|', 'strong', 'em', 'underline', 'strike', 'highlight',
+    'code', '|', 'quote', 'bullet', 'number', 'task', 'codeblock', '|', 'link', 'image', 'table', 'rule', '|', 'marks',
+    'numbers', 'types', 'raw', '|', 'zoomout', 'zoom', 'zoomin'];
 // (the toolbar's 'outline' item, collapsible headings on or off, is not in it: a page offers it if it wants to)
 
 // (what the raw Markdown view leaves on: the rest of the toolbar formats, which the source shown as it is has none of)
@@ -94,7 +95,8 @@ const ZOOM_STEP = 10, MIN_ZOOM = 0.25, MAX_ZOOM = 5;
 
 const LABELS = {
     undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', strong: 'Bold (Ctrl+B)', em: 'Italic (Ctrl+I)', underline: 'Underline (Ctrl+U)',
-    strike: 'Strikethrough (Ctrl+Shift+X)', code: 'Inline code (Ctrl+`)', quote: 'Quote (Ctrl+Shift+Q)',
+    strike: 'Strikethrough (Ctrl+Shift+X)', highlight: 'Highlight (Ctrl+Shift+H)', code: 'Inline code (Ctrl+`)',
+    quote: 'Quote (Ctrl+Shift+Q)',
     bullet: 'Bullet list (Ctrl+Shift+8, Ctrl+-)', number: 'Numbered list (Ctrl+Shift+7)', task: 'Task list (Ctrl+Shift+9)',
     codeblock: 'Code block (Ctrl+Shift+C)', link: 'Link (Ctrl+K)', image: 'Picture', table: 'Table',
     rule: 'Horizontal line (Ctrl+Shift+L)', marks: 'Paragraph marks', block: 'Paragraph or heading (Ctrl+0 to Ctrl+6)',
@@ -110,7 +112,7 @@ const BLOCK_OPTIONS = [['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', '
 // from it, and the toolbar asks it whether an item's name is a command (`MarkdownEditor.isCommand`), so that the two
 // cannot differ: a name that is not here is a button shown disabled, and `execute` throws for it.
 const COMMANDS = new Map([
-    ...['strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'].map(
+    ...['strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup'].map(
         (format) => [format, (editor) => editor.toggleInline(format)]),
     ...[1, 2, 3, 4, 5, 6].map((level) => ['h' + level, (editor) => editor.setHeadingLevel(level)]),
     ['paragraph', (editor) => editor.makeParagraph()],
@@ -574,7 +576,7 @@ export class MarkdownEditor extends EventTarget {
         this._refreshToolbar();
     }
 
-    /** Toggles an inline format: 'strong', 'em', 'underline', 'strike', 'code', 'sub', 'sup'. */
+    /** Toggles an inline format: 'strong', 'em', 'highlight', 'underline', 'strike', 'code', 'sub', 'sup'. */
     toggleInline(format) {
         if (this._canFormat) this.controller.toggleInline(format);
     }
@@ -700,6 +702,7 @@ export class MarkdownEditor extends EventTarget {
         keys.set('Ctrl+I', run(() => this.toggleInline('em')));
         keys.set('Ctrl+U', run(() => this.toggleInline('underline')));
         keys.set('Ctrl+Shift+X', run(() => this.toggleInline('strike')));
+        keys.set('Ctrl+Shift+H', run(() => this.toggleInline('highlight'))); // (MaxPad's, Typora's)
         keys.set('Ctrl+`', run(() => this.toggleInline('code')));
         keys.set('Ctrl+K', run(() => this.promptLink()));
         for (let level = 1; level <= 6; level++) keys.set(`Ctrl+${level}`, run(() => this.setHeadingLevel(level)));
@@ -933,7 +936,7 @@ export class MarkdownEditor extends EventTarget {
         const type = this.blockType;
         for (const [item, button] of this.buttons) {
             let pressed = null;
-            if (['strong', 'em', 'underline', 'strike', 'code'].includes(item)) pressed = this.isInline(item);
+            if (['strong', 'em', 'underline', 'strike', 'highlight', 'code'].includes(item)) pressed = this.isInline(item);
             else if (['quote', 'bullet', 'number', 'task'].includes(item)) pressed = type === item;
             else if (item === 'codeblock') pressed = type === 'code';
             else if (item === 'marks') pressed = this.showFormattingMarks;

@@ -488,6 +488,14 @@ test('inline formats at a caret', () => {
     check(bold, 'abc¦', '**abc¦**');
     check(bold, '**a¦b**', 'a¦b');
     check(bold, 'a ¦', 'a **¦**');
+    // (Ctrl+U writes ++underline++, and Ctrl+Shift+H ==highlight==: MaxPad's since 2026-12-03, ==underline== before)
+    const underline = (state, selection) => toggleInline(state, selection, 'underline');
+    const highlight = (state, selection) => toggleInline(state, selection, 'highlight');
+    check(underline, 'a «b» c', 'a ++«b»++ c');
+    check(highlight, 'a «b» c', 'a ==«b»== c');
+    check(underline, 'a ++«b»++ c', 'a «b» c');
+    check(highlight, 'a ==b¦== c', 'a b¦ c');
+    check(highlight, 'a ++«b»++ c', 'a ++==«b»==++ c');
     const { source, selection } = parse('x **a¦b** y');
     equal(isInline(new MarkdownState(source), selection, 'strong'), true);
     equal(isInline(new MarkdownState(source), selection, 'em'), false);

@@ -106,9 +106,16 @@ test('emphasis', () => {
     equal(inlines('a*b*c'), 'text:a | em:*b*[text:b] | text:c');
     equal(inlines('a_b_c'), 'text:a_b_c');
     equal(inlines('* a *'), 'text:* a *');
-    equal(inlines('==u== ~~s~~ ~b~ ^p^'),
-        'underline:==u==[text:u] | text:  | strike:~~s~~[text:s] | text:  | sub:~b~[text:b] | text:  | sup:^p^[text:p]');
+    equal(inlines('==h== ~~s~~ ~b~ ^p^'),
+        'highlight:==h==[text:h] | text:  | strike:~~s~~[text:s] | text:  | sub:~b~[text:b] | text:  | sup:^p^[text:p]');
     equal(inlines('a = b'), 'text:a = b');
+    // (==highlight== and ++underline++, as Markdig's "marked" and "inserted", Obsidian and Typora read them: MaxPad's
+    // since its user's answer (b) of 2026-12-03, "as the others"; ==underline== before)
+    equal(inlines('++u++ and ==h=='), 'underline:++u++[text:u] | text: and  | highlight:==h==[text:h]');
+    equal(inlines('==a ++b++ c=='), 'highlight:==a ++b++ c==[text:a  | underline:++b++[text:b] | text: c]');
+    equal(inlines('a + b, a++b++c'), 'text:a + b, a | underline:++b++[text:b] | text:c');
+    equal(inlines('C++ and C++'), 'text:C++ and C++');
+    equal(inlines('+a+'), 'text:+a+');
 });
 
 test('emphasis: openers that no closer meets are not searched again (a paragraph of them parses in a time linear)', () => {
@@ -117,7 +124,8 @@ test('emphasis: openers that no closer meets are not searched again (a paragraph
     equal(inlines('**a* b*'), 'em:**a* b*[em:*a*[text:a] | text: b]');
     equal(inlines('*a** b*'), 'em:*a*[text:a] | text:* b*');
     equal(inlines('_a* _b_'), 'text:_a*  | em:_b_[text:b]');
-    equal(inlines('==a= ==b=='), 'text:==a=  | underline:==b==[text:b]');
+    equal(inlines('==a= ==b=='), 'text:==a=  | highlight:==b==[text:b]');
+    equal(inlines('++a+ ++b++'), 'text:++a+  | underline:++b++[text:b]');
     const text = '**a* _b__ ~c~~ '.repeat(32000); // (480 KB in one paragraph: 4.4 s when each closer searched them all)
     const start = performance.now();
     parseInlines(text);

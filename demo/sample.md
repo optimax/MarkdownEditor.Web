@@ -6,7 +6,7 @@ and its syntax shows, ready to edit; move away and it hides again.
 
 ## What it does
 
-- Bold, *italic*, ==underline==, ~~strikethrough~~, `inline code`, H~2~O and x^2^
+- Bold, *italic*, ++underline++, ~~strikethrough~~, ==highlight==, `inline code`, H~2~O and x^2^
 - Lists that go on with Enter, and end with Enter on an empty item
   - nested items, with Tab and Shift+Tab at the start of an item
 - [ ] a task to do

@@ -37,6 +37,7 @@ export const MARKDOWN_CSS = `
   --mde-code-background: #f5f6f8;
   --mde-code-frame-color: #dddddd;
   --mde-inline-code-background: #f0f1f3;
+  --mde-mark-background: #fff176; /* (==highlight==: a highlighter's yellow, MaxMark's and MarkPad's) */
   --mde-quote-bar-color: #c8cdd4;
   --mde-rule-color: #2032aa;
   --mde-table-border-color: #d9dce1;
@@ -68,6 +69,7 @@ export const MARKDOWN_CSS = `
   --mde-code-background: #2a2c30;
   --mde-code-frame-color: #3d4046;
   --mde-inline-code-background: #33363b;
+  --mde-mark-background: #6b6115;
   --mde-quote-bar-color: #4b5059;
   --mde-rule-color: #8fb4ff;
   --mde-table-border-color: #454950;
@@ -144,6 +146,7 @@ ${depths('l', '--mde-lists')}
 .mde-content-link { color: var(--mde-link-color); text-decoration-line: underline; }
 .mde-content-code { font-family: var(--mde-code-font-family); background-color: var(--mde-inline-code-background);
   font-size: 0.92em; border-radius: 0.2em; padding: 0 0.125em; }
+.mde-content-highlight { background-color: var(--mde-mark-background); }
 .mde-content-underline { text-decoration-line: underline; }
 .mde-content-strike { text-decoration-line: line-through; }
 .mde-content-underline.mde-content-strike { text-decoration-line: underline line-through; }

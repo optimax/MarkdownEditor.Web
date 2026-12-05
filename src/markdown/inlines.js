@@ -1,10 +1,12 @@
 // The inlines of a block's text, by CommonMark's algorithm (the delimiter stack for emphasis, the bracket stack for links),
-// with Markdig's extras that MaxPad uses: ==underline== (MaxPad's own reading of Markdig's "marked"), ~~strikethrough~~,
-// ~subscript~ and ^superscript^. Every node is [start, end) of the text it was given, its syntax included:
+// with Markdig's extras that MaxPad uses: ==highlight== (Markdig's "marked"), ++underline++ (Markdig's "inserted"),
+// ~~strikethrough~~, ~subscript~ and ^superscript^. (==underline== until 2026-12-05, MaxPad's own reading of "marked"
+// until its user's answer (b) of 2026-12-03 in its TO-DO, "`==text==`: Underline or Highlight": "as the others".) Every node is [start, end) of the text it was given, its syntax included:
 //
 //   text, entity (as text), code { contentStart, contentEnd }, escape (the backslash and its character), html,
 //   autolink { contentStart, contentEnd, destination }, softbreak (the line ending), hardbreak (the backslash or the
-//   spaces before the line ending, and the line ending), em / strong / underline / strike / sub / sup { delimiter,
+//   spaces before the line ending, and the line ending), em / strong / highlight / underline / strike / sub / sup {
+//   delimiter,
 //   children }, link / image { textStart, textEnd, destination, title, children }.
 
 const TAGNAME = '[A-Za-z][A-Za-z0-9-]*';
@@ -17,7 +19,7 @@ export const CLOSETAG = '</' + TAGNAME + '\\s*[>]';
 const reEscapable = /^[!"#$%&'()*+,./:;<=>?@[\\\]^_`{|}~-]/;
 const rePunctuation = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~\p{P}\p{S}]/u;
 const reWhitespace = /^\s/u;
-const reText = /^[^\n`[\]\\!<&*_~^=]+/;
+const reText = /^[^\n`[\]\\!<&*_~^=+]+/;
 const reAutolink = /^<[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\x00-\x20]*>/;
 const DOMAIN_LABEL = '[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?';
 const reEmailAutolink = new RegExp("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@" + DOMAIN_LABEL + '(?:\\.' + DOMAIN_LABEL + ')*>');
@@ -208,7 +210,7 @@ class InlineParser {
             case '`':
                 this.parseBackticks();
                 return;
-            case '*': case '_': case '~': case '^': case '=':
+            case '*': case '_': case '~': case '^': case '=': case '+':
                 this.parseDelimiters(ch);
                 return;
             case '[':
@@ -314,8 +316,8 @@ class InlineParser {
         let n = 0;
         while (text[start + n] === ch) n++;
         this.pos += n;
-        if (ch === '=' && n < 2) {
-            this.text_(start, this.pos); // (one "=" is text)
+        if ((ch === '=' || ch === '+') && n < 2) {
+            this.text_(start, this.pos); // (one "=" or "+" is text)
             return;
         }
         const before = start === 0 ? '\n' : text[start - 1];
@@ -497,29 +499,30 @@ class InlineParser {
     }
 }
 
-// Whether `opener` and `closer` make emphasis: the rule of three for * and _, two of each for == (and ~~ when either has
-// one only makes ~subscript~).
+// Whether `opener` and `closer` make emphasis: the rule of three for * and _, two of each for == and ++ (and ~~ when
+// either has one only makes ~subscript~).
 function matches(opener, closer) {
     if (closer.ch === '*' || closer.ch === '_') {
         const odd = (closer.canOpen || opener.canClose) && closer.original % 3 !== 0 &&
             (opener.original + closer.original) % 3 === 0;
         return !odd;
     }
-    if (closer.ch === '=') return opener.count >= 2 && closer.count >= 2;
+    if (closer.ch === '=' || closer.ch === '+') return opener.count >= 2 && closer.count >= 2;
     return true;
 }
 
 // The kind of a closer for the openers' bottom: closers of one kind are matched by the same openers, so that where none
 // was found for one, none is for another. * and _ by the rule of three (whether the closer can open, and its length
-// modulo 3); ~ and ^ by their character; == only while it has two left to use (an opener with fewer than two never has
-// more again), null else: no bottom.
+// modulo 3); ~ and ^ by their character; == and ++ only while they have two left to use (an opener with fewer than two
+// never has more again), null else: no bottom.
 function bottomKind(closer) {
     switch (closer.ch) {
         case '*':
         case '_':
             return closer.ch + (closer.canOpen ? 3 : 0) + (closer.original % 3);
         case '=':
-            return closer.count >= 2 ? '=' : null;
+        case '+':
+            return closer.count >= 2 ? closer.ch : null;
         default:
             return closer.ch;
     }
@@ -528,7 +531,7 @@ function bottomKind(closer) {
 function usedOf(opener, closer) {
     switch (closer.ch) {
         case '^': return 1;
-        case '=': return 2;
+        case '=': case '+': return 2;
         default: return opener.count >= 2 && closer.count >= 2 ? 2 : 1;
     }
 }
@@ -537,7 +540,8 @@ function typeOf(ch, used) {
     switch (ch) {
         case '~': return used === 2 ? 'strike' : 'sub';
         case '^': return 'sup';
-        case '=': return 'underline';
+        case '=': return 'highlight';
+        case '+': return 'underline';
         default: return used === 2 ? 'strong' : 'em';
     }
 }
@@ -572,5 +576,5 @@ function finish(container) {
     return out;
 }
 
-export const isEmphasis = (type) =>
-    type === 'em' || type === 'strong' || type === 'underline' || type === 'strike' || type === 'sub' || type === 'sup';
+export const isEmphasis = (type) => type === 'em' || type === 'strong' || type === 'highlight' || type === 'underline' ||
+    type === 'strike' || type === 'sub' || type === 'sup';

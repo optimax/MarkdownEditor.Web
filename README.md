@@ -8,7 +8,7 @@ A WYSIWYG Markdown editor for web pages, as a plain JavaScript component: no fra
 - **WYSIWYG, with the Markdown kept.** The syntax is hidden; with the caret in a construct
   (bold text, a link, a heading's line), its syntax shows, ready to edit, and hides again when
   the caret leaves. An unedited document round-trips byte for byte, line endings included.
-- **CommonMark**, plus the extensions MaxPad and MarkPad use: pipe tables, task lists, YAML front matter, `==underline==`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
+- **CommonMark**, plus the extensions MaxPad and MarkPad use: pipe tables, task lists, YAML front matter, `==highlight==`, `++underline++`, `~~strikethrough~~`, `~subscript~` and `^superscript^`.
 - **Virtualized.** Only the paragraphs near the viewport are laid out, so long documents
   scroll as fast as short ones.
 
@@ -107,7 +107,7 @@ What a page reads and calls:
 | `undo()`, `redo()` | Unlimited, of the Markdown; a word typed is one step. |
 | `inOneStep(edits)` | Several edits, made in the function `edits`, as one step of undo (a page's Replace All). |
 | `offsetAt(position)`, `positionAt(offset)` | A position of the text view, `{ paragraph, index }`, as an offset in the Markdown, and back. |
-| `toggleInline(f)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'code'`, `'sub'`, `'sup'`. |
+| `toggleInline(f)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'highlight'`, `'code'`, `'sub'`, `'sup'`. |
 | `isInline(f)` | Whether the selection is in that format. |
 | `setBlockType(t)` | `'paragraph'`, `'h1'`...`'h6'`, `'quote'`, `'bullet'`, `'number'`, |
 | | `'task'` or `'code'`; again on the same type makes paragraphs again. |
@@ -196,7 +196,8 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Shift+Enter | A line break inside the paragraph (a backslash hard break) |
 | Backspace, Delete | At a block's edge: join, take off a list's marker or a quote level |
 | Tab, Shift+Tab | At an item's start: in or out a level; at a heading's: its level |
-| Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline |
+| Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline (`++text++`) |
+| Ctrl+Shift+H | Highlight (`==text==`) |
 | Ctrl+\`, Ctrl+Shift+X | Inline code, strikethrough |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6; an ordinary paragraph, whatever it was |

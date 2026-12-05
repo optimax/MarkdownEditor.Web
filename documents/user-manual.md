@@ -6,7 +6,7 @@ list and a table is a table. The document stays Markdown all the while: plain te
 Markdown tool reads, that a form can submit, and that version control can compare line by
 line.
 
-The Markdown is CommonMark, the standard definition of Markdown (<https://spec.commonmark.org>), and the editor aims to comply with it: a document means in the editor what CommonMark says it means, and what the editor writes is CommonMark, so that another Markdown tool shows it the same way. The editor also reads and writes the extensions that MaxPad and MarkPad, its Windows counterparts, use: tables, task lists, front matter, underline, strikethrough, subscript and superscript. A tool that does not know them may show them as written. Appendix A lists all of it.
+The Markdown is CommonMark, the standard definition of Markdown (<https://spec.commonmark.org>), and the editor aims to comply with it: a document means in the editor what CommonMark says it means, and what the editor writes is CommonMark, so that another Markdown tool shows it the same way. The editor also reads and writes the extensions that MaxPad and MarkPad, its Windows counterparts, use: tables, task lists, front matter, highlight, underline, strikethrough, subscript and superscript. A tool that does not know them may show them as written. Appendix A lists all of it.
 
 It is a plain JavaScript component: no framework, no build step, nothing to install. A page
 puts it in with a few lines of script, or with a `<markdown-editor>` element and no script at
@@ -391,8 +391,9 @@ and buttons of its own (the demo adds three): chapter 31.
 | Paragraph or heading (a list) | The paragraph at the caret as a heading of level 1 to 6, or, Paragraph, as an ordinary paragraph, whatever it is | Ctrl+1 to Ctrl+6, Ctrl+0 |
 | Bold | `**bold**` | Ctrl+B |
 | Italic | `*italic*` | Ctrl+I |
-| Underline | `==underline==` | Ctrl+U |
+| Underline | `++underline++` | Ctrl+U |
 | Strikethrough | `~~strikethrough~~` | Ctrl+Shift+X |
+| Highlight | `==highlight==` | Ctrl+Shift+H |
 | Inline code | `` `code` `` | Ctrl+\` |
 | Quote | `> ` before each line | Ctrl+Shift+Q |
 | Bullet list | `- ` items | Ctrl+Shift+8, Ctrl+- |
@@ -701,13 +702,16 @@ starts a paragraph after the line. The same holds for a heading written with clo
 | --- | --- | --- | --- |
 | Bold | Ctrl+B | `**bold**` (or `__bold__`) | **bold** |
 | Italic | Ctrl+I | `*italic*` (or `_italic_`) | *italic* |
-| Underline | Ctrl+U | `==underline==` | underlined |
+| Underline | Ctrl+U | `++underline++` | underlined |
 | Strikethrough | Ctrl+Shift+X | `~~strikethrough~~` | struck through |
+| Highlight | Ctrl+Shift+H | `==highlight==` | on a highlighter's yellow |
 | Inline code | Ctrl+\` | `` `code` `` | `code`, in the code font |
 | Subscript | | `H~2~O` | H₂O |
 | Superscript | | `x^2^` | x² |
 
-Underline, strikethrough, subscript and superscript are extensions of Markdown (MaxPad's and MarkPad's), not CommonMark: another Markdown tool may show them as written.
+Highlight, underline, strikethrough, subscript and superscript are extensions of Markdown (MaxPad's and MarkPad's), not CommonMark: another Markdown tool may show them as written. Highlight and underline are written as Obsidian, Typora and Markdig read them, `==highlight==` and `++underline++`.
+
+**A document written before 2026-12-05** has its underlines as `==underline==`, which this editor now shows highlighted. To make them underlines again, replace `==` with `++` in the raw Markdown view (chapter 23): a page with a Replace, as WebMark's, does it there all at once. The editor does not do it by itself, since a `==` written in Obsidian or Typora is a highlight. (MaxMark's and MarkPad's own change, of 2026-12-03: their manuals say the same.)
 
 Subscript and superscript have no keys or buttons: type them, or a page may add buttons for
 them (chapter 31).
@@ -1377,6 +1381,7 @@ page; the browser's own page zoom is not touched by Ctrl and the wheel over the 
 | Ctrl+B | Bold |
 | Ctrl+I | Italic |
 | Ctrl+U | Underline |
+| Ctrl+Shift+H | Highlight |
 | Ctrl+Shift+X | Strikethrough |
 | Ctrl+\` | Inline code |
 | Ctrl+K | A link |
@@ -1553,7 +1558,7 @@ document or in the raw Markdown view.
 
 | Method | What it does |
 | --- | --- |
-| `toggleInline(format)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'code'`, `'sub'` or `'sup'`, on or off (chapter 12). |
+| `toggleInline(format)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'highlight'`, `'code'`, `'sub'` or `'sup'`, on or off (chapter 12). |
 | `isInline(format)` | Whether the selection (or the caret) is in that format. |
 | `setBlockType(type)` | The paragraphs the selection touches made `'paragraph'`, `'h1'` to `'h6'`, `'quote'`, `'bullet'`, `'number'`, `'task'` or `'code'`; the same type again makes them paragraphs. |
 | `setHeadingLevel(level)` | Headings of `level` 1 to 6, or paragraphs for 0 (headings alone). Not a switch. |
@@ -1574,7 +1579,7 @@ document or in the raw Markdown view.
 | `execute(name)` | Any of these by its toolbar name (below). |
 
 `execute(name)` runs a command by name, as the toolbar does: `'undo'`, `'redo'`,
-`'strong'`, `'em'`, `'underline'`, `'strike'`, `'code'`, `'sub'`, `'sup'`,
+`'strong'`, `'em'`, `'underline'`, `'strike'`, `'highlight'`, `'code'`, `'sub'`, `'sup'`,
 `'paragraph'`, `'h1'` to `'h6'`, `'quote'`, `'bullet'`, `'number'`, `'task'`,
 `'codeblock'`, `'rule'`, `'table'`, `'link'`, `'image'`, `'marks'`, `'numbers'`,
 `'types'`, `'outline'`, `'raw'`, `'zoomin'`, `'zoomout'`, `'zoom'`, `'collapseAll'` and
@@ -1653,9 +1658,9 @@ gives the new document.
 
 ```js
 ['undo', 'redo', '|', 'block', '|', 'strong', 'em', 'underline', 'strike',
-  'code', '|', 'quote', 'bullet', 'number', 'task', 'codeblock', '|', 'link',
-  'image', 'table', 'rule', '|', 'marks', 'numbers', 'types', 'raw', '|',
-  'zoomout', 'zoom', 'zoomin']
+  'highlight', 'code', '|', 'quote', 'bullet', 'number', 'task', 'codeblock',
+  '|', 'link', 'image', 'table', 'rule', '|', 'marks', 'numbers', 'types',
+  'raw', '|', 'zoomout', 'zoom', 'zoomin']
 ```
 
 `'|'` is a separator. A list of your own shows those items, in that order. Appendix D says
@@ -2408,7 +2413,7 @@ Type `\*` for a star.
 
 ## A. Markdown reference
 
-What the editor reads and writes: CommonMark, and these extensions of MaxPad's and MarkPad's: tables, task lists, front matter, underline, strikethrough, subscript and superscript.
+What the editor reads and writes: CommonMark, and these extensions of MaxPad's and MarkPad's: tables, task lists, front matter, highlight, underline, strikethrough, subscript and superscript.
 
 | To get | Write |
 | --- | --- |
@@ -2419,7 +2424,8 @@ What the editor reads and writes: CommonMark, and these extensions of MaxPad's a
 | Bold | `**bold**` or `__bold__` |
 | Italic | `*italic*` or `_italic_` |
 | Bold italic | `***both***` |
-| Underline | `==underline==` |
+| Underline | `++underline++` |
+| Highlight | `==highlight==` |
 | Strikethrough | `~~strikethrough~~` |
 | Subscript | `H~2~O` |
 | Superscript | `x^2^` |
@@ -2451,7 +2457,7 @@ title: An example
 
 # A heading
 
-A paragraph with **bold**, *italic*, ==underlined==, ~~struck~~ and `code`
+A paragraph with **bold**, *italic*, ++underlined++, ==highlighted==, ~~struck~~ and `code`
 text, H~2~O and x^2^, a [link](https://commonmark.org "CommonMark") and
 <https://example.com>.\
 A second line of the same paragraph.
@@ -2531,6 +2537,7 @@ In quotes and lists, a paragraph also has:
 | `.mde-content-link` | a link |
 | `.mde-content-code` | inline code |
 | `.mde-content-underline` | underlined |
+| `.mde-content-highlight` | highlighted (on `--mde-mark-background`) |
 | `.mde-content-strike` | struck through |
 | `.mde-content-sub`, `.mde-content-sup` | subscript, superscript |
 | `.mde-content-html` | inline HTML |
@@ -2627,7 +2634,7 @@ The names a `toolbar` list (or the element's `toolbar` attribute) takes:
 | --- | --- |
 | `undo`, `redo` | Undo, Redo |
 | `block` | The list of Paragraph and Heading 1 to 6 |
-| `strong`, `em`, `underline`, `strike`, `code` | Bold, Italic, Underline, Strikethrough, Inline code |
+| `strong`, `em`, `underline`, `strike`, `highlight`, `code` | Bold, Italic, Underline, Strikethrough, Highlight, Inline code |
 | `quote`, `bullet`, `number`, `task`, `codeblock` | Quote, Bullet list, Numbered list, Task list, Code block |
 | `link`, `image`, `table`, `rule` | Link, Picture, Table, Horizontal line |
 | `marks`, `numbers`, `types` | Paragraph marks, Paragraph numbers, Paragraph types |

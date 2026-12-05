@@ -127,8 +127,8 @@ function constructsAround(state, a, b) {
     return out;
 }
 
-const hasDelimiters = (node) => ['em', 'strong', 'underline', 'strike', 'sub', 'sup', 'code', 'link', 'image', 'autolink']
-    .includes(node.type);
+const hasDelimiters = (node) =>
+    ['em', 'strong', 'highlight', 'underline', 'strike', 'sub', 'sup', 'code', 'link', 'image', 'autolink'].includes(node.type);
 
 /** Where a construct's own text is: [start, end) inside its delimiters. */
 export function contentOf(node) {

@@ -101,7 +101,8 @@ const KINDS = {
 
 // Each name of a character style ID (its names joined by '+'): its class.
 const RUNS = {
-    code: 'mde-content-code', underline: 'mde-content-underline', strike: 'mde-content-strike', sub: 'mde-content-sub',
+    code: 'mde-content-code', highlight: 'mde-content-highlight', underline: 'mde-content-underline',
+    strike: 'mde-content-strike', sub: 'mde-content-sub',
     sup: 'mde-content-sup', html: 'mde-content-html', syntax: 'mde-content-syntax',
     'rule-syntax': 'mde-content-rule-syntax', concealed: 'mde-content-concealed', task: 'mde-content-task-box',
     'task-done': 'mde-content-task-box mde-content-task-done',

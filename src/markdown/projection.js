@@ -18,10 +18,12 @@ import { isEmphasis } from './inlines.js';
 export const SOFT_BREAK = '\u2028';
 
 const F_BOLD = 1, F_ITALIC = 2, F_UNDERLINE = 4, F_STRIKE = 8, F_SUB = 16, F_SUP = 32, F_CODE = 64, F_HTML = 128,
-    F_TASK = 256, F_TASK_DONE = 512;
-const FORMAT_OF = { strong: F_BOLD, em: F_ITALIC, underline: F_UNDERLINE, strike: F_STRIKE, sub: F_SUB, sup: F_SUP };
-const STYLE_NAMES = [[F_CODE, 'code'], [F_UNDERLINE, 'underline'], [F_STRIKE, 'strike'], [F_SUB, 'sub'], [F_SUP, 'sup'],
-    [F_HTML, 'html'], [F_TASK, 'task'], [F_TASK_DONE, 'task-done']];
+    F_TASK = 256, F_TASK_DONE = 512, F_HIGHLIGHT = 1024;
+const FORMAT_OF = {
+    strong: F_BOLD, em: F_ITALIC, highlight: F_HIGHLIGHT, underline: F_UNDERLINE, strike: F_STRIKE, sub: F_SUB, sup: F_SUP,
+};
+const STYLE_NAMES = [[F_CODE, 'code'], [F_HIGHLIGHT, 'highlight'], [F_UNDERLINE, 'underline'], [F_STRIKE, 'strike'],
+    [F_SUB, 'sub'], [F_SUP, 'sup'], [F_HTML, 'html'], [F_TASK, 'task'], [F_TASK_DONE, 'task-done']];
 
 const BULLETS = ['\u2022', '\u25E6', '\u25AA'];
 

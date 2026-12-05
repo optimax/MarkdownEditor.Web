@@ -31,6 +31,14 @@ test('blank lines: the first separates, each further one is an empty paragraph',
     equal(projected('-'), ['⟨-⟩']);
 });
 
+test('==highlight== and ++underline++ are styled so, their marks hidden', () => {
+    const doc = parseMarkdown('a ==h== ++u++ ==a ++b++==');
+    const [p] = project(doc).paragraphs;
+    const runs = viewRunsOf(p, null, doc).runs.filter((run) => !run.hidden && run.styleId).map((run) => [run.text, run.styleId]);
+    equal(runs, [['h', 'highlight'], ['u', 'underline'], ['a ', 'highlight'], ['b', 'highlight+underline']]);
+    equal(projected('a ==h== ++u++'), ['a ⟦==⟧h⟦==⟧ ⟦++⟧u⟦++⟧']);
+});
+
 test('syntax is hidden, and shown at the caret', () => {
     equal(projected('# Title'), ['⟦# ⟧Title']);
     equal(projected('a **b** c'), ['a ⟦**⟧b⟦**⟧ c']);
