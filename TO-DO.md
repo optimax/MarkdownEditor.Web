@@ -44,9 +44,19 @@ MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the 
 
 **Recommended: (a).** It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.**
 
-## Emoji by Name (MaxMark `33cbce1`)
+## [QUESTION] Emoji by Name (MaxMark `33cbce1`)
 
 MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or after white space, and two letters or more of a name, open a list of emoji by name. Look first at where MaxMark's names come from, and whether they may be copied here (`AGENTS.md`, section 2.2; `implementation.md`, Rule 10).
+
+**The situation.** In MaxMark, `:spar` lists ✨ sparkles, and Enter puts the emoji itself in the text. For that it carries a list of every emoji and its name, made from Unicode's own `emoji-test.txt` (version 18.0, 3,963 emoji, flags and skin tones among them), about 160 KB, under the Unicode License v3, which its `THIRD-PARTY-NOTICES.md` reproduces. This editor carries nothing of anyone else's, and `implementation.md` (Rule 10) says that you decide first, with a `THIRD-PARTY-NOTICES.md` beside it. A browser has no names of emoji of its own to use.**
+
+**Q: Should the web editor carry Unicode's names of the emoji, for `:` and a name?**
+
+- **(a) Yes, MaxMark's list,** with a `THIRD-PARTY-NOTICES.md` giving the Unicode License: it is loaded only the first time `:` and two letters are typed, so a page that never uses it does not load it.
+- **(b) Yes, the same list built into the editor's code,** loaded with the editor every time (about 160 KB more for every page).
+- **(c) No:** the web editor has no emoji by name.
+
+**Recommended: (a).** Every emoji by the names people search for, as in MaxMark, at no cost to a page that does not use them; the Unicode License only asks for its notice. Until you answer, nothing is done.**
 
 ## Markdown Flavor: Read by It (MaxMark `f798228`, `69fbe19`)
 
