@@ -30,9 +30,19 @@ Not taken, and why:
 - **MaxMark's own files and settings** (`56472ba`, `f0285d7`, `5971272`, `f58ecde`).
 - **Rules and bookkeeping:** the masters of `AGENTS.md` and `TO-DO-INSTRUCTIONS.md` (`3889c16`, `bd2ee5c`, `88a8b12`), which this project has already (`6075717`, `38b3fbd`); the proposal of plugins (`63bb0a5`), which the user deferred; MaxMark's manual on stylesheets (`f36b929`); its assessment (`9eeee53`: WebMark's outline marks the heading the caret is under already); its `TO-DO.md` and `DONE.md`.
 
-## Copy That Reads Right (MaxMark `7426d9d`)
+## [QUESTION] Copy That Reads Right (MaxMark `7426d9d`)
 
 MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the formatted view, Copy puts on the clipboard the text as it reads, beside the Markdown. Read what MaxMark puts in each of the clipboard's formats before changing this editor's Copy, which other pages rely on.
+
+**The situation.** Select `Some **bold** text` and copy it. This editor puts the Markdown on the clipboard as its plain text: pasted into a mail, Word or Notepad, it reads `Some **bold** text`, stars and all. MaxMark's Copy, since your answer there, puts three things: the text as it reads (`Some bold text`, a heading without `#`, an item after its bullet), the same as HTML, which mail and Word take with its bold, and the Markdown in a format of MaxMark's own, which MaxMark's Paste prefers, so that copying between its documents loses nothing. Pages that embed this editor may rely on its Copy giving Markdown as plain text.**
+
+**Q: Should this editor's Copy do as MaxMark's does now?**
+
+- **(a) As MaxMark:** the plain text is the text as it reads, with HTML for mail and Word, and the Markdown in a format of the editor's own that its Paste prefers. Pasted into Notepad or a form field, it reads `Some bold text`. A page that needs the Markdown as plain text turns it back with an option.
+- **(b) Markdown stays the plain text, and HTML is added:** mail and Word take the HTML, with bold; Notepad, a form field and another Markdown editor take the Markdown, as now.
+- **(c) As it is.**
+
+**Recommended: (a).** It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.**
 
 ## A Tasks Pane (MaxMark `6ccc546`, `041a211`, `c64a20d`)
 
