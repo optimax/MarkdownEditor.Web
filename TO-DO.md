@@ -44,10 +44,6 @@ MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the 
 
 **Recommended: (a).** It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.**
 
-## A CSV Opened Is a Document of One Table (MaxMark `a239087`)
-
-MaxMark's "Rows Pasted as a Table: A CSV Opened": a `.csv` or a `.tsv` opened becomes a Markdown document of one table. WebMark's.
-
 ## Emoji by Name (MaxMark `33cbce1`)
 
 MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or after white space, and two letters or more of a name, open a list of emoji by name. Look first at where MaxMark's names come from, and whether they may be copied here (`AGENTS.md`, section 2.2; `implementation.md`, Rule 10).

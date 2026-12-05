@@ -5,7 +5,7 @@ import { SOFT_BREAK } from '../src/index.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
-    encodeText, parseDay, withTaskStart, taskStartOf, dayOf,
+    encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
 } from '../demo/webmark/text.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
@@ -73,6 +73,16 @@ test('WebMark: a task hidden until a day, written as Obsidian\'s Tasks plugin wr
     equal(withTaskStart('- [ ] Call the bank \u{1F6EB} 2026-12-10', ''), '- [ ] Call the bank');
     equal([taskStartOf('Call the bank \u{1F6EB} 2026-12-10'), taskStartOf('Call the bank')], ['2026-12-10', null]);
     equal(dayOf(new Date(2026, 0, 2)), '2026-01-02');
+});
+
+test('WebMark: a CSV\'s or a TSV\'s rows, as a document of one table (MaxMark\'s)', () => {
+    equal(csvRows('Name,Age\r\nAnn,30\r\n'), [['Name', 'Age'], ['Ann', '30']]);
+    equal(csvRows('"Smith, J",40\n"a ""quoted"" one","line\nbreak"\n'),
+        [['Smith, J', '40'], ['a "quoted" one', 'line break']], 'quotes keep commas, doubled quotes and line breaks');
+    equal(csvRows('a;b;c\n1;2,5;3'), [['a', 'b', 'c'], ['1', '2,5', '3']], 'semicolons, where the first line has more');
+    equal(csvRows('a\tb\n1\t2', true), [['a', 'b'], ['1', '2']], 'a TSV');
+    equal(csvRows('﻿a,b\n\n1,2\n'), [['a', 'b'], ['1', '2']], 'a byte order mark and an empty line left out');
+    equal([tableFileKind('data.csv'), tableFileKind('Data.TSV'), tableFileKind('notes.md')], ['csv', 'tsv', null]);
 });
 
 test('WebMark: the counts and the line endings', () => {

@@ -156,6 +156,64 @@ export function countsSaid(words, selection) {
         `(${said(selection.characters, 'character', 'characters')})`;
 }
 
+// ---- A CSV opened -------------------------------------------------------------------------------------------------
+
+/**
+ * The rows of a CSV's or a TSV's text (MaxMark's a239087): its fields separated by tabs (a TSV, `tabs`, or a first line
+ * with tabs), by semicolons where the first line has more of them than commas (Excel's in some languages), else by
+ * commas; a field in quotes keeps its separators and its doubled quotes, and its line breaks are spaces. Empty lines
+ * are left out, and each field's white space at its ends.
+ */
+export function csvRows(text, tabs = false) {
+    text = text.replace(/^﻿/, '');
+    const firstLine = text.split(/\r\n?|\n/, 1)[0] ?? '';
+    const count = (ch) => firstLine.split(ch).length - 1;
+    const separator = tabs || count('\t') > 0 ? '\t' : count(';') > count(',') ? ';' : ',';
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') {
+                field += '"';
+                i++;
+            } else if (ch === '"') {
+                quoted = false;
+            } else if (ch === '\r' || ch === '\n') {
+                field += ' ';
+                if (ch === '\r' && text[i + 1] === '\n') i++;
+            } else {
+                field += ch;
+            }
+        } else if (ch === '"' && !field.trim()) {
+            quoted = true;
+            field = '';
+        } else if (ch === separator) {
+            row.push(field.trim());
+            field = '';
+        } else if (ch === '\r' || ch === '\n') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+        } else {
+            field += ch;
+        }
+    }
+    if (field || row.length) {
+        row.push(field.trim());
+        rows.push(row);
+    }
+    return rows.filter((cells) => cells.some((cell) => cell !== ''));
+}
+
+/** Whether a file's name is a CSV's or a TSV's (`.csv`, `.tsv`, any case): 'csv', 'tsv' or null. */
+export function tableFileKind(name) {
+    const extension = /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase();
+    return extension === 'csv' || extension === 'tsv' ? extension : null;
+}
+
 // ---- Tasks: hidden until a day ------------------------------------------------------------------------------------
 
 // (a start day, as Obsidian's Tasks plugin writes one: "🛫 2026-12-10", MaxMark's answer (a) of "A Tasks Pane: How 'Hide

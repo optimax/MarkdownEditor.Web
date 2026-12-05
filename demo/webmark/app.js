@@ -15,14 +15,15 @@
 // `setHighlights` for the matches.
 
 import {
-    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK,
+    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
 import * as files from './files.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
-    withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf,
+    withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
+    tableFileKind,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -202,10 +203,18 @@ async function closeDoc(doc) {
 
 // ---- Files ---------------------------------------------------------------------------------------------------------
 
+// A CSV's or a TSV's text as Markdown: a document of one table, its first row the header.
+function tableMarkdown(text, kind) {
+    const rows = csvRows(text, kind === 'tsv');
+    return rows.length ? pipeTable(rows) + '\n' : '';
+}
+
 async function openPicked(list) {
     for (const file of list) {
         let open = null;
-        for (const doc of docs) if (file.handle && await files.sameFile(doc.handle, file.handle)) open = doc;
+        for (const doc of docs) {
+            if (file.handle && await files.sameFile(doc.handle ?? doc.table?.handle, file.handle)) open = doc;
+        }
         if (open) {
             activate(open);
             continue;
@@ -214,8 +223,19 @@ async function openPicked(list) {
         // (the empty document the window starts with gives its place to the first file opened)
         const empty = docs.length === 1 && !active.handle && !active.source && !isDirty(active) && active.editor.value === ''
             ? active : null;
-        // (a file that is not UTF-8 is not saved back into itself: it is saved as UTF-8, where the user says)
-        createDoc({ name: file.name, text, encoding, handle: encoding === 'Windows-1252' ? null : file.handle });
+        const kind = tableFileKind(file.name);
+        if (kind) {
+            // (a CSV or a TSV opened is a Markdown document of one table, data.csv a changed data.md: Save asks where
+            // to write it and leaves the file opened as it is, and Reload from Disk reads that again -- MaxMark's
+            // a239087)
+            const doc = createDoc({ name: file.name.replace(/\.[^.]+$/, '.md'), text: tableMarkdown(text, kind) });
+            doc.table = { handle: file.handle, kind };
+            doc.savedVersion = -1;
+            refresh();
+        } else {
+            // (a file that is not UTF-8 is not saved back into itself: it is saved as UTF-8, where the user says)
+            createDoc({ name: file.name, text, encoding, handle: encoding === 'Windows-1252' ? null : file.handle });
+        }
         if (empty) await closeDoc(empty);
         if (encoding === 'Windows-1252') {
             await tell('Not a UTF-8 file', `${file.name} is not UTF-8, so it was read as Windows-1252.\n\n` +
@@ -267,6 +287,7 @@ async function saveAs(doc = active) {
         doc.handle = handle;
         doc.name = handle.name;
         doc.source = null;
+        doc.table = null;
     } else {
         files.download(name, bytesFor(doc)); // (this browser saves no file in place: it is downloaded)
         doc.name = name;
@@ -281,17 +302,18 @@ async function saveAll() {
 
 async function reload() {
     const doc = active;
-    if (!doc.handle) return;
+    const table = !doc.handle && doc.table?.handle ? doc.table : null; // (a CSV opened: the CSV read again)
+    if (!doc.handle && !table) return;
     if (isDirty(doc)) {
         const answer = await choose('Reload from Disk', `Read ${doc.name} again, and lose the changes made here?`,
             [{ label: 'Reload', value: 'reload' }, { label: 'Cancel', value: '' }]);
         if (answer !== 'reload') return;
     }
-    const { text, encoding } = decodeBytes(await files.readHandle(doc.handle));
-    doc.editor.value = text;
-    doc.encoding = encoding;
+    const { text, encoding } = decodeBytes(await files.readHandle(doc.handle ?? table.handle));
+    doc.editor.value = table ? tableMarkdown(text, table.kind) : text;
+    doc.encoding = table ? 'UTF-8' : encoding;
     doc.ending = doc.savedEnding = null;
-    doc.savedVersion = doc.editor.version;
+    doc.savedVersion = table ? -1 : doc.editor.version;
     refresh();
     later(0);
 }
@@ -1255,7 +1277,7 @@ const MENUS = [
         item('_Save', () => save(), { key: 'Ctrl+S' }),
         item('Save _As...', () => saveAs(), { key: 'Ctrl+Shift+S' }),
         item('Save A_ll', saveAll, { enabled: () => docs.some(isDirty) }),
-        item('Re_load from Disk', reload, { enabled: () => !!active.handle }),
+        item('Re_load from Disk', reload, { enabled: () => !!(active.handle ?? active.table?.handle) }),
         item('Rea_d-Only', () => (ed().readOnly = !ed().readOnly), { checked: () => ed().readOnly }),
         '-',
         item('Propert_ies...', properties),

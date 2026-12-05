@@ -6,6 +6,11 @@ const TYPES = [{
     description: 'Markdown and text',
     accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd'], 'text/plain': ['.txt'] },
 }];
+// (what is opened: a CSV and a TSV too, each a document of one table -- MaxMark's a239087; what is saved is Markdown)
+const OPEN_TYPES = [{
+    description: 'Markdown, text and tables',
+    accept: { ...TYPES[0].accept, 'text/csv': ['.csv'], 'text/tab-separated-values': ['.tsv'] },
+}];
 
 /** Whether a file is saved back into itself here (else Save downloads it). */
 export const savesInPlace = typeof window.showOpenFilePicker === 'function' &&
@@ -25,7 +30,7 @@ export async function pickFiles() {
     if (savesInPlace) {
         let handles;
         try {
-            handles = await window.showOpenFilePicker({ multiple: true, types: TYPES });
+            handles = await window.showOpenFilePicker({ multiple: true, types: OPEN_TYPES });
         } catch (error) {
             if (cancelled(error)) return [];
             throw error;
@@ -36,7 +41,7 @@ export async function pickFiles() {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain';
+    input.accept = '.md,.markdown,.mdown,.mkd,.txt,.csv,.tsv,text/markdown,text/plain,text/csv';
     const picked = await new Promise((resolve) => {
         input.addEventListener('change', () => resolve([...input.files]));
         input.addEventListener('cancel', () => resolve([]));

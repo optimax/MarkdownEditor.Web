@@ -1292,3 +1292,17 @@ Done (Claude, 2026-12-05), as MaxMark's `00a78e7`:
 - **Tests:** `commands.test.js` (from the caret's cell, rows added; the cells past the last column; a cell the row lacks) and `editor.test.js` (rows with HTML too, pasted in a table: its cells; Paste as Plain Text: the text).
 
 Checked: `test/index.html?steps=150`, 156 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried: rows copied from Excel itself.
+
+## [DONE] A CSV Opened Is a Document of One Table (MaxMark `a239087`)
+
+MaxMark's "Rows Pasted as a Table: A CSV Opened": a `.csv` or a `.tsv` opened becomes a Markdown document of one table. WebMark's.
+
+Done (Claude, 2026-12-05), in WebMark, as MaxMark's `a239087`:
+
+- **A `.csv` or `.tsv` opened** (File > Open, whose dialog now offers them, or a drop) is a Markdown document of one table: `data.csv` becomes `data.md`, changed, its first row the header (`csvRows` and `tableFileKind` in `demo/webmark/text.js`; `pipeTable` of the editor's). Fields in quotes keep their commas, their doubled quotes and their line breaks (made spaces); a file whose first line has more semicolons than commas is read as separated by semicolons; a TSV, or a first line with tabs, by tabs.
+- **Save** asks where to write the `.md`, as for a new document, and leaves the CSV as it is (the browser's save dialog asks before replacing a file there); **Reload from Disk** reads the CSV again; the CSV opened again goes to its tab.
+- **Guessed,** as MaxMark: opening a CSV is free (the web has no Pro).
+- `documents/how-the-editor-works.md` (sections 11.1 and 13) says so.
+- **Test:** `webmark.test.js`, the rows of a CSV and a TSV (quotes, semicolons, tabs, a byte order mark, an empty line) and the names of such files.
+
+Checked: `test/index.html?steps=150`, 156 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by script: `people.csv` dropped on the documents opened as a changed `people.md`, a table of Name and Age with "Smith, J" in one cell, seen on the screen. Not tried: File > Open's dialog, Save and Reload from Disk of a CSV (the browser's own dialogs cannot be driven from here).
