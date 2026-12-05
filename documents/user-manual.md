@@ -138,7 +138,7 @@ Then open these pages:
 | <http://localhost:8765/demo/index.html> | The editor with its whole toolbar and three buttons of the page's own: collapsible headings, a dark theme and read-only. A status bar, and a Download .md button. |
 | <http://localhost:8765/demo/element.html> | `<markdown-editor>` as a field of a form, and what the form submits. |
 | <http://localhost:8765/demo/tinypad.html> | TinyPad: the text view the editor is built on, used on its own as a small word processor. |
-| <http://localhost:8765/demo/webmark.html> | WebMark, an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, find and replace, a status bar, and files opened and saved. |
+| <http://localhost:8765/demo/webmark.html> | WebMark, an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved. |
 | <http://localhost:8765/test/index.html> | The tests. |
 
 In the demo, `window.editor` is the editor: you can try every method of Part II in the

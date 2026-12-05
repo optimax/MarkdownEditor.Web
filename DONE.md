@@ -1250,3 +1250,18 @@ Done (Claude, 2026-12-05), as answered: (a), as MaxMark's `df06bf5` and MarkPad'
 - **Tests:** `commands.test.js`, the first test rewritten for the rule (MaxMark's cases: a heading, an item, a task, a quote, over two items, all of both texts, from inside the hashes, Enter, Copy), the second for selections from the start of the line, and two cases of the third and of Copy; `editor.test.js`, Delete and Backspace over "b " from the start of an item's text leaving `- a`, `- c`, and from the start of the line setting `c` apart.
 
 Checked: `test/index.html?steps=150`, 152 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried by hand: the keys were pressed only as the tests' events.
+
+## [DONE] A Tasks Pane (MaxMark `6ccc546`, `041a211`, `c64a20d`)
+
+MaxMark's "A Tasks Pane" (its parts 1 and 3, the answer (a) of part 3): View > Tasks lists the document's task items; a task with a day after 🛫 is hidden until that day; a click on a task's box checks it and goes nowhere. WebMark's, beside its Links and Images panes.
+
+Done (Claude, 2026-12-05), in WebMark, as MaxMark's `6ccc546`, `041a211` and `c64a20d`:
+
+- **View > Tas_ks** shows a pane beside Links and Images (off to begin with, remembered) listing the task items of the document in front, the open ones first, then those done, each by its text as shown; none in the raw view. A click on a task's text goes to it; a click on its box checks it, or not, one step of Undo, and goes nowhere (MaxMark's `c64a20d`).
+- **Hidden until a day:** a task with a start day after today, written as Obsidian's Tasks plugin writes one (`🛫 2026-12-10`, MaxMark's answer (a)), is left out until that day. **Hide Until...** on a task's right-click menu asks for the day (`2026-12-10`, `today`, `tomorrow`, a weekday's name, `next friday`, `in 3 days`; nothing takes it off; what is no day changes nothing and says so) and writes it at the end of the task's line, in place of one there, one step of Undo, the caret where it was.
+- **Not here:** a book's or a folder's tasks (MaxMark's `e70592e`), WebMark having no books. **Guessed:** the words a day is read from (MaxMark reads its `@` dates, which WebMark has not), the pane's place and its access key, as MaxMark's.
+- `demo/webmark/text.js` has `parseDay`, `taskStartOf`, `withTaskStart` and `dayOf`; `demo/webmark/app.js` the pane (`taskRow`, `toggleTask`, `hideUntil`); `demo/webmark.html` its section and look.
+- `README.md`, the user manual (chapter 2) and `documents/how-the-editor-works.md` (sections 11.1 and 13) say so.
+- **Test:** `webmark.test.js`, the start day read and written, and the days a user writes.
+
+Checked: `test/index.html`, 153 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: View > Tasks listing the sample's two tasks, the open one first; a click on its box checking it in the text, the caret staying where it was; Ctrl+Z; Hide Until... from the task's right-click menu, "tomorrow" typed: `🛫 2026-12-06` written at the end of the task's line, and the pane listing only the task done.

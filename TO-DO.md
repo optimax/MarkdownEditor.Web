@@ -44,10 +44,6 @@ MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the 
 
 **Recommended: (a).** It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.**
 
-## A Tasks Pane (MaxMark `6ccc546`, `041a211`, `c64a20d`)
-
-MaxMark's "A Tasks Pane" (its parts 1 and 3, the answer (a) of part 3): View > Tasks lists the document's task items; a task with a day after 🛫 is hidden until that day; a click on a task's box checks it and goes nowhere. WebMark's, beside its Links and Images panes.
-
 ## Rows Pasted as a Table: Outside a Table (MaxMark `9855cca`)
 
 MaxMark's "Rows Pasted as a Table: Outside a Table": text of rows of cells between tabs, as a spreadsheet copies them, is pasted as a table.

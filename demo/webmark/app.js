@@ -22,7 +22,7 @@ import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './di
 import * as files from './files.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
-    withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS,
+    withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -41,7 +41,7 @@ const SETTINGS_KEY = 'webmark-settings';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
-    sideWidth: 260, typewriter: false, wordCount: true,
+    sideWidth: 260, typewriter: false, wordCount: true, tasks: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -710,9 +710,88 @@ function paneRow(text, detail, title, go) {
     return row;
 }
 
+// A task in the Tasks pane (MaxMark's View > Tasks): its box, which checks it or not and goes nowhere, and its text,
+// which a click goes to; its right-click menu, Hide Until.
+function taskRow(task) {
+    const editor = ed(), view = editor.view;
+    const row = el('div', 'pane-row task-row' + (task.box.done ? ' done' : ''));
+    row.title = task.text;
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = task.box.done;
+    box.tabIndex = -1;
+    box.title = task.box.done ? 'Done: click to mark it not done' : 'Click to mark it done';
+    box.disabled = editor.readOnly;
+    box.addEventListener('mousedown', (event) => event.preventDefault());
+    box.addEventListener('click', (event) => {
+        event.stopPropagation(); // (the box checks the task, and does not go to it)
+        event.preventDefault();
+        act(() => toggleTask(task));
+    });
+    row.append(box, el('span', null, task.text));
+    row.addEventListener('mousedown', (event) => event.preventDefault());
+    row.addEventListener('click', () => {
+        const at = pos(task.paragraph, task.box.index + 3);
+        view.setCaret(at);
+        view.scrollToMiddle(at);
+        editor.focus();
+    });
+    row.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        menus.openAt(event.clientX, event.clientY, [
+            item('Hide _Until...', () => hideUntil(task), { enabled: canEdit }),
+        ]);
+    });
+    return row;
+}
+
+// Where a task's box is in the source: its offset, and the source; null where it is not "[ ]" or "[x]" there.
+function taskBoxAt(task) {
+    const editor = ed();
+    const offset = editor.offsetAt(pos(task.paragraph, task.box.index));
+    const source = editor.controller.state.source;
+    return /^\[[ xX]\]$/.test(source.slice(offset, offset + 3)) ? { offset, source } : null;
+}
+
+// A task checked, or not, as a click on its box in the text does: one step of Undo, the selection where it was.
+function toggleTask(task) {
+    const editor = ed(), found = editor.readOnly ? null : taskBoxAt(task);
+    if (!found) return;
+    const { offset, source } = found;
+    const { anchor, caret } = editor.selection;
+    editor.controller.replace(offset, offset + 3, source[offset + 1] === ' ' ? '[x]' : '[ ]', caret);
+    editor.select(anchor, caret);
+}
+
+// Hide Until (MaxMark's, its user's answer (a)): the day a task is hidden until, written at the end of its line as
+// Obsidian's Tasks plugin writes a start day, "🛫 2026-12-10", in place of one there; nothing takes it off.
+async function hideUntil(task) {
+    const answer = await ask('Hide the task until (2026-12-10, tomorrow, friday, in 3 days; empty to show it):',
+        task.start ?? '', 'Hide Until');
+    if (answer === null) return;
+    const day = parseDay(answer);
+    if (day === null) {
+        await tell('Hide Until', `"${answer.trim()}" is no day: the task is as it was.`);
+        return;
+    }
+    const editor = ed(), found = taskBoxAt(task);
+    if (!found) return;
+    const { offset, source } = found;
+    const lineStart = source.lastIndexOf('\n', offset - 1) + 1;
+    const lineEnd = source.indexOf('\n', offset) < 0 ? source.length : source.indexOf('\n', offset);
+    const line = source.slice(lineStart, lineEnd), written = withTaskStart(line, day);
+    if (written === line) return;
+    const { anchor, caret } = editor.selection;
+    const moved = (at) => (at <= lineStart ? at : at >= lineEnd ? at + written.length - line.length
+        : Math.min(at, lineStart + written.length));
+    editor.controller.replace(lineStart, lineEnd, written, moved(caret));
+    editor.select(moved(anchor), moved(caret));
+}
+
 function rebuildPanes() {
     const editor = ed(), view = editor.view, raw = editor.rawMode;
-    const lists = { outline: $('outline-list'), links: $('links-list'), images: $('images-list') };
+    const lists = { outline: $('outline-list'), links: $('links-list'), images: $('images-list'),
+        tasks: $('tasks-list') };
     for (const list of Object.values(lists)) list.replaceChildren();
     headings = [];
     if (raw) {
@@ -721,17 +800,21 @@ function rebuildPanes() {
         }
         return;
     }
-    const links = [], images = [];
-    const wantRuns = settings.links || settings.images;
+    const links = [], images = [], tasks = [];
+    const wantRuns = settings.links || settings.images || settings.tasks;
+    const today = dayOf(new Date());
     for (let p = 0; p < view.paragraphCount; p++) {
         const level = settings.outline ? view.getOutlineLevel(p) : 0;
         if (!level && !wantRuns) continue;
         const paragraph = view.getParagraph(p);
         if (level) headings.push({ paragraph: p, level, text: shownOf(paragraph).text.trim() || '(no text)' });
         if (!wantRuns) continue;
-        let index = 0;
+        let index = 0, box = null;
         for (const run of paragraph.runs) {
             const length = run.text.length;
+            if (!box && /(^|\+)task(-done)?(\+|$)/.test(run.styleId ?? '')) {
+                box = { index, done: /(^|\+)task-done(\+|$)/.test(run.styleId) };
+            }
             if (run.image && settings.images) images.push({ paragraph: p, index, length, image: run.image });
             if (run.link && !isSyntax(run) && settings.links) {
                 const last = links[links.length - 1];
@@ -743,6 +826,12 @@ function rebuildPanes() {
                 }
             }
             index += length;
+        }
+        // (a task item: listed by its text, unless its start day is still to come -- hidden until then)
+        if (box && settings.tasks) {
+            const text = shownOf(paragraph).text.replace(/^\s*\[[ xX]\]\s*/, '').trim();
+            const start = taskStartOf(text);
+            if (!start || start <= today) tasks.push({ paragraph: p, box, text: text || '(no text)', start });
         }
     }
     const select = (from, to) => () => {
@@ -770,7 +859,11 @@ function rebuildPanes() {
         lists.images.append(paneRow(name, picture.image.alt ? picture.image.src : null, picture.image.src,
             select(pos(picture.paragraph, picture.index), pos(picture.paragraph, picture.index + picture.length))));
     }
-    const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.' };
+    // (the tasks not done first, then those done, each in the document's order)
+    for (const task of [...tasks.filter((task) => !task.box.done), ...tasks.filter((task) => task.box.done)]) {
+        lists.tasks.append(taskRow(task));
+    }
+    const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.', tasks: 'No tasks.' };
     for (const name of Object.keys(lists)) {
         if (settings[name] && !lists[name].firstChild) lists[name].append(el('div', 'pane-note', none[name]));
     }
@@ -1005,7 +1098,8 @@ function layoutWindow() {
     $('pane-outline').hidden = !settings.outline;
     $('pane-links').hidden = !settings.links;
     $('pane-images').hidden = !settings.images;
-    const side = settings.outline || settings.links || settings.images;
+    $('pane-tasks').hidden = !settings.tasks;
+    const side = settings.outline || settings.links || settings.images || settings.tasks;
     $('side').hidden = $('splitter').hidden = !side;
     $('side').style.width = `${settings.sideWidth}px`;
 }
@@ -1213,6 +1307,7 @@ const MENUS = [
         switchOf('O_utline', 'outline'),
         switchOf('Link_s', 'links'),
         switchOf('Ima_ges', 'images'),
+        switchOf('Tas_ks', 'tasks'),
         '-',
         switchOf('Paragraph t_ypes', 'types'),
         switchOf('Paragraph _numbers', 'numbers'),

@@ -156,6 +156,55 @@ export function countsSaid(words, selection) {
         `(${said(selection.characters, 'character', 'characters')})`;
 }
 
+// ---- Tasks: hidden until a day ------------------------------------------------------------------------------------
+
+// (a start day, as Obsidian's Tasks plugin writes one: "🛫 2026-12-10", MaxMark's answer (a) of "A Tasks Pane: How 'Hide
+// Until Later' Is Written")
+const START = /\s*\u{1F6EB}\s*(\d{4}-\d{2}-\d{2})/u;
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/** A day as it is written, "2026-12-10" (of the date's own calendar day, as the user's clock has it). */
+export function dayOf(date) {
+    const two = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** The day a task's text says it starts ("🛫 2026-12-10"), or null. */
+export function taskStartOf(text) {
+    return START.exec(text)?.[1] ?? null;
+}
+
+/**
+ * A day as the user writes it, from `today` (a Date): "2026-12-10", "today", "tomorrow", a weekday's name ("friday",
+ * "next friday": the next one after today), "in 3 days"; "" for none (the day taken off), null for what is no day.
+ */
+export function parseDay(text, today = new Date()) {
+    const words = text.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!words) return '';
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(words);
+    if (iso) {
+        const day = new Date(+iso[1], +iso[2] - 1, +iso[3]);
+        return day.getMonth() === +iso[2] - 1 ? dayOf(day) : null;
+    }
+    if (words === 'today') return dayOf(date);
+    if (words === 'tomorrow') return dayOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
+    const later = /^in (\d{1,3}) days?$/.exec(words);
+    if (later) return dayOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + +later[1]));
+    const weekday = WEEKDAYS.indexOf(words.replace(/^next /, ''));
+    if (weekday >= 0) {
+        const ahead = (weekday - date.getDay() + 7) % 7 || 7;
+        return dayOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + ahead));
+    }
+    return null;
+}
+
+/** A task's line with its start day written at its end, in place of one there; "" takes it off. */
+export function withTaskStart(line, day) {
+    const kept = line.replace(START, '').replace(/\s+$/, '');
+    return day ? `${kept} \u{1F6EB} ${day}` : kept;
+}
+
 // ---- Line endings -------------------------------------------------------------------------------------------------
 
 export const ENDING_NAMES = { '\r\n': 'CRLF', '\n': 'LF', '\r': 'CR' };

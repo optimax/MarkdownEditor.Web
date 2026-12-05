@@ -94,6 +94,10 @@
   .pane-row.current { background: var(--selected); }
   .pane-row small { color: var(--quiet); margin-left: 8px; font-size: inherit; }
   .pane-note { padding: 8px 10px; color: var(--quiet); }
+  .task-row { display: flex; align-items: center; gap: 6px; }
+  .task-row input { margin: 0; flex: none; }
+  .task-row span { overflow: hidden; text-overflow: ellipsis; }
+  .task-row.done span { color: var(--quiet); text-decoration: line-through; }
   #splitter { width: 1px; margin: 0 -3px; z-index: 2; cursor: col-resize; border-left: 3px solid transparent;
     border-right: 3px solid transparent; background: var(--border); background-clip: padding-box; }
   #center { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -176,6 +180,10 @@
     <section id="pane-images" class="pane" aria-label="Images">
       <header><span>Images</span><button type="button" data-pane="images" title="Close">&#215;</button></header>
       <div id="images-list" class="pane-list"></div>
+    </section>
+    <section id="pane-tasks" class="pane" aria-label="Tasks">
+      <header><span>Tasks</span><button type="button" data-pane="tasks" title="Close">&#215;</button></header>
+      <div id="tasks-list" class="pane-list"></div>
     </section>
   </aside>
   <div id="splitter" role="separator" aria-orientation="vertical" title="Drag to make the panes wider or narrower"></div>

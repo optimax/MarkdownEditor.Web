@@ -5,7 +5,7 @@ import { SOFT_BREAK } from '../src/index.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
-    encodeText,
+    encodeText, parseDay, withTaskStart, taskStartOf, dayOf,
 } from '../demo/webmark/text.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
@@ -58,6 +58,21 @@ test('WebMark: the case of letters', () => {
     equal(convertCase('reverse', 'Hello World 1'), 'hELLO wORLD 1');
     equal(convertCase('title', 'one\ntwo'), 'One\nTwo', 'a line ending stays');
     equal(convertCase('upper', 'żółć\nß'), 'ŻÓŁĆ\nSS');
+});
+
+test('WebMark: a task hidden until a day, written as Obsidian\'s Tasks plugin writes one (MaxMark\'s)', () => {
+    const today = new Date(2026, 11, 5); // (a Saturday)
+    equal([parseDay('2026-12-10', today), parseDay('today', today), parseDay('tomorrow', today)],
+        ['2026-12-10', '2026-12-05', '2026-12-06']);
+    equal([parseDay('friday', today), parseDay('Next Saturday', today), parseDay('in 3 days', today)],
+        ['2026-12-11', '2026-12-12', '2026-12-08']);
+    equal([parseDay('', today), parseDay('  ', today), parseDay('soon', today), parseDay('2026-02-30', today)],
+        ['', '', null, null], 'none takes the day off; what is no day is null');
+    equal(withTaskStart('- [ ] Call the bank', '2026-12-10'), '- [ ] Call the bank \u{1F6EB} 2026-12-10');
+    equal(withTaskStart('- [ ] Call the bank \u{1F6EB} 2026-12-10', '2026-12-24'), '- [ ] Call the bank \u{1F6EB} 2026-12-24');
+    equal(withTaskStart('- [ ] Call the bank \u{1F6EB} 2026-12-10', ''), '- [ ] Call the bank');
+    equal([taskStartOf('Call the bank \u{1F6EB} 2026-12-10'), taskStartOf('Call the bank')], ['2026-12-10', null]);
+    equal(dayOf(new Date(2026, 0, 2)), '2026-01-02');
 });
 
 test('WebMark: the counts and the line endings', () => {
