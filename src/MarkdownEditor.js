@@ -11,6 +11,7 @@ import { MarkdownController } from './markdown/controller.js';
 import { MarkdownStyleProvider, RawStyleProvider } from './markdown/styleProvider.js';
 import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
+import { symbolOf } from './markdown/symbols.js';
 
 const CSS = `
 .mde { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 200px;
@@ -620,7 +621,9 @@ export class MarkdownEditor extends EventTarget {
         this._slash = null; // ({ start }: where the "/" is, in the source, while its list is open)
         // (after the controller, which has made the edit: a "/" typed)
         this.view.addEventListener('editcommand', (event) => {
-            if (event.detail.command === 'insertText' && event.detail.text === '/') this._openSlash();
+            if (event.detail.command !== 'insertText') return;
+            if (event.detail.text === '/') this._openSlash();
+            else if (event.detail.text === ' ') this._replaceSymbol();
         });
         const follow = () => {
             if (this._slash) this._showSlash();
@@ -641,6 +644,39 @@ export class MarkdownEditor extends EventTarget {
             }
             event.preventDefault();
         });
+    }
+
+    /**
+     * Symbols as you type (MaxPad's, its 1b42d42): a space typed after `->` makes it →, and so on (`symbols.js`):
+     * what was typed before the space, back to the white space before it, or for a sequence of no letters its end
+     * after a word ("Wait..." is "Wait…"). Never at the start of a line or of a paragraph's text (Markdown's rules,
+     * lists, front matter), in code, in the raw view or a read-only document. An edit of its own: Ctrl+Z right after
+     * takes it back. On by default; false turns it off.
+     */
+    get symbolReplacements() {
+        return this.options.symbolReplacements !== false;
+    }
+
+    set symbolReplacements(on) {
+        this.options.symbolReplacements = !!on;
+    }
+
+    // A space just typed: the sequence before it made its symbol, where one may be.
+    _replaceSymbol() {
+        if (!this.symbolReplacements || this.raw.isOn || this.readOnly) return;
+        const { anchor, caret } = this.controller.selection;
+        const state = this.controller.state, source = state.source, end = caret - 1;
+        if (anchor !== caret || source[end] !== ' ') return;
+        let start = end;
+        while (start > 0 && !/\s/.test(source[start - 1])) start--;
+        if (start === end || start === 0 || source[start - 1] === '\n') return; // (nothing, or at a line's start)
+        const p = state.paragraphAt(start);
+        if (!p || !['paragraph', 'heading', 'cell'].includes(p.kind) || start <= p.contentStart) return;
+        const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+        if ((source.slice(lineStart, start).match(/`/g) ?? []).length % 2 === 1) return; // (in a code span)
+        const replaced = symbolOf(source.slice(start, end));
+        if (replaced === null) return;
+        this.controller.replace(start, end, replaced, start + replaced.length + 1);
     }
 
     _closeSuggestions() {

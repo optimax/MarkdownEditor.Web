@@ -5,6 +5,7 @@ import { test, equal, ok } from './harness.js';
 import { MarkdownEditor, DEFAULT_TOOLBAR } from '../src/index.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import { viewRunsOf } from '../src/markdown/projection.js';
+import { symbolOf } from '../src/markdown/symbols.js';
 
 function makeEditor(markdown) {
     const stage = document.getElementById('stage');
@@ -982,6 +983,37 @@ test('commands by typing "/": a list narrowed as you type; Enter runs one where 
     editor.value = '';
     await type(editor, '/');
     equal(list(), null, 'off');
+    checkView(editor);
+});
+
+test('symbols as you type: a space after -> makes it →; not at a line\'s start, in code or a word; Ctrl+Z takes it back', async () => {
+    // (MaxPad's SymbolReplacements, its 1b42d42)
+    equal([symbolOf('->'), symbolOf('Wait...'), symbolOf('word--'), symbolOf('(tm)'), symbolOf(':-)')],
+        ['→', 'Wait…', 'word—', '™', '🙂']);
+    equal([symbolOf('x->y'), symbolOf('|--|'), symbolOf('-->'), symbolOf('a(c)'), symbolOf('word')],
+        [null, null, null, null, null], 'inside something else, or no sequence');
+    const editor = makeEditor('Text.');
+    editor.select(5);
+    await type(editor, ' a -> b... ');
+    equal(editor.value, 'Text. a → b… ');
+    editor.undo();
+    equal(editor.value, 'Text. a → b... ', 'Ctrl+Z right after takes it back');
+    editor.value = '';
+    await type(editor, '-> x');
+    equal(editor.value, '-> x', 'at the start of a line: as typed');
+    editor.value = 'See `a ';
+    editor.select(7);
+    await type(editor, '-> ');
+    equal(editor.value, 'See `a -> ', 'in a code span, its closing backtick not typed yet');
+    editor.value = '```\nx\n```';
+    editor.select(5);
+    await type(editor, ' -> ');
+    equal(editor.value, '```\nx -> \n```', 'in code');
+    editor.value = 'a';
+    editor.select(1);
+    editor.symbolReplacements = false;
+    await type(editor, ' -> ');
+    equal(editor.value, 'a -> ', 'off');
     checkView(editor);
 });
 

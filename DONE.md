@@ -1214,3 +1214,17 @@ Done (Claude, 2026-12-05), as MaxMark's `18134b1` (its user's answer: the blocks
 - **Tests:** `editor.test.js` (`/h2` and Enter, one Undo, `/bul` and Tab, Escape, typing past what matches, after a letter, in code, off) and `commands.test.js` (an empty paragraph given its marker).
 
 Checked: `test/index.html?steps=150`, 151 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In the demo, by hand: `/`, `t` and `a` typed on a line of their own, the list under the caret showing Task List (Ctrl+Shift+9) marked and Table. The pane's tool typing `/ta` at once is one insertion, and opens nothing, as a paste of it does not.
+
+## [DONE] Symbol Replacements as You Type (MaxMark `1b42d42`)
+
+MaxMark's "Symbol Replacements as You Type": a space typed after `->` makes it an arrow, and so on (`<-`, `<->`, `=>`, `(c)`, `...`, the smileys). An option of the editor's.
+
+Done (Claude, 2026-12-05), as MaxMark's `1b42d42`:
+
+- **A space typed** after one of MaxMark's sequences makes it its symbol: `->` →, `<-` ←, `<->` ↔, `=>` ⇒, `<=>` ⇔, `<=` ≤, `>=` ≥, `!=` ≠, `~=` ≈, `+/-` ±, `--` —, `...` …, `(c)` ©, `(r)` ®, `(tm)` ™, `<3` ❤️ and the smileys (`src/markdown/symbols.js`, new: MaxMark's `SymbolReplacements`, its list and its rule). What is replaced is what was typed before the space, back to the white space before it, whole, or for a sequence of no letters or digits its end after a word ("Wait..." is "Wait…"); not inside something else (`x->y`, `|--|`, `-->`).
+- **Never** where it begins a line or a paragraph's text (Markdown's `--`, `---`), in code, HTML or a code span (also while its closing backtick is not typed yet), in the raw view or a read-only document. An edit of its own, after the space's: Ctrl+Z right after takes it back.
+- **Off:** the option and property `symbolReplacements`, on by default (MaxMark's Options > Auto-correct box). WebMark offers no switch, having no Options.
+- The user manual (chapters 10.4, new, and 27), `README.md` and `documents/how-the-editor-works.md` (sections 2, 11 and 13) say so.
+- **Test:** `editor.test.js` (MaxMark's sequences whole and after a word, none inside something else; typed in a paragraph, Ctrl+Z; at a line's start, in a code span and in code as typed; off).
+
+Checked: `test/index.html?steps=150`, 152 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried by hand: the pane's tool types a run of text as one insertion, which a space in it does not ask about, so only the tests' typing, a character at a time, was tried.

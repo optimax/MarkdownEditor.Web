@@ -43,10 +43,6 @@ Not taken, and why:
 
 A: (a)
 
-## Symbol Replacements as You Type (MaxMark `1b42d42`)
-
-MaxMark's "Symbol Replacements as You Type": a space typed after `->` makes it an arrow, and so on (`<-`, `<->`, `=>`, `(c)`, `...`, the smileys). An option of the editor's.
-
 ## Copy That Reads Right (MaxMark `7426d9d`)
 
 MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the formatted view, Copy puts on the clipboard the text as it reads, beside the Markdown. Read what MaxMark puts in each of the clipboard's formats before changing this editor's Copy, which other pages rely on.

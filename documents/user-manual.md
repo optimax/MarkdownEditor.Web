@@ -645,6 +645,24 @@ Backspace or Delete in an empty paragraph takes that paragraph away, and nothing
 follows it stays what it is, a heading a heading and a list item an item. After Delete the
 caret is at the start of what follows; after Backspace, at the end of what came before.
 
+### 10.4 Symbols as you type
+
+A space typed after one of these makes it the symbol it stands for:
+
+| Type | Get | Type | Get |
+| --- | --- | --- | --- |
+| `->` `<-` `<->` | → ← ↔ | `=>` `<=>` | ⇒ ⇔ |
+| `<=` `>=` `!=` `~=` | ≤ ≥ ≠ ≈ | `+/-` | ± |
+| `--` | — | `...` | … |
+| `(c)` `(r)` `(tm)` | © ® ™ | `<3` | ❤️ |
+| `:)` `:(` `;)` | 🙂 🙁 😉 | `:D` `:P` `:o` | 😄 😛 😮 |
+
+The smileys with a nose too (`:-)`). After a word, the end of it is replaced: `Wait...` is
+`Wait…`, `word--` is `word—`. Never at the start of a line or of a paragraph, where `--` and
+`---` are Markdown's own, nor inside something else (`x->y`, a table's `|--|`), nor in code.
+Ctrl+Z right after puts back what you typed. A page can turn it off
+(`symbolReplacements: false`, chapter 27).
+
 ## 11. Headings
 
 ### 11.1 Making a heading
@@ -1510,6 +1528,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `theme` | `'light'` | `'light'`, `'dark'`, or a theme object (chapter 35). |
 | `toolbar` | `true` | `true` for the whole toolbar, `false` for none, or a list of items and your own buttons (chapter 31). |
 | `slashCommands` | `true` | A list of commands when `/` is typed at the start of a line or after a space (chapter 8.1). Also a property. |
+| `symbolReplacements` | `true` | `->` made → and the other symbols as a space is typed after them (chapter 10.4). Also a property. |
 | `readOnly` | `false` | The document can be read, selected and copied, not changed (chapter 34). |
 | `revealSyntax` | `true` | Show the syntax at the caret. `false` never shows it. |
 | `revealUnfocused` | `false` | Show the syntax at the caret while the editor does not have the focus too. |
