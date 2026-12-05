@@ -1,5 +1,5 @@
 import { test, equal, ok } from './harness.js';
-import { parseMarkdown, flavorOf } from '../src/markdown/parser.js';
+import { parseMarkdown, flavorOf, withFlavor, flavorEdit } from '../src/markdown/parser.js';
 import { parseInlines } from '../src/markdown/inlines.js';
 
 // The tree in short: each block as "type" or "type(detail)", containers with their children in brackets.
@@ -24,10 +24,40 @@ function inlines(text) {
     return parseInlines(text).map(walk).join(' | ');
 }
 
+test('a front matter made to say a flavor: its line changed, added or taken out (MaxPad\'s FlavorTests, its aa59676)', () => {
+    equal(withFlavor('title: X\n', 'gfm'), 'title: X\nmarkdown: gfm\n', 'added after its last line');
+    equal(withFlavor('title: X\n\n', 'gfm'), 'title: X\nmarkdown: gfm\n', 'after its last line that is not empty');
+    equal(withFlavor('', 'commonmark'), 'markdown: commonmark', 'an empty one: the line alone');
+    equal(withFlavor('title: X\nmarkdown: gfm\nauthor: Y\n', 'commonmark'), 'title: X\nmarkdown: commonmark\nauthor: Y\n',
+        'changed where it is');
+    equal(withFlavor('title: X\nmarkdown: gfm\nauthor: Y\n', 'maxmark'), 'title: X\nauthor: Y\n', 'MaxPad\'s own: taken out');
+    equal(withFlavor('title: X\n', 'maxmark'), 'title: X\n', 'and none to take out');
+    // (the edit of the document: between the fences; a front matter made at the top, or taken out when left empty)
+    const made = (source, flavor) => {
+        const edit = flavorEdit(source, flavor);
+        return edit && source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+    };
+    equal(made('---\ntitle: X\n---\n\nText', 'gfm'), '---\ntitle: X\nmarkdown: gfm\n---\n\nText');
+    equal(made('Text', 'commonmark'), '---\nmarkdown: commonmark\n---\n\nText', 'none: one at the top, a blank line after');
+    equal(made('\nText', 'gfm'), '---\nmarkdown: gfm\n---\n\nText', 'no second blank line');
+    equal(made('', 'gfm'), '---\nmarkdown: gfm\n---\n', 'an empty document');
+    equal(made('---\nmarkdown: gfm\n---\n\n\nText', 'maxmark'), 'Text', 'left empty: taken out, with the blank lines');
+    equal(made('---\ntitle: X\nmarkdown: gfm\n---\nText', 'maxmark'), '---\ntitle: X\n---\nText');
+    equal([flavorEdit('---\nmarkdown: gfm\n---\nText', 'gfm'), flavorEdit('Text', 'maxmark')], [null, null],
+        'what it says already: no edit');
+    for (const flavor of ['gfm', 'commonmark', 'maxmark']) {
+        equal(flavorOf(made('---\ntitle: X\n---\n\nText', flavor) ?? ''), flavor, `${flavor}: read back`);
+    }
+});
+
 test('a document read in the flavor its front matter names (MaxPad\'s, markdown: gfm or commonmark)', () => {
     equal([flavorOf('---\nmarkdown: gfm\n---\nx'), flavorOf('---\ntitle: t\nmarkdown: "CommonMark"\n---\n'),
         flavorOf("---\nmarkdown: 'GFM'\n---"), flavorOf('---\nmarkdown: other\n---\nx'), flavorOf('markdown: gfm')],
         ['gfm', 'commonmark', 'gfm', 'maxmark', 'maxmark'], 'any case, bare or quoted; else MaxPad\'s own');
+    equal([flavorOf('---\nmarkdown: gfm # for GitHub\n---\n'), flavorOf('---\nmarkdown: gfm2\n---\n'),
+        flavorOf('---\n---\nmarkdown: gfm\n---\n'), flavorOf('---\nmarkdown: gfm\n'), flavorOf('---\n...\n---\nmarkdown: gfm')],
+    ['gfm', 'maxmark', 'maxmark', 'maxmark', 'maxmark'],
+    'a comment after it; a name it does not know; the front matter as the parser reads it: none after a rule, nor unclosed');
     const extras = '\n\n==h== ++u++ ~~s~~ ~b~ ^p^ *e*';
     const of = (flavor) => {
         const doc = parseMarkdown(`---\nmarkdown: ${flavor}\n---${extras}\n\n| a | b |\n| - | - |\n| 1 | 2 |`);

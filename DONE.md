@@ -1329,3 +1329,13 @@ MaxMark's "Markdown Flavor: Written by It": the commands that would write marks 
 Done on 2026-12-05, as MaxMark's `a8d914b` (MarkPad's manual says the same of MarkPad). `MarkdownEditor` has `flavor` (the document's: 'gfm', 'commonmark' or 'maxmark') and `hasMarks(name)`; `toggleInline`, `setBlockType('task')` and `insertTable` do nothing for the marks the flavor has not (GitHub's: highlight, underline, sub, sup; CommonMark's: strike, table and task too). The toolbar shows those buttons disabled and the `/` list leaves them out. WebMark's toolbar, its Format, Insert, Paragraph and Table menus, and its paragraph type box (Task List) turn them off. A paste of HTML writes the flavor's marks alone (`markersOf` gives the flavor; the `Writer`): in CommonMark a table is a paragraph of each row, cells between ` | `. Rows between tabs make no table in CommonMark.
 
 Tests: editor (the toolbar, the commands and the `/` list in each flavor), html (each flavor's marks, CommonMark's table), commands (rows as text in CommonMark). All suites pass with `?steps=150`. WebMark's menus, toolbar and type box looked at in the browser pane, in a CommonMark document. Tried in Chrome only.
+
+## [DONE] Markdown Flavor: Shown and Chosen in Properties (MaxMark `aa59676`)
+
+MaxMark's "Markdown Flavor: Chosen in Properties": File > Properties shows the document's flavor and changes it. WebMark's.
+
+Done on 2026-12-05, as MaxMark's `aa59676` (MarkPad's manual says the same of MarkPad). WebMark's File > Properties shows the document's flavor as **Written in** (WebMark's own, GitHub's (gfm), CommonMark alone (commonmark)), and OK with another chosen writes it into the front matter: one step of Undo, with the selection kept on its text. It is off in a read-only document and in the raw view. The dialog now has Cancel beside OK. The writing is `withFlavor(yaml, flavor)` and `flavorEdit(source, flavor)` in `parser.js` (MaxMark's `MarkdownFlavors.WithFlavor` with its `FrontMatterSource.Edit`), exported with `flavorOf` from `src/index.js`.
+
+Where it differs: MaxMark chooses the flavor beside its Properties' front matter box, which WebMark has never had; WebMark writes the line on OK alone. Also `flavorOf` now reads as MaxMark's does: the front matter as the parser reads it (part 1's regex found a "front matter" after a `---` rule), and a comment after the line, and names with digits.
+
+Tests: parser (MaxMark's FlavorTests cases, the front matter's edges). All suites pass with `?steps=150`. The dialog was tried in the browser pane: GitHub's chosen adds the front matter in the document's CRLF, Undo takes it back, WebMark's own takes it out again. Tried in Chrome only.

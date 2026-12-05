@@ -1285,6 +1285,8 @@ markdown: gfm
 ---
 ```
 
+WebMark's **File > Properties...** shows it too, as **Written in**: choose another and OK, and the line is written in the front matter, one step of Undo. WebMark's own takes the line out, and the front matter with it where nothing else is left in it; a document with no front matter gets one at its top. MaxMark and MarkPad show it in their Properties as well, beside the front matter's box, which WebMark has not.
+
 In such a document, the commands that would write marks its flavor does not have are off, in the toolbar, in the list that `/` opens, and in WebMark's menus and its paragraph type box: in GitHub's, Highlight, Underline, Subscript and Superscript; in CommonMark, Strikethrough, the table and the task list too. What you paste from a web page, Word or a mail program is written with the marks the flavor has, the rest as plain text: in CommonMark, a table becomes a paragraph for each of its rows, its cells between ` | `, and rows copied from a spreadsheet are pasted as the text they are. MaxMark and MarkPad do the same.
 
 **HTML** in a document is kept and shown as written, in its own color, not rendered: a block

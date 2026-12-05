@@ -70,14 +70,88 @@ export function parseMarkdown(source) {
 /**
  * The Markdown a document says it is written in (MaxPad's flavors, its f798228; its user's answer (a) of "Markdown Flavor
  * per Document"): `markdown: gfm` in its front matter is GitHub's, with GitHub's extensions alone (pipe tables, task
- * lists, ~~strikethrough~~), `markdown: commonmark` CommonMark with none; any case, bare or quoted. Any other value, or
- * none, is MaxPad's own: 'maxmark', every extension. The front matter is front matter in every flavor.
+ * lists, ~~strikethrough~~), `markdown: commonmark` CommonMark with none; any case, bare or quoted, a comment after it.
+ * Any other value, or none, is MaxPad's own: 'maxmark', every extension. The front matter is front matter in every
+ * flavor, and is read as the parser reads it (`frontMatter`): the first line that says a flavor in it says it.
  */
 export function flavorOf(source) {
-    const front = /^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(source);
-    const line = front && /^markdown[ \t]*:[ \t]*(["']?)([A-Za-z]+)\1[ \t]*$/m.exec(front[1]);
-    const name = line?.[2].toLowerCase();
-    return name === 'gfm' || name === 'commonmark' ? name : 'maxmark';
+    const front = frontMatterIn(source);
+    if (!front) return 'maxmark';
+    for (const line of source.slice(front.first, front.closing).split('\n')) {
+        const said = FLAVOR_LINE.exec(line);
+        if (said) return flavorNamed(said[2]);
+    }
+    return 'maxmark';
+}
+
+// (a key of the front matter's top level, its value bare or in quotes, a comment after it: MaxPad's MarkdownFlavors.Said)
+const FLAVOR_LINE = /^markdown[ \t]*:[ \t]*(['"]?)([A-Za-z][A-Za-z0-9_-]*)\1[ \t]*(?:#.*)?$/;
+
+const flavorNamed = (name) => {
+    const lower = name.toLowerCase();
+    return lower === 'gfm' || lower === 'commonmark' ? lower : 'maxmark';
+};
+
+// The front matter `source` starts with, as `frontMatter` reads it: `first`, where its YAML starts (the line after the
+// opening fence); `closing`, where the closing fence's line starts; `end`, where that line ends. Null for none.
+function frontMatterIn(source) {
+    if (!/^---[ \t]*\n/.test(source)) return null;
+    const first = source.indexOf('\n') + 1;
+    for (let start = first; ;) {
+        const next = source.indexOf('\n', start), end = next < 0 ? source.length : next;
+        if (/^(?:---|\.\.\.)[ \t]*$/.test(source.slice(start, end))) {
+            return start === first ? null : { first, closing: start, end }; // (nothing between: a rule, as Markdig's)
+        }
+        if (next < 0) return null;
+        start = next + 1;
+    }
+}
+
+/**
+ * The YAML of a front matter (lines ended by "\n") made to say `flavor` (MaxPad's MarkdownFlavors.WithFlavor, its
+ * aa59676, "Markdown Flavor: Chosen in Properties"): its `markdown:` line changed, or added after its last line that is
+ * not empty, or taken out for MaxPad's own, 'maxmark', which no line says; its other lines as they are.
+ */
+export function withFlavor(yaml, flavor) {
+    const name = flavor === 'gfm' || flavor === 'commonmark' ? flavor : null;
+    const ended = yaml.endsWith('\n');
+    const lines = yaml.split('\n');
+    if (ended) lines.pop(); // (what follows the last line ending: nothing)
+    const at = lines.findIndex((line) => FLAVOR_LINE.test(line));
+    if (at >= 0) {
+        if (name === null) lines.splice(at, 1);
+        else lines[at] = `markdown: ${name}`;
+    } else if (name !== null) {
+        while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+        lines.push(`markdown: ${name}`);
+    }
+    return lines.join('\n') + (ended && lines.length > 0 ? '\n' : '');
+}
+
+/**
+ * The edit that makes the front matter of `source` (lines joined by "\n") say `flavor`, as MaxPad's File > Properties
+ * makes it (its aa59676, with its FrontMatterSource.Edit): `{ start, end, text }`, [start, end) of the source replaced by
+ * `text`; null where it says that already. The YAML between the fences is changed (`withFlavor`); a front matter left
+ * with nothing in it is taken out, with the blank lines after it; a document with none gets one at its top, with a blank
+ * line between it and the text.
+ */
+export function flavorEdit(source, flavor) {
+    const front = frontMatterIn(source);
+    const yaml = front ? source.slice(front.first, front.closing) : '';
+    const after = withFlavor(yaml.replace(/\n+$/, ''), flavor);
+    const lines = after.trim() ? after.replace(/\n+$/, '').split('\n') : [];
+    let edit;
+    if (front && lines.length === 0) {
+        let to = front.end;
+        while (source[to] === '\n') to++;
+        edit = { start: 0, end: to, text: '' };
+    } else if (front) {
+        edit = { start: front.first, end: front.closing, text: lines.join('\n') + '\n' };
+    } else if (lines.length > 0) {
+        const text = `---\n${lines.join('\n')}\n---\n`;
+        edit = { start: 0, end: 0, text: source.length > 0 && source[0] !== '\n' ? text + '\n' : text };
+    }
+    return !edit || source.slice(edit.start, edit.end) === edit.text ? null : edit;
 }
 
 /**

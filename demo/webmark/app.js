@@ -15,7 +15,7 @@
 // `setHighlights` for the matches.
 
 import {
-    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable,
+    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, flavorEdit,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -328,8 +328,14 @@ async function openHelp(name, address, readOnly) {
     return undefined;
 }
 
+// (the Markdown a document can be written in, as File > Properties names it: MaxMark's "Markdown Flavor: Chosen in
+// Properties", its aa59676, and MarkPad's)
+const FLAVOR_NAMES = [
+    ['maxmark', `${APP_NAME}'s own`], ['gfm', 'GitHub\'s (gfm)'], ['commonmark', 'CommonMark alone (commonmark)'],
+];
+
 async function properties() {
-    const doc = active, view = doc.editor.view;
+    const doc = active, editor = doc.editor, view = editor.view;
     const { characters, words } = countsOf(shownTextOf(view));
     const rows = [
         ['Name', doc.name],
@@ -340,11 +346,29 @@ async function properties() {
         ['Words', words.toLocaleString('en-US')],
         ['Characters', characters.toLocaleString('en-US')],
         ['Unsaved changes', isDirty(doc) ? 'Yes' : 'No'],
-        ['Read-only', doc.editor.readOnly ? 'Yes' : 'No'],
+        ['Read-only', editor.readOnly ? 'Yes' : 'No'],
     ];
-    await showDialog({
-        title: 'Properties', content: tableOf(['Property', 'Value'], rows), buttons: [{ label: 'OK', value: 'ok' }],
+    // Written in: the document's flavor, as its front matter's `markdown:` line says; OK writes the one chosen there,
+    // one step of Undo (MaxMark's, where it is chosen beside the front matter's box, which WebMark has not). Off in a
+    // read-only document and in the raw view, whose text is the source as it is.
+    const flavorBox = el('select');
+    for (const [value, label] of FLAVOR_NAMES) flavorBox.append(new Option(label, value));
+    flavorBox.value = editor.flavor;
+    flavorBox.disabled = editor.readOnly || editor.rawMode;
+    const field = el('label', 'dialog-field');
+    field.append(el('span', null, 'Written in'), flavorBox);
+    const content = el('div');
+    content.append(tableOf(['Property', 'Value'], rows), field);
+    const answer = await showDialog({
+        title: 'Properties', content, buttons: [{ label: 'OK', value: 'ok' }, { label: 'Cancel', value: '' }],
     });
+    if (answer !== 'ok' || flavorBox.disabled || doc.editor !== editor) return;
+    const edit = flavorEdit(editor.controller.state.source, flavorBox.value);
+    if (!edit) return;
+    const { anchor, caret } = editor.selection, delta = edit.text.length - (edit.end - edit.start);
+    const moved = (at) => (at < edit.start ? at : at >= edit.end ? at + delta : Math.min(at, edit.start + edit.text.length));
+    editor.controller.replace(edit.start, edit.end, edit.text, moved(caret));
+    editor.select(moved(anchor), moved(caret));
 }
 
 // (leaving the page with unsaved changes: the browser asks)
