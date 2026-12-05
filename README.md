@@ -96,6 +96,7 @@ of one). The options, all optional:
 | `showParagraphTypes` | Each paragraph's type (Heading 1, Bullet, Code...) in the gutter. |
 | `showOutline` | Collapsible headings: triangles beside them fold what they head (off). |
 | `screenReader` | `'auto'` (on with a mouse, off on a touch screen), `'on'` or `'off'`: the text at the caret given to a screen reader. |
+| `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
 
 What a page reads and calls:
 
@@ -122,6 +123,7 @@ What a page reads and calls:
 | `showParagraphNumbers` | The gutter's paragraph numbers on or off (the toolbar's # button). |
 | `showParagraphTypes` | The gutter's paragraph types on or off (the toolbar's button beside #). |
 | `showOutline` | Collapsible headings on or off (yours to offer: the default toolbar has no button). |
+| `typewriterScrolling` | Typewriter scrolling on or off. |
 | `collapseAll()`, `expandAll()` | Fold every heading, or open them all. |
 | `paragraphNumber` | The caret's paragraph's number, as the gutter shows it: for a status bar. |
 | `theme`, `zoom` | Change the look, or the scale, at any time. |

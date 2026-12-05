@@ -147,7 +147,8 @@ export class MarkdownEditor extends EventTarget {
      *   address; window.prompt by default), rawMode (start in the raw Markdown view), showParagraphNumbers (each
      *   paragraph's number in a gutter left of the text), showParagraphTypes (each paragraph's type there),
      *   showOutline (headings that can be collapsed: the marks beside them there that fold what they head; false by
-     *   default, the page's to offer), screenReader ('auto', the default, 'on' or 'off': `screenReader`) }
+     *   default, the page's to offer), screenReader ('auto', the default, 'on' or 'off': `screenReader`),
+     *   typewriterScrolling (the caret's line held at the middle as you type: `typewriterScrolling`; false by default) }
      */
     constructor(target, options = {}) {
         super();
@@ -173,6 +174,7 @@ export class MarkdownEditor extends EventTarget {
                 (this.options.showParagraphTypes ? GutterContent.StyleNames : GutterContent.None) |
                 (this.options.showOutline === true ? GutterContent.Outline : GutterContent.None),
             padding: this.options.padding ?? [16, 24, 24, 24],
+            typewriterScrolling: this.options.typewriterScrolling === true,
         });
         if (this.options.imageBase) this.imageBase = this.options.imageBase;
         this.controller = new MarkdownController(this.view, {
@@ -344,6 +346,19 @@ export class MarkdownEditor extends EventTarget {
 
     get imageBase() {
         return this._imageBase;
+    }
+
+    /**
+     * Typewriter scrolling (MaxPad's View > Typewriter Scrolling): while it is on, typing and the keys that move the caret
+     * hold its line at the middle of the editor, and the document has room below its end for its last line to come there.
+     * A click or the wheel scrolls as before. Off by default.
+     */
+    get typewriterScrolling() {
+        return this.view.typewriterScrolling;
+    }
+
+    set typewriterScrolling(on) {
+        this.view.typewriterScrolling = !!on;
     }
 
     /** Each paragraph's number in a gutter left of the text (MaxPad's View > Paragraph Numbers). Off by default. */

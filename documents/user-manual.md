@@ -1380,6 +1380,12 @@ Text...
 The zoom goes from 25% to 500%. It scales the document, not the toolbar or the rest of the
 page; the browser's own page zoom is not touched by Ctrl and the wheel over the document.
 
+**Typewriter scrolling** holds the line you are writing at the middle of the editor: as you
+type, and as the arrow keys and the other keys move the caret, the document scrolls so that
+the caret's line stays there, the last line of the document too. A click or the mouse wheel
+scrolls as usual, and the next key brings the line back. It is off unless the page turns it
+on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
+
 ## 26. Keyboard reference
 
 **Formats and paragraphs**
@@ -1484,6 +1490,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `showParagraphTypes` | `false` | Each paragraph's type, left of the text. |
 | `showOutline` | `false` | Collapsible headings: the triangles beside them (chapter 24). |
 | `screenReader` | `'auto'` | Screen reader mode (chapter 8): `'on'`, `'off'`, or `'auto'`, on with a mouse and off on a touch screen. Also a property. |
+| `typewriterScrolling` | `false` | The caret's line held at the middle as you type (chapter 25). Also a property. |
 | `rawMode` | `false` | Start in the raw Markdown view. |
 | `imageBase` | the page | The URL that relative picture addresses are read from (chapter 33). |
 | `openLinks` | `true` | Ctrl+click opens a web or e-mail link in a new tab. |
@@ -1506,7 +1513,7 @@ const notes = new MarkdownEditor('#notes', {
 
 Most options are properties too, which can be changed at any time: `readOnly`, `theme`,
 `imageBase`, `rawMode`, `showFormattingMarks`, `showParagraphNumbers`,
-`showParagraphTypes`, `showOutline`, `toolbarItems` (the toolbar) and `zoom`.
+`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `toolbarItems` (the toolbar) and `zoom`.
 
 ```js
 editor.readOnly = true;

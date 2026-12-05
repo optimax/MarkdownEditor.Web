@@ -41,7 +41,7 @@ const SETTINGS_KEY = 'webmark-settings';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
-    sideWidth: 260,
+    sideWidth: 260, typewriter: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -97,6 +97,7 @@ function applyViewSettings(editor) {
     editor.showParagraphNumbers = settings.numbers;
     editor.showParagraphTypes = settings.types;
     if (editor.showOutline !== settings.outlineMarks) editor.showOutline = settings.outlineMarks;
+    editor.typewriterScrolling = settings.typewriter;
 }
 
 /** Opens a document in a tab of its own, and brings it to the front. */
@@ -108,7 +109,7 @@ function createDoc(file) {
         markdown: text, toolbar: false, theme: editorTheme(), readOnly, imageBase: imageBase ?? undefined,
         prompt: (question, value) => ask(question, value),
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
-        showOutline: settings.outlineMarks,
+        showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
     });
     const doc = {
         name, handle, encoding, source, editor, host, ending: null, savedEnding: null, savedVersion: editor.version,
@@ -1190,6 +1191,7 @@ const MENUS = [
             keep({ centered: !settings.centered });
             applyTheme();
         }, { checked: () => settings.centered }),
+        switchOf('Type_writer Scrolling', 'typewriter'),
         '-',
         item('Raw _Markdown Toggle', () => ed().toggleRawMode(), { key: 'Ctrl+Shift+E', checked: () => ed().rawMode }),
         item('WYSIWYG _View', () => (ed().rawMode = false), { checked: () => !ed().rawMode }),

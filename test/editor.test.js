@@ -871,6 +871,42 @@ test('a paste of formatted text is Markdown in the document\'s marks; Paste as P
     checkView(editor);
 });
 
+test('typewriter scrolling holds the caret\'s line at the middle, the last one too; off, as before', async () => {
+    // (MaxPad's View > Typewriter Scrolling, its user's answers of 2026-12-03)
+    const source = Array.from({ length: 200 }, (_, i) => `paragraph ${i + 1}`).join('\n\n');
+    const editor = makeEditor(source);
+    const view = editor.view;
+    const fromMiddle = () => {
+        const box = view.scroller.getBoundingClientRect();
+        const rect = view.getCaretRect(view.caret);
+        return Math.round(rect.top + rect.height / 2 - box.top - view.scroller.clientHeight / 2);
+    };
+    const pageHeight = () => view.page.getBoundingClientRect().height;
+    const off = pageHeight();
+    editor.select(source.indexOf('paragraph 2'));
+    await press(editor, 'ArrowDown');
+    ok(fromMiddle() < -20, `off: a key leaves the line where it is, near the top (${fromMiddle()} from the middle)`);
+    editor.typewriterScrolling = true;
+    equal(Math.round(pageHeight() - off), Math.floor(view.scroller.clientHeight / 2), 'half the view of room below the end');
+    editor.select(source.indexOf('paragraph 50'));
+    ok(Math.abs(fromMiddle()) <= 2, `a jump: at the middle (${fromMiddle()})`);
+    await press(editor, 'ArrowDown');
+    ok(Math.abs(fromMiddle()) <= 2, `a key: at the middle (${fromMiddle()})`);
+    await type(editor, 'x');
+    ok(Math.abs(fromMiddle()) <= 2, `typing: at the middle (${fromMiddle()})`);
+    editor.select(editor.value.length);
+    ok(Math.abs(fromMiddle()) <= 2, `the last line, at the middle too (${fromMiddle()})`);
+    editor.typewriterScrolling = false;
+    equal(Math.round(pageHeight()), Math.round(off), 'off: no room below the end');
+    editor.select(source.indexOf('paragraph 2'));
+    await press(editor, 'ArrowDown');
+    ok(fromMiddle() < -20, `off again: near the top (${fromMiddle()})`);
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const given = new MarkdownEditor(stage, { markdown: 'a', toolbar: false, typewriterScrolling: true });
+    equal([given.typewriterScrolling, given.view.typewriterScrolling], [true, true], 'the option');
+});
+
 test('Shift+Delete with a clipboard that refuses: the page is told, and nothing is taken out', async () => {
     const editor = makeEditor('one two');
     let told = 0;

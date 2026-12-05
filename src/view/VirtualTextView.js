@@ -229,6 +229,7 @@ export class VirtualTextView extends EventTarget {
         this._styleProvider = options.styleProvider ?? null;
         this.editRecorder = options.editRecorder ?? null;
         this._readOnly = !!options.readOnly;
+        this._typewriter = !!options.typewriterScrolling;
         this.acceptsTab = !!options.acceptsTab;
         this._padding = sides(options.padding ?? [12, 16, 12, 16]);
         this._wordWrap = options.wordWrap !== false;
@@ -319,6 +320,24 @@ export class VirtualTextView extends EventTarget {
     set readOnly(value) {
         this._readOnly = !!value;
         this.input.readOnly = this._readOnly;
+        this._drawOverlay();
+    }
+
+    /**
+     * Typewriter scrolling (MaxPad's View > Typewriter Scrolling, its user's answers of 2026-12-03, and the WPF control's
+     * `TypewriterScrolling`): while it is on, typing, the keys that move the caret and a jump to a place (`setCaret`,
+     * `select`, `scrollIntoView`) hold the caret's line at the middle of what can be seen, and the document has half that
+     * height of room below its end, so that its last line comes there too. A click or the wheel scrolls as before, and
+     * the next key brings the line back. Off by default.
+     */
+    get typewriterScrolling() {
+        return this._typewriter;
+    }
+
+    set typewriterScrolling(value) {
+        if (!!value === this._typewriter) return;
+        this._typewriter = !!value;
+        this._layout();
         this._drawOverlay();
     }
 
@@ -860,6 +879,9 @@ export class VirtualTextView extends EventTarget {
     _caretMoved(scroll) {
         this._typingFormat = null;
         if (scroll && this.caret) this._scrollToPosition(this.caret, 'nearest');
+        // (in a host's batch, again when it ends: what it changes round the caret -- the syntax shown there -- is laid
+        // out then, and may move the caret's line, which typewriter scrolling holds at the middle)
+        if (scroll && this._deferrals > 0) this._scrollPending = true;
         this._drawOverlay();
         this.preferredX = this._caretRect(this.caret)?.left ?? this.preferredX;
         this._selectionChanged();
@@ -1516,7 +1538,10 @@ export class VirtualTextView extends EventTarget {
             this._render(first, last);
             const changed = this._measure(first, last);
             this._ensureTops();
-            this.page.style.height = this._padTop + this._totalHeight + this._padBottom + 'px';
+            // (with typewriter scrolling, half of what can be seen as room below the end, for the last line to come to the
+            // middle)
+            const room = this._typewriter ? Math.floor(viewHeight / 2) : 0;
+            this.page.style.height = this._padTop + this._totalHeight + this._padBottom + room + 'px';
             this.content.style.top = this._padTop + this.tops[first] + 'px';
             if (!changed) break;
             if (viewTop > 0) {
@@ -1794,6 +1819,7 @@ export class VirtualTextView extends EventTarget {
     }
 
     _scrollToPosition(position, mode) {
+        if (mode === 'nearest' && this._typewriter) mode = 'middle'; // (the caret's line held at the middle)
         this._ensureRendered(position.paragraph);
         let rect = this._caretRect(position);
         const scroller = this.scroller;
@@ -1813,6 +1839,15 @@ export class VirtualTextView extends EventTarget {
         if (Math.abs(target - scroller.scrollTop) > 0.5) {
             scroller.scrollTop = Math.max(0, target);
             this._layout();
+            // (the middle, again where laying out the paragraphs round it moved the line: their heights were estimates)
+            for (let round = 0; mode === 'middle' && round < 4; round++) {
+                rect = this._caretRect(position);
+                if (!rect) break;
+                const again = Math.max(0, rect.top - view / 2 + rect.height / 2);
+                if (Math.abs(again - scroller.scrollTop) < 0.5) break;
+                scroller.scrollTop = again;
+                this._layout();
+            }
         }
         const left = rect.left + this.page.offsetLeft;
         if (left < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - 20);

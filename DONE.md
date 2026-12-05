@@ -1127,3 +1127,19 @@ Done (Claude, 2026-12-05), as MaxMark's `08ba889`:
 - **Tests:** `test/html.test.js` (new: MaxMark's cases, and the escaping) and the editor's (a paste with HTML, one with HTML of words alone, Paste, Paste as Plain Text and Ctrl+Shift+V through a clipboard given to the view).
 
 Checked: `test/index.html?steps=150`, 145 passed, 0 failed (Chrome, the Claude desktop app's browser pane). **Not tried by hand:** a page copied and pasted with the real clipboard, which the browser pane does not give a page (Ctrl+A, Ctrl+C on the test page and Ctrl+V in WebMark pasted nothing); nor from Word, Google Docs or a mail program. Their HTML in the tests is MaxMark's, written after what they put on the clipboard.
+
+## [DONE] Typewriter Scrolling (MaxMark `24f0ab6`)
+
+MaxMark's "Typewriter Scrolling" (answers A1 and A2): View > Typewriter Scrolling holds the caret's line at the middle of the window. An option of the editor's, and WebMark's View menu.
+
+
+Done (Claude, 2026-12-05), as MaxMark's `24f0ab6` (answers A1 (a), a command of its own):
+
+- **The view's `typewriterScrolling`** (and the editor's option and property, off by default, as the WPF control's): typing, the keys that move the caret and a jump to a place (`select`, `setCaret`, `scrollIntoView`) hold the caret's line at the middle of the editor; the page has half the editor's height of room below the end, so that the last line comes to the middle too. A click and the wheel scroll as before; the next key brings the line back.
+- **Found on the way:** a caret moved in a host's `batch` (the controller's `select`) was scrolled before the batch laid out the syntax it shows at the caret, which moved the line by a part of one: it is scrolled to again when the batch ends, and the middle is scrolled to again where laying out the paragraphs round it moved the line.
+- **WebMark:** View > Type_writer Scrolling, after Center Document (MaxMark's is after Focus Mode, which WebMark has not), remembered with the other view settings.
+- Pro in MaxMark; here as the parent task guessed, the web editor having no Pro.
+- The user manual (chapters 25 and 27), `README.md` and `documents/how-the-editor-works.md` (sections 4.8, 11 and 13) say so.
+- **Test:** the editor's (a jump, a key and typing at the middle, the last line too, the room below the end; off, a key leaving the line near the top).
+
+Checked: `test/index.html`, 146 passed, 0 failed (Chrome, the Claude desktop app's browser pane). In WebMark, by hand: View > Typewriter Scrolling, a click in the first paragraph and Down twelve times: the caret's heading at the middle of the editor. Not tried: other browsers, a long document typed in.

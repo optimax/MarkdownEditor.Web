@@ -41,10 +41,6 @@ Not taken, and why:
 
 **Recommended: (a).** Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
 
-## Typewriter Scrolling (MaxMark `24f0ab6`)
-
-MaxMark's "Typewriter Scrolling" (answers A1 and A2): View > Typewriter Scrolling holds the caret's line at the middle of the window. An option of the editor's, and WebMark's View menu.
-
 ## Counts of the Selection's Words (MaxMark `85e2d78`)
 
 MaxMark's "Counts of the Selection" (answers A1 and A2): the status bar counts the document's words, and while text is selected the selection's words and characters ("56 of 1,234 words"). WebMark counts the selection's characters and not its words.
