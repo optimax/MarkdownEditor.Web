@@ -48,9 +48,10 @@ function joinParagraphs(state, first, second, from = second.contentStart) {
 /**
  * The range a selection takes of the source when it is deleted, cut or copied: a construct whose text the selection takes
  * all of is taken with its syntax (selecting "bold" in **bold** takes the asterisks too), and a selection from the start
- * of a paragraph's text takes what its block puts in front of it ("# ", "- "). Such a selection that ends in what the
- * block of a later paragraph puts in front of its text, or at the start of that text, takes the lines before that
- * paragraph whole and nothing of it: its marker stays (`taken`).
+ * of a paragraph's text that takes its whole text and its end -- it ends at the start of a later line, or in what the
+ * block of a later paragraph puts in front of its text, or at the start of that text -- takes the lines before there
+ * whole, what the block puts in front of the text ("# ", "- ") with them, and nothing of the later paragraph: its
+ * marker stays (`taken`). A selection of less takes only what it selects.
  */
 export function selectedRange(state, selection) {
     const { a, b } = taken(state, selection);
@@ -60,10 +61,13 @@ export function selectedRange(state, selection) {
 /**
  * What a selection takes (`selectedRange`), and whether it is from the start of a text: `{ a, b, fromText }`. It is,
  * when it starts at the start of the text of a paragraph or a heading -- or inside what the block puts in front of that
- * text, or after a delimiter that opens the text and goes with it -- and takes some of the text: then it takes what is
- * in front of the text too, from the start of its line, and ends where `beforeALaterText` says. A selection from the
- * very start of its line is taken as it is, with a later paragraph's marker if it reaches past one: the marker shown
- * at the caret is text selected like any other. These are the conditions of MaxPad's `Deletion` (the user,
+ * text, or after a delimiter that opens the text and goes with it -- and takes its whole text and its end: it ends,
+ * where `beforeALaterText` says, at the start of a line after the paragraph's last. Then it takes what is in front of
+ * the text too, from the start of its line. A selection that takes less is taken as it is: `# «Title »here` leaves
+ * `# here`, a heading (MaxPad's rule, its user's "Only take as much text as is actually selected", 2026-12-03, its
+ * revert `df06bf5` of the rule it had taken from here; this editor's user's answer (a), 2026-12-05). A selection from
+ * the very start of its line is taken as it is, with a later paragraph's marker if it reaches past one: the marker
+ * shown at the caret is text selected like any other. These are the conditions of MaxPad's `Deletion` (the user,
  * 2026-12-02: "Do what MaxMark and MarkPad are doing").
  */
 function taken(state, selection) {
@@ -86,7 +90,12 @@ function taken(state, selection) {
     if (!first || !isTextKind(first) || from <= first.start || a > first.contentStart || b <= first.contentStart) {
         return { a, b, fromText: false };
     }
-    return { a: first.start, b: beforeALaterText(state, first, b), fromText: true };
+    // (the paragraph's whole text and its end: to the start of a line after its last)
+    const end = beforeALaterText(state, first, b);
+    if (end <= state.lineEnd(first.lastLine) || state.lineStart(state.lineAt(end)) !== end) {
+        return { a, b, fromText: false };
+    }
+    return { a: first.start, b: end, fromText: true };
 }
 
 /**

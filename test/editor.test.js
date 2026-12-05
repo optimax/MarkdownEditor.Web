@@ -106,26 +106,33 @@ test('a position of the view and its offset in the Markdown (offsetAt, positionA
     equal(editor.positionAt(3), { paragraph: 0, index: 3 });
 });
 
-test('Delete over a selection from an item\'s start of text sets what is left apart, and undo takes it back', async () => {
+test('Delete over a selection from an item\'s start of text takes only what it selects, and undo takes it back', async () => {
+    // (MaxPad's rule since its df06bf5, this editor's user's answer (a), 2026-12-05)
     const start = '- a\n- b c';
     for (const key of ['Delete', 'Backspace']) {
         const editor = makeEditor(start);
         editor.select(6, 8); // ("b ", from the start of the second item's text)
         await press(editor, key);
-        equal(editor.value, '- a\n\nc', `${key}: "c" a paragraph of its own, not more of the item above`);
-        equal(editor.selection, { anchor: 5, caret: 5 }, 'the caret at the start of what is left');
-        equal(editor.blockType, 'paragraph');
+        equal(editor.value, '- a\n- c', `${key}: "c" still the item's text`);
+        equal(editor.selection, { anchor: 6, caret: 6 }, 'the caret at the start of what is left');
+        equal(editor.blockType, 'bullet');
         checkView(editor);
         editor.undo();
         equal([editor.value, editor.selection], [start, { anchor: 6, caret: 8 }], 'one undo: the items, and the selection');
         editor.redo();
-        equal(editor.value, '- a\n\nc');
+        equal(editor.value, '- a\n- c');
         checkView(editor);
     }
+    // (from the start of the line, the marker with it: what is left is set apart from the item above)
     const editor = makeEditor(start);
+    editor.select(4, 8);
+    await press(editor, 'Delete');
+    equal(editor.value, '- a\n\nc', 'from the start of the line: "c" a paragraph of its own');
+    checkView(editor);
+    editor.undo();
     editor.select(6, 8);
     await press(editor, 'Enter');
-    equal(editor.value, '- a\n\n\nc', 'Enter: deleted as Delete does, then an empty paragraph before what is left');
+    equal(editor.value, '- a\n- \n- c', 'Enter: deleted as Delete does, then an item before what is left');
     checkView(editor);
     editor.undo();
     equal(editor.value, start, 'and one undo for both');

@@ -509,9 +509,8 @@ x ¦ y
 
 The same holds for copying: copying the selection above copies `**bold**` (chapter 22).
 
-A selection that begins at the start of a heading's text, or of a list item's, takes the
-heading's `#` marks or the item's marker with it when it is deleted, cut or copied, however
-much of the text it takes:
+A selection that begins at the start of a heading's text, or of a list item's, takes only
+what it selects: the heading's `#` marks and the item's marker stay.
 
 ```markdown
 # «Title »here
@@ -520,27 +519,12 @@ much of the text it takes:
 Delete:
 
 ```markdown
-¦here
+# ¦here
 ```
 
-a paragraph now. Text typed over such a selection replaces the selected text only, and the heading stays a heading.
-
-What is left is a paragraph of its own. Right under another paragraph or a list item, Markdown would read the line that is left as more of that one, so the editor puts an empty line before it:
-
-```markdown
-- one
-- «two »three
-```
-
-Delete:
-
-```markdown
-- one
-
-¦three
-```
-
-Enter and Shift+Enter over such a selection delete it the same way, and then make their break.
+a heading still. Cut and Copy take `Title `, and Enter and Shift+Enter over the selection
+delete it the same way, then make their break. Only a selection that takes the whole text and
+goes on to the next line takes the line whole, the marker with it (below).
 
 A selection that goes on to the start of the next paragraph's text leaves that paragraph as it is, with its marker. Shift+Down from the start of a list item's text selects the item, up to the start of the next item's text, and Delete then takes the item and leaves the next one an item:
 

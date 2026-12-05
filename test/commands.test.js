@@ -346,22 +346,32 @@ test('copying takes the syntax of what it takes whole', () => {
         return commands.copiedText(new MarkdownState(source), selection);
     };
     equal(copy('a **«bold»** c'), '**bold**');
-    equal(copy('# «Title»'), '# Title');
+    equal(copy('# «Title»'), 'Title'); // (the heading's text, not its end: only what is selected)
+    equal(copy('# «Title\n»'), '# Title\n'); // (its text and its end: the heading's line)
     equal(copy('a **b«ol»d** c'), 'ol');
 });
 
-test('a selection from the start of a heading\'s or an item\'s text takes the marker, however little it takes', () => {
-    // (this editor's rule, kept: the user, 2026-12-02, "As it is"; MaxPad took it only with the whole text and its end)
-    check(commands.deleteForward, '# «Title »here', '¦here');
-    check(commands.backspace, '- «one »two', '¦two');
-    check(commands.deleteSelection, 'a\n\n## «Ti»tle', 'a\n\n¦tle');
-    check(commands.enter, '# «Title »here', '\n¦here');
+test('a selection from the start of a heading\'s or an item\'s text takes only what it selects', () => {
+    // (MaxPad's rule, its user's "Only take as much text as is actually selected", its df06bf5 of 2026-12-03; this
+    // editor's user's answer (a), 2026-12-05: the marker goes only with the whole text and its end, the next test)
+    check(commands.deleteForward, '# «Title »here', '# ¦here');
+    check(commands.backspace, '- «one »two', '- ¦two');
+    check(commands.deleteSelection, 'a\n\n## «Ti»tle', 'a\n\n## ¦tle');
+    check(commands.enter, '# «Title »here', '\n# ¦here');
     const copy = (text) => {
         const { source, selection } = parse(text);
         return commands.copiedText(new MarkdownState(source), selection);
     };
-    equal(copy('# «Title »here'), '# Title ');
-    // (not from inside the text; and text typed over the selection replaces the selection only)
+    equal(copy('# «Title »here'), 'Title ');
+    equal(copy('- a\n- «b »c'), 'b ');
+    check(commands.deleteSelection, '- a\n- «b »c', '- a\n- ¦c');
+    check(commands.deleteSelection, '- a\n- [ ] «b »c', '- a\n- [ ] ¦c');
+    check(commands.deleteSelection, '> a\n> - «b »c', '> a\n> - ¦c');
+    check(commands.deleteSelection, 'x\n- «a\n- b »c', 'x\n- ¦c'); // (over two items, into the second's text)
+    check(commands.deleteSelection, '- «a\n- b»', '- ¦'); // (all of both texts, but not the end)
+    check(commands.deleteSelection, '> «q\n> »r', '> ¦r'); // (two lines of one paragraph)
+    check(commands.deleteSelection, 'a\n#«# Ti»tle', 'a\n#¦tle'); // (from inside the hashes: as it is)
+    check(commands.enter, '- a\n- «b »c', '- a\n- \n- ¦c');
     check(commands.deleteForward, '# T«itle »here', '# T¦here');
     const typed = (state, selection) => commands.insertText(state, selection, 'x');
     check(typed, '# «Title »here', '# x¦here');
@@ -369,18 +379,15 @@ test('a selection from the start of a heading\'s or an item\'s text takes the ma
 
 test('text left by a selection that took its paragraph\'s marker is set apart from a paragraph on the line above', () => {
     // (left right under a line of a paragraph, the text would be more of that paragraph, a lazy continuation line: a
-    // line ending goes before it. MaxPad's cases: DeleteTests, ASelectionFromTheStartOfTheText_TakesWhatIsInFrontOfIt)
+    // line ending goes before it. A selection from the very start of its line takes the marker, as it takes any text)
     const erase = commands.deleteSelection; // (Cut's, too)
     for (const command of [erase, commands.deleteForward, commands.backspace]) {
-        check(command, '- a\n- «b »c', '- a\n\n¦c');
-        check(command, 'a\n# «T»x', 'a\n\n¦x');
+        check(command, '- a\n«- b »c', '- a\n\n¦c');
+        check(command, 'a\n«# T»x', 'a\n\n¦x');
     }
-    check(erase, '- a\n- [ ] «b »c', '- a\n\n¦c'); // (after a task's box)
-    check(erase, '- a\n  - «b »c', '- a\n\n¦c'); // (an item of a list in the item above)
-    check(erase, '> a\n> - «b »c', '> a\n\n¦c'); // (in a quote: the line leaves it, and is set apart from it)
-    check(erase, 'a\n#«# Ti»tle', 'a\n\n¦tle'); // (from inside the hashes, shown at the caret)
-    check(erase, 'a\n«# Ti»tle', 'a\n\n¦tle'); // (from the start of the line)
-    check(erase, '- a\n«- b »c', '- a\n\n¦c');
+    check(erase, '- a\n«- [ ] b »c', '- a\n\n¦c'); // (a task's box with it)
+    check(erase, '- a\n  «- b »c', '- a\n  ¦c'); // (not from the start of the line: as it is)
+    check(erase, 'a\n«# Ti»tle', 'a\n\n¦tle');
     check(erase, 'x\n«- a\n- »b', 'x\n\n¦b'); // (and into the next item, past its marker: what is left of that one)
     // (a selection of the marker alone, shown at the caret: the user, 2026-12-02, asked whether the text it leaves
     // should be set apart as Backspace at the start of the item's text sets it, "Yes")
@@ -393,26 +400,25 @@ test('text left by a selection that took its paragraph\'s marker is set apart fr
     check(erase, '- a\n«- »', '- a\n¦'); // (no text is left)
     check(erase, '# A\n«- »b', '# A\n¦b'); // (nothing would continue a heading)
     check(erase, '«- »b', '¦b');
-    check(erase, 'x\n- «a\n- b »c', 'x\n\n¦c'); // (over two items: what is left of the second)
+    check(erase, 'x\n«- a\n- b »c', 'x\n\n¦c'); // (over two items: what is left of the second)
     // (nothing is put in where nothing would continue: after a heading, a blank line, code, a table, at the start)
-    check(erase, '# A\n# «B »c', '# A\n¦c');
-    check(erase, '- a\n\n- «b »c', '- a\n\n¦c');
-    check(erase, '> a\n>\n- «b »c', '> a\n>\n¦c');
-    check(erase, '```\nx\n```\n- «b »c', '```\nx\n```\n¦c');
-    check(erase, '| a |\n|---|\n- «b »c', '| a |\n|---|\n¦c');
-    check(erase, '| a |\n|---|\n| x |\n- «b »c', '| a |\n|---|\n| x |\n¦c');
-    check(erase, '> «q »r', '¦r');
-    check(erase, '> «q\n> »r', '¦r');
-    check(erase, '- [ ] «a »b', '¦b');
+    check(erase, '# A\n«# B »c', '# A\n¦c');
+    check(erase, '- a\n\n«- b »c', '- a\n\n¦c');
+    check(erase, '> a\n>\n«- b »c', '> a\n>\n¦c');
+    check(erase, '```\nx\n```\n«- b »c', '```\nx\n```\n¦c');
+    check(erase, '| a |\n|---|\n«- b »c', '| a |\n|---|\n¦c');
+    check(erase, '| a |\n|---|\n| x |\n«- b »c', '| a |\n|---|\n| x |\n¦c');
+    check(erase, '«> q »r', '¦r');
+    check(erase, '«- [ ] a »b', '¦b');
     // (nor where no text is left on the line, or the selection is from inside the text)
-    check(erase, '- a\n- «b»', '- a\n¦');
+    check(erase, '- a\n«- b»', '- a\n¦');
     check(erase, 'a\n# T«it»le', 'a\n# T¦le');
     // (Enter and Shift+Enter over the selection delete it as Delete does, then make their break)
-    check(commands.enter, '- a\n- «b »c', '- a\n\n\n¦c');
-    check(commands.softBreak, '- a\n- «b »c', '- a\n\n\\\n¦c');
-    // (text typed over it takes the selection's place only, the marker staying; Copy takes the marker, and no more)
-    check((state, selection) => commands.insertText(state, selection, 'x'), '- a\n- «b »c', '- a\n- x¦c');
-    const { source, selection } = parse('- a\n- «b »c');
+    check(commands.enter, '- a\n«- b »c', '- a\n\n\n¦c');
+    check(commands.softBreak, '- a\n«- b »c', '- a\n\n\\\n¦c');
+    // (text typed over it takes the selection's place only; Copy takes what is selected, the marker with it)
+    check((state, selection) => commands.insertText(state, selection, 'x'), '- a\n«- b »c', '- a\nx¦c');
+    const { source, selection } = parse('- a\n«- b »c');
     equal(commands.copiedText(new MarkdownState(source), selection), '- b ');
 });
 
@@ -444,7 +450,7 @@ test('a selection from the start of a paragraph\'s text to the start of a later 
     // (to a paragraph with nothing in front of it, and to the end of the later one's text: as ever)
     check(erase, '# «A\n\n»text', '¦text');
     check(erase, '- «a\n\n»text', '¦text');
-    check(erase, '- «a\n- b»', '¦');
+    check(erase, '- «a\n- b»', '- ¦'); // (into the later one's text: as it is, the first one's marker staying)
     check(erase, '«text\n\n| »a | b |\n| --- | --- |', null); // (into a table's cell: not deleted, as ever)
     // (from the very start of the first one's line, of a paragraph with nothing in front of its text, or of an empty
     // paragraph, the selection is deleted as it is, with the later one's marker: MaxPad's and MarkPad's `Deletion`)

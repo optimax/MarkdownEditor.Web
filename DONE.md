@@ -1228,3 +1228,25 @@ Done (Claude, 2026-12-05), as MaxMark's `1b42d42`:
 - **Test:** `editor.test.js` (MaxMark's sequences whole and after a word, none inside something else; typed in a paragraph, Ctrl+Z; at a line's start, in a code span and in code as typed; off).
 
 Checked: `test/index.html?steps=150`, 152 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried by hand: the pane's tool types a run of text as one insertion, which a space in it does not ask about, so only the tests' typing, a character at a time, was tried.
+
+## [DONE] A Selection From the Start of a Paragraph's Text Takes Only What It Selects (MaxMark `df06bf5`)
+
+The situation. In `# Title here`, select "Title " and delete it. This editor leaves `here`, a paragraph: a selection that starts at the start of a heading's or an item's text takes the `# ` or the `- ` with it, however little of the text it takes (your answer of 2026-12-02 in this `TO-DO.md`: "As it is"). MaxMark took this rule from here on 2026-12-02 (`c486211`), and on 2026-12-03 you had it undone there: "Undo this change. Only take as much text as is actually selected." (`df06bf5`). MaxMark and MarkPad (its MP-238) leave `# here`, a heading: the marker goes only when the selection takes the paragraph's whole text and its end.
+
+Q: Should this editor take only what is selected too?
+
+- (a) Yes, as MaxMark and MarkPad: `# here` stays a heading, and an item's first word deleted leaves the item. The same for Delete, Backspace, Cut, Enter over a selection, and Copy.
+- (b) No, as it is: the marker goes with any selection from the start of the text.
+
+Recommended: (a). Your words in MaxMark's `TO-DO.md` say what you want a selection to take, and the three editors would do the same. Either way, a selection of the marker alone still takes the marker, and what it leaves stays a paragraph of its own (your "Yes" of 2026-12-02). Until you answer, nothing changes.
+
+A: (a)
+
+Done (Claude, 2026-12-05), as answered: (a), as MaxMark's `df06bf5` and MarkPad's MP-238.
+
+- **The rule** (`taken` in `src/markdown/commands.js`): a selection from the start of a paragraph's or a heading's text takes what its block puts in front of it only when it takes the whole text and its end, ending at the start of a line after the paragraph's last (or in a later paragraph's marker, or at the start of its text, which keeps its marker as before). A selection of less takes only what it selects: `# «Title »here` is `# ¦here`; `- a`, `- «b »c` is `- a`, `- ¦c`; `- «a`, `- b»` is `- ¦`; `# **«Bold»** x` is `# ¦ x`. The same for Delete, Backspace, Cut, Enter and Shift+Enter over it, and for Copy, which copies what is selected (`Title `).
+- **Kept, this editor's own:** a selection from the very start of a line takes the marker shown at the caret as text, and the text it leaves is set apart from a paragraph on the line above; so is the text a selection of the marker alone leaves (the user's "Yes" of 2026-12-02). MaxMark's and MarkPad's `Deletion` leave such a range as it is; MaxMark's setting apart went with its revert.
+- The user manual (chapter 9.3) and `documents/how-the-editor-works.md` (section 7.2, and 13) say so, with the decision and its date.
+- **Tests:** `commands.test.js`, the first test rewritten for the rule (MaxMark's cases: a heading, an item, a task, a quote, over two items, all of both texts, from inside the hashes, Enter, Copy), the second for selections from the start of the line, and two cases of the third and of Copy; `editor.test.js`, Delete and Backspace over "b " from the start of an item's text leaving `- a`, `- c`, and from the start of the line setting `c` apart.
+
+Checked: `test/index.html?steps=150`, 152 passed, 0 failed (Chrome, the Claude desktop app's browser pane). Not tried by hand: the keys were pressed only as the tests' events.
