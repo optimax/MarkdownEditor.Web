@@ -235,3 +235,33 @@ test('Obsidian\'s pictures: "![[picture.png|300]]" a picture at its size, in Max
     equal(picture('![[Some note]]'), null, 'a note, no picture');
     equal(picture('---\nmarkdown: gfm\n---\n![[e.png]]'), null, 'not in GitHub\'s flavor');
 });
+
+test('Obsidian\'s links: "[[Note#Heading|text]]" its text, else its note and its headings, " > " between them, the ' +
+    'rest syntax, in MaxPad\'s flavor (its 13c3af3)', () => {
+    const shown = (source, caret = null) => {
+        const doc = parseMarkdown(source);
+        const p = project(doc).paragraphs.at(-1);
+        return viewRunsOf(p, caret, doc).runs.map((run) => (run.before?.text ?? '') +
+            (run.hidden ? `⟦${run.text}⟧` : run.text)).join('');
+    };
+    equal(shown('[[Notes]]'), '⟦[[⟧Notes⟦]]⟧');
+    equal(shown('[[Notes|my notes]]'), '⟦[[Notes|⟧my notes⟦]]⟧');
+    equal(shown('[[Notes#Plan]]'), '⟦[[⟧Notes > ⟦#⟧Plan⟦]]⟧', 'the " > " the view\'s own, before the "#"');
+    equal(shown('[[Notes#^summary]]'), '⟦[[⟧Notes > ⟦#⟧^summary⟦]]⟧');
+    equal(shown('[[#Plan]]'), '⟦[[#⟧Plan⟦]]⟧', 'a heading of this document, alone');
+    equal(shown('[[Notes#Plan|  ]]'), '⟦[[⟧Notes > ⟦#⟧Plan⟦|  ]]⟧', 'a text of white space: none');
+    equal(shown('a [[Notes#Plan]] b', 4), 'a [[Notes > #Plan]] b', 'the caret in it: its syntax');
+    equal(shown('| [[N\\|t]] |\n| - |'), '⟦[[N\\|⟧t⟦]]⟧', 'in a table\'s cell, its bar "\\|"');
+    for (const text of ['[[ ]]', '[[a\nb]]', '[[a[b]]', '[[a]', '`[[c]]`']) {
+        ok(!project(parseMarkdown(text)).paragraphs.some((p) => p.runs.some((run) => run.link)), `no link: ${text}`);
+    }
+    equal(shown('---\nmarkdown: gfm\n---\n[[Notes]]'), '[[Notes]]', 'not in GitHub\'s flavor');
+    const linkOf = (source) => project(parseMarkdown(source)).paragraphs[0].runs.find((run) => run.link)?.link;
+    equal(linkOf('[[My Notes.md#The Plan!]]'), { target: 'My%20Notes.md#the-plan', title: null,
+        wiki: { note: 'My Notes.md', heading: 'The Plan!', block: null }, headings: ['The Plan!'] },
+        'its address a Markdown link\'s to the file (the user\'s answer (a)), Obsidian\'s names beside it');
+    equal([linkOf('[[Notes#Part#Section]]').target, linkOf('[[Notes#^sum]]').target, linkOf('[[#^sum]]').target,
+        linkOf('[[Notes|n]]').target], ['Notes.md#section', 'Notes.md#^sum', '#^sum', 'Notes.md']);
+    const picture = project(parseMarkdown('![see [[Notes#Plan]]](p.png)')).paragraphs[0].runs.find((run) => run.image);
+    equal(picture.image.alt, 'see Notes > Plan', 'a picture\'s description: what it shows');
+});

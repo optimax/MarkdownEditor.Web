@@ -1194,6 +1194,24 @@ The notes are numbered 1, 2, 3 in the order of their first references. A referen
 
 **Inserting one:** type `/footnote`, or use a page's command for it (WebMark's **Insert > Footnote**; `insertFootnote()`, chapter 29): a reference goes in at the caret, after a selection, labelled with the next number no note has, and its note, empty, at the end of the document, under the notes there or a blank line after the text; the caret goes there to type it. One step of Undo. Not in code. MaxMark and MarkPad have the same, on Ctrl+Alt+F, which the editor does not take: Ctrl and Alt is AltGr, and types a character on many keyboards.
 
+### 17.6 Obsidian's links
+
+Notes written in Obsidian link to each other with double brackets, and the editor shows those links as Obsidian, MaxMark and MarkPad do, in MaxMark's flavor (a document in GitHub's or CommonMark's Markdown, chapter 20, shows the brackets as they are):
+
+```text
+[[Notes]]                shows   Notes
+[[Notes|my notes]]       shows   my notes
+[[Notes#Plan]]           shows   Notes > Plan
+[[Notes#^summary]]       shows   Notes > ^summary
+[[#Plan]]                shows   Plan
+```
+
+The brackets, the `#` and what is not shown appear while the caret is in the link, to edit it. In a table, write the `|` before the link's own text as `\|`, as Obsidian does.
+
+**Ctrl+click** a link to a heading or a paragraph of the same document, `[[#Plan]]` or `[[#^summary]]`, to go there: to the heading of that name (in capitals or not, its punctuation aside), or to the paragraph that ends with `^summary`. A link to another note is the page's to follow: it is told the address of the note's file and Obsidian's names for the note, the heading and the block (chapter 33). WebMark goes to the tab of that name, `Notes.md` or `Notes`, and in it to the heading or the paragraph, and says so where no tab has that name; MaxMark and MarkPad open the note's file, found in the document's folder or in the folders under it. Hold Ctrl and rest the pointer on a link of the same document to see what it leads to (17.3).
+
+**Ctrl+K** in such a link shows its address as itself, `[[Notes#Plan]]`: give it another to make it a standard Markdown link of the text it shows, or none to leave that text. WebMark's **Copy Link Address** copies it as `[[Notes#Plan]]`, and its Links pane lists it as it shows. The editor itself writes standard Markdown links.
+
 ## 18. Pictures
 
 **Obsidian's pictures**, `![[picture.png]]`, show as pictures too, in MaxMark's flavor: at their own size, at a width (`![[picture.png|300]]`) or at a size (`![[picture.png|300x200]]`), read from where the page reads its pictures (chapter 33). A note embedded, `![[Some note]]`, is shown as it is written. MaxMark and MarkPad show them alike, and find the file in the document's folder.
@@ -1768,7 +1786,7 @@ The editor is an `EventTarget`: `editor.addEventListener(name, listener)`.
 | `modechange` | after the raw Markdown view is switched on or off | |
 | `zoomchange` | after the zoom changes | |
 | `toolbarclick` | after a click on a button of the page's own in the toolbar | `name`, `item` |
-| `linkclick` | on a Ctrl+click on a link; cancelable | `href`, `title` |
+| `linkclick` | on a Ctrl+click on a link; cancelable | `href`, `title`, and `wiki` for an Obsidian link to another note (chapter 33) |
 | `clipboardunavailable` | when Shift+Delete or Ctrl+Shift+V could not use the clipboard (the browser did not allow the page to write or read it): nothing was cut or pasted | |
 
 A status bar, as the demo's:
@@ -1997,6 +2015,18 @@ const editor = new MarkdownEditor('#editor', {
 **Links.** A Ctrl+click on a link raises `linkclick`, with the link's `href` and `title`.
 Unless a listener calls `preventDefault()`, a link to `http:`, `https:` or `mailto:` opens in
 a new tab; other links do nothing. `openLinks: false` opens none.
+
+**Obsidian's links** (chapter 17.6): one to another note, `[[Notes#Plan]]`, raises `linkclick` too. Its `href` is the address a Markdown link to the same place would have, `Notes.md#plan` (the note's name with `.md`, and the heading's name as GitHub writes it: small letters, hyphens for its spaces, its punctuation left out), and its `wiki` is Obsidian's names, `{ note: 'Notes', heading: 'Plan', block: null }`, for a page that finds notes as Obsidian does: by their names, wherever they are. `[[Notes#^summary]]` has `block: 'summary'` (and `href` `Notes.md#^summary`); `[[Notes|my notes]]` has `heading: null`. One to a heading or a paragraph of the same document is followed by the editor itself, and raises nothing.
+
+```js
+editor.addEventListener('linkclick', (event) => {
+  const { wiki } = event.detail;
+  if (wiki) {
+    event.preventDefault();
+    openNote(wiki.note, wiki.heading, wiki.block); // your own
+  }
+});
+```
 
 Links between the pages of an application, handled by its own router:
 
@@ -2535,7 +2565,7 @@ panel.
 
 **Ctrl+click on a link does nothing.** It is not a web or e-mail address (a relative or
 `#` link opens nothing by itself: handle `linkclick`), or the page gave `openLinks: false`,
-or a pop-up blocker stopped the new tab.
+or a pop-up blocker stopped the new tab. An Obsidian link to a heading or a paragraph of the same document goes nowhere when the document has no heading of that name, or no paragraph that ends with that `^name`.
 
 **My CSS does not change the editor.** For the document's look, check the class (appendix B)
 in the browser's element inspector: each paragraph shows its classes there. For the frame

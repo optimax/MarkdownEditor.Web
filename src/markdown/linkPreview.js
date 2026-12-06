@@ -3,36 +3,22 @@
 // held over it -- a heading of this document, the text of its part. A page reads no file of the computer, and the web
 // shows nothing, as MaxPad's does not either.
 
-import { SOFT_BREAK } from './projection.js';
+import { blockParagraphs, headingIndex, headingSlug, shownLine as shown } from './wikiLinks.js';
+
+export { headingSlug };
 
 /** How long a preview is at most, cut at a word. */
 export const PREVIEW_LENGTH = 400;
 
 /**
- * The name a link gives a heading of its own document ("#getting-started"), as GitHub makes it and MaxPad does (its
- * HeadingSlug): the letters and digits of its text, small, spaces as hyphens, hyphens and underscores kept, everything
- * else dropped.
- */
-export function headingSlug(text) {
-    let slug = '';
-    for (const character of text.trim()) {
-        if (/[\p{L}\p{N}]/u.test(character)) slug += character.toLowerCase();
-        else if (character === ' ') slug += '-';
-        else if (character === '-' || character === '_') slug += character;
-    }
-    return slug;
-}
-
-// A paragraph's text as the view shows it: its text, not its syntax; a line break a space.
-const shown = (p) => p.runs.filter((run) => run.owner === null).map((run) => run.text).join('').split(SOFT_BREAK)
-    .join(' ').trim();
-
-/**
  * What a link of a document (`state`, a MarkdownState) leads to, for its tooltip: for "#slug", the heading of that slug
  * (the second of the same name "-1", the third "-2", as GitHub has them), then what follows it down to the next heading
  * of its level or a higher one, a paragraph a line, at most PREVIEW_LENGTH characters cut at a word; null for any other.
+ * An Obsidian link (`wiki`, as `wikiLink` gives it) of this document finds its heading or its block as following it does
+ * (MaxPad's WikiPreview): the heading's part, or the block's text; one to another note, nothing (a page reads no file).
  */
-export function linkPreview(state, target) {
+export function linkPreview(state, target, wiki = null) {
+    if (wiki) return wikiPreview(state, wiki);
     if (!target?.startsWith('#') || target.startsWith('#fn:')) return null;
     let wanted;
     try {
@@ -50,16 +36,35 @@ export function linkPreview(state, target) {
         seen.set(slug, count + 1);
         if (count) slug += '-' + count;
         if (slug !== wanted) continue;
-        const level = paragraphs[i].block.level;
-        const lines = [shown(paragraphs[i])];
-        for (let j = i + 1; j < paragraphs.length; j++) {
-            if (paragraphs[j].kind === 'heading' && paragraphs[j].block.level <= level) break;
-            const line = shown(paragraphs[j]);
-            if (line) lines.push(line);
-        }
-        return shortened(lines.join('\n'));
+        return headingPart(paragraphs, i);
     }
     return null;
+}
+
+// A heading's part (the heading at `i`, and what follows it down to the next heading of its level or a higher one), a
+// paragraph a line, shortened.
+function headingPart(paragraphs, i) {
+    const level = paragraphs[i].block.level;
+    const lines = [shown(paragraphs[i])];
+    for (let j = i + 1; j < paragraphs.length; j++) {
+        if (paragraphs[j].kind === 'heading' && paragraphs[j].block.level <= level) break;
+        const line = shown(paragraphs[j]);
+        if (line) lines.push(line);
+    }
+    return shortened(lines.join('\n'));
+}
+
+// What an Obsidian link of this document leads to: its block's text, or its heading's part; null for another note's.
+function wikiPreview(state, { note, heading, block, headings = heading ? [heading] : [] }) {
+    if (note) return null;
+    if (block) {
+        const found = blockParagraphs(state, block);
+        if (!found) return null;
+        const text = state.paragraphs.slice(...found).map(shown).filter(Boolean).join('\n');
+        return text ? shortened(text) : null;
+    }
+    const i = headingIndex(state.paragraphs, headings);
+    return i === null ? null : headingPart(state.paragraphs, i);
 }
 
 // Text cut at a word to PREVIEW_LENGTH at most, "…" ending it where it was cut.

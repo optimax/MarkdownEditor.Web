@@ -14,6 +14,7 @@ import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
 import { linkPreview } from './markdown/linkPreview.js';
+import { textStartOf, wikiParagraph } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
 import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
@@ -294,7 +295,8 @@ export class MarkdownEditor extends EventTarget {
         this.view.addEventListener('redo', () => this.raw.isOn && this.redo());
         this.view.addEventListener('hyperlinkclick', (event) => this._onLinkClick(event));
         // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f)
-        this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target));
+        this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target,
+            link.wiki ? { ...link.wiki, headings: link.headings } : null));
         // (Shift+Delete and Ctrl+Shift+V use the asynchronous clipboard, which a page may not be allowed: it is told)
         this.view.addEventListener('clipboardunavailable', () => this.dispatchEvent(new Event('clipboardunavailable')));
         if (this.options.rawMode) this.rawMode = true;
@@ -1450,12 +1452,30 @@ export class MarkdownEditor extends EventTarget {
             if (at !== null) this.select(at);
             return;
         }
+        // (Obsidian's link of this document, [[#Heading]] or [[#^block]]: to its heading or its block -- MaxPad's
+        // FollowWikiLink, its 13c3af3; one to another note is the page's, told of it with its names, `detail.wiki`:
+        // the user's answer (a) of 2026-12-06)
+        if (link.wiki && !link.wiki.note) {
+            if (!this.raw.isOn) this._goToWiki({ ...link.wiki, headings: link.headings });
+            return;
+        }
         const detail = { href: link.target, title: link.title ?? null };
+        if (link.wiki) detail.wiki = { ...link.wiki };
         const relay = new CustomEvent('linkclick', { cancelable: true, detail });
         this.dispatchEvent(relay);
         if (!relay.defaultPrevented && this.options.openLinks && /^(https?:|mailto:)/i.test(link.target)) {
             window.open(link.target, '_blank', 'noopener');
         }
+    }
+
+    // The caret to the start of the text of the heading or the block an Obsidian link of this document names
+    // (`{ headings, block }`). False where there is none.
+    _goToWiki(wiki) {
+        const state = this.controller.state;
+        const at = wikiParagraph(state, wiki);
+        if (at === null) return false;
+        this.select(textStartOf(state.paragraphs[at]));
+        return true;
     }
 }
 

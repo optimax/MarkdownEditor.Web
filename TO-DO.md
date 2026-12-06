@@ -41,22 +41,6 @@ Not taken from these commits, and why:
 - **Exporting a callout, a footnote and an Obsidian link** to printing, PDF, STEAM, Pandoc and the other exports (in `a49e6d3`, `8d0b9e4`, `dd39c30`): WebMark exports nothing. What these commits do for MaxMark's copy that reads right, its HTML, is taken, in the parts named "Exported" below.
 - **MaxWrite** (`dae5beb`); **rules and bookkeeping** (`f26d278`, `154b10d`: MarkPad follows MaxMark; `57392db`, `4f32fb6`, `19eb30c`, `579b9b3`, `00a4044`, `5aa56ce`: MaxMark's own documents and handoff; `572f75d`, `1798864`: its `TO-DO.md` and `DONE.md`); MarkPad's build (`f5ceb64`, `25b6a58`, `35bc0b3`, `d25421d`).
 
-## Obsidian's Links and Pictures, Part 1: Links Read and Followed (MaxMark `13c3af3`)
-
-`[[Note]]`, `[[Note|text]]`, `[[Note#Heading]]` and `[[Note#^block]]` shown as links, and followed as Obsidian follows them: within the document by the editor; to another document, as a page is told of a link now (the `linkclick` event), and in WebMark to a tab of that name. Read `MaxMark.Dom/WikiLinks.cs` first.
-
-**The situation.** In a note written in Obsidian, `[[Notes#Plan]]` links to the heading "Plan" of the file `Notes.md`, wherever it is in the vault. The editor can show it as MaxMark does ("Notes > Plan"), and Ctrl+click can go to a heading of the same document by itself (`[[#Plan]]`). It cannot open another file: it tells the page, with its `linkclick` event, whose `detail.href` is today a link's address as written (`[text](Notes.md#plan)` gives `Notes.md#plan`). A page that embeds the editor, and WebMark, need to know which note and which heading a link of Obsidian's names, to open it. What the event says is something pages will rely on.**
-
-**Q: What should `linkclick` say for a link of Obsidian's to another note, `[[Notes#Plan]]`?**
-
-- **(a) An address, and Obsidian's names beside it:** `href` is `Notes.md#plan`, as a Markdown link to the file would have it (the note's name with `.md`, the heading's GitHub slug), and `detail.wiki` is `{ note: 'Notes', heading: 'Plan', block: null }` for a page that finds notes as Obsidian does. WebMark goes to the tab of that name, where one is open.
-- **(b) As written:** `href` is `Notes#Plan`, what is between the brackets, and nothing more.
-- **(c) No event:** only a link within the document is followed; one to another note does nothing.
-
-**Recommended: (a).** A page that opens Markdown files by their addresses treats it as any link to a file, one that knows a vault has Obsidian's names, and the copy that reads right (Part 4) writes the same address. Until you answer, this part and Part 4 wait; Part 2 (pictures) goes on, as it reads `![[picture.png|300]]` alone.**
-
-A: (a)
-
 ## [IDLE] Obsidian's Links and Pictures, Part 4: Exported (MaxMark `dd39c30`)
 
 Waits for the answer to Part 1's question (2026-12-06).

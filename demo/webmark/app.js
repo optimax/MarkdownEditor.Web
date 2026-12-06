@@ -16,7 +16,7 @@
 
 import {
     MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, flavorEdit,
-    CALLOUT_KINDS, calloutTitle,
+    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -141,6 +141,11 @@ function createDoc(file) {
     }));
     editor.addEventListener('clipboardunavailable', () => tell('The clipboard could not be used',
         'The browser did not let this page use the clipboard. Ctrl+X, Ctrl+C and Ctrl+V in the text always work.'));
+    editor.addEventListener('linkclick', (event) => {
+        if (!event.detail.wiki) return;
+        event.preventDefault();
+        followNote(event.detail.wiki);
+    });
     // (a right click: the view has put the caret where it was clicked; the menu is MaxMark's and MarkPad's, not the
     // browser's)
     host.addEventListener('contextmenu', (event) => {
@@ -609,6 +614,38 @@ const linkAtCaret = () => {
         ? view.getHyperlinkAt(pos(view.caret.paragraph, view.caret.index - 1)) : null) : null;
 };
 
+// The address Copy Link Address copies: the link's; an Obsidian link's itself, [[Note#Heading]], as MaxMark's and
+// MarkPad's.
+const linkAddressAtCaret = () => {
+    const link = linkAtCaret()?.link;
+    return link?.wiki ? ed().controller.linkAtCaret()?.destination ?? link.target : link?.target;
+};
+
+/**
+ * An Obsidian link to another note followed (the editor's `linkclick`, its `detail.wiki`: `{ note, heading, block }`):
+ * to the tab of that name, ".md" or not, in capitals or not, and in it to the heading or the block, as MaxMark and
+ * MarkPad go to a note's file (a page opens no file by itself: WebMark goes to the tabs it has open).
+ */
+function followNote(wiki) {
+    const nameOf = (name) => name.split(/[\\/]/).pop().replace(/\.(md|markdown|txt|text)$/i, '').trim().toLowerCase();
+    const doc = docs.find((each) => nameOf(each.name) === nameOf(wiki.note));
+    if (!doc) {
+        tell('No such note', `There is no tab called "${wiki.note}". A link to a note goes to the tab of that name, ` +
+            'where one is open.');
+        return;
+    }
+    activate(doc);
+    if (!wiki.heading && !wiki.block) return;
+    const state = doc.editor.controller.state;
+    const at = wikiParagraph(state, wiki);
+    if (at === null) {
+        tell('No such place', wiki.block ? `There is no block "^${wiki.block}" in ${doc.name}.`
+            : `There is no heading called "${wiki.heading}" in ${doc.name}.`);
+        return;
+    }
+    doc.editor.select(textStartOf(state.paragraphs[at]));
+}
+
 // The raw Markdown view shows the document a block to a paragraph, its lines parted by U+2028: how many lines of the
 // Markdown are before each paragraph, counted once for each version of the text.
 let rawLines = { view: null, version: -1, before: [], count: 0 };
@@ -1076,10 +1113,14 @@ function rebuildPanes() {
                 box = { index, done: /(^|\+)task-done(\+|$)/.test(run.styleId) };
             }
             if (run.image && settings.images) images.push({ paragraph: p, index, length, image: run.image });
+            // (an Obsidian link is one, its parts and the " > " between them, though its "#" is syntax between them)
+            const last = links[links.length - 1];
+            const same = (link) => last && last.paragraph === p && last.link === link;
+            if (settings.links && run.before?.link && same(run.before.link)) last.text += run.before.text;
             if (run.link && !isSyntax(run) && settings.links) {
-                const last = links[links.length - 1];
-                if (last && last.paragraph === p && last.end === index && last.link.target === run.link.target) {
-                    last.end += length;
+                if (last && last.paragraph === p && (last.end === index || same(run.link)) &&
+                    last.link.target === run.link.target) {
+                    last.end = index + length;
                     last.text += run.text;
                 } else {
                     links.push({ paragraph: p, start: index, end: index + length, text: run.text, link: run.link });
@@ -1700,7 +1741,7 @@ const contextMenu = () => [
     '-',
     item('Insert _Image...', () => ed().promptImage(), { enabled: canFormat }),
     item('_Hyperlink...', () => ed().promptLink(), { enabled: canFormat }),
-    item('Copy Link _Address', () => navigator.clipboard.writeText(linkAtCaret().link.target),
+    item('Copy Link _Address', () => navigator.clipboard.writeText(linkAddressAtCaret()),
         { enabled: () => !!linkAtCaret() }),
     '-',
     { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: hasMarks('table') })] },

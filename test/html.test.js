@@ -202,3 +202,8 @@ test('a copy\'s footnotes: the references their numbers, the notes at the end in
     equal(readableHtml(source), '<p>A<sup>1</sup> and B<sup>2</sup>.</p><p>Uncited.</p><p>End.</p><hr><ol>' +
         '<li value="1"><p>Note b.</p></li><li value="2"><p>Note a.</p><p>More of a.</p></li></ol>');
 });
+
+test('a copy\'s Obsidian links: what they show, a link to the note\'s file (MaxPad\'s 13c3af3)', () => {
+    equal(readableText('See [[Notes#Plan]] and [[#Plan|the plan]].'), 'See Notes > Plan and the plan.');
+    equal(readableHtml('See [[Notes#Plan]].'), '<p>See <a href="Notes.md#plan">Notes &gt; Plan</a>.</p>');
+});

@@ -640,6 +640,11 @@ test('links: the selection made one, or the address of the one the caret is in c
     const [node] = new MarkdownState(written.source).doc.leaves[0].inlines;
     equal([node.destination, node.title], ['x?a=1&b=2&copy;3', 'T &amp; U']);
     check(link('http://x.test/?a=1&b=3'), '[a¦](http://x.test/?a=1&amp;b=2)', '[«a»](http://x.test/?a=1&b=3)');
+    // (an Obsidian link, whose address is itself: another makes it a link of the text it shows, none that text --
+    // MaxPad's SetLink, its 13c3af3)
+    check(link('[[Notes#Plan]]'), 'see [[No¦tes#Plan]]', null);
+    check(link('https://x.org'), 'see [[No¦tes#Plan]]', 'see [«Notes > Plan»](https://x.org)');
+    check(link(''), 'see [[No¦tes|my *notes*]]', 'see «my \\*notes\\*»');
 });
 
 test('heading levels, as MaxPad\'s Ctrl+0 to Ctrl+6, Ctrl+= and Ctrl+-', () => {

@@ -7,7 +7,11 @@
 //   autolink { contentStart, contentEnd, destination }, softbreak (the line ending), hardbreak (the backslash or the
 //   spaces before the line ending, and the line ending), em / strong / highlight / underline / strike / sub / sup {
 //   delimiter,
-//   children }, link / image { textStart, textEnd, destination, title, children }.
+//   children }, link / image { textStart, textEnd, destination, title, children }, and in MaxPad's flavor Obsidian's
+//   wikilink { destination (its address, as written), contentStart, contentEnd (where its address is), textStart,
+//   textEnd (its text after "|", where it gives one) }.
+
+import { goesSomewhere, wikiAddress } from './wikiLinks.js';
 
 const TAGNAME = '[A-Za-z][A-Za-z0-9-]*';
 const ATTRIBUTENAME = '[a-zA-Z_:][a-zA-Z0-9:._-]*';
@@ -245,6 +249,7 @@ class InlineParser {
                     this.pos += note[0].length;
                     return;
                 }
+                if (this.comments && text[start + 1] === '[' && this.parseWikiLink()) return;
                 this.addBracket(this.text_(start, ++this.pos), false);
                 return;
             }
@@ -300,6 +305,33 @@ class InlineParser {
                 this.text_(start, this.pos);
             }
         }
+    }
+
+    // Obsidian's link at "[[", in MaxPad's flavor (its WikiLinkInlineParser, 13c3af3): up to the first "]]" on its line,
+    // with no "[[" before it; its text after the first "|" ("\|" in a table's cell, as Obsidian writes it there), none
+    // where that is only white space; its address no "[" or "]", and naming a note, a heading or a block. False for none.
+    parseWikiLink() {
+        const text = this.text, start = this.pos;
+        let close = -1;
+        for (let i = start + 2; i < text.length; i++) {
+            const ch = text[i];
+            if (ch === '\n' || ch === '\r' || (ch === '[' && text[i + 1] === '[')) return false;
+            if (ch === ']' && text[i + 1] === ']') {
+                close = i;
+                break;
+            }
+        }
+        if (close < 0) return false;
+        const bar = text.slice(start + 2, close).indexOf('|');
+        const barAt = bar < 0 ? -1 : start + 2 + bar;
+        const addressEnd = barAt < 0 ? close : barAt > start + 2 && text[barAt - 1] === '\\' ? barAt - 1 : barAt;
+        const address = text.slice(start + 2, addressEnd);
+        if (/[[\]]/.test(address) || !goesSomewhere(wikiAddress(address))) return false;
+        const node = this.add('wikilink', start, close + 2);
+        Object.assign(node, { destination: address, contentStart: start + 2, contentEnd: addressEnd });
+        if (barAt >= 0 && text.slice(barAt + 1, close).trim()) Object.assign(node, { textStart: barAt + 1, textEnd: close });
+        this.pos = close + 2;
+        return true;
     }
 
     // A line ending: a hard break when two spaces or more end the line (they are the break's), else a soft one.

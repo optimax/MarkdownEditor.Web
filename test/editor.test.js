@@ -1541,3 +1541,39 @@ test('random commands keep the view right, and undo and redo', async () => {
         }
     }
 });
+
+test('Obsidian\'s links: Ctrl+click goes to a heading or a block of this document, and tells the page of one to ' +
+    'another note, its names beside its address (MaxPad\'s 13c3af3; the user\'s answer (a))', async () => {
+    const source = 'See [[#Plan]], [[#^sum]], [[Notes#The Plan!|notes]] and [[Notes#Plan]].\n\n## Plan\n\nA summary. ^sum';
+    const editor = makeEditor(source);
+    const spans = () => [...editor.view.content.querySelectorAll('.vtv-link')];
+    const ctrlClick = (text) => {
+        const span = spans().find((each) => each.textContent === text);
+        const box = span.getBoundingClientRect();
+        span.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, ctrlKey: true,
+            clientX: box.left + 2, clientY: box.top + 2 }));
+    };
+    ctrlClick('Plan');
+    equal(editor.selection.caret, source.indexOf('## Plan') + 3, 'to its heading\'s text');
+    ctrlClick('^sum');
+    equal(editor.selection.caret, source.indexOf('A summary'), 'to its block');
+    let told = null;
+    editor.addEventListener('linkclick', (event) => (told = event.detail), { once: true });
+    const opened = [], open = window.open;
+    window.open = (...args) => opened.push(args);
+    try {
+        ctrlClick('notes');
+    } finally {
+        window.open = open;
+    }
+    equal([told, opened.length], [{ href: 'Notes.md#the-plan', title: null,
+        wiki: { note: 'Notes', heading: 'The Plan!', block: null } }, 0], 'another note\'s: the page is told');
+    const before = editor.view.content.querySelector('.vtv-before');
+    equal([before?.textContent, before?.classList.contains('vtv-link')], [' > ', true], 'its " > ", in its link');
+    const link = (text) => spans().find((each) => each.textContent === text)._run.link;
+    equal([editor.view.linkTip(link('Plan')), editor.view.linkTip(link('^sum')), editor.view.linkTip(link('notes'))],
+        ['Plan\nA summary. ^sum', 'A summary. ^sum', null], 'previewed: this document\'s, not another note\'s');
+    editor.select(source.indexOf('Notes#Plan') + 2);
+    equal(editor.controller.linkAtCaret().destination, '[[Notes#Plan]]', 'its address itself, as Ctrl+K shows it');
+    checkView(editor);
+});

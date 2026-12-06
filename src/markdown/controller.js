@@ -322,7 +322,9 @@ export class MarkdownController extends EventTarget {
         const { anchor, caret } = this.selection;
         const found = blocks.linkAt(this.state, Math.min(anchor, caret), Math.max(anchor, caret));
         if (!found) return null;
-        return { destination: found.destination, title: found.title ?? null, start: found.start, end: found.end };
+        // (an Obsidian link's: itself, written without its text -- MaxPad's LinkAddressAtCaret)
+        const destination = found.type === 'wikilink' ? `[[${found.destination}]]` : found.destination;
+        return { destination, title: found.title ?? null, start: found.start, end: found.end };
     }
 
     // ---- The one primitive ---------------------------------------------------------------------------------------------

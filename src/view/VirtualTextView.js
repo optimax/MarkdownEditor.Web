@@ -77,6 +77,7 @@ const CSS = `
   border: solid currentColor; border-width: 0 0.12em 0.12em 0; transform: rotate(45deg); opacity: 0.75;
   user-select: none; }
 .vtv-fold-mark:hover { opacity: 1; }
+.vtv-before { white-space: pre; user-select: none; }
 .vtv-note { font-size: 0.75em; vertical-align: super; line-height: 0; padding: 0 0.1em; user-select: none; }
 .vtv-link-tip { position: absolute; z-index: 30; max-width: 350px; box-sizing: border-box; padding: 6px 9px;
   border: 1px solid var(--mde-line, #d0d7de); border-radius: 6px; background: var(--mde-bg, #fff);
@@ -1710,6 +1711,7 @@ export class VirtualTextView extends EventTarget {
         box.append(box._base);
         let at = 0;
         for (const run of paragraph.runs) {
+            if (run.before?.text) box.append(this._beforeElement(run.before));
             const { css, className } = this._runLook(run);
             const pieces = run.hidden || !run.text.includes(SOFT_BREAK) ? [run.text] : run.text.split(BREAKS);
             let offset = at;
@@ -1797,6 +1799,22 @@ export class VirtualTextView extends EventTarget {
         if (now) return tip.remove();
         tip.style.opacity = '0';
         setTimeout(() => tip.remove(), 150);
+    }
+
+    // Text of the host's drawn before a run, with no place in the paragraph's text (an Obsidian link's " > ", between its
+    // note's name and its heading: MaxPad's, its 13c3af3), in its own look: `{ text, bold, italic, styleId, link }`. The
+    // caret never goes into it; a click on it is a click beside it.
+    _beforeElement(before) {
+        const { css, className } = this._runLook(before);
+        const span = el('span', 'vtv-before' + (className ? ' ' + className : ''));
+        if (before.link) {
+            span.classList.add('vtv-link');
+            span.title = before.link.title ? `${before.link.title}\n${before.link.target}` : before.link.target;
+        }
+        if (css) span.style.cssText = css;
+        span.textContent = before.text;
+        span._run = before; // (its link, for the pointer resting on it)
+        return span;
     }
 
     // A host's note drawn after a run, its number raised (a footnote's reference: MaxPad's, its d18836f), saying its
@@ -2749,8 +2767,10 @@ export class VirtualTextView extends EventTarget {
         const picture = !this._readOnly && e.detail === 1 && !e.shiftKey && e.target instanceof Element
             ? e.target.closest('.vtv-image') : null;
         this._chosen = picture ? { paragraph: hit.position.paragraph, after: picture._after } : null;
-        if (hit.link && (e.ctrlKey || e.metaKey)) {
-            const detail = { link: hit.link, position: hit.position, event: e };
+        // (text of the host's drawn before a run, an Obsidian link's " > ", is its link's too, though no character is)
+        const link = hit.link ?? (e.target instanceof Element ? e.target.closest('.vtv-before')?._run?.link : null) ?? null;
+        if (link && (e.ctrlKey || e.metaKey)) {
+            const detail = { link, position: hit.position, event: e };
             this.dispatchEvent(new CustomEvent('hyperlinkclick', { detail }));
             return;
         }

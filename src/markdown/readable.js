@@ -68,8 +68,9 @@ function paragraphsOf(markdown, flavor) {
 // The text a paragraph shows: its text, and not its syntax, a task's box (and the white space after it) or a picture.
 function shownText(p) {
     // (a footnote's reference, its number)
-    const text = p.runs.filter((run) => run.note || (run.owner === null && !(run.format & (RUN_FORMAT.task |
-        RUN_FORMAT.comment)))).map((run) => (run.note ? String(run.note.number) : run.text)).join('');
+    // (and what is drawn with no source before a run: an Obsidian link's " > ")
+    const text = p.runs.map((run) => (run.before?.text ?? '') + (run.note || (run.owner === null && !(run.format &
+        (RUN_FORMAT.task | RUN_FORMAT.comment))) ? (run.note ? String(run.note.number) : run.text) : '')).join('');
     return p.task ? text.replace(/^[ \t]+/, '') : text;
 }
 
@@ -230,6 +231,16 @@ class HtmlWriter {
         };
         for (const run of p.runs) {
             const image = run.image;
+            if (run.before?.text) { // (an Obsidian link's " > ", in its link)
+                if (run.before.link !== link) {
+                    close();
+                    if (run.before.link) {
+                        html += `<a href="${escapeHtml(address(run.before.link.target, this.base))}">`;
+                        link = run.before.link;
+                    }
+                }
+                html += escapeHtml(run.before.text);
+            }
             if (run.note) { // (a footnote's reference: its number, raised)
                 html += `<sup>${run.note.number}</sup>`;
                 continue;

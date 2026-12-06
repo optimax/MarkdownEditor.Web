@@ -48,9 +48,13 @@ export function cloneParagraph(paragraph) {
 
 const sameLink = (a, b) => a === b || (!!a && !!b && a.target === b.target && (a.title ?? null) === (b.title ?? null));
 
-/** Whether two runs look the same (and so can be one). A run with a picture, or a note, is never one with another. */
+/**
+ * Whether two runs look the same (and so can be one). A run with a picture, or a note, is never one with another, nor
+ * one with text drawn before it with the run before it.
+ */
 export function sameFormat(a, b) {
-    return !a.image && !b.image && !a.note && !b.note && !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.hidden === !!b.hidden &&
+    return !a.image && !b.image && !a.note && !b.note && !b.before &&
+        !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.hidden === !!b.hidden &&
         (a.styleId ?? null) === (b.styleId ?? null) && sameLink(a.link, b.link);
 }
 
@@ -77,7 +81,7 @@ export function splitRuns(runs, index) {
         else if (at >= index) right.push({ ...run });
         else {
             left.push({ ...run, text: run.text.slice(0, index - at), image: undefined, note: undefined });
-            right.push({ ...run, text: run.text.slice(index - at) });
+            right.push({ ...run, text: run.text.slice(index - at), before: undefined });
         }
         at = end;
     }

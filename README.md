@@ -146,9 +146,10 @@ What a page reads and calls:
 
 Events (`addEventListener`): `change` after each change of the Markdown, `selectionchange`,
 `modechange` (the raw view on or off), `toolbarclick` (one of your buttons; `detail.name`),
-`zoomchange`, `linkclick` (`detail.href`; call `preventDefault()` to handle it
-yourself), and `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not use the
-clipboard: nothing was cut or pasted).
+`zoomchange`, `linkclick` (`detail.href`, and for an Obsidian link to another note,
+`[[Notes#Plan]]`, `detail.wiki`: `{ note, heading, block }`; call `preventDefault()` to
+handle it yourself), and `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not
+use the clipboard: nothing was cut or pasted).
 
 **Your own toolbar buttons** go in the `toolbar` list (or `toolbarItems`) beside the
 editor's names, as objects: `name`, `title`, `icon` (an SVG: a whole `<svg>`, or what goes

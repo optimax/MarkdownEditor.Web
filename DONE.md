@@ -1603,3 +1603,27 @@ Done on 2026-12-06, as MaxMark's `8427343` (MarkPad's `f19c2f1` and `d42dfff` th
 Where it differs from MaxMark: the pane is among WebMark's panes at the side, where MaxMark's goes under the documents (its new Bottom panel, which WebMark has not); Go to Note is a double click, where MaxMark's is on the pane's menu.
 
 Tests: none of the suites drives WebMark's panes. Tried in the browser pane: View > Footnotes listed two notes, 1 and 2, in their numbers' order. Tried in Chrome only.
+
+## [DONE] Obsidian's Links and Pictures, Part 1: Links Read and Followed (MaxMark `13c3af3`)
+
+`[[Note]]`, `[[Note|text]]`, `[[Note#Heading]]` and `[[Note#^block]]` shown as links, and followed as Obsidian follows them: within the document by the editor; to another document, as a page is told of a link now (the `linkclick` event), and in WebMark to a tab of that name. Read `MaxMark.Dom/WikiLinks.cs` first.
+
+The situation: in a note written in Obsidian, `[[Notes#Plan]]` links to the heading "Plan" of the file `Notes.md`, wherever it is in the vault. The editor can show it as MaxMark does ("Notes > Plan"), and Ctrl+click can go to a heading of the same document by itself (`[[#Plan]]`). It cannot open another file: it tells the page, with its `linkclick` event, whose `detail.href` is today a link's address as written (`[text](Notes.md#plan)` gives `Notes.md#plan`). A page that embeds the editor, and WebMark, need to know which note and which heading a link of Obsidian's names, to open it. What the event says is something pages will rely on.
+
+Q: What should `linkclick` say for a link of Obsidian's to another note, `[[Notes#Plan]]`?
+
+- (a) An address, and Obsidian's names beside it: `href` is `Notes.md#plan`, as a Markdown link to the file would have it (the note's name with `.md`, the heading's GitHub slug), and `detail.wiki` is `{ note: 'Notes', heading: 'Plan', block: null }` for a page that finds notes as Obsidian does. WebMark goes to the tab of that name, where one is open.
+- (b) As written: `href` is `Notes#Plan`, what is between the brackets, and nothing more.
+- (c) No event: only a link within the document is followed; one to another note does nothing.
+
+Recommended: (a). A page that opens Markdown files by their addresses treats it as any link to a file, one that knows a vault has Obsidian's names, and the copy that reads right (Part 4) writes the same address. Until you answer, this part and Part 4 wait; Part 2 (pictures) goes on, as it reads `![[picture.png|300]]` alone.
+
+A: (a)
+
+Done on 2026-12-06, as MaxMark's `13c3af3` (MarkPad's `e17a955` the same). In MaxMark's flavor, `[[Note]]`, `[[Note|text]]`, `[[Note#Heading]]`, `[[Note#^block]]` and `[[#Heading]]` are links, shown as MaxMark shows them: the text given, else the note's name and its headings with " > " between them (the view's own, drawn with no source before the `#`); the brackets, the `#` and what is not shown appear while the caret is in the link. In a table's cell the bar before the text is `\|`. Ctrl+click on a link of this document goes to its heading (by its text, in capitals or not, or by its slug; `#Part#Section` the Section after the Part) or to its block (the paragraph whose text ends with `^block`). One to another note raises `linkclick` with `href` `Notes.md#plan` and `detail.wiki` `{ note: 'Notes', heading: 'Plan', block: null }`, as answered (a), and opens nothing. WebMark goes to the tab of that name and in it to the heading or the block, and says so where there is none. With Ctrl held over a link of this document, its heading's part or its block's text is previewed. Ctrl+K in one shows `[[Notes#Plan]]` as its address; another makes it a standard link of the text it shows, none leaves that text. WebMark's Copy Link Address copies `[[Notes#Plan]]`, and its Links pane lists the link once, as it shows. A copy that reads right writes what the link shows, " > " included; its address there is part 4's.
+
+Guesses: a block's `href` is `Notes.md#^block` (the answer named a heading's); a note's name that ends with `.md`, `.markdown`, `.txt` or `.text` is given no second `.md`; WebMark finds the tab by the last part of a note's path, `.md` or not, in capitals or not.
+
+Where it differs from MaxMark: a page opens no file, so another note is the page's to find (WebMark looks among its open tabs, not in a folder); the editor says nothing where this document has no such heading or block (MaxMark says so; WebMark does for another tab); a link to another note is not previewed (MaxMark reads its file); there is no Go Back.
+
+Tests: projection (what each shows, the syntax at the caret, a cell's `\|`, no link across lines, in code or in GitHub's flavor, the address and Obsidian's names, a picture's description), editor (Ctrl+click to a heading and a block, the page told of another note, the " > " in its link, the preview, the address at the caret), html (the copy's text and HTML), commands (Ctrl+K in one). All suites pass with `?steps=150` (192). Tried in the browser pane, in WebMark: links shown as "sample > What it does"; Ctrl+click to this document's heading; Ctrl+click on the " > " to the sample.md tab at "What it does"; a note no tab has, said so; the preview of a heading's part with Ctrl held; the Links pane listing each link once. Tried in Chrome only.

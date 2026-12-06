@@ -16,6 +16,7 @@
 import { isEmphasis } from './inlines.js';
 import { htmlImage } from './htmlImage.js';
 import { calloutLook, calloutTitle } from './callouts.js';
+import { wikiLink, wikiShownText } from './wikiLinks.js';
 
 export const SOFT_BREAK = '\u2028';
 
@@ -725,6 +726,10 @@ export function plainText(nodes, source) {
             case 'hardbreak':
                 text += ' ';
                 break;
+            case 'wikilink':
+                text += wikiShownText(node.destination,
+                    node.textStart === undefined ? null : source.slice(node.textStart, node.textEnd));
+                break;
             default:
                 if (node.children) text += plainText(node.children, source);
         }
@@ -757,6 +762,7 @@ class Builder {
         this.display = new Array(length).fill(null);
         this.images = new Map(); // (the index of an image's "!", and the image, drawn after it)
         this.notes = new Map(); // (the index of a footnote reference's "]", and its note's number, drawn after it)
+        this.befores = new Map(); // (the index of a character, and text with no source drawn before it)
         this.task = null;
     }
 
@@ -869,6 +875,9 @@ class Builder {
                         { label: node.label, number: node.number, text: this.projector.noteText(node.label) });
                 }
                 break;
+            case 'wikilink':
+                this.wikiLink(node, format);
+                break;
             case 'image':
                 this.syntax(node.start, node.end, node);
                 this.picture(node.start, {
@@ -885,6 +894,34 @@ class Builder {
         }
     }
 
+    // Obsidian's link (MaxPad's ProjectWikiLink, its 13c3af3): a link to its note's file (`wikiLink`), which shows the text
+    // it gives after "|", else its note's name and each heading after it, as Obsidian shows them ("Note > Heading"), the
+    // " > " the view's own, with no source, before the "#" (where the name ends). Its brackets, its "#"s and what it does
+    // not show are syntax, shown while the caret is in it.
+    wikiLink(node, format) {
+        const link = wikiLink(node.destination);
+        this.syntax(node.start, node.end, node);
+        if (node.textStart !== undefined) {
+            this.shown(node.textStart, node.textEnd, format, link);
+            return;
+        }
+        const source = this.source, end = node.contentEnd;
+        const blank = (from, to) => source.slice(from, to).trim() === '';
+        let part = node.contentStart, anyShown = false;
+        for (let at = part; at <= end; at++) {
+            if (at < end && source[at] !== '#') continue;
+            this.shown(part, at, format, link);
+            anyShown ||= !blank(part, at);
+            if (at === end) break;
+            let next = at + 1;
+            while (next < end && source[next] !== '#') next++;
+            if (anyShown && !blank(at + 1, next) && at >= this.start && at < this.end) {
+                this.befores.set(at - this.start, { text: ' > ', format, link });
+            }
+            part = at + 1;
+        }
+    }
+
     finish(properties) {
         const runs = [];
         const length = this.end - this.start;
@@ -893,14 +930,13 @@ class Builder {
             const owner = this.owner[k], format = this.format[k], link = this.link[k];
             let j = k + 1;
             if (!this.images.has(k) && !this.notes.has(k)) { // (an image's "!" is a run of its own, drawn after it)
-                while (j < length && !this.images.has(j) && !this.notes.has(j) && this.owner[j] === owner &&
-                    this.format[j] === format &&
-                    this.link[j] === link) j++;
+                while (j < length && !this.images.has(j) && !this.notes.has(j) && !this.befores.has(j) &&
+                    this.owner[j] === owner && this.format[j] === format && this.link[j] === link) j++;
             }
             let text = '';
             for (let at = k; at < j; at++) text += this.display[at] ?? this.source[this.start + at];
             runs.push({ text, start: k, owner, format, link, image: this.images.get(k) ?? null,
-                note: this.notes.get(k) ?? null });
+                note: this.notes.get(k) ?? null, before: this.befores.get(k) ?? null });
             k = j;
         }
         return new ProjectedParagraph({
@@ -941,6 +977,7 @@ export class ProjectedParagraph {
             !!this.startsCollapsed, this.cell ? [this.cell.row,
             this.cell.column, this.cell.align, this.cell.table.columns] : null, this.runs.map((run) => [run.text,
             run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.note?.number ?? null, run.note?.text ?? null,
+            run.before?.text ?? null,
             run.image?.src ?? null, run.image?.width ?? null,
             run.image?.height ?? null])]);
     }
@@ -1048,9 +1085,11 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
             link: run.link ?? null,
             image: run.image ?? null,
             note: run.note ?? null,
+            before: run.before ? viewRunOf(run.before) : null,
         };
         const last = runs[runs.length - 1];
-        if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && last.bold === viewRun.bold &&
+        if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && !viewRun.before &&
+            last.bold === viewRun.bold &&
             last.italic === viewRun.italic &&
             last.hidden === viewRun.hidden && last.styleId === viewRun.styleId && last.link === viewRun.link) {
             last.text += viewRun.text;
@@ -1064,4 +1103,13 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
         markerTextLength = Math.max(0, paragraph.contentStart - paragraph.start);
     }
     return { runs, listMarker, markerTextLength };
+}
+
+// Text with no source drawn before a run (an Obsidian link's " > "), as the view draws it: `{ text, bold, italic, styleId,
+// link }`, its look its format's.
+function viewRunOf({ text, format, link }) {
+    const styles = [];
+    for (const [flag, name] of STYLE_NAMES) if (format & flag) styles.push(name);
+    return { text, bold: (format & F_BOLD) !== 0, italic: (format & F_ITALIC) !== 0,
+        styleId: styles.length ? styles.join('+') : null, link: link ?? null };
 }

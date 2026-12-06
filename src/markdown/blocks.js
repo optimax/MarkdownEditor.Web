@@ -8,6 +8,7 @@ import { inlinesOf } from './formatting.js';
 import { plainText } from './projection.js';
 import { htmlImage } from './htmlImage.js';
 import { calloutLook } from './callouts.js';
+import { wikiShownText } from './wikiLinks.js';
 
 export const BLOCK_TYPES = ['paragraph', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'quote', 'callout', 'bullet', 'number', 'task',
     'code'];
@@ -663,6 +664,17 @@ export function insertCodeBlock(state, selection, language = '') {
 export function insertLink(state, selection, address, title = '') {
     const [a, b] = order(selection);
     const link = linkAt(state, a, b);
+    if (link?.type === 'wikilink') {
+        // (Obsidian's link, whose address is itself without its text, [[Note#Heading]]: given another, a link of the text
+        // it shows, as Markdown has it plainly; given none, that text -- MaxPad's SetLink, its 13c3af3)
+        if (address === `[[${link.destination}]]`) return null;
+        const text = link.textStart === undefined ? null : state.source.slice(link.textStart, link.textEnd);
+        const label = wikiShownText(link.destination, text).replace(/[\\[\]*_`<~]/g, '\\$&');
+        const written = address ? writtenLink(label, address, title) : label;
+        const labelStart = address ? link.start + 1 : link.start;
+        const source = state.replaced(link.start, link.end, written);
+        return { source, anchor: labelStart, caret: labelStart + label.length };
+    }
     if (link) {
         const [textStart, textEnd] = contentOf(link);
         const label = state.source.slice(textStart, textEnd);
@@ -678,8 +690,8 @@ export function insertLink(state, selection, address, title = '') {
 }
 
 /**
- * The link the caret, or the whole of a selection, is inside of (MaxPad's LinkAt): an inline or a reference link or an
- * autolink -- not a picture -- whose syntax is round [a, b] on both sides. Null when there is none.
+ * The link the caret, or the whole of a selection, is inside of (MaxPad's LinkAt): an inline or a reference link, an
+ * autolink or an Obsidian link -- not a picture -- whose syntax is round [a, b] on both sides. Null when there is none.
  */
 export function linkAt(state, a, b = a) {
     const block = state.paragraphAt(a)?.block;
@@ -688,7 +700,8 @@ export function linkAt(state, a, b = a) {
     const walk = (nodes) => {
         for (const node of nodes ?? []) {
             if (node.end < a || node.start > b) continue;
-            if ((node.type === 'link' || node.type === 'autolink') && node.start < a && b < node.end) found = node;
+            if ((node.type === 'link' || node.type === 'autolink' || node.type === 'wikilink') && node.start < a &&
+                b < node.end) found = node;
             if (node.children) walk(node.children);
         }
     };
