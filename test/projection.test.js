@@ -191,3 +191,15 @@ test('a callout written "-" or "+" folds: its title heads its other paragraphs, 
         [null, null],
     ], 'the inner callout\'s paragraphs among the outer one\'s; one with no fold mark folds not');
 });
+
+test('footnotes: a note after its number, its marker syntax; a reference its number, raised, saying the note', () => {
+    // (MaxPad's projection FootnoteTests, its d18836f)
+    const doc = parseMarkdown('Text[^n].\n\n[^n]: The note.\n\n    More.\n\n[^u]: Uncited.');
+    const paragraphs = project(doc).paragraphs;
+    equal(paragraphs.map((p) => [p.styleId, p.listMarker]),
+        [['p', null], ['footnote', '1'], ['footnote', null], ['footnote', null]]);
+    const shown = (p) => viewRunsOf(p, null, doc).runs.filter((run) => !run.hidden).map((run) => run.text).join('');
+    equal(paragraphs.map(shown), ['Text.', 'The note.', 'More.', 'Uncited.'], 'the syntax hidden');
+    const note = paragraphs[0].runs.find((run) => run.note)?.note;
+    equal([note?.number, note?.text], [1, 'The note.\nMore.'], 'the reference: its number, and its note\'s text');
+});

@@ -1076,6 +1076,16 @@ test('commands by typing "/": a list narrowed as you type; Enter runs one where 
     checkView(editor);
 });
 
+test('a footnote\'s number: Ctrl+click goes to its note\'s text', async () => {
+    // (MaxPad's LinkServiceTests.AFootnotesReference_GoesToItsNote, its d18836f)
+    const editor = makeEditor('Text[^n].\n\n[^n]: The note.');
+    const badge = editor.view.content.querySelector('.vtv-note');
+    equal([badge?.textContent, badge?.title], ['1', 'The note.'], 'its number, raised, saying its note');
+    badge.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, ctrlKey: true,
+        clientX: badge.getBoundingClientRect().left + 1, clientY: badge.getBoundingClientRect().top + 2 }));
+    equal(editor.selection, { anchor: 'Text[^n].\n\n[^n]: '.length, caret: 'Text[^n].\n\n[^n]: '.length });
+});
+
 test('emoji by name: a word of the name starting so, case and accents aside; the most used first, then the name, ' +
     'then those that start so, in Unicode\'s order', async () => {
     // (MaxPad's EmojiSuggestionsTests, its 33cbce1)

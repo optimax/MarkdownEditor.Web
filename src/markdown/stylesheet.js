@@ -104,6 +104,8 @@ export const MARKDOWN_CSS = `
 }
 .mde-content-p, .mde-content-blank { margin-bottom: var(--mde-paragraph-spacing, 0.5em); }
 .mde-content-image { text-align: center; margin: 0.625em 1.25em; }
+/* (a footnote's note: as a list item's text, after its number) */
+.mde-content-footnote { --mde-pad-left: var(--mde-list-indent); font-size: 0.9375em; }
 .mde-content-rule {
   font-size: 0.125em; line-height: 1; margin: 6em 0; border-bottom: 1em solid var(--mde-rule-color);
 }
@@ -171,6 +173,7 @@ ${calloutKinds()}
 
 /* Runs: the hyperlink's look first, so that a run's own style is over it. */
 .mde-content-link { color: var(--mde-link-color); text-decoration-line: underline; }
+.mde-content .vtv-note { color: var(--mde-link-color); }
 .mde-content-code { font-family: var(--mde-code-font-family); background-color: var(--mde-inline-code-background);
   font-size: 0.92em; border-radius: 0.2em; padding: 0 0.125em; }
 .mde-content-highlight { background-color: var(--mde-mark-background); }

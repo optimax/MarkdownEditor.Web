@@ -263,3 +263,19 @@ test('callouts: Obsidian\'s form on the first line of any quote, GitHub\'s in it
     equal(gfm('- > [!NOTE]'), null, 'in a quote of the document\'s own');
     equal(callout('---\nmarkdown: commonmark\n---\n> [!NOTE]'), null, 'CommonMark: none');
 });
+
+test('footnotes: a note "[^label]: " and its indented lines, a reference to one, numbered by first reference', () => {
+    // (MaxPad's FootnoteTests, its d18836f; as Markdig reads them, in MaxPad's flavor)
+    const source = 'A[^b] and[^a], again[^b] and [^none].\n\n[^a]: First.\n\n    More of a.\n\nnot indented\n\n[^b]: B.\n\n' +
+        '[^c]: Uncited.';
+    const doc = parseMarkdown(source);
+    equal(doc.root.children.map((block) => block.type), ['paragraph', 'footnote', 'paragraph', 'footnote', 'footnote']);
+    equal([...doc.footnotes.entries()].map(([label, note]) => [label, note.number]), [['A', 2], ['B', 1], ['C', 0]],
+        'numbered in the order of their first references; one none cites, none');
+    equal(doc.root.children[1].children.map((block) => block.type), ['paragraph', 'paragraph'], 'its indented paragraph');
+    const refs = doc.leaves[0].inlines.filter((node) => node.type === 'footnote_ref');
+    equal(refs.map((node) => [source.slice(node.start, node.end), node.number]), [['[^b]', 1], ['[^a]', 2], ['[^b]', 1]],
+        'a reference to a note there is none of is text');
+    equal(parseMarkdown('---\nmarkdown: gfm\n---\nA[^a]\n\n[^a]: x').root.children.some((b) => b.type === 'footnote'),
+        false, 'not in GitHub\'s flavor');
+});

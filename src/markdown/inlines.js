@@ -26,6 +26,7 @@ const reEmailAutolink = new RegExp("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@" + DOMAI
 const reHtmlTag = new RegExp('^(?:' + OPENTAG + '|' + CLOSETAG + '|<!-->|<!--->|<!--[\\s\\S]*?-->|[<][?][\\s\\S]*?[?][>]|' +
     '<![A-Za-z]+[^>]*>|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>)', 'i');
 const reEntity = /^&(?:#[xX][a-f0-9]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});/i;
+const reFootnoteReference = /\[\^([^\]\s]+)\]/y;
 
 /** A label as two labels that match compare: case folded, its white space made single spaces. */
 export function normalizeLabel(label) {
@@ -168,17 +169,18 @@ class Node {
  * `flavor` (`flavorOf`): MaxPad's own, 'maxmark', all of them; GitHub's, 'gfm', ~~strikethrough~~ alone (a single ~
  * is text); 'commonmark' none.
  */
-export function parseInlines(text, definitions, flavor = 'maxmark') {
-    return new InlineParser(text, definitions ?? new Map(), flavor).parse();
+export function parseInlines(text, definitions, flavor = 'maxmark', footnotes = null) {
+    return new InlineParser(text, definitions ?? new Map(), flavor, footnotes).parse();
 }
 
 // The delimiters of each flavor beyond CommonMark's * and _.
 const EXTRAS = { maxmark: '~^=+', gfm: '~', commonmark: '' };
 
 class InlineParser {
-    constructor(text, definitions, flavor = 'maxmark') {
+    constructor(text, definitions, flavor = 'maxmark', footnotes = null) {
         this.text = text;
         this.definitions = definitions;
+        this.footnotes = footnotes; // (the document's notes, by their labels: a reference to one is a footnote's)
         this.extras = EXTRAS[flavor] ?? EXTRAS.maxmark;
         this.strikeOnly = flavor === 'gfm'; // (GitHub's tilde: two of them, strikethrough; one, text)
     }
@@ -230,9 +232,18 @@ class InlineParser {
                 if (this.extras.includes(ch)) this.parseDelimiters(ch);
                 else this.text_(start, ++this.pos); // (not this flavor's: text)
                 return;
-            case '[':
+            case '[': {
+                // (a reference to a note the document has, "[^label]": MaxPad's flavor's, as Markdig reads one)
+                reFootnoteReference.lastIndex = start;
+                const note = this.footnotes?.size ? reFootnoteReference.exec(text) : null;
+                if (note && this.footnotes.has(normalizeLabel(note[1]))) {
+                    this.add('footnote_ref', start, start + note[0].length).label = normalizeLabel(note[1]);
+                    this.pos += note[0].length;
+                    return;
+                }
                 this.addBracket(this.text_(start, ++this.pos), false);
                 return;
+            }
             case '!':
                 if (text[start + 1] === '[') {
                     this.pos += 2;
@@ -584,7 +595,8 @@ function finish(container) {
             continue;
         }
         const plain = { type, start: node.start, end: node.end };
-        for (const key of ['contentStart', 'contentEnd', 'textStart', 'textEnd', 'destination', 'title', 'delimiter']) {
+        for (const key of ['contentStart', 'contentEnd', 'textStart', 'textEnd', 'destination', 'title', 'delimiter',
+            'label']) {
             if (node[key] !== undefined) plain[key] = node[key];
         }
         if (node.firstChild || type === 'link' || type === 'image' || isEmphasis(type)) plain.children = finish(node);

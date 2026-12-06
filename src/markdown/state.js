@@ -88,7 +88,7 @@ export class MarkdownState {
     /** Whether a line is blank: in no leaf, no list item starting on it, nothing but white space after its marks. */
     isBlankLine(line) {
         if (line < 0 || line >= this.doc.lines.length || this.leafOn(line)) return false;
-        if (this.marks(line).some((mark) => mark.kind === 'item')) return false;
+        if (this.marks(line).some((mark) => mark.kind === 'item' || mark.kind === 'footnote')) return false;
         return !/\S/.test(this.source.slice(this.marksEnd(line), this.lineEnd(line)));
     }
 
@@ -100,7 +100,9 @@ export class MarkdownState {
         let prefix = '';
         for (const mark of this.marks(line)) {
             if (mark.start >= until) break;
-            prefix += mark.kind === 'item' ? ' '.repeat(mark.end - mark.start) : this.source.slice(mark.start, mark.end);
+            // (a footnote's note goes on indented by four spaces, as Markdig reads it)
+            if (mark.kind === 'footnote') prefix += '    ';
+            else prefix += mark.kind === 'item' ? ' '.repeat(mark.end - mark.start) : this.source.slice(mark.start, mark.end);
         }
         return prefix;
     }

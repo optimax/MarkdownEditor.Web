@@ -1170,6 +1170,20 @@ click without Ctrl puts the caret in the link, to edit it.
 An address written without `<` and `>`, `https://example.com` or `www.example.com`, is text,
 not a link, as in CommonMark.
 
+### 17.5 Footnotes
+
+A footnote is a reference in the text, `[^label]`, and its note, `[^label]: Its text`, anywhere in the document, a paragraph of its own; a note's later paragraphs are indented by four spaces:
+
+```markdown
+Markdown has footnotes.[^why]
+
+[^why]: Because a note can say more than the text should.
+
+    Its second paragraph.
+```
+
+The notes are numbered 1, 2, 3 in the order of their first references. A reference shows as its note's number, raised; rest the pointer on it to read the note, and Ctrl+click it to go to the note. A note shows as its number, then its text, indented as a list item's; one that nothing refers to shows with no number. The brackets and the label show while the caret is in them, as a link's syntax does; the raw Markdown view shows them as written. In MaxMark's flavor only, as MaxMark and MarkPad read them: a document in GitHub's or CommonMark's Markdown (chapter 20) has none.
+
 ## 18. Pictures
 
 The toolbar's picture button asks for a picture's address and puts the picture at the

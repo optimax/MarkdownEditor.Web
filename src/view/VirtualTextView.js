@@ -77,6 +77,7 @@ const CSS = `
   border: solid currentColor; border-width: 0 0.12em 0.12em 0; transform: rotate(45deg); opacity: 0.75;
   user-select: none; }
 .vtv-fold-mark:hover { opacity: 1; }
+.vtv-note { font-size: 0.75em; vertical-align: super; line-height: 0; padding: 0 0.1em; user-select: none; }
 .vtv-fold-mark.vtv-closed { transform: rotate(-45deg); margin-bottom: 0; }
 .vtv-outline-mark:hover { opacity: 1; }
 .vtv-outline-mark::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: var(--vtv-mark);
@@ -1725,6 +1726,7 @@ export class VirtualTextView extends EventTarget {
                 offset += piece.length;
             }
             if (run.image) box.append(this._imageElement(run, at + run.text.length));
+            if (run.note) box.append(this._noteElement(run.note));
             at += run.text.length;
         }
         const eol = el('span', 'vtv-eol');
@@ -1739,6 +1741,16 @@ export class VirtualTextView extends EventTarget {
             box.append(box._fold);
         }
         box._hung = !(paragraph.markerTextLength > 0);
+    }
+
+    // A host's note drawn after a run, its number raised (a footnote's reference: MaxPad's, its d18836f), saying its
+    // text when the pointer rests on it; Ctrl+click follows it, as a link to "#fn:" and its label (`_onMouseDown`).
+    _noteElement(note) {
+        const element = el('sup', 'vtv-note');
+        element.textContent = String(note.number ?? '');
+        if (note.text) element.title = note.text;
+        element._note = note;
+        return element;
     }
 
     _imageElement(run, after) {
@@ -2664,6 +2676,12 @@ export class VirtualTextView extends EventTarget {
         const page = this._pageRect();
         const hit = this._hit(e.clientX - page.left, e.clientY - page.top);
         if (!hit) return;
+        const note = (e.ctrlKey || e.metaKey) && e.target instanceof Element ? e.target.closest('.vtv-note')?._note : null;
+        if (note) {
+            const link = { target: '#fn:' + note.label, title: note.text ?? null };
+            this.dispatchEvent(new CustomEvent('hyperlinkclick', { detail: { link, position: hit.position, event: e } }));
+            return;
+        }
         // (a click on a picture chooses it, and gives it its handles; a click elsewhere lets it go)
         const picture = !this._readOnly && e.detail === 1 && !e.shiftKey && e.target instanceof Element
             ? e.target.closest('.vtv-image') : null;

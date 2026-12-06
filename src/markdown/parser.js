@@ -17,7 +17,8 @@ const reAtxHeading = /^#{1,6}(?:[ \t]+|$)/;
 const reCodeFence = /^`{3,}(?!.*`)|^~{3,}/;
 const reClosingCodeFence = /^(?:`{3,}|~{3,})(?=[ \t]*$)/;
 const reSetextUnderline = /^(?:=+|-+)[ \t]*$/;
-const reMaybeSpecial = /^[#`~*+_=<>0-9|[-]/; // (a "[" for a callout's first line)
+const reMaybeSpecial = /^[#`~*+_=<>0-9|[-]/; // (a "[" for a callout's first line, and a footnote's)
+const reFootnoteDefinition = /\[\^([^\]\s]+)\]:[ \t]*/y;
 const reNonSpace = /[^ \t\f\v\r\n]/;
 const reBulletMarker = /^[*+-]/;
 const reOrderedMarker = /^(\d{1,9})([.)])/;
@@ -180,6 +181,9 @@ export function reparseMarkdown(old, source, change) {
     const delta = inserted - removed;
     if (old.source.length + delta !== source.length) return null;
     if (flavorOf(source) !== (old.flavor ?? 'maxmark')) return null; // (another flavor: everything read anew)
+    // (footnotes: a note's number is the order of its first reference in the whole document, so a document with any, or
+    // with a "[^" that may make one, is read anew whole)
+    if (old.footnotes?.size || source.includes('[^')) return null;
     const oldLines = old.lines, oldFresh = old.fresh;
     const hasFrontMatter = old.root.children[0]?.type === 'front_matter';
     if (!hasFrontMatter && /^---[ \t]*(?:\n|$)/.test(source)) return null;
@@ -242,7 +246,10 @@ export function reparseMarkdown(old, source, change) {
         lineMarks[i] = old.lineMarks[i - lineDelta];
         fresh[i] = oldFresh[i - lineDelta];
     }
-    const doc = { source, lines, root, leaves, definitions: old.definitions, lineMarks, fresh, flavor: parser.flavor };
+    const doc = {
+        source, lines, root, leaves, definitions: old.definitions, lineMarks, fresh, flavor: parser.flavor,
+        footnotes: new Map(),
+    };
     return { doc, window: { from, to, oldTo, delta, lineDelta } };
 }
 
@@ -261,6 +268,26 @@ function lineIndexAt(lines, offset) {
 function hasDefinitions(block) {
     if (block.type === 'definitions') return true;
     return block.children.some(hasDefinitions);
+}
+
+// Footnotes numbered 1, 2, 3 in the order of their first references, as Markdig numbers them; a note none cites has
+// none (0). Each reference is given its note's number.
+function numberFootnotes(leaves, footnotes) {
+    if (!footnotes.size) return;
+    let next = 1;
+    const walk = (nodes) => {
+        for (const node of nodes ?? []) {
+            if (node.type === 'footnote_ref') {
+                const note = footnotes.get(node.label);
+                if (!note.number) note.number = next++;
+                node.number = note.number;
+            } else if (node.children) walk(node.children);
+        }
+    };
+    for (const leaf of leaves) {
+        walk(leaf.inlines);
+        for (const row of leaf.rows ?? []) for (const cell of row.cells ?? []) walk(cell.inlines);
+    }
 }
 
 // A block kept after a change moves with it: every offset in it by `delta`, every line by `lines`.
@@ -325,6 +352,7 @@ class BlockParser {
         }
         this.lineMarks = this.lines.map(() => []);
         this.definitions = new Map();
+        this.footnotes = new Map(); // (the notes, by their labels: the first of a label's)
     }
 
     parse() {
@@ -343,9 +371,11 @@ class BlockParser {
         const leaves = [];
         this.collectLeaves(this.root, leaves);
         for (const leaf of leaves) this.parseInlinesOf(leaf);
+        numberFootnotes(leaves, this.footnotes);
         return {
             source: this.source, lines: this.lines, root: this.root, leaves,
             definitions: this.definitions, lineMarks: this.lineMarks, fresh: this.fresh, flavor: this.flavor,
+            footnotes: this.footnotes,
         };
     }
 
@@ -524,6 +554,21 @@ class BlockParser {
                     return 0;
                 }
                 return 1;
+            }
+            case 'footnote': {
+                // (a note's later lines are indented by four spaces; a blank line between its blocks is its own)
+                if (this.blank) {
+                    if (block.children.length === 0) return 1;
+                    this.advanceNextNonspace();
+                } else if (this.indent >= 4) {
+                    const start = this.abs;
+                    this.advanceOffset(4, true);
+                    this.mark('indent', start, block);
+                    block.lastLine = this.lineIndex;
+                } else {
+                    return 1;
+                }
+                return 0;
             }
             case 'item': {
                 if (this.blank) {
@@ -766,13 +811,13 @@ class BlockParser {
             text += this.source.slice(start, lineEnd);
         });
         map.push(entries.length ? (lastEnd ?? this.lines[entries[entries.length - 1].line].end) : 0);
-        return absolute(parseInlines(text, this.definitions, this.flavor), map);
+        return absolute(parseInlines(text, this.definitions, this.flavor, this.footnotes), map);
     }
 
     inlinesOfRange(start, end) {
         const map = [];
         for (let at = start; at <= end; at++) map.push(at);
-        return absolute(parseInlines(this.source.slice(start, end), this.definitions, this.flavor), map);
+        return absolute(parseInlines(this.source.slice(start, end), this.definitions, this.flavor, this.footnotes), map);
     }
 }
 
@@ -794,11 +839,13 @@ function absolute(nodes, map) {
 }
 
 function isContainer(type) {
-    return type === 'document' || type === 'blockquote' || type === 'list' || type === 'item';
+    return type === 'document' || type === 'blockquote' || type === 'list' || type === 'item' || type === 'footnote';
 }
 
 function canContain(parentType, childType) {
-    if (parentType === 'document' || parentType === 'blockquote' || parentType === 'item') return childType !== 'item';
+    if (parentType === 'document' || parentType === 'blockquote' || parentType === 'item' || parentType === 'footnote') {
+        return childType !== 'item';
+    }
     if (parentType === 'list') return childType === 'item';
     return false;
 }
@@ -876,6 +923,24 @@ const blockStarts = [
         parser.finalize(title, parser.lineIndex);
         parser.lineDone = true;
         return 2;
+    },
+    // a footnote's note (MaxPad's flavor, as Markdig reads one, its d18836f): "[^label]: " and its text, at the top
+    // level; its later lines indented by four spaces, its blocks a container's, as a list item's are
+    (parser, container) => {
+        if (parser.indented || parser.flavor !== 'maxmark' || container.type !== 'document') return 0;
+        reFootnoteDefinition.lastIndex = parser.nextNonspace;
+        const match = reFootnoteDefinition.exec(parser.line);
+        if (!match) return 0;
+        parser.advanceNextNonspace();
+        const start = parser.abs;
+        parser.advanceOffset(match[0].length, false);
+        parser.closeUnmatchedBlocks();
+        const note = parser.addChild('footnote');
+        note.label = normalizeLabel(match[1]);
+        note.number = 0;
+        parser.mark('footnote', start, note);
+        if (!parser.footnotes.has(note.label)) parser.footnotes.set(note.label, note);
+        return 1;
     },
     // ATX heading
     (parser) => {

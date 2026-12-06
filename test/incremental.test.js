@@ -64,6 +64,8 @@ const DOCUMENTS = [
     '---\nmarkdown: gfm\n---\n\n==h== ~~s~~ ~b~ ^p^\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- [ ] task\n- [x] done',
     // (callouts: a quote's first line, which an edit makes one or another, or no callout)
     '> [!tip] Save often\n> text\n>\n> more\n\n> [!NOTE]\n> x\n\n- > [!faq]- Q\n  > a\n\n> plain\n\nend',
+    // (footnotes: their numbers are the whole document's, which is read anew whole)
+    'A note.[^n] Another.[^m]\n\n[^m]: M.\n\n[^n]: N.\n\n    More of n.\n\nend',
 ];
 
 // What is typed or taken away: characters that make and unmake blocks, and plain ones.

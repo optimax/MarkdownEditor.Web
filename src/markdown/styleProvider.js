@@ -98,6 +98,7 @@ const KINDS = {
     'table-header': ['Table header', 'mde-content-table-header'],
     'table-cell': ['Table row', 'mde-content-table-cell'],
     callout: ['Callout', 'mde-content-callout-title'],
+    footnote: ['Footnote', 'mde-content-footnote'],
 };
 
 // Each name of a character style ID (its names joined by '+'): its class.

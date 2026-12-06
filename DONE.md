@@ -1489,3 +1489,15 @@ Done on 2026-12-06, as MaxMark's `a49e6d3` (MarkPad's `885a191` the same), for w
 Where it differs from MaxMark: MaxMark's export draws the icon too, a glyph of Windows' icon font; the copy here has no icon. The faint color is written as a color of its own (a tenth of the color over white), which Word takes, where a color with an alpha it may not.
 
 Tests: html (two callouts' HTML, and the text as it reads). All suites pass (the html and editor suites run again after it, 64). Not pasted into mail or Word: the browser pane refuses a page the clipboard. Tried in Chrome only.
+
+## [DONE] Footnotes, Part 1: Shown (MaxMark `d18836f`)
+
+A reference shown as its note's number, raised, its note's text in a tooltip, and Ctrl+click going to the note; a note shown as its number and its text, once. Read which flavors read footnotes (`MaxMark.Dom/MarkdigMapper.cs`).
+
+Done on 2026-12-06, as MaxMark's `d18836f` (MarkPad's `5cf2b14` the same). In MaxMark's flavor, `[^label]: Its text` is a footnote's note (its later paragraphs indented by four spaces) and `[^label]` in the text a reference to it, numbered 1, 2, 3 in the order of the first references, as Markdig numbers them. A reference shows as its note's number, raised, which says the note's text when the pointer rests on it, and Ctrl+click goes to the note. A note shows as its number, then its text, indented as a list item's; one no reference cites shows with no number. The syntax shows while the caret is in it; the raw view shows them as written. GitHub's and CommonMark's flavors read none, as MaxMark's.
+
+How: the parser has a `footnote` container and a `footnote_ref` inline, and numbers the notes after reading the inlines; the projection gives a note's first paragraph its number as its marker, and a reference's `]` the note to draw; the view draws it as a raised number (`vtv-note`), whose Ctrl+click is a link to `#fn:label`, which the editor follows to the note.
+
+Where it differs from MaxMark: the tooltip is the browser's own (the `title` of the number), which the 350-pixel rule of `AGENTS.md` cannot hold to; MaxMark's is its control's. A document with footnotes is read anew whole at every change, since a note's number depends on the whole document (measured nowhere yet: a long document of footnotes may type slower).
+
+Tests: parser (notes, their numbers, an uncited one, a reference to no note, GitHub's flavor), projection (notes and references), editor (the number, its tooltip, Ctrl+click to the note), incremental (a document of footnotes). All suites pass with `?steps=150` (178). Looked at in the browser pane: three references (1, 2, 1), two numbered notes, a second paragraph and an uncited note. Tried in Chrome only.

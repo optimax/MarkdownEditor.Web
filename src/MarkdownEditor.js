@@ -1429,6 +1429,13 @@ export class MarkdownEditor extends EventTarget {
 
     _onLinkClick(event) {
         const { link } = event.detail;
+        // (a footnote's reference: to its note's text -- MaxPad's GoToNote, its d18836f)
+        const note = /^#fn:(.+)$/.exec(link.target);
+        if (note && !this.raw.isOn) {
+            const at = this.controller.noteOffset(note[1]);
+            if (at !== null) this.select(at);
+            return;
+        }
         const detail = { href: link.target, title: link.title ?? null };
         const relay = new CustomEvent('linkclick', { cancelable: true, detail });
         this.dispatchEvent(relay);

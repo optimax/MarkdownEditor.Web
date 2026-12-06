@@ -254,15 +254,29 @@ class Projector {
     // itself, for its own lines; an item is in its list, which the way up from it counts already (counted again, an
     // empty item was drawn a level deeper than the items beside it, until something was typed in it).
     placeOf(block) {
-        let quotes = 0, lists = 0, item = null;
+        let quotes = 0, lists = 0, item = null, note = null;
         for (let up = block.parent; up; up = up.parent) {
             if (up.type === 'blockquote') quotes++;
             else if (up.type === 'list') lists++;
             else if (up.type === 'item' && !item) item = up;
+            else if (up.type === 'footnote') note = up;
         }
         if (block.type === 'blockquote') quotes++;
         if (block.type === 'item') item = block;
-        return { quotes, lists, item };
+        return { quotes, lists, item, note };
+    }
+
+    // The text of a footnote's note, as its reference's tooltip says it: its paragraphs' plain text, a line each.
+    noteText(label) {
+        this.noteTexts ??= new Map();
+        if (!this.noteTexts.has(label)) {
+            const note = this.doc.footnotes?.get(label);
+            const leaves = [];
+            const collect = (block) => (block.children.length ? block.children.forEach(collect) : leaves.push(block));
+            if (note) note.children.forEach(collect);
+            this.noteTexts.set(label, leaves.map((leaf) => plainText(leaf.inlines ?? [], this.source)).join('\n'));
+        }
+        return this.noteTexts.get(label);
     }
 
     itemKind(item) {
@@ -334,7 +348,7 @@ class Projector {
     }
 
     textBlock(leaf, kind) {
-        const { quotes, lists, item } = this.placeOf(leaf);
+        const { quotes, lists, item, note } = this.placeOf(leaf);
         const first = leaf.firstLine, last = leaf.lastLine;
         const start = this.lines[first].start, end = this.lines[last].end;
         const builder = this.builder(start, end);
@@ -356,6 +370,12 @@ class Projector {
             }
         }
         if (kind === 'p' && !item && isImageOnly(leaf.inlines ?? [], this.source)) styleKind = 'image';
+        // (a footnote's note: its paragraphs as a list item's text, its first after its number, as its marker -- none
+        // where no reference cites it; its "[^label]: " syntax of the line -- MaxPad's `ProjectFootnote`, its d18836f)
+        if (note && !item && styleKind === 'p') {
+            styleKind = 'footnote';
+            if (note.firstLine === first && leaf === firstLeafOf(note) && note.number) listMarker = String(note.number);
+        }
         const paragraph = builder.finish({
             kind: kind === 'p' ? 'paragraph' : 'heading', styleId: styleIdOf(styleKind, quotes, lists), block: leaf,
             firstLine: first, lastLine: last, listMarker, contentStart,
@@ -691,6 +711,7 @@ class Builder {
         this.link = new Array(length).fill(null);
         this.display = new Array(length).fill(null);
         this.images = new Map(); // (the index of an image's "!", and the image, drawn after it)
+        this.notes = new Map(); // (the index of a footnote reference's "]", and its note's number, drawn after it)
         this.task = null;
     }
 
@@ -780,6 +801,15 @@ class Builder {
                 this.syntax(node.textEnd, node.end, node);
                 break;
             }
+            case 'footnote_ref':
+                // (a reference to a note: its syntax, and then its note's number, raised, which says the note's text
+                // when the pointer rests on it -- MaxPad's `ProjectFootnoteReference`)
+                this.syntax(node.start, node.end, node);
+                if (node.end - 1 >= this.start && node.end - 1 < this.end) {
+                    this.notes.set(node.end - 1 - this.start,
+                        { label: node.label, number: node.number, text: this.projector.noteText(node.label) });
+                }
+                break;
             case 'image':
                 this.syntax(node.start, node.end, node);
                 this.picture(node.start, {
@@ -802,13 +832,15 @@ class Builder {
         while (k < length) {
             const owner = this.owner[k], format = this.format[k], link = this.link[k];
             let j = k + 1;
-            if (!this.images.has(k)) { // (an image's "!" is a run of its own: the picture is drawn after it)
-                while (j < length && !this.images.has(j) && this.owner[j] === owner && this.format[j] === format &&
+            if (!this.images.has(k) && !this.notes.has(k)) { // (an image's "!" is a run of its own, drawn after it)
+                while (j < length && !this.images.has(j) && !this.notes.has(j) && this.owner[j] === owner &&
+                    this.format[j] === format &&
                     this.link[j] === link) j++;
             }
             let text = '';
             for (let at = k; at < j; at++) text += this.display[at] ?? this.source[this.start + at];
-            runs.push({ text, start: k, owner, format, link, image: this.images.get(k) ?? null });
+            runs.push({ text, start: k, owner, format, link, image: this.images.get(k) ?? null,
+                note: this.notes.get(k) ?? null });
             k = j;
         }
         return new ProjectedParagraph({
@@ -848,7 +880,8 @@ export class ProjectedParagraph {
         return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.foldsNext ?? 0,
             !!this.startsCollapsed, this.cell ? [this.cell.row,
             this.cell.column, this.cell.align, this.cell.table.columns] : null, this.runs.map((run) => [run.text,
-            run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.image?.src ?? null, run.image?.width ?? null,
+            run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.note?.number ?? null, run.note?.text ?? null,
+            run.image?.src ?? null, run.image?.width ?? null,
             run.image?.height ?? null])]);
     }
 }
@@ -954,9 +987,10 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
             styleId: styles.length ? styles.join('+') : null,
             link: run.link ?? null,
             image: run.image ?? null,
+            note: run.note ?? null,
         };
         const last = runs[runs.length - 1];
-        if (last && !last.image && !viewRun.image && last.bold === viewRun.bold && last.italic === viewRun.italic &&
+        if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && last.bold === viewRun.bold && last.italic === viewRun.italic &&
             last.hidden === viewRun.hidden && last.styleId === viewRun.styleId && last.link === viewRun.link) {
             last.text += viewRun.text;
         } else {

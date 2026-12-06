@@ -259,6 +259,14 @@ export class MarkdownController extends EventTarget {
         return blocks.blockTypeAt(this.state, this.selection.caret);
     }
 
+    /** Where the text of the footnote of `label` (as the parser keeps it: normalized) starts in the source, or null. */
+    noteOffset(label) {
+        const note = this.state.doc.footnotes?.get(label);
+        if (!note) return null;
+        const mark = this.state.marks(note.firstLine).find((each) => each.kind === 'footnote' && each.block === note);
+        return mark ? mark.end : this.state.lineStart(note.firstLine);
+    }
+
     /** The kind of the callout the caret's paragraph is directly a part of ('note', 'tip'...), or null. */
     get calloutKind() {
         this._syncFromView();
