@@ -24,7 +24,7 @@ import * as files from './files.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind, extractName, linkToFile,
+    tableFileKind, extractName, linkToFile, slidesOf,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -316,6 +316,66 @@ async function extractToDocument() {
     await files.write(handle, encodeText(text, 'UTF-8'));
     editor.controller.replace(start, end, linkToFile(handle.name));
     createDoc({ name: handle.name, text, handle });
+}
+
+// MaxMark's View > Present as Slides (its 222a27f and 1238532, as Obsidian's): the document full screen, a slide at a time,
+// from the one the caret is in, each shown by an editor of its own that only shows it, large and in the middle, its
+// number at the bottom right. Right, Down, Space, Page Down, Enter, a click or the wheel towards you: the next; Left, Up,
+// Page Up, Backspace, a right click or the wheel away: the one before; Home and End: the first and the last; Escape:
+// back to the document as it was. A list item folds there as in the view.
+function presentSlides() {
+    const doc = active, editor = doc.editor;
+    const source = editor.rawMode ? editor.value.replace(/\r\n?/g, '\n') : editor.controller.state.source;
+    const slides = slidesOf(source);
+    if (!slides.length) return;
+    const caret = editor.rawMode ? 0 : editor.selection.caret;
+    let index = Math.max(0, slides.findIndex((slide) => caret <= slide.end));
+    const stage = document.createElement('div');
+    stage.className = 'slides';
+    const host = document.createElement('div');
+    host.className = 'slide';
+    const counter = document.createElement('div');
+    counter.className = 'slide-number';
+    stage.append(host, counter);
+    document.body.append(stage);
+    const shown = new MarkdownEditor(host, {
+        markdown: '', toolbar: false, readOnly: true, revealSyntax: false, selectionBar: false, slashCommands: false,
+        theme: editorTheme(), imageBase: editor.imageBase ?? undefined, padding: [24, 32, 24, 32],
+    });
+    shown.zoom = 1.5;
+    const show = (at) => {
+        index = Math.max(0, Math.min(slides.length - 1, at));
+        shown.value = source.slice(slides[index].start, slides[index].end);
+        counter.textContent = `${index + 1} / ${slides.length}`;
+    };
+    const keys = (event) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ' ': 1, PageDown: 1, Enter: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1,
+            Backspace: -1 }[event.key];
+        if (event.key === 'Escape') close();
+        else if (event.key === 'Home') show(0);
+        else if (event.key === 'End') show(slides.length - 1);
+        else if (step) show(index + step);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+    };
+    const close = () => {
+        document.removeEventListener('keydown', keys, true);
+        if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+        shown.destroy();
+        stage.remove();
+        editor.focus();
+    };
+    stage.addEventListener('click', (event) => event.target.closest('.vtv-fold-mark') || show(index + 1));
+    stage.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        show(index - 1);
+    });
+    stage.addEventListener('wheel', (event) => show(index + Math.sign(event.deltaY)), { passive: true });
+    stage.addEventListener('fullscreenchange', () => document.fullscreenElement || close());
+    document.addEventListener('keydown', keys, true);
+    show(index);
+    stage.requestFullscreen?.().catch(() => {}); // (where the browser will not, the page's own window, as full)
 }
 
 async function saveAll() {
@@ -1359,6 +1419,7 @@ const MENUS = [
         item('Zoom _out', () => ed().zoomOut()),
         item('_Actual size', () => ed().resetZoom()),
         '-',
+        item('Present as _Slides', presentSlides, { key: 'Shift+F5' }),
         item('_Full screen', () => (document.fullscreenElement ? document.exitFullscreen()
             : document.documentElement.requestFullscreen()), { checked: () => !!document.fullscreenElement }),
         '-',

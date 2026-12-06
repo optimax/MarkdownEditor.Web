@@ -6,7 +6,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile,
+    extractName, fileNameOf, linkToFile, slidesOf,
 } from '../demo/webmark/text.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
@@ -120,4 +120,10 @@ test('Extract to New Document: the name offered and the link left, as MaxMark\'s
     equal([extractName('   \n'), fileNameOf('a/b: c?. ')], ['Untitled', 'ab c'], 'a name a file can have');
     equal(linkToFile('Project Plan.md'), '[Project Plan](Project%20Plan.md)');
     equal(linkToFile('Notes (draft).md'), '[Notes (draft)](Notes%20%28draft%29.md)');
+});
+
+test('slides: the top level between its rules, no front matter, comments or definitions, no empty one (MaxMark\'s 222a27f)', () => {
+    const source = '---\ntitle: t\n---\n# One\n\ntext\n\n---\n\n- a\n\n  ---\n\n  b\n\n***\n\n___\n\n%%\nnote\n%%\n\nTwo\n\n[x]: /u';
+    equal(slidesOf(source).map(({ start, end }) => source.slice(start, end)),
+        ['# One\n\ntext', '- a\n\n  ---\n\n  b', 'Two']);
 });

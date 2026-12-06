@@ -1563,3 +1563,13 @@ Done on 2026-12-06, as MaxMark's `2002e12` (MarkPad's `4c57a38` the same). A lis
 Not taken from MaxMark, for now: Enter in a folded item's first line making the new item after what is folded (MaxMark's `NewItemAfterFolded`); here Enter splits the item as on an open one. And MaxMark gives the view the caret's place after an edit so that an edit among a list's paragraphs does not open a folded item on its way; here such an edit leaves the folds as they are handed on.
 
 Tests: projection (what an item folds), view (a host fold with the gutter's mark). All suites pass with `?steps=150` (186). Looked at in the browser pane: a folded item with its chevron, an open one with none until pointed at. Tried in Chrome only.
+
+## [DONE] Slides (MaxMark `222a27f`, `1238532`)
+
+WebMark's View > Present as Slides: the document full screen (the browser's), a slide at a time, the slides parted by rules; a slide folds a list item as the view does. (MaxMark made its slides before its lists folded; here they come after, so that they are made once.)
+
+Done on 2026-12-06, as MaxMark's `222a27f` and `1238532` (MarkPad's `9d292f4` and `f122e1d` the same). WebMark's View > Present as Slides (Shift+F5) shows the document full screen, a slide at a time from the one the caret is in, the slides parted by the top level's horizontal rules (no front matter, link definitions or comments; no empty slide; a rule in a list, a quote or a callout parts nothing); its number at the bottom right. MaxMark's keys, clicks and wheel go from one to the next; Escape goes back to the document as it was. Each slide is shown by an editor that only shows it, so a list item folds there as in the view.
+
+Where it differs from MaxMark: a short slide shows at the top of the screen, not in its middle; MaxMark shows one too long at its start, as here. Shift+F5, a browser's reload past its cache, is WebMark's key for it while WebMark is in front.
+
+Tests: webmark (the slides of a document). The webmark suite passes (10). Tried in the browser pane: Shift+F5 showed the sample's first slide, 1 / 2; Right the second; Escape back to the document. Tried in Chrome only.

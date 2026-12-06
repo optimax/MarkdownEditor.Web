@@ -2,7 +2,32 @@
 // (its Markdown syntax left out), where a term is found in it, a change of case, the counts for the status bar, and a
 // file's bytes as text and back. (test/webmark.test.js tests these.)
 
-import { SOFT_BREAK } from '../../src/index.js';
+import { SOFT_BREAK, parseMarkdown } from '../../src/index.js';
+
+// ---- Slides -------------------------------------------------------------------------------------------------------
+
+/**
+ * A document's slides (MaxMark's View > Present as Slides, its 222a27f, as Obsidian's): the blocks of its top level
+ * between its horizontal rules, each `{ start, end }` of the source; the front matter, link definitions and comments are
+ * no part of one, a rule in a list, a quote or a callout parts nothing, and two rules in a row make no empty slide.
+ */
+export function slidesOf(source) {
+    const doc = parseMarkdown(source);
+    const slides = [];
+    let slide = null;
+    for (const block of doc.root.children) {
+        if (block.type === 'thematic_break') {
+            slide = null;
+            continue;
+        }
+        if (['front_matter', 'definitions', 'comment_block'].includes(block.type) ||
+            (block.type === 'html_block' && block.htmlType === 2)) continue;
+        const start = doc.lines[block.firstLine].start, end = doc.lines[block.lastLine].end;
+        if (slide) slide.end = end;
+        else slides.push(slide = { start, end });
+    }
+    return slides;
+}
 
 // ---- Extract to New Document --------------------------------------------------------------------------------------
 
