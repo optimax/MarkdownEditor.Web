@@ -15,6 +15,7 @@
 
 import { isEmphasis } from './inlines.js';
 import { htmlImage } from './htmlImage.js';
+import { calloutLook, calloutTitle } from './callouts.js';
 
 export const SOFT_BREAK = '\u2028';
 
@@ -32,6 +33,9 @@ const FORMAT_OF = {
 const STYLE_NAMES = [[F_CODE, 'code'], [F_HIGHLIGHT, 'highlight'], [F_UNDERLINE, 'underline'], [F_STRIKE, 'strike'],
     [F_SUB, 'sub'], [F_SUP, 'sup'], [F_HTML, 'html'], [F_TASK, 'task'], [F_TASK_DONE, 'task-done']];
 
+// (a callout's title's marker: room for its kind's icon, which the stylesheet draws over it -- an em space)
+const CALLOUT_ICON = String.fromCharCode(0x2003);
+
 const BULLETS = ['\u2022', '\u25E6', '\u25AA'];
 
 /** The paragraph style ID of a paragraph of `kind` in `quotes` quotes and `lists` lists: "p", "h2", "bullet.q1.l2". */
@@ -39,11 +43,22 @@ export function styleIdOf(kind, quotes, lists) {
     return kind + (quotes > 0 ? '.q' + quotes : '') + (lists > 0 ? '.l' + lists : '');
 }
 
-/** Takes a paragraph style ID apart again: `{ kind, quotes, lists }`. */
+/**
+ * Takes a paragraph style ID apart again: `{ kind, quotes, lists, callout }`. A paragraph in a callout has the callout's
+ * kind after them, and whether it begins its box (`^`) and ends it (`_`): "callout.q1.ctip^", "p.q1.ctip_"; `callout`
+ * is `{ kind, first, last }` for it, and null for any other.
+ */
 export function parseStyleId(id) {
-    const match = /^([a-z0-9-]+)(?:\.q(\d+))?(?:\.l(\d+))?$/.exec(id ?? '');
-    if (!match) return { kind: id ?? 'p', quotes: 0, lists: 0 };
-    return { kind: match[1], quotes: +(match[2] ?? 0), lists: +(match[3] ?? 0) };
+    const match = /^([a-z0-9-]+)(?:\.q(\d+))?(?:\.l(\d+))?(?:\.c([a-z]+)(\^?)(_?))?$/.exec(id ?? '');
+    if (!match) return { kind: id ?? 'p', quotes: 0, lists: 0, callout: null };
+    const callout = match[4] ? { kind: match[4], first: match[5] === '^', last: match[6] === '_' } : null;
+    return { kind: match[1], quotes: +(match[2] ?? 0), lists: +(match[3] ?? 0), callout };
+}
+
+// The callout a block is in, the innermost: a quote whose first line is a callout's (the parser's `callout`).
+function calloutOf(block) {
+    for (let up = block; up; up = up.parent) if (up.type === 'blockquote' && up.callout) return up;
+    return null;
 }
 
 /**
@@ -257,7 +272,14 @@ class Projector {
 
     // ---- Paragraphs ----------------------------------------------------------------------------------------------
 
+    // A paragraph projected; in a callout, its style ID says so, and whether it begins or ends the callout's box (MaxPad's
+    // `StyleIds.CalloutPlace`): the box is drawn round the paragraphs from the one on its first line to the one on its last.
     add(paragraph) {
+        const callout = calloutOf(paragraph.block);
+        if (callout) {
+            paragraph.styleId += '.c' + calloutLook(callout.callout.kind).name +
+                (paragraph.firstLine <= callout.firstLine ? '^' : '') + (paragraph.lastLine >= callout.lastLine ? '_' : '');
+        }
         this.out.push(paragraph);
         return paragraph;
     }
@@ -296,6 +318,7 @@ class Projector {
             case 'paragraph': return this.textBlock(leaf, 'p');
             case 'heading': return this.textBlock(leaf, 'h' + leaf.level);
             case 'thematic_break': return this.rule(leaf);
+            case 'callout_title': return this.calloutTitle(leaf);
             case 'code_block': return leaf.fenced ? this.fencedCode(leaf) : this.indentedCode(leaf);
             case 'html_block': return this.htmlBlock(leaf);
             case 'definitions': return this.verbatim(leaf, 'definition');
@@ -336,6 +359,27 @@ class Projector {
         // (content that is nothing but syntax keeps its line: an empty heading)
         if (!paragraph.runs.some((run) => run.owner === null)) paragraph.keepsLine = true;
         return this.add(paragraph);
+    }
+
+    // A callout's first line (MaxPad's, its 3ac9bc3): its title, after the kind's icon (the paragraph's marker, which the
+    // stylesheet draws as the kind's icon); the marker "[!tip]" syntax of the line, as a quote's "> " is, shown with it
+    // while the caret is on the line. With no title, the kind's name is its title, a capital and then small letters as
+    // Obsidian writes it ("[!NOTE]" is "Note"), each letter the source's own.
+    calloutTitle(leaf) {
+        const { quotes, lists } = this.placeOf(leaf);
+        const line = leaf.firstLine;
+        const start = this.lines[line].start, end = this.lines[line].end;
+        const builder = this.builder(start, end);
+        builder.inlines(leaf.inlines ?? []);
+        if (leaf.contentStart >= leaf.contentEnd) {
+            const title = calloutTitle(leaf.kind);
+            builder.shown(leaf.kindStart, leaf.kindEnd, 0, null);
+            for (let at = leaf.kindStart; at < leaf.kindEnd; at++) builder.display[at - start] = title[at - leaf.kindStart];
+        }
+        return this.add(builder.finish({
+            kind: 'paragraph', styleId: styleIdOf('callout', quotes, lists), block: leaf, firstLine: line, lastLine: line,
+            contentStart: leaf.contentStart < leaf.contentEnd ? leaf.contentStart : leaf.kindStart, listMarker: CALLOUT_ICON,
+        }));
     }
 
     // A task's box ("[ ]" or "[x]" and a space) at the start of an item's first paragraph: drawn as a box; returns where
@@ -907,7 +951,7 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
         }
     }
     let listMarker = paragraph.listMarker, markerTextLength = 0;
-    if (listMarker && reveal && onLine && caret <= doc.lines[paragraph.firstLine].end) {
+    if (listMarker && paragraph.itemLine && reveal && onLine && caret <= doc.lines[paragraph.firstLine].end) {
         listMarker = null; // (the item's own marker is shown as text, where the drawn one was)
         markerTextLength = Math.max(0, paragraph.contentStart - paragraph.start);
     }

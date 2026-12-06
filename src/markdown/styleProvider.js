@@ -97,6 +97,7 @@ const KINDS = {
     'front-matter-fence': ['Front matter fence', 'mde-content-front-matter mde-content-front-matter-fence'],
     'table-header': ['Table header', 'mde-content-table-header'],
     'table-cell': ['Table row', 'mde-content-table-cell'],
+    callout: ['Callout', 'mde-content-callout-title'],
 };
 
 // Each name of a character style ID (its names joined by '+'): its class.
@@ -152,10 +153,12 @@ export class MarkdownStyleProvider {
     /**
      * A paragraph's style: its name, and its classes -- `mde-content-para`, its kind's (`mde-content-h2`,
      * `mde-content-bullet`...), and in quotes and lists `mde-content-in-quote` and `mde-content-q<depth>`,
-     * `mde-content-in-list` and `mde-content-l<depth>`.
+     * `mde-content-in-list` and `mde-content-l<depth>`; in a callout `mde-content-in-callout` and its kind's,
+     * `mde-content-callout-<kind>`, and where its box begins and ends `mde-content-callout-first` and
+     * `mde-content-callout-last`.
      */
     getParagraphStyle(styleId) {
-        const { kind, quotes, lists } = parseStyleId(styleId ?? 'p');
+        const { kind, quotes, lists, callout } = parseStyleId(styleId ?? 'p');
         const heading = /^h([1-6])$/.exec(kind);
         let [name, className] = KINDS[kind] ?? KINDS.p;
         if (heading) [name, className] = ['Heading ' + heading[1], `mde-content-heading mde-content-${kind}`];
@@ -163,6 +166,11 @@ export class MarkdownStyleProvider {
         const classes = ['mde-content-para', className];
         if (quotes > 0) classes.push('mde-content-in-quote', `mde-content-q${Math.min(quotes, STYLE_DEPTH_LIMIT)}`);
         if (lists > 0) classes.push('mde-content-in-list', `mde-content-l${Math.min(lists, STYLE_DEPTH_LIMIT)}`);
+        if (callout) {
+            classes.push('mde-content-in-callout', `mde-content-callout-${callout.kind}`);
+            if (callout.first) classes.push('mde-content-callout-first');
+            if (callout.last) classes.push('mde-content-callout-last');
+        }
         const style = { name, className: classes.join(' ') };
         if (heading) {
             style.nextStyleId = 'p';

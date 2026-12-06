@@ -1021,6 +1021,22 @@ A quote is drawn with a bar on its left, its text in a quieter color.
 > > and a quote inside it.
 ```
 
+### 15.1 Callouts
+
+A callout is a quote that says what kind of note it is: a box in the kind's color, its icon and its title at the top. The editor reads both ways other programs write one:
+
+- Obsidian's: `> [!tip] Its title`, the title optional. A `-` or a `+` after the kind (`> [!faq]- Its title`) says that Obsidian shows it folded or open; the editor shows it open.
+- GitHub's: `> [!NOTE]` alone on its line. A callout with no title is called by its kind: Note.
+
+```markdown
+> [!tip] Save often
+> AutoSave does it for you.
+```
+
+The kinds are Obsidian's: note, abstract, info, todo, tip, success, question, warning, failure, danger, bug, example and quote, and their other names (summary, tldr, hint, important, check, done, help, faq, caution, attention, fail, missing, error, cite); one the editor does not know looks like a note. The marker of the first line shows while the caret is on that line, as a quote's `>` does. Everything else in a callout is as in a quote: Enter at the end of the title starts its text, and Enter twice leaves it. A callout in a callout is drawn in its own box, the outer one's box stopping there; a table in a callout is drawn outside its box. The raw Markdown view shows it as written.
+
+A document in GitHub's Markdown (`markdown: gfm`, chapter 20) reads only GitHub's form, in a quote that is in no list or other quote; one in CommonMark's (`markdown: commonmark`) reads none. MaxMark and MarkPad read callouts the same way.
+
 ## 16. Code
 
 ### 16.1 Inline code

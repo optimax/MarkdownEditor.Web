@@ -11,12 +11,20 @@
 //   (`--mde-em`), not the paragraph's own: `--mde-quotes` and `--mde-lists`, set by the depth classes, count the levels,
 //   and a kind with room of its own on the left gives it as `--mde-pad-left`, which the indent is added to.
 
+import { CALLOUT_KINDS } from './callouts.js';
+
 const svg = (body) => 'url("data:image/svg+xml,' +
     encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>${body}</svg>`) + '")';
 const BOX = "<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='none' stroke='black' stroke-width='1.4'/>";
 const TICK = "<path d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='2'/>";
 
 const MAX_DEPTH = 9; // (depth classes for the levels of quotes and of lists: deeper ones look as the ninth)
+
+// (each kind of callout: its color, and its icon, drawn in a line of black over 16 by 16)
+const ICON_LINES = "fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'";
+const calloutKinds = () => CALLOUT_KINDS.map(({ name, color, icon }) =>
+    `.mde-content-callout-${name} { --mde-callout-color: ${color}; --mde-callout-icon: ${svg(`<g ${ICON_LINES}>${icon}</g>`)}; }`)
+    .join('\n');
 
 const depths = (letter, property) => Array.from({ length: MAX_DEPTH },
     (_, i) => `.mde-content-${letter}${i + 1} { ${property}: ${i + 1}; }`).join('\n');
@@ -135,6 +143,24 @@ export const MARKDOWN_CSS = `
   .mde-content-front-matter) { color: var(--mde-quiet-color); }
 ${depths('q', '--mde-quotes')}
 ${depths('l', '--mde-lists')}
+
+/* Callouts (MaxMark's and MarkPad's, as Obsidian's): a box of the kind's color, faint, round the paragraphs of the
+   callout, its quote's bar in that color, room at the left for the title's icon, and the title bold in the color, after
+   its icon (the title's marker, drawn as the kind's icon). Code and HTML in one are in the box, with their frame and
+   their font; a table's cells keep their own look. */
+${calloutKinds()}
+.mde-content-in-callout.mde-content-para:not(.mde-content-table-header, .mde-content-table-cell) {
+  --mde-pad-left: 1.75em; --mde-quote-bar-color: var(--mde-callout-color); color: var(--mde-color);
+  margin-top: 0; margin-bottom: 0; padding-bottom: 0.375em; padding-right: 0.75em;
+  background-color: color-mix(in srgb, var(--mde-callout-color) 10%, transparent);
+}
+.mde-content-in-callout.mde-content-para.mde-content-callout-first { margin-top: 0.5em; padding-top: 0.5em;
+  border-top-right-radius: 0.25em; }
+.mde-content-in-callout.mde-content-para.mde-content-callout-last { margin-bottom: 0.75em; padding-bottom: 0.5em;
+  border-bottom-right-radius: 0.25em; }
+.mde-content-in-callout.mde-content-para.mde-content-callout-title { font-weight: 700; color: var(--mde-callout-color); }
+.mde-content-callout-title > .vtv-marker { color: transparent; background-color: var(--mde-callout-color);
+  -webkit-mask: var(--mde-callout-icon) center / 1.05em no-repeat; mask: var(--mde-callout-icon) center / 1.05em no-repeat; }
 .mde-content-raw { font-family: var(--mde-code-font-family); font-size: 0.94em; line-height: 1.5; margin: 0;
   color: var(--mde-color); }
 

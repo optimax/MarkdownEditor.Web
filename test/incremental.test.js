@@ -62,11 +62,13 @@ const DOCUMENTS = [
     '---\ntitle: front\n---\n\n# After front matter\n\nText.\n\n* a\n* b\n\n+ c\n\nlast line',
     // (a flavor's: a change of the "markdown:" line reads everything anew)
     '---\nmarkdown: gfm\n---\n\n==h== ~~s~~ ~b~ ^p^\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- [ ] task\n- [x] done',
+    // (callouts: a quote's first line, which an edit makes one or another, or no callout)
+    '> [!tip] Save often\n> text\n>\n> more\n\n> [!NOTE]\n> x\n\n- > [!faq]- Q\n  > a\n\n> plain\n\nend',
 ];
 
 // What is typed or taken away: characters that make and unmake blocks, and plain ones.
 const PIECES = ['\n', '\n\n', '#', '# ', '- ', '> ', '```', '|', '*', '**', ' ', 'a', 'word', '[', ']', '(x)', '1. ',
-    '---', '===', '    ', '`', '<div>', '[ref]: /u', '~~~', '\t'];
+    '---', '===', '    ', '`', '<div>', '[ref]: /u', '~~~', '\t', '[!tip] ', '!'];
 
 function random(seed) {
     let s = seed >>> 0;

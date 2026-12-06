@@ -15,7 +15,7 @@ export function readableText(markdown, flavor = null) {
     let text = '', before = null;
     for (const p of paragraphsOf(markdown, flavor)) {
         let line = shownText(p).replaceAll(SOFT_BREAK, '\n');
-        if (p.listMarker) {
+        if (p.listMarker && p.itemLine) { // (a list item's; a callout's title has its icon there)
             const number = /^\d+/.exec(p.listMarker);
             line = (number ? number[0] + '. ' : '• ') + line;
         }

@@ -8,6 +8,7 @@
 // Every block knows the lines it is on; every line knows what the containers put at its start (`lineMarks`).
 
 import { parseInlines, normalizeLabel, parseLinkDestination, parseLinkTitle, OPENTAG, CLOSETAG } from './inlines.js';
+import { readCalloutMarker } from './callouts.js';
 
 const TAB = '\t';
 
@@ -16,7 +17,7 @@ const reAtxHeading = /^#{1,6}(?:[ \t]+|$)/;
 const reCodeFence = /^`{3,}(?!.*`)|^~{3,}/;
 const reClosingCodeFence = /^(?:`{3,}|~{3,})(?=[ \t]*$)/;
 const reSetextUnderline = /^(?:=+|-+)[ \t]*$/;
-const reMaybeSpecial = /^[#`~*+_=<>0-9|-]/;
+const reMaybeSpecial = /^[#`~*+_=<>0-9|[-]/; // (a "[" for a callout's first line)
 const reNonSpace = /[^ \t\f\v\r\n]/;
 const reBulletMarker = /^[*+-]/;
 const reOrderedMarker = /^(\d{1,9})([.)])/;
@@ -293,7 +294,8 @@ function shiftBlock(block, delta, lines) {
 // (a block's line numbers, and its offsets, besides its lines and its rows: a list's and an item's `start` is the
 // number an ordered list starts at, no offset)
 const LINE_KEYS = ['openLine', 'closeLine', 'underlineLine'];
-const OFFSET_KEYS = ['fenceStart', 'markerStart', 'markerEnd', 'prefixStart', 'contentStart', 'contentEnd'];
+const OFFSET_KEYS = ['fenceStart', 'markerStart', 'markerEnd', 'prefixStart', 'contentStart', 'contentEnd', 'kindStart',
+    'kindEnd'];
 
 function shiftInlines(nodes, delta) {
     for (const node of nodes) {
@@ -538,6 +540,7 @@ class BlockParser {
                 return 0;
             }
             case 'heading':
+            case 'callout_title':
             case 'thematic_break':
                 return 1;
             case 'code_block': {
@@ -732,9 +735,10 @@ class BlockParser {
     // ---- Inlines -------------------------------------------------------------------------------------------------
 
     parseInlinesOf(leaf) {
-        if (leaf.type === 'paragraph' || (leaf.type === 'heading' && !leaf.setext)) {
-            const entries = leaf.type === 'heading' ? [{ line: leaf.firstLine, contentStart: leaf.contentStart }] : leaf.lines;
-            leaf.inlines = this.inlinesOf(entries, leaf.type === 'heading' ? leaf.contentEnd : undefined);
+        if (leaf.type === 'paragraph' || (leaf.type === 'heading' && !leaf.setext) || leaf.type === 'callout_title') {
+            const oneLine = leaf.type !== 'paragraph';
+            const entries = oneLine ? [{ line: leaf.firstLine, contentStart: leaf.contentStart }] : leaf.lines;
+            leaf.inlines = this.inlinesOf(entries, oneLine ? leaf.contentEnd : undefined);
         } else if (leaf.type === 'heading') {
             leaf.inlines = this.inlinesOf(leaf.lines);
         } else if (leaf.type === 'table') {
@@ -844,6 +848,34 @@ const blockStarts = [
         const block = parser.addChild('blockquote');
         parser.mark('quote', start, block);
         return 1;
+    },
+    // a callout's first line (MaxPad's CalloutParser, its 3ac9bc3): the line a quote begins on, when it begins with a
+    // callout's marker, is a block of its own, its title, whose marker is syntax as a quote's "> " is; the line after it
+    // begins the callout's text. In MaxPad's flavor Obsidian's form, in any quote; in GitHub's, GitHub's, in a quote of
+    // the document's own; in CommonMark's, none (`callouts.js`).
+    (parser, container) => {
+        if (parser.indented || parser.flavor === 'commonmark' || container.type !== 'blockquote' ||
+            container.children.length || container.firstLine !== parser.lineIndex) return 0;
+        const obsidian = parser.flavor !== 'gfm';
+        if (!obsidian && container.parent?.type !== 'document') return 0;
+        const marker = readCalloutMarker(parser.line.slice(parser.nextNonspace), obsidian);
+        if (!marker) return 0;
+        parser.advanceNextNonspace();
+        const markerStart = parser.abs;
+        parser.closeUnmatchedBlocks();
+        const title = parser.addChild('callout_title');
+        const lineEnd = parser.lines[parser.lineIndex].end;
+        Object.assign(title, {
+            kind: marker.kind, fold: marker.fold, markerStart, kindStart: markerStart + 2,
+            kindEnd: markerStart + 2 + marker.kind.length, contentStart: markerStart + marker.length,
+        });
+        // (the title: the rest of the line, without the white space at its end)
+        title.contentEnd = title.contentStart + parser.source.slice(title.contentStart, lineEnd).replace(/[ \t]+$/, '').length;
+        title.lines.push({ line: parser.lineIndex, contentStart: title.contentStart });
+        container.callout = { kind: marker.kind, fold: marker.fold, title };
+        parser.finalize(title, parser.lineIndex);
+        parser.lineDone = true;
+        return 2;
     },
     // ATX heading
     (parser) => {

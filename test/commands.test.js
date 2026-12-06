@@ -45,6 +45,13 @@ test('Enter in paragraphs', () => {
     check(commands.enter, 'a«b»c', 'a\n\n¦c');
 });
 
+test('Enter at the end of a callout\'s title: an empty paragraph, and what is typed in it set apart from the text', () => {
+    // (MaxPad's CalloutEditingTests, its 3ac9bc3: its Enter writes the blank line after the paragraph at once)
+    check(commands.enter, '> [!tip] Save often¦\n> text', '> [!tip] Save often\n>\n>¦\n> text');
+    const { source, selection } = parse('> [!tip] Save often\n>\n>¦\n> text');
+    equal(commands.insertText(new MarkdownState(source), selection, 'q').source, '> [!tip] Save often\n>\n>q\n>\n> text');
+});
+
 test('Enter in lists', () => {
     check(commands.enter, '- a¦', '- a\n- ¦');
     check(commands.enter, '1. a¦', '1. a\n2. ¦');

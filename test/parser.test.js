@@ -237,3 +237,29 @@ test('inline offsets are offsets in the source', () => {
     equal(doc.source.slice(em.start, em.end), '*more*');
     ok(doc.leaves[0].inlines.some((node) => node.type === 'softbreak' && doc.source[node.start] === '\n'));
 });
+
+test('callouts: Obsidian\'s form on the first line of any quote, GitHub\'s in its flavor, none in CommonMark\'s', () => {
+    // (MaxPad's Callouts.cs, its 3ac9bc3; its CalloutTests)
+    const find = (block) => (block.type === 'blockquote' && block.callout ? block
+        : block.children.map(find).find(Boolean) ?? null);
+    const callout = (source) => find(parseMarkdown(source).root);
+    const source = '> [!tip]- Save often  \n> text';
+    const tip = callout(source);
+    equal([tip.callout.kind, tip.callout.fold, tip.children.map((block) => block.type)],
+        ['tip', '-', ['callout_title', 'paragraph']], 'its kind, its fold mark, its title a block of its own');
+    const title = tip.callout.title;
+    equal([source.slice(title.kindStart, title.kindEnd), source.slice(title.contentStart, title.contentEnd)],
+        ['tip', 'Save often'], 'the kind\'s name, and the title without the white space after it');
+    equal(title.inlines.map((node) => source.slice(node.start, node.end)).join(''), 'Save often');
+    ok(callout('- > [!faq] Q\n  > a'), 'in a list item\'s quote');
+    ok(callout('> > [!note]'), 'in a quote in a quote');
+    equal(callout('> text\n> [!tip] no'), null, 'only on the line a quote begins on');
+    equal(callout('[!tip] not quoted'), null);
+    const gfm = (body) => callout('---\nmarkdown: gfm\n---\n' + body);
+    ok(gfm('> [!NOTE]\n> text'), 'GitHub\'s');
+    equal(gfm('> [!note] Title'), null, 'GitHub\'s: nothing after the marker');
+    equal(gfm('> [!faq]'), null, 'its own kinds alone');
+    equal(gfm('> [!NOTE]-'), null, 'never folded');
+    equal(gfm('- > [!NOTE]'), null, 'in a quote of the document\'s own');
+    equal(callout('---\nmarkdown: commonmark\n---\n> [!NOTE]'), null, 'CommonMark: none');
+});

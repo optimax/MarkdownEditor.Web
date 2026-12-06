@@ -162,3 +162,23 @@ test('a picture\'s alt is its description\'s plain text: no syntax, no escapes',
     equal(alt('![one\ntwo](x)'), 'one two');
     equal(alt('![](x)'), '');
 });
+
+test('callouts: the title after its kind\'s icon, the marker syntax of its line; the box from the first paragraph to the ' +
+    'last', () => {
+    // (MaxPad's projection CalloutTests, its 3ac9bc3)
+    const shown = (p, doc, caret = null) => viewRunsOf(p, caret, doc).runs.filter((run) => !run.hidden)
+        .map((run) => run.text).join('');
+    const icon = String.fromCharCode(0x2003);
+    const doc = parseMarkdown('> [!tip] Save often\n> text\n>\n> more\n\nafter');
+    const paragraphs = project(doc).paragraphs;
+    equal(paragraphs.map((p) => p.styleId), ['callout.q1.ctip^', 'p.q1.ctip', 'p.q1.ctip_', 'p']);
+    equal([paragraphs[0].listMarker, shown(paragraphs[0], doc)], [icon, 'Save often'], 'the icon\'s room, the title');
+    equal([viewRunsOf(paragraphs[0], 12, doc).listMarker, shown(paragraphs[0], doc, 12)], [icon, '> [!tip] Save often'],
+        'the caret on its line: the marker shown, the icon kept');
+    const untitled = parseMarkdown('> [!NOTE]\n> x');
+    equal(shown(project(untitled).paragraphs[0], untitled), 'Note', 'no title: the kind\'s name, as Obsidian writes it');
+    equal(project(parseMarkdown('> [!faq]\n> x')).paragraphs[1].styleId, 'p.q1.cquestion_', 'another name of a kind');
+    equal(project(parseMarkdown('> [!mine]')).paragraphs[0].styleId, 'callout.q1.cnote^_', 'a kind not known: a note');
+    equal(project(parseMarkdown('- > [!tip] T\n  > x')).paragraphs.map((p) => p.styleId),
+        ['callout.q1.l1.ctip^', 'bullet.q1.l1.ctip_'], 'in a list item (its text the item\'s, as in a quote)');
+});

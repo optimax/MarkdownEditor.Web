@@ -452,7 +452,9 @@ export function enter(state, selection) {
     return split(state, p, c);
 }
 
-// A new empty paragraph after the block of `p`, the caret in it: one more than there were.
+// A new empty paragraph after the block of `p`, the caret in it: one more than there were. (With another block right
+// under it -- a callout's title, and its text -- what is typed in it is set apart from that block then, `insertText`:
+// MaxPad's Enter writes the blank line after it at once, its `NewQuoteParagraph`.)
 function endOfBlock(state, p) {
     const bp = state.blankPrefix(p.firstLine);
     const last = p.lastLine;
