@@ -26,14 +26,20 @@ export function blockTypeAt(state, offset) {
         case 'blank': return 'blank';
         default: break;
     }
-    // (what holds it nearest: a quote in an item is a quote, an item in a quote an item -- MaxPad's `TagOf`. The block
-    // of an item with nothing on its line is the item itself, the projection's `emptyItem`, so the way up starts at the
-    // block: started above it, an empty item was in no item, or in the item round its list)
-    for (let up = p.block; up; up = up.parent) {
-        if (up.type === 'item') return up.task ? 'task' : up.parent.ordered ? 'number' : 'bullet';
-        if (up.type === 'blockquote') return 'quote';
-    }
-    return 'paragraph';
+    // (the list item it is in names it, also through the quotes round it: "- > two" is a bullet, not a quote -- MaxPad's
+    // `TagOf` and `ItemHolding`, its 7f1f072, its user's "BUGS: Headings and quotes in list items")
+    const item = itemHolding(p.block);
+    if (item) return item.task ? 'task' : item.parent.ordered ? 'number' : 'bullet';
+    return p.block?.type === 'blockquote' || p.block?.parent?.type === 'blockquote' ? 'quote' : 'paragraph';
+}
+
+// The list item a paragraph's block is in: the block itself (the block of an item with nothing on its line is the item,
+// the projection's `emptyItem`), the item round it, or the item round the quotes round it.
+function itemHolding(block) {
+    if (block?.type === 'item') return block;
+    let up = block?.parent;
+    while (up?.type === 'blockquote') up = up.parent;
+    return up?.type === 'item' ? up : null;
 }
 
 const textParagraph = (p) => p.kind === 'paragraph' || p.kind === 'heading';
@@ -141,17 +147,81 @@ function touchedText(state, selection) {
 }
 
 /**
- * MaxPad's Ctrl+0, the Paragraph of the toolbar's list: what the caret is in made an ordinary paragraph, whatever its
- * type, each type taken off by the command that puts it on (MaxPad's `TakeTypeOff`): a heading's level, a list's toggle
- * (every paragraph the selection touches taken out of the list when all are its items), a quote's (one level) and a
- * block of code's fences. MaxPad's user, 2026-10-08: "Ctrl+0 on any paragraph type, not just headings, should change the
- * type of the paragraph to normal Paragraph". Nothing on a paragraph, a table, a rule or HTML.
+ * MaxPad's Ctrl+0, the Paragraph of the toolbar's list: what the selection touches (the caret's) made an ordinary
+ * paragraph at once, whatever makes it none taken off in one edit (MaxPad's `TakeTypeOff`, its 7f1f072): a block of
+ * code's fences, a heading's marker, a list item's marker, and the quote round it (one level), so that Ctrl+0 again has
+ * nothing left to do: "- # two", "> - two", "- > two" and "> # two" are "two". What comes out of a list or a quote is
+ * set apart from the lines round it, and a paragraph taken out of the middle of a quote splits it. MaxPad's user,
+ * 2026-10-08: "Ctrl+0 on any paragraph type, not just headings, should change the type of the paragraph to normal
+ * Paragraph"; 2026-12-05: "Pressing Ctrl+0 repeatedly should not have any effect beyond the first time". A paragraph of
+ * an item that is not its first carries no marker, and stays the item's. Nothing on a paragraph, a table, a rule or HTML.
  */
 export function makeParagraph(state, selection) {
-    const type = blockTypeAt(state, selection.caret);
-    if (/^h[1-6]$/.test(type)) return setHeadingLevel(state, selection, 0);
-    if (['bullet', 'number', 'task', 'quote', 'code'].includes(type)) return setBlockType(state, selection, type);
-    return null;
+    let made = null;
+    const step = (edit) => {
+        if (!edit) return;
+        made = edit;
+        state = new MarkdownState(edit.source);
+        selection = { anchor: edit.anchor ?? edit.caret, caret: edit.caret };
+    };
+    for (let code = touchedCode(state, selection); code; code = touchedCode(state, selection)) step(unfence(state, code, selection));
+    const headings = touchedText(state, selection).filter((p) => levelOf(p) > 0);
+    if (headings.length) step(rewriteAll(state, selection, headings, () => 'paragraph', false));
+    const items = touchedText(state, selection).filter((p) => p.itemLine);
+    if (items.length) step(rewriteAll(state, selection, items, () => 'paragraph', false));
+    const quoted = touchedText(state, selection).filter((p) => p.block.parent?.type === 'blockquote');
+    if (quoted.length) step(rewriteAll(state, selection, quoted, () => 'paragraph', true));
+    return made;
+}
+
+// The first block of code the selection touches, or null.
+function touchedCode(state, selection) {
+    const [a, b] = order(selection);
+    return state.paragraphs.slice(state.paragraphIndexAt(a), state.paragraphIndexAt(b) + 1)
+        .find((p) => ['code', 'fence', 'fence-close'].includes(p.kind) && p.block?.type === 'code_block')?.block ?? null;
+}
+
+// A block of code made text (MaxPad's `Unfence`, `WriteBlock`): its fences taken out (an indented block's indent), its
+// first line after what its containers put in front of its first line (an item's marker: "- ```" and "  two" are
+// "- two"), the others after what they carry on with; an empty block an empty line of its containers. Set apart from a
+// line of text right above or below it, which it would run into (`SetApart`), unless it begins a list item. The caret and
+// the anchor keep their places in its lines' text.
+function unfence(state, block, selection) {
+    const firstLine = block.fenced ? block.openLine : block.firstLine;
+    const lastLine = block.fenced ? block.closeLine ?? block.lastLine : block.lastLine;
+    const start = state.lineStart(firstLine), end = state.lineEnd(lastLine);
+    const fenceAt = state.marksEnd(firstLine);
+    const head = state.source.slice(start, fenceAt);
+    const carry = state.continuationPrefix(firstLine);
+    // (a line's text from where the parser says it starts: after an indented block's indent too)
+    const lines = block.lines.map((entry) => ({ from: entry.contentStart, to: state.lineEnd(entry.line), line: entry.line }));
+    let text = '';
+    const placed = []; // ({ from, to, at }: a line's text, and where it is in `text`)
+    lines.forEach((line, i) => {
+        const before = i === 0 ? head : carry;
+        const content = state.source.slice(line.from, line.to);
+        if (i > 0) text += '\n';
+        const written = content ? before + content : before.replace(/[ \t]+$/, '');
+        placed.push({ from: line.from, to: line.to, at: text.length + Math.min(before.length, written.length) });
+        text += written;
+    });
+    if (!lines.length) text = head.replace(/[ \t]+$/, '');
+    let above = '', below = '';
+    if (!/[^> \t]/.test(head)) { // (not the first block of a list item, which stays one of its list's)
+        const blank = state.blankPrefix(firstLine);
+        if (firstLine > 0 && !state.isBlankLine(firstLine - 1)) above = blank + '\n';
+        if (lastLine + 1 < state.lines.length && !state.isBlankLine(lastLine + 1)) below = '\n' + blank;
+    }
+    const written = above + text + below;
+    const map = (offset) => {
+        if (offset < start) return offset;
+        if (offset > end) return offset + written.length - (end - start);
+        const line = placed.find((p) => offset >= p.from && offset <= p.to) ?? (offset < (placed[0]?.from ?? end) ? placed[0]
+            : placed[placed.length - 1]);
+        if (!line) return start + above.length;
+        return start + above.length + line.at + Math.max(0, Math.min(offset, line.to) - line.from);
+    };
+    return { source: state.replaced(start, end, written), caret: map(selection.caret), anchor: map(selection.anchor) };
 }
 
 const LIST_TYPES = ['bullet', 'number', 'task'];
@@ -165,10 +235,12 @@ function rewriteAll(state, selection, paragraphs, targetOf, unquote) {
     // (the last line written and whether it is blank as written, for the paragraph right under it: an empty item taken
     // out of its list is a blank line now, and an item set apart from the line under it ends with one)
     let above = null;
-    paragraphs.forEach((p, i) => {
+    const firsts = new Set(paragraphs.map((p) => p.firstLine));
+    paragraphs.forEach((p) => {
         const blankAbove = p.firstLine === 0 ||
             (above?.line === p.firstLine - 1 ? above.blank : state.isBlankLine(p.firstLine - 1));
-        const change = rewrite(state, p, targetOf(p), number, unquote, blankAbove, i === paragraphs.length - 1);
+        // (`last`: no paragraph of the same edit right under it, which sets itself apart from it)
+        const change = rewrite(state, p, targetOf(p), number, unquote, blankAbove, !firsts.has(p.lastLine + 1));
         if (change) {
             changes.push(change);
             number++;
@@ -176,6 +248,29 @@ function rewriteAll(state, selection, paragraphs, targetOf, unquote) {
         above = { line: p.lastLine, blank: !!change?.endsBlank };
     });
     if (!changes.length) return null;
+    // (a paragraph out of its quote: the blank lines of the quote on either side of it come out with it, so that a quote
+    // it is taken out of the middle of is split, and neither part ends in an empty paragraph -- MaxPad's `Unquote`)
+    if (unquote) {
+        const blanks = new Map();
+        const quotesOn = (line) => state.marks(line).filter((mark) => mark.kind === 'quote');
+        for (const p of paragraphs) {
+            const depth = quotesOn(p.firstLine).length;
+            const around = (line, by) => {
+                for (; line >= 0 && line < state.lines.length && state.isBlankLine(line) && quotesOn(line).length >= depth;
+                    line += by) blanks.set(line, quotesOn(line).at(-1));
+            };
+            if (depth) {
+                around(p.firstLine - 1, -1);
+                around(p.lastLine + 1, 1);
+            }
+        }
+        for (const [line, mark] of blanks) {
+            const start = state.lineStart(line), end = state.lineEnd(line);
+            const text = (state.source.slice(start, mark.start) + state.source.slice(mark.end, end)).replace(/\s+$/, '');
+            changes.push({ start, end, text, contentStart: start, newContentStart: 0 });
+        }
+        changes.sort((x, y) => x.start - y.start);
+    }
     // (the caret keeps its place in its paragraph's text)
     const mapOffset = (offset) => {
         let shift = 0;
@@ -193,16 +288,22 @@ function rewriteAll(state, selection, paragraphs, targetOf, unquote) {
 }
 
 // One paragraph written again as `target`: its lines, what its containers put in front of them kept. `blankAbove`:
-// whether the line above it is blank, as the paragraphs before it in the same edit are written; `last`: whether it is
-// the last paragraph of the edit.
+// whether the line above it is blank, as the paragraphs before it in the same edit are written; `last`: whether no
+// paragraph of the edit begins right under it.
 function rewrite(state, p, target, number, unquote, blankAbove, last) {
     const own = p.itemLine ?? null;
-    // (a list item's marker is part of the item, not of the paragraph, and stays where it is -- MaxPad's: "- # two", "-
-    // > two" -- unless a list's type is what changes: a list's toggle or Ctrl+0 on an item takes the item out of its
-    // list, and a list type gives it another marker)
-    const keep = !!own && (target === 'paragraph' ? p.kind === 'heading' || unquote : !LIST_TYPES.includes(target));
+    // (a list item's paragraph made a heading or a quote comes out of its list, as Ctrl+0 takes it out: "- two" is "#
+    // two" and "> two", not "- # two" and "- > two" -- MaxPad's 7f1f072, its user's "BUGS: Headings and quotes in list
+    // items": "Ctrl+1 on `- two` should take it out of the list"; a heading made a paragraph again stays the item's:
+    // "- # two" is "- two"; a list's type gives it another marker)
+    const keep = !!own && target === 'paragraph' && p.kind === 'heading';
     const replaced = own && !keep ? own : null; // (its marker written anew, or none)
     const taken = !!replaced && !LIST_TYPES.includes(target); // (out of its list)
+    // (an item in a quote, or a quote in an item, made a quote: a quote once its marker has gone, "> two")
+    if (target === 'quote' && taken && state.marks(p.firstLine).some((mark) => mark.kind === 'quote')) target = 'paragraph';
+    // (a heading made a paragraph, out of no item, is set apart from a line of text right above or below it, which it
+    // would run into -- MaxPad's `WriteLevels`; and so is a paragraph taken out of its quote, `SetApart`)
+    const apart = taken || (!own && target === 'paragraph' && (p.kind === 'heading' || unquote));
     const lastLine = p.block.setext ? p.lastLine - 1 : p.lastLine;
     const breaks = hardBreaksOf(p.block.inlines);
     const lines = [];
@@ -212,16 +313,13 @@ function rewrite(state, p, target, number, unquote, blankAbove, last) {
             const quotes = marks.filter((mark) => mark.kind === 'quote');
             if (quotes.length) marks = marks.filter((mark) => mark !== quotes[quotes.length - 1]);
         }
-        // (the item kept: its marker on its first line as written, and a task's box after it -- in a quote, the box goes
-        // with the text, as MaxPad's quote takes what is after the marker)
+        // (the item kept: its marker on its first line as written)
         const marker = (mark) => line === p.firstLine && keep && mark.block === own;
-        let outer = marks.map((mark) => (mark.kind === 'item' && !marker(mark) ? ' '.repeat(mark.end - mark.start)
+        const outer = marks.map((mark) => (mark.kind === 'item' && !marker(mark) ? ' '.repeat(mark.end - mark.start)
             : state.source.slice(mark.start, mark.end))).join('');
-        const boxed = line === p.firstLine && keep && p.task;
-        if (boxed && target !== 'quote') outer += state.source.slice(p.task.start, p.contentStart);
         let start = line === p.firstLine ? p.contentStart : state.marksEnd(line);
         let end = line === p.firstLine && p.kind === 'heading' && !p.block.setext ? p.block.contentEnd : state.lineEnd(line);
-        if (line === p.firstLine && p.task) start = boxed && target === 'quote' ? p.task.start : p.contentStart;
+        if (line === p.firstLine && p.task) start = p.contentStart;
         while (start < end && (state.source[start] === ' ' || state.source[start] === '\t')) start++;
         // (the line without the hard break that ends it -- its backslash or its spaces -- for a heading, which joins the
         // lines with spaces: the backslash would be text before the space)
@@ -267,16 +365,18 @@ function rewrite(state, p, target, number, unquote, blankAbove, last) {
     let start = state.lineStart(p.firstLine);
     let end = state.lineEnd(p.lastLine);
     let endsBlank = false;
-    if (taken) {
-        // An item taken out of its list: its text is a paragraph of its own, as it was an item of its own (MaxPad's
+    if (apart) {
+        // An item taken out of its list: its text is a block of its own, as it was an item of its own (MaxPad's
         // `WriteLines`). A blank line sets it apart from a line of text right above it and, the last of the edit, right
         // below it, which it would run into: a line after a paragraph's is more of it, an item numbered 3 does not begin
         // a list after a paragraph, and an empty item under one is its setext underline (MaxPad's user, 2026-10-08:
-        // "Ctrl+0 on a list item joins with previous paragraph").
-        // (only a paragraph is taken out: a heading or a quote made of an item stays in it, `keep`)
-        const bp = state.blankPrefix(p.firstLine, state.marks(p.firstLine).find((mark) => mark.block === own)?.start);
+        // "Ctrl+0 on a list item joins with previous paragraph"). A heading made a paragraph, and a paragraph out of its
+        // quote, the same (its quote's blank lines round it come out with it: `rewriteAll`).
+        // (the blank line in what holds it still: outside the item it leaves, the quotes left round it)
+        const bp = taken ? state.blankPrefix(p.firstLine, state.marks(p.firstLine).find((mark) => mark.block === own)?.start)
+            : head.outer.replace(/\s+$/, '');
         const plain = target === 'paragraph';
-        if (plain && lines.length === 1 && !/\S/.test(head.content)) {
+        if (taken && plain && lines.length === 1 && !/\S/.test(head.content)) {
             // An empty item is one empty paragraph where it was, as Enter on it leaves the list (MaxPad's user,
             // 2026-12-02, "BUG: Alt+0 on a Bullet Item"): its line, emptied, is a blank line of its own. Where neither
             // line next to it is blank, a blank line goes above it; where one is, nothing; where both are, its line goes,
@@ -294,7 +394,7 @@ function rewrite(state, p, target, number, unquote, blankAbove, last) {
             text = bp + '\n' + text;
             contentOffset += bp.length + 1;
         }
-        if (plain && last && p.lastLine + 1 < state.lines.length && !state.isBlankLine(p.lastLine + 1)) {
+        if (last && p.lastLine + 1 < state.lines.length && !state.isBlankLine(p.lastLine + 1)) {
             text += '\n' + bp;
             endsBlank = true;
         }

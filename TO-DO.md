@@ -41,10 +41,6 @@ Not taken from these commits, and why:
 - **Exporting a callout, a footnote and an Obsidian link** to printing, PDF, STEAM, Pandoc and the other exports (in `a49e6d3`, `8d0b9e4`, `dd39c30`): WebMark exports nothing. What these commits do for MaxMark's copy that reads right, its HTML, is taken, in the parts named "Exported" below.
 - **MaxWrite** (`dae5beb`); **rules and bookkeeping** (`f26d278`, `154b10d`: MarkPad follows MaxMark; `57392db`, `4f32fb6`, `19eb30c`, `579b9b3`, `00a4044`, `5aa56ce`: MaxMark's own documents and handoff; `572f75d`, `1798864`: its `TO-DO.md` and `DONE.md`); MarkPad's build (`f5ceb64`, `25b6a58`, `35bc0b3`, `d25421d`).
 
-## List Items Made Headings or Quotes Come Out of Their Lists (MaxMark `7f1f072`)
-
-MaxMark's "BUGS: Headings and quotes in list items", which names this project's `f7ce672` and calls what it does bugs: Ctrl+1 on `- two` gives `# two`, out of the list, set apart by blank lines, one step of Undo; Quote gives `> two`; `- > two` is a bullet, not a quote; Ctrl+0 makes an ordinary paragraph at once, so that pressing it again does nothing (`- # two`, `> - two`, `- > two` and `> # two` are each `two`), and a paragraph taken out of the middle of a quote splits it. Read MaxMark's `ParagraphService` and its tests (MarkPad's `06ca13a` is the same).
-
 ## F5 and Alt+Shift+D in WebMark (MaxMark `cfed45b`)
 
 MaxMark's "Default Keys": F5 reloads the file from disk, and Date and Time is Alt+Shift+D, Word's key for the date. In WebMark, F5 is File > Reload from Disk in place of the browser's reload of the page; Insert > Date and Time gets Alt+Shift+D. (F6 turns MaxMark's comparison off: WebMark has none.)

@@ -1422,3 +1422,16 @@ The names are MaxMark's list as it is (`src/emoji.js`, about 160 KB, Unicode's `
 Where it differs from MaxMark: the emoji taken most are remembered for the page only, where MaxMark keeps them in its settings. The keycap `#️⃣` is offered here; MaxMark's loader skips any line of `Emoji.txt` that begins with `#` as a comment, and so leaves that emoji out: a bug of MaxMark's, and of MarkPad's, whose loader (`TEmojiSuggestions.Load`) does the same; not fixed there.
 
 Tests: editor (the ranking, the list, and typing `:` in the formatted and the raw view). All suites pass (168). Tried by hand in WebMark with keys typed one at a time: `:spar` listed 💖 sparkling heart, 🎇 sparkler, ✨ sparkles and ❇️ sparkle, and Down, Down, Enter put ✨ in the text; the page had loaded `emojiNames.js` but not `emoji.js` until then. Tried in Chrome only.
+
+## [DONE] List Items Made Headings or Quotes Come Out of Their Lists (MaxMark `7f1f072`)
+
+MaxMark's "BUGS: Headings and quotes in list items", which names this project's `f7ce672` and calls what it does bugs: Ctrl+1 on `- two` gives `# two`, out of the list, set apart by blank lines, one step of Undo; Quote gives `> two`; `- > two` is a bullet, not a quote; Ctrl+0 makes an ordinary paragraph at once, so that pressing it again does nothing (`- # two`, `> - two`, `- > two` and `> # two` are each `two`), and a paragraph taken out of the middle of a quote splits it. Read MaxMark's `ParagraphService` and its tests (MarkPad's `06ca13a` is the same).
+
+Done on 2026-12-06, as MaxMark's `7f1f072` (MarkPad's `06ca13a` the same). It undoes this project's `f7ce672`, as your rule in MaxMark's TO-DO asks:
+- **Ctrl+1 to Ctrl+6** (and Ctrl+=) on a list item take it out of its list: `- two` is `# two`, set apart from the items round it by blank lines, in one step. In a quote it stays in the quote: `> - two` and `- > two` are `> # two`.
+- **Quote** on a list item takes it out of its list too: `- two` is `> two`, and so are `> - two` and `- > two`.
+- **`- > two` is a bullet**: the type box says Bullet List, and Quote makes it `> two`.
+- **Ctrl+0 makes an ordinary paragraph at once**: a block of code's fences, a heading's marker, a list item's marker and the quote round it, in one edit; `- # two`, `> - two`, `- > two` and `> # two` are each `two`, and Ctrl+0 again does nothing. A paragraph taken out of the middle of a quote splits it.
+- **Taken from MaxMark with it**, as its cases have them (they were not so here before `f7ce672` either): a heading made a paragraph, and a paragraph out of a quote, are set apart from a line of text right above or below them (`text`, `## two`, `more` is `text`, a blank line, `two`, a blank line, `more`), and Ctrl+0 on a block of code sets it apart the same way and keeps an item's marker on its first line. The quote's own toggle off splits the quote the same way. The Code Fences toggle off is as it was (no setting apart), as MaxMark's commit leaves it.
+
+Tests: commands (MaxMark's cases for headings, quotes, the type of `- > two`, and Ctrl+0 at once and again). All suites pass with `?steps=150` (168). Tried by hand in WebMark: Ctrl+1 on `2. count on by themselves` gave `# count on by themselves` out of the list, and Ctrl+0 then a paragraph. Tried in Chrome only.
