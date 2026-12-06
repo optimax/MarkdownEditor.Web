@@ -84,6 +84,8 @@ const CSS = `
   "Segoe UI", sans-serif; white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none;
   transition: opacity 150ms; }
 .vtv-fold-mark.vtv-closed { transform: rotate(-45deg); margin-bottom: 0; }
+.vtv-fold-mark.vtv-fold-hover:not(.vtv-closed) { visibility: hidden; }
+.vtv-box:hover > .vtv-fold-mark.vtv-fold-hover { visibility: visible; }
 .vtv-outline-mark:hover { opacity: 1; }
 .vtv-outline-mark::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: var(--vtv-mark);
   height: var(--vtv-mark); margin-left: calc(var(--vtv-mark) / -2); background: currentColor;
@@ -1212,8 +1214,7 @@ export class VirtualTextView extends EventTarget {
         const marks = this._gutterMarks;
         let shownMarks = 0;
         for (const { index, top } of showOutline ? numbers : []) {
-            // (a host's fold has a mark of its own, after its first line: `_fillBox`)
-            if (!this.isCollapsible(index) || this.paragraphs[index].foldsNext > 0) continue;
+            if (!this.isCollapsible(index)) continue;
             let mark = marks[shownMarks];
             if (!mark) {
                 mark = el('div', 'vtv-outline-mark');
@@ -1693,9 +1694,12 @@ export class VirtualTextView extends EventTarget {
         if (style.hidden) box.classList.add('vtv-collapsed');
         box._runs = [];
         box._paragraph = paragraph;
-        const folds = paragraph.foldsNext > 0; // (a host's fold: its marker, and a mark after its text, turn it)
+        // (a host's fold: a mark after its text turns it, and its marker too, but for one whose mark shows only while it
+        // is folded or pointed at -- `foldMark` 'hover', a list item's, whose marker is its bullet)
+        const folds = paragraph.foldsNext > 0;
         if (paragraph.listMarker && !collapsed) {
-            const marker = el('span', folds ? 'vtv-marker vtv-fold-icon' : 'vtv-marker');
+            const icon = folds && paragraph.foldMark !== 'hover';
+            const marker = el('span', icon ? 'vtv-marker vtv-fold-icon' : 'vtv-marker');
             marker.textContent = paragraph.listMarker;
             marker.style.right = `calc(100% - ${style.padding[3] + style.border[3]}px + 0.45em)`;
             marker.style.top = style.padding[0] + 'px';
@@ -1741,7 +1745,7 @@ export class VirtualTextView extends EventTarget {
         box._eol = eol;
         box._fold = null;
         if (folds) {
-            box._fold = el('span', 'vtv-fold-mark');
+            box._fold = el('span', paragraph.foldMark === 'hover' ? 'vtv-fold-mark vtv-fold-hover' : 'vtv-fold-mark');
             box._fold.setAttribute('aria-hidden', 'true');
             box.append(box._fold);
         }

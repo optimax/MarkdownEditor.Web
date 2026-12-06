@@ -1553,3 +1553,13 @@ Done on 2026-12-06, as MaxMark's `1088a28` (MarkPad's `65b0673` the same). WebMa
 Where it differs from MaxMark: MaxMark writes the file in the document's folder after asking its name. A page knows no folder: WebMark opens the browser's save dialog there (Chrome's `startIn`), with the name MaxMark would offer (the first heading's text, else the first line's), and the link is to the name chosen, as a file of the same folder: saved elsewhere, the link leads nowhere. The command is off until the document is a file of the computer, as MaxMark's is until it is saved, and in a browser with no save dialog of its own (Firefox, Safari). In a book MaxMark makes a chapter; WebMark has no books.
 
 Tests: webmark (the name offered, a name a file can have, the link). The webmark suite passes (9); WebMark loads with no error in the console. Not tried: the save dialog, which the browser pane cannot be driven through. Tried in Chrome only.
+
+## [DONE] Lists Folded (MaxMark `2002e12`)
+
+An item with something under it folds and opens with a mark beside it, as a heading's part does, without changing the file.
+
+Done on 2026-12-06, as MaxMark's `2002e12` (MarkPad's `4c57a38` the same). A list item with something under it folds as a heading's part does, without changing the file: a chevron after its first line, shown while the pointer is over that line or while it is folded, turns it; with the outline marks on, the gutter's triangle too; Collapse All and Expand All fold and open the items with the headings and the callouts. A document opens with its lists open. Built on the view's host folds (callouts, part 3): the projection gives an item's first paragraph the rest of the item to fold. Host folds now have the gutter's outline mark too, a callout's among them, as MaxMark's parts do.
+
+Not taken from MaxMark, for now: Enter in a folded item's first line making the new item after what is folded (MaxMark's `NewItemAfterFolded`); here Enter splits the item as on an open one. And MaxMark gives the view the caret's place after an edit so that an edit among a list's paragraphs does not open a folded item on its way; here such an edit leaves the folds as they are handed on.
+
+Tests: projection (what an item folds), view (a host fold with the gutter's mark). All suites pass with `?steps=150` (186). Looked at in the browser pane: a folded item with its chevron, an open one with none until pointed at. Tried in Chrome only.

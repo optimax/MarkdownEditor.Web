@@ -55,10 +55,6 @@ Not taken from these commits, and why:
 
 **Recommended: (a).** A page that opens Markdown files by their addresses treats it as any link to a file, one that knows a vault has Obsidian's names, and the copy that reads right (Part 4) writes the same address. Until you answer, this part and Part 4 wait; Part 2 (pictures) goes on, as it reads `![[picture.png|300]]` alone.**
 
-## Lists Folded (MaxMark `2002e12`)
-
-An item with something under it folds and opens with a mark beside it, as a heading's part does, without changing the file.
-
 ## Slides (MaxMark `222a27f`, `1238532`)
 
 WebMark's View > Present as Slides: the document full screen (the browser's), a slide at a time, the slides parted by rules; a slide folds a list item as the view does. (MaxMark made its slides before its lists folded; here they come after, so that they are made once.)

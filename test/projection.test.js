@@ -215,3 +215,14 @@ test('comments: their text in the comment look, their delimiters syntax; a block
     const shown = (p) => viewRunsOf(p, null, doc).runs.filter((run) => !run.hidden).map((run) => run.text).join('');
     equal(paragraphs.slice(1).map(shown), ['', 'x', '', '', 'y', ''], 'the delimiters\' lines all syntax');
 });
+
+test('lists folded: an item with something under it heads the rest of it, its mark shown while folded or pointed at', () => {
+    // (MaxPad's FoldItem, its 2002e12)
+    const doc = parseMarkdown('- one\n  - two\n  - three\n\n  more of one\n\n- four\n- five\n  > quoted\n\nafter');
+    const paragraphs = project(doc).paragraphs;
+    equal(paragraphs.map((p) => [p.runs.filter((run) => run.owner === null).map((run) => run.text).join(''),
+        p.foldsNext ?? 0, p.foldMark ?? null]), [
+        ['one', 3, 'hover'], ['two', 0, 'hover'], ['three', 0, 'hover'], ['more of one', 0, null], ['four', 0, 'hover'],
+        ['five', 1, 'hover'], ['quoted', 0, null], ['after', 0, null],
+    ], 'one folds two, three and its paragraph; five its quote; four nothing');
+});

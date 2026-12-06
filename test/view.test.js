@@ -152,7 +152,7 @@ test('a host\'s fold: a paragraph that heads the next ones folds them, starts fo
     equal([0, 1, 4].map((i) => view.isCollapsible(i)), [true, false, true], 'a paragraph with something to fold');
     equal(view.paragraphs.map((_, i) => view.isFolded(i)), [false, true, true, false, false, false], 'A starts folded');
     view.leftGutterContent = GutterContent.Outline;
-    equal(view.gutter.querySelectorAll('.vtv-outline-mark:not([style*="none"])').length, 0, 'no mark in the gutter');
+    equal(view.gutter.querySelectorAll('.vtv-outline-mark:not([style*="none"])').length, 2, 'the outline\'s mark too');
     const fold = (i) => view._boxOf(i)._fold;
     ok(fold(0).classList.contains('vtv-closed') && !fold(4).classList.contains('vtv-closed'), 'its mark after its text');
     const press = (target) => target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));

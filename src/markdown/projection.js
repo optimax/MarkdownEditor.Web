@@ -300,6 +300,19 @@ class Projector {
                 if (title && title !== paragraph) title.foldsNext++;
             }
         }
+        // (a list item with something under it folds, its first paragraph heading the rest of it down to its last
+        // paragraph, the empty lines after that left out -- MaxPad's `FoldItem`, its 2002e12; its mark shows while it is
+        // folded or pointed at)
+        const index = this.out.length;
+        for (let up = paragraph.block; up; up = up.parent) {
+            if (up.type !== 'item') continue;
+            const head = this.itemHeads?.get(up);
+            if (head && head.paragraph !== paragraph) head.paragraph.foldsNext = index - head.index;
+        }
+        if (paragraph.itemLine && paragraph.kind === 'paragraph' || paragraph.itemLine && paragraph.kind === 'heading') {
+            (this.itemHeads ??= new Map()).set(paragraph.itemLine, { paragraph, index });
+            paragraph.foldMark = 'hover';
+        }
         this.out.push(paragraph);
         return paragraph;
     }
@@ -923,7 +936,7 @@ export class ProjectedParagraph {
 
     /** What makes the paragraph look as it does, to tell one that changed from one that did not. */
     get key() {
-        return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.foldsNext ?? 0,
+        return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.foldsNext ?? 0, this.foldMark,
             !!this.startsCollapsed, this.cell ? [this.cell.row,
             this.cell.column, this.cell.align, this.cell.table.columns] : null, this.runs.map((run) => [run.text,
             run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.note?.number ?? null, run.note?.text ?? null,

@@ -397,7 +397,10 @@ export class MarkdownController extends EventTarget {
     _viewParagraph(p, caret = null) {
         const { runs, listMarker, markerTextLength } = viewRunsOf(p, caret, this.state.doc, this.options);
         const paragraph = { runs, styleId: p.styleId, listMarker, markerTextLength };
-        if (p.foldsNext) Object.assign(paragraph, { foldsNext: p.foldsNext, startsCollapsed: !!p.startsCollapsed });
+        if (p.foldsNext) {
+            Object.assign(paragraph, { foldsNext: p.foldsNext, startsCollapsed: !!p.startsCollapsed });
+            if (p.foldMark) paragraph.foldMark = p.foldMark;
+        }
         if (p.cell) {
             const { table, row, column, align, header } = p.cell;
             paragraph.cell = { table, row, column, align, header };
