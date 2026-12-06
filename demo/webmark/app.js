@@ -24,7 +24,7 @@ import * as files from './files.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind,
+    tableFileKind, extractName, linkToFile,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -297,6 +297,25 @@ async function saveAs(doc = active) {
     }
     saved(doc);
     return true;
+}
+
+// MaxMark's Edit > Extract to New Document... (its 1088a28, as Obsidian's): the selection moved into a document of its
+// own and a standard link to it left in its place. MaxMark writes it in this document's folder; a page knows no folder,
+// so the save dialog opens there (its `startIn`), named as MaxMark offers, and the link is to that name in this folder.
+// Off until this document is a file of the computer, and where the browser has no save dialog of its own. The new
+// document opens in a tab; this one keeps the link as a change Undo takes back.
+async function extractToDocument() {
+    const doc = active, editor = doc.editor;
+    const { anchor, caret } = editor.selection;
+    const start = Math.min(anchor, caret), end = Math.max(anchor, caret);
+    if (start === end || !doc.handle || editor.rawMode) return;
+    const markdown = editor.controller.state.source.slice(start, end);
+    const handle = await files.pickSave(extractName(markdown) + '.md', doc.handle);
+    if (!handle) return;
+    const text = markdown.replace(/\n/g, endingOf(doc));
+    await files.write(handle, encodeText(text, 'UTF-8'));
+    editor.controller.replace(start, end, linkToFile(handle.name));
+    createDoc({ name: handle.name, text, handle });
 }
 
 async function saveAll() {
@@ -1321,6 +1340,8 @@ const MENUS = [
         item('Cu_t', () => ed().view.cut(), { shown: 'Ctrl+X', enabled: () => canEdit() && hasSelection() }),
         item('_Copy', () => ed().view.copy(), { shown: 'Ctrl+C', enabled: hasSelection }),
         item('_Paste', () => ed().view.paste(), { shown: 'Ctrl+V', enabled: canEdit }),
+        item('E_xtract to New Document...', extractToDocument,
+            { enabled: () => canEdit() && hasSelection() && !ed().rawMode && !!active.handle && files.savesInPlace }),
         item('Paste as Plai_n Text', () => ed().view.paste({ plain: true }), { shown: 'Ctrl+Shift+V', enabled: canEdit }),
         item('Select _All', () => ed().view.selectAll(), { shown: 'Ctrl+A' }),
         '-',

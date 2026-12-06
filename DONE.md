@@ -1543,3 +1543,13 @@ Done on 2026-12-06, as MaxMark's `8d0b9e4` (MarkPad's `edbf0e6` the same), for w
 Where it differs from MaxMark: the notes and their references are not linked both ways (`#fn:1`, `#fnref:1`) as Markdig's web page has them: a copy pasted into mail or Word has nowhere for them to lead.
 
 Tests: html (the text and the HTML of three notes, one uncited). The html and editor suites pass (68). Not pasted into mail or Word: the browser pane refuses a page the clipboard. Tried in Chrome only.
+
+## [DONE] Extract to a New Document (MaxMark `1088a28`)
+
+WebMark: the selection moved into a file of its own and a link to it left in its place. Where the browser can save a file where the user picks (Chrome's save picker, starting in the document's folder), there; read first what link MaxMark leaves and how it names the file.
+
+Done on 2026-12-06, as MaxMark's `1088a28` (MarkPad's `65b0673` the same). WebMark's Edit > Extract to New Document... writes the selection's Markdown to a new file and leaves a standard link to it in its place (`[Project Plan](Project%20Plan.md)`, as MaxMark writes it), one step of Undo; the new document opens in a tab.
+
+Where it differs from MaxMark: MaxMark writes the file in the document's folder after asking its name. A page knows no folder: WebMark opens the browser's save dialog there (Chrome's `startIn`), with the name MaxMark would offer (the first heading's text, else the first line's), and the link is to the name chosen, as a file of the same folder: saved elsewhere, the link leads nowhere. The command is off until the document is a file of the computer, as MaxMark's is until it is saved, and in a browser with no save dialog of its own (Firefox, Safari). In a book MaxMark makes a chapter; WebMark has no books.
+
+Tests: webmark (the name offered, a name a file can have, the link). The webmark suite passes (9); WebMark loads with no error in the console. Not tried: the save dialog, which the browser pane cannot be driven through. Tried in Chrome only.

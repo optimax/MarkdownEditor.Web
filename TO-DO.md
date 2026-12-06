@@ -55,10 +55,6 @@ Not taken from these commits, and why:
 
 **Recommended: (a).** A page that opens Markdown files by their addresses treats it as any link to a file, one that knows a vault has Obsidian's names, and the copy that reads right (Part 4) writes the same address. Until you answer, this part and Part 4 wait; Part 2 (pictures) goes on, as it reads `![[picture.png|300]]` alone.**
 
-## Extract to a New Document (MaxMark `1088a28`)
-
-WebMark: the selection moved into a file of its own and a link to it left in its place. Where the browser can save a file where the user picks (Chrome's save picker, starting in the document's folder), there; read first what link MaxMark leaves and how it names the file.
-
 ## Lists Folded (MaxMark `2002e12`)
 
 An item with something under it folds and opens with a mark beside it, as a heading's part does, without changing the file.

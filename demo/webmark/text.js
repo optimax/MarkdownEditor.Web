@@ -4,6 +4,33 @@
 
 import { SOFT_BREAK } from '../../src/index.js';
 
+// ---- Extract to New Document --------------------------------------------------------------------------------------
+
+/**
+ * What Extract to New Document offers to name the new document (MaxMark's `ExtractService.NameOffered`, its 1088a28):
+ * the text of the extract's first heading, else of its first line, as it reads, made a name a file can have
+ * (`fileNameOf`); "Untitled" where it has none.
+ */
+export function extractName(markdown) {
+    const lines = markdown.split(/\r\n?|\n/);
+    const heading = lines.find((line) => /^ {0,3}#{1,6}[ \t]/.test(line));
+    const first = heading ?? lines.find((line) => /\S/.test(line)) ?? '';
+    const text = first.replace(/^ {0,3}(?:#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d{1,9}[.)][ \t]+)*/, '')
+        .replace(/[*_`~=+[\]]/g, '').replace(/\(.*?\)/g, '').trim();
+    return fileNameOf(text) || 'Untitled';
+}
+
+/** A name a file can have: what Windows and the others will not take in one left out, and no more than 80 characters. */
+export function fileNameOf(text) {
+    return text.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80);
+}
+
+/** The standard link Extract to New Document leaves to a file of the same folder: `[Name](Name%20encoded.md)`. */
+export function linkToFile(fileName) {
+    const name = fileName.replace(/\.(md|markdown|txt|text)$/i, '');
+    return `[${name.replace(/([[\]\\])/g, '\\$1')}](${encodeURI(fileName).replace(/\(/g, '%28').replace(/\)/g, '%29')})`;
+}
+
 // ---- What a paragraph shows ---------------------------------------------------------------------------------------
 
 // A run of the view that is Markdown syntax: hidden, or shown at the caret in the syntax's style.

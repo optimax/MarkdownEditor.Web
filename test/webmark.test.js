@@ -6,6 +6,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
+    extractName, fileNameOf, linkToFile,
 } from '../demo/webmark/text.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
@@ -111,4 +112,12 @@ test('WebMark: a file\'s bytes as text and back, in its own encoding', () => {
     equal(decodeBytes(new Uint8Array([0x63, 0x61, 0x66, 0xE9])), { text: 'café', encoding: 'Windows-1252' });
     equal([...encodeText('é', 'Windows-1252')], [0xC3, 0xA9]);
     equal(decodeBytes(new Uint8Array([])), { text: '', encoding: 'UTF-8' });
+});
+
+test('Extract to New Document: the name offered and the link left, as MaxMark\'s (its 1088a28)', () => {
+    equal(extractName('Some text\n\n## Project *Plan*\n\nMore'), 'Project Plan', 'its first heading\'s text');
+    equal(extractName('- the **first** line\nmore'), 'the first line', 'else its first line\'s');
+    equal([extractName('   \n'), fileNameOf('a/b: c?. ')], ['Untitled', 'ab c'], 'a name a file can have');
+    equal(linkToFile('Project Plan.md'), '[Project Plan](Project%20Plan.md)');
+    equal(linkToFile('Notes (draft).md'), '[Notes (draft)](Notes%20%28draft%29.md)');
 });

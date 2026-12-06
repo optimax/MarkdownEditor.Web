@@ -83,11 +83,14 @@ export async function sameFile(a, b) {
     }
 }
 
-/** Asks where to save a file named `name`: its handle, or null if cancelled (or where there is nowhere to ask). */
-export async function pickSave(name) {
+/**
+ * Asks where to save a file named `name`: its handle, or null if cancelled (or where there is nowhere to ask). `near`, a
+ * file's handle, opens the dialog in that file's folder.
+ */
+export async function pickSave(name, near = null) {
     if (!savesInPlace) return null;
     try {
-        return await window.showSaveFilePicker({ suggestedName: name, types: TYPES });
+        return await window.showSaveFilePicker({ suggestedName: name, types: TYPES, ...(near ? { startIn: near } : {}) });
     } catch (error) {
         if (cancelled(error)) return null;
         throw error;
