@@ -259,6 +259,12 @@ export class MarkdownController extends EventTarget {
         return blocks.blockTypeAt(this.state, this.selection.caret);
     }
 
+    /** Insert > Footnote: a reference at the caret, its note at the end of the document, the caret there. */
+    insertFootnote() {
+        this._syncFromView();
+        this._run(() => blocks.insertFootnote(this.state, this.selection), 'block');
+    }
+
     /** Where the text of the footnote of `label` (as the parser keeps it: normalized) starts in the source, or null. */
     noteOffset(label) {
         const note = this.state.doc.footnotes?.get(label);

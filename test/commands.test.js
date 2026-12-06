@@ -6,7 +6,7 @@ import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
-    insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt,
+    insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -741,6 +741,16 @@ test('callouts made, their kind changed, and taken off by Ctrl+0 and Quote, as M
     check((state, selection) => setBlockType(state, selection, 'callout'), 'o¦ne\n', '> [!note]\n> o¦ne\n',
         'the type Callout: a note');
     check((state, selection) => setBlockType(state, selection, 'callout'), '> [!tip]\n> o¦ne\n', null, 'not in one');
+});
+
+test('Insert > Footnote: a reference at the caret, its note at the end, the caret in it, as MaxPad\'s', () => {
+    // (MaxPad's ParagraphServiceTests.InsertFootnote_PutsAReferenceAtTheCaret_AndItsNoteAtTheEnd, its d001a3e)
+    check(insertFootnote, 'Some text¦.\n', 'Some text[^1].\n\n[^1]: ¦');
+    check(insertFootnote, 'A[^1] and B¦.\n\n[^1]: One.\n', 'A[^1] and B[^2].\n\n[^1]: One.\n[^2]: ¦');
+    check(insertFootnote, 'A[^x] and B¦.\n\n[^x]: X.', 'A[^x] and B[^2].\n\n[^x]: X.\n[^2]: ¦');
+    check(insertFootnote, 'A[^2].\n\n[^2]: Two.\n\nMore¦.\n', 'A[^2].\n\n[^2]: Two.\n\nMore[^3].\n\n[^3]: ¦');
+    check(insertFootnote, '«ab»c', 'ab[^1]c\n\n[^1]: ¦', 'after a selection');
+    check(insertFootnote, '```\nco¦de\n```\n', null, 'not in code');
 });
 
 test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart, an empty item one empty paragraph', () => {

@@ -608,6 +608,28 @@ function lineStartOf(source, line) {
     return line === 0 ? 0 : lineEndOf(source, line - 1) + 1;
 }
 
+/**
+ * Insert > Footnote (MaxPad's `InsertFootnote`, its d001a3e): a reference at the caret -- after a selection -- labelled
+ * with the next number no note has, and its note, empty, at the end of the document, where the caret goes to type it:
+ * under the notes there, or a blank line after the text. Null where the caret is in no text (code, HTML, front matter).
+ */
+export function insertFootnote(state, selection) {
+    const at = Math.max(selection.anchor, selection.caret);
+    if (!['paragraph', 'heading', 'cell'].includes(state.paragraphAt(at)?.kind)) return null;
+    const labels = new Set(state.doc.footnotes?.keys() ?? []);
+    let number = labels.size + 1;
+    while (labels.has(String(number))) number++;
+    const reference = `[^${number}]`;
+    const text = state.source.slice(0, at) + reference + state.source.slice(at);
+    // (under the notes at the end, one to a line; after anything else, a blank line between)
+    let endings = 0;
+    while (endings < text.length && text[text.length - 1 - endings] === '\n') endings++;
+    const afterNote = state.doc.root.children.at(-1)?.type === 'footnote';
+    const wanted = text.length === 0 ? 0 : afterNote ? 1 : 2;
+    const source = text + '\n'.repeat(Math.max(0, wanted - endings)) + `[^${number}]: `;
+    return { source, caret: source.length, anchor: source.length };
+}
+
 /** A horizontal rule after the block at the caret. */
 export function insertRule(state, selection) {
     const placed = insertAfterBlock(state, order(selection)[1], ['---', ''], { line: 1, column: 0 });

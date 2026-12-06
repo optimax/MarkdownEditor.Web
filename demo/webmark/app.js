@@ -1385,6 +1385,8 @@ const MENUS = [
         item('_Table...', insertTable, { enabled: hasMarks('table') }),
         '-',
         item('_Date and Time', insertDateTime, { key: 'Alt+Shift+D', enabled: canEdit }), // (Word's key, as MaxPad's)
+        // (MaxMark's Insert > Footnote, its d001a3e; its Ctrl+Alt+F not taken: AltGr is Ctrl and Alt)
+        item('_Footnote', () => ed().insertFootnote(), { enabled: hasMarks('footnote') }),
         { label: 'Special Ch_aracter', items: SPECIAL_CHARACTERS.map(([character, name]) => ({
             label: `${character}   ${name}`, plain: true, key: character === '—' ? 'Ctrl+M' : undefined,
             enabled: canEdit, run: () => act(() => insertText(character)),

@@ -151,6 +151,7 @@ const SLASH_COMMANDS = [
     { label: 'Subscript', marks: 'sub', run: (editor) => editor.toggleInline('sub') },
     { label: 'Superscript', marks: 'sup', run: (editor) => editor.toggleInline('sup') },
     { label: 'Link', also: 'hyperlink', detail: 'Ctrl+K', run: (editor) => editor.promptLink(), later: true },
+    { label: 'Footnote', also: 'note', marks: 'footnote', run: (editor) => editor.insertFootnote() },
     { label: 'Raw Markdown', also: 'source', detail: 'Ctrl+Shift+R', run: (editor) => editor.toggleRawMode() },
     { label: 'Paragraph Marks', run: (editor) => void (editor.showFormattingMarks = !editor.showFormattingMarks) },
     { label: 'Paragraph Numbers', run: (editor) => void (editor.showParagraphNumbers = !editor.showParagraphNumbers) },
@@ -175,8 +176,8 @@ function slashMatches(command, query) {
 
 // The marks each flavor has not, whose commands are off in a document of it (MaxPad's a8d914b).
 const NOT_IN_FLAVOR = {
-    gfm: new Set(['highlight', 'underline', 'sub', 'sup']),
-    commonmark: new Set(['highlight', 'underline', 'sub', 'sup', 'strike', 'table', 'task', 'callout']),
+    gfm: new Set(['highlight', 'underline', 'sub', 'sup', 'footnote']),
+    commonmark: new Set(['highlight', 'underline', 'sub', 'sup', 'strike', 'table', 'task', 'callout', 'footnote']),
 };
 
 const COMMANDS = new Map([
@@ -1063,6 +1064,16 @@ export class MarkdownEditor extends EventTarget {
 
     insertTable(columns = 3, rows = 2) {
         if (this._canFormat && this.hasMarks('table')) this.controller.insertTable(columns, rows);
+    }
+
+    /**
+     * Insert > Footnote (MaxPad's, its d001a3e): a reference at the caret, labelled with the next number no note has, and
+     * its note, empty, at the end of the document, where the caret goes; one step of Undo. In text, not in code; in
+     * MaxPad's flavor only, the only one with footnotes. (MaxPad's key, Ctrl+Alt+F, is not taken: no key of the editor's
+     * is on Ctrl and Alt, which is AltGr.)
+     */
+    insertFootnote() {
+        if (this._canFormat && this.hasMarks('footnote')) this.controller.insertFootnote();
     }
 
     insertRule() {

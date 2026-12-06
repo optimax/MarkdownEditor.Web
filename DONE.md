@@ -1501,3 +1501,13 @@ How: the parser has a `footnote` container and a `footnote_ref` inline, and numb
 Where it differs from MaxMark: the tooltip is the browser's own (the `title` of the number), which the 350-pixel rule of `AGENTS.md` cannot hold to; MaxMark's is its control's. A document with footnotes is read anew whole at every change, since a note's number depends on the whole document (measured nowhere yet: a long document of footnotes may type slower).
 
 Tests: parser (notes, their numbers, an uncited one, a reference to no note, GitHub's flavor), projection (notes and references), editor (the number, its tooltip, Ctrl+click to the note), incremental (a document of footnotes). All suites pass with `?steps=150` (178). Looked at in the browser pane: three references (1, 2, 1), two numbered notes, a second paragraph and an uncited note. Tried in Chrome only.
+
+## [DONE] Footnotes, Part 3: Inserted (MaxMark `d001a3e`)
+
+Insert > Footnote (Ctrl+Alt+F in MaxMark and MarkPad) puts a reference at the caret and its note at the end of the document, where the caret goes. Check Ctrl+Alt+F against the keys that type an AltGr character before taking it.
+
+Done on 2026-12-06, as MaxMark's `d001a3e` (MarkPad's `23b5bc0` the same). `editor.insertFootnote()` puts a reference at the caret (after a selection), labelled with the next number no note has, and its note, empty, at the end of the document, under the notes there or a blank line after the text, the caret in it; one step of Undo. Not in code, and only in MaxMark's flavor, the one with footnotes. "/" lists it as Footnote; WebMark has Insert > Footnote.
+
+Where it differs from MaxMark: no key. MaxMark's and MarkPad's is Ctrl+Alt+F; Ctrl and Alt is AltGr, and you ruled out every Ctrl+Alt key here (2026-12-02); Ctrl+Alt+F types `[` on Hungarian and Czech keyboards.
+
+Tests: commands (MaxMark's cases, a selection, not in code). The commands and editor suites pass (91). Not tried by hand. Tried in Chrome only.
