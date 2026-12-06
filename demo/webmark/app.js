@@ -1304,7 +1304,8 @@ const MENUS = [
         item('_Save', () => save(), { key: 'Ctrl+S' }),
         item('Save _As...', () => saveAs(), { key: 'Ctrl+Shift+S' }),
         item('Save A_ll', saveAll, { enabled: () => docs.some(isDirty) }),
-        item('Re_load from Disk', reload, { enabled: () => !!(active.handle ?? active.table?.handle) }),
+        // (F5, MaxPad's key for it since its cfed45b, in place of the browser's reload of the page: Ctrl+R still is)
+        item('Re_load from Disk', reload, { key: 'F5', enabled: () => !!(active.handle ?? active.table?.handle) }),
         item('Rea_d-Only', () => (ed().readOnly = !ed().readOnly), { checked: () => ed().readOnly }),
         '-',
         item('Propert_ies...', properties),
@@ -1379,7 +1380,7 @@ const MENUS = [
         item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat }),
         item('_Table...', insertTable, { enabled: hasMarks('table') }),
         '-',
-        item('_Date and Time', insertDateTime, { enabled: canEdit }),
+        item('_Date and Time', insertDateTime, { key: 'Alt+Shift+D', enabled: canEdit }), // (Word's key, as MaxPad's)
         { label: 'Special Ch_aracter', items: SPECIAL_CHARACTERS.map(([character, name]) => ({
             label: `${character}   ${name}`, plain: true, key: character === '—' ? 'Ctrl+M' : undefined,
             enabled: canEdit, run: () => act(() => insertText(character)),

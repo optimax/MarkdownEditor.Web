@@ -1435,3 +1435,11 @@ Done on 2026-12-06, as MaxMark's `7f1f072` (MarkPad's `06ca13a` the same). It un
 - **Taken from MaxMark with it**, as its cases have them (they were not so here before `f7ce672` either): a heading made a paragraph, and a paragraph out of a quote, are set apart from a line of text right above or below them (`text`, `## two`, `more` is `text`, a blank line, `two`, a blank line, `more`), and Ctrl+0 on a block of code sets it apart the same way and keeps an item's marker on its first line. The quote's own toggle off splits the quote the same way. The Code Fences toggle off is as it was (no setting apart), as MaxMark's commit leaves it.
 
 Tests: commands (MaxMark's cases for headings, quotes, the type of `- > two`, and Ctrl+0 at once and again). All suites pass with `?steps=150` (168). Tried by hand in WebMark: Ctrl+1 on `2. count on by themselves` gave `# count on by themselves` out of the list, and Ctrl+0 then a paragraph. Tried in Chrome only.
+
+## [DONE] F5 and Alt+Shift+D in WebMark (MaxMark `cfed45b`)
+
+MaxMark's "Default Keys": F5 reloads the file from disk, and Date and Time is Alt+Shift+D, Word's key for the date. In WebMark, F5 is File > Reload from Disk in place of the browser's reload of the page; Insert > Date and Time gets Alt+Shift+D. (F6 turns MaxMark's comparison off: WebMark has none.)
+
+Done on 2026-12-06, as MaxMark's `cfed45b` (MarkPad's `a737784` the same). In WebMark, F5 is File > Reload from Disk, in place of the browser's reload of the page (Ctrl+R still reloads it); with no file to read again, it does nothing. Insert > Date and Time is Alt+Shift+D, Word's key for the date. The menus show both keys. F6, which turns MaxMark's comparison off, has nothing to do here.
+
+Tests: none of the suites drives WebMark's page; all suites pass (168). Tried by hand in WebMark: Alt+Shift+D put `2026-12-06 10:59` at the caret, and F5 on the sample, which has no file, left the page as it was. Reload from Disk of a file opened from the disk was not tried: the browser pane cannot pick a file. Tried in Chrome only.
