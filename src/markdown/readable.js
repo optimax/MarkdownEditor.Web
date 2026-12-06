@@ -5,6 +5,7 @@
 
 import { parseMarkdown } from './parser.js';
 import { project, RUN_FORMAT, SOFT_BREAK } from './projection.js';
+import { calloutLook } from './callouts.js';
 
 /**
  * Markdown as it reads: the text the formatted view shows, without its marks, a paragraph a line; a list item after its
@@ -73,6 +74,19 @@ const WRAPS = [
 const CELL_STYLE = 'border: 1px solid #999; padding: 2px 6px';
 const QUOTE_STYLE = 'border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px';
 
+// A callout's box, as the view draws it (MaxPad's a49e6d3): its color's bar at its left, and its color faint behind it --
+// a tenth of the color over white, written as a color of its own, which mail and Word take where they would not a
+// color with an alpha; its title bold in its color.
+function calloutStyles(kind) {
+    const color = calloutLook(kind).color;
+    const [r, g, b] = color.match(/\d+/g).map(Number);
+    const faint = '#' + [r, g, b].map((c) => Math.round(255 - (255 - c) * 0.1).toString(16).padStart(2, '0')).join('');
+    return {
+        box: `border-left: 3px solid ${color}; background-color: ${faint}; padding: 6px 12px; margin: 8px 0`,
+        title: `margin: 0 0 4px; font-weight: bold; color: ${color}`,
+    };
+}
+
 // The blocks a paragraph is in, the outermost first: its quotes, lists and items. (An empty item's paragraph is the
 // item's, and an empty line's in a quote the quote's.)
 function containersOf(p) {
@@ -117,6 +131,10 @@ class HtmlWriter {
                 break;
             default: {
                 if (p.emptyItem) break; // (its item, opened, is all there is of it)
+                if (p.block.type === 'callout_title') {
+                    this.html += `<p style="${calloutStyles(p.block.kind).title}">${this.runs(p)}</p>`;
+                    break;
+                }
                 // (an item's text, with nothing after it but lists, as a list item's: no paragraph of its own)
                 const item = this.open[this.open.length - 1];
                 const bare = item?.type === 'item' && item.children[0] === p.block &&
@@ -209,6 +227,7 @@ class HtmlWriter {
 
 // (a quote with its bar, and a task with its box and no bullet, as the view shows them)
 function opening(block) {
+    if (block.type === 'blockquote' && block.callout) return `<div style="${calloutStyles(block.callout.kind).box}">`;
     if (block.type === 'blockquote') return `<blockquote style="${QUOTE_STYLE}">`;
     if (block.type === 'item') return block.task ? '<li style="list-style-type: none">' : '<li>';
     if (!block.ordered) return '<ul>';
@@ -216,7 +235,7 @@ function opening(block) {
 }
 
 function closing(block) {
-    if (block.type === 'blockquote') return '</blockquote>';
+    if (block.type === 'blockquote') return block.callout ? '</div>' : '</blockquote>';
     if (block.type === 'item') return '</li>';
     return block.ordered ? '</ol>' : '</ul>';
 }

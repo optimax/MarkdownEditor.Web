@@ -179,3 +179,13 @@ test('a copy\'s HTML: headings, lists, quotes, code, tables, pictures and rules 
     equal(htmlToMarkdown(readableHtml('## Title\n\nSome **bold** and a [link](https://example.com).\n\n- one\n- two')),
         '## Title\n\nSome **bold** and a [link](<https://example.com>).\n\n- one\n- two', 'and read back as Markdown');
 });
+
+test('a copy\'s HTML: a callout a box of its color with its title, as the view draws it', () => {
+    // (MaxPad's a49e6d3: printing, PDF and the exports, and a copy that reads right)
+    equal(readableHtml('> [!tip] Save often\n> AutoSave.\n\n> [!NOTE]\n> x'),
+        '<div style="border-left: 3px solid rgb(0, 191, 188); background-color: #e6f9f8; padding: 6px 12px; margin: 8px 0">' +
+        '<p style="margin: 0 0 4px; font-weight: bold; color: rgb(0, 191, 188)">Save often</p><p>AutoSave.</p></div>' +
+        '<div style="border-left: 3px solid rgb(8, 109, 221); background-color: #e6f0fc; padding: 6px 12px; margin: 8px 0">' +
+        '<p style="margin: 0 0 4px; font-weight: bold; color: rgb(8, 109, 221)">Note</p><p>x</p></div>');
+    equal(readableText('> [!tip] Save often\n> AutoSave.'), 'Save often\nAutoSave.', 'as it reads: its title and its text');
+});

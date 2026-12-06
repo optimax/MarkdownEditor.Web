@@ -1479,3 +1479,13 @@ How: the view has folds of a host's own, as MaxMark's control has (`foldsNext`, 
 Where it differs from MaxMark: the chevron is drawn with CSS, where MaxMark's is a glyph of Windows' icon font. A folded callout's box ends under its title (the view says so with `vtv-folding`).
 
 Tests: projection (a foldable callout's title, an inner callout's paragraphs among its own, `-` starting folded, none without a fold mark), view (a host's fold: collapsible, starting folded, no gutter mark, its chevron, a press on the chevron and on the icon, kept when replaced, Collapse All). All suites pass with `?steps=150` (174). Tried in the browser pane with the mouse: the `-` callout showed folded with its chevron to the right; a click on the chevron opened it with the caret where it was; a click on the `+` callout's icon folded it, the file unchanged. Tried in Chrome only.
+
+## [DONE] Callouts, Part 4: Exported (MaxMark `a49e6d3`)
+
+What `a49e6d3` does for the copy that reads right: a callout in the copy's HTML is a box of its color with its title, as the view shows it.
+
+Done on 2026-12-06, as MaxMark's `a49e6d3` (MarkPad's `885a191` the same), for what the web has of it: the copy that reads right. In the copy's HTML, a callout is a box of its color, its bar at the left and its color faint behind it, its title bold in its color, and its text all of it, folded or not. As plain text, its title is a line and its text follows. Printing, PDF, STEAM and Pandoc, which MaxMark's commit also covers, WebMark has not.
+
+Where it differs from MaxMark: MaxMark's export draws the icon too, a glyph of Windows' icon font; the copy here has no icon. The faint color is written as a color of its own (a tenth of the color over white), which Word takes, where a color with an alpha it may not.
+
+Tests: html (two callouts' HTML, and the text as it reads). All suites pass (the html and editor suites run again after it, 64). Not pasted into mail or Word: the browser pane refuses a page the clipboard. Tried in Chrome only.
