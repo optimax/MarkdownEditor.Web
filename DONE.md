@@ -1533,3 +1533,13 @@ Done on 2026-12-06, as MaxMark's `a0d863f` (MarkPad's `7b815e6` the same). Hold 
 Where it differs from MaxMark: a link to a Markdown file shows nothing here, where MaxMark shows the start of the file: a page reads no file of the computer. Ctrl+click on a link to a heading still goes nowhere in the editor (it raises `linkclick` for the page), as before; MaxMark goes to the heading. That is a difference older than this task.
 
 Tests: editor (the slugs, a heading's part, the second of a name, the web, a cut; the tooltip with and without Ctrl, its width, the title, gone when the pointer leaves). The editor suite passes (53). Not tried with a real mouse and Ctrl key. Tried in Chrome only.
+
+## [DONE] Footnotes, Part 4: Exported (MaxMark `8d0b9e4`)
+
+What `8d0b9e4` does for the copy that reads right: the notes at the end of the copy's HTML, the references to them as numbers.
+
+Done on 2026-12-06, as MaxMark's `8d0b9e4` (MarkPad's `edbf0e6` the same), for what the web has of it: the copy that reads right. In the copy's HTML, a reference is its note's number, raised, and the notes a reference cites go at the end, in the order of their numbers, after a line, as a numbered list; as plain text, the references are their numbers and the notes follow a blank line, each after its number. A note none cites stays where it is. Word, RTF, OpenDocument, the web page, the e-book, printing and PDF, which MaxMark's commit covers, WebMark has not.
+
+Where it differs from MaxMark: the notes and their references are not linked both ways (`#fn:1`, `#fnref:1`) as Markdig's web page has them: a copy pasted into mail or Word has nowhere for them to lead.
+
+Tests: html (the text and the HTML of three notes, one uncited). The html and editor suites pass (68). Not pasted into mail or Word: the browser pane refuses a page the clipboard. Tried in Chrome only.

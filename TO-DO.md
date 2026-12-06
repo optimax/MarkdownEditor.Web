@@ -41,10 +41,6 @@ Not taken from these commits, and why:
 - **Exporting a callout, a footnote and an Obsidian link** to printing, PDF, STEAM, Pandoc and the other exports (in `a49e6d3`, `8d0b9e4`, `dd39c30`): WebMark exports nothing. What these commits do for MaxMark's copy that reads right, its HTML, is taken, in the parts named "Exported" below.
 - **MaxWrite** (`dae5beb`); **rules and bookkeeping** (`f26d278`, `154b10d`: MarkPad follows MaxMark; `57392db`, `4f32fb6`, `19eb30c`, `579b9b3`, `00a4044`, `5aa56ce`: MaxMark's own documents and handoff; `572f75d`, `1798864`: its `TO-DO.md` and `DONE.md`); MarkPad's build (`f5ceb64`, `25b6a58`, `35bc0b3`, `d25421d`).
 
-## Footnotes, Part 4: Exported (MaxMark `8d0b9e4`)
-
-What `8d0b9e4` does for the copy that reads right: the notes at the end of the copy's HTML, the references to them as numbers.
-
 ## Obsidian's Links and Pictures, Part 1: Links Read and Followed (MaxMark `13c3af3`)
 
 `[[Note]]`, `[[Note|text]]`, `[[Note#Heading]]` and `[[Note#^block]]` shown as links, and followed as Obsidian follows them: within the document by the editor; to another document, as a page is told of a link now (the `linkclick` event), and in WebMark to a tab of that name. Read `MaxMark.Dom/WikiLinks.cs` first.

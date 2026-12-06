@@ -14,7 +14,15 @@ import { calloutLook } from './callouts.js';
  */
 export function readableText(markdown, flavor = null) {
     let text = '', before = null;
+    const notes = new Map();
     for (const p of paragraphsOf(markdown, flavor)) {
+        // (a footnote's note that a reference cites: at the end, "1. " before it -- MaxPad's 8d0b9e4)
+        const note = citedNoteOf(p);
+        if (note) {
+            if (!notes.has(note)) notes.set(note, []);
+            notes.get(note).push(shownText(p).replaceAll(SOFT_BREAK, '\n'));
+            continue;
+        }
         let line = shownText(p).replaceAll(SOFT_BREAK, '\n');
         if (p.listMarker && p.itemLine) { // (a list item's; a callout's title has its icon there)
             const number = /^\d+/.exec(p.listMarker);
@@ -25,7 +33,18 @@ export function readableText(markdown, flavor = null) {
         text += line;
         before = p;
     }
+    if (notes.size) {
+        const lines = [...notes].sort(([a], [b]) => a.number - b.number)
+            .map(([note, texts]) => note.number + '. ' + texts.join('\n'));
+        text += (text ? '\n\n' : '') + lines.join('\n');
+    }
     return text;
+}
+
+// The footnote's note a paragraph is of, where a reference cites it (its number not 0); null for any other.
+function citedNoteOf(p) {
+    for (let up = p.block; up; up = up.parent) if (up.type === 'footnote') return up.number ? up : null;
+    return null;
 }
 
 /**
@@ -48,8 +67,9 @@ function paragraphsOf(markdown, flavor) {
 
 // The text a paragraph shows: its text, and not its syntax, a task's box (and the white space after it) or a picture.
 function shownText(p) {
-    const text = p.runs.filter((run) => run.owner === null && !(run.format & (RUN_FORMAT.task | RUN_FORMAT.comment)))
-        .map((run) => run.text).join('');
+    // (a footnote's reference, its number)
+    const text = p.runs.filter((run) => run.note || (run.owner === null && !(run.format & (RUN_FORMAT.task |
+        RUN_FORMAT.comment)))).map((run) => (run.note ? String(run.note.number) : run.text)).join('');
     return p.task ? text.replace(/^[ \t]+/, '') : text;
 }
 
@@ -93,7 +113,9 @@ function containersOf(p) {
     const path = [];
     let block = p.block;
     if (block && block.type !== 'item' && block.type !== 'blockquote' && block.type !== 'list') block = block.parent;
-    for (; block && block.type !== 'document'; block = block.parent) path.unshift(block);
+    for (; block && block.type !== 'document'; block = block.parent) {
+        if (['blockquote', 'list', 'item'].includes(block.type)) path.unshift(block); // (not a footnote's note)
+    }
     return path;
 }
 
@@ -106,6 +128,14 @@ class HtmlWriter {
     }
 
     paragraph(p) {
+        // (a footnote's note that a reference cites: at the end, in the order of their numbers, as Markdig writes them)
+        const note = citedNoteOf(p);
+        if (note) {
+            this.notes ??= new Map();
+            if (!this.notes.has(note)) this.notes.set(note, []);
+            this.notes.get(note).push(`<p>${this.runs(p)}</p>`);
+            return;
+        }
         // (an empty line in a list: the list goes on after it, and HTML has no empty line of its own there)
         if (p.kind === 'blank' && this.open.some((block) => block.type === 'list')) return;
         const kind = p.kind === 'code' ? 'code' : p.kind === 'cell' ? 'table'
@@ -182,6 +212,11 @@ class HtmlWriter {
     finish() {
         this.enter([]);
         this.flush();
+        if (this.notes?.size) {
+            const notes = [...this.notes].sort(([a], [b]) => a.number - b.number);
+            this.html += '<hr><ol>' + notes.map(([note, html]) => `<li value="${note.number}">${html.join('')}</li>`)
+                .join('') + '</ol>';
+        }
         return this.html;
     }
 
@@ -195,6 +230,10 @@ class HtmlWriter {
         };
         for (const run of p.runs) {
             const image = run.image;
+            if (run.note) { // (a footnote's reference: its number, raised)
+                html += `<sup>${run.note.number}</sup>`;
+                continue;
+            }
             if (!image && (run.owner !== null || run.format & (RUN_FORMAT.task | RUN_FORMAT.comment))) continue;
             // (the white space after a task's box: the box's own, written after the box above)
             const shown = task && !image ? run.text.replace(/^[ \t]+/, '') : run.text;

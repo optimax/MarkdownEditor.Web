@@ -1186,6 +1186,8 @@ Markdown has footnotes.[^why]
 
 The notes are numbered 1, 2, 3 in the order of their first references. A reference shows as its note's number, raised; rest the pointer on it to read the note, and Ctrl+click it to go to the note. A note shows as its number, then its text, indented as a list item's; one that nothing refers to shows with no number. The brackets and the label show while the caret is in them, as a link's syntax does; the raw Markdown view shows them as written. In MaxMark's flavor only, as MaxMark and MarkPad read them: a document in GitHub's or CommonMark's Markdown (chapter 20) has none.
 
+**Copied** (chapter 22), the references are their numbers, raised for mail and Word, and the notes go at the end, in the order of their numbers, after a line; as plain text, each note after its number (`1. `). A note nothing refers to stays where it is.
+
 **Inserting one:** type `/footnote`, or use a page's command for it (WebMark's **Insert > Footnote**; `insertFootnote()`, chapter 29): a reference goes in at the caret, after a selection, labelled with the next number no note has, and its note, empty, at the end of the document, under the notes there or a blank line after the text; the caret goes there to type it. One step of Undo. Not in code. MaxMark and MarkPad have the same, on Ctrl+Alt+F, which the editor does not take: Ctrl and Alt is AltGr, and types a character on many keyboards.
 
 ## 18. Pictures

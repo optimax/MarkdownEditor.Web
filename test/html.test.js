@@ -195,3 +195,10 @@ test('a copy leaves comments out: the writer\'s own, as printing and the exports
     equal(readableText(source), 'a  c  e\nend');
     equal(readableHtml(source), '<p>a  c  e</p><p>end</p>');
 });
+
+test('a copy\'s footnotes: the references their numbers, the notes at the end in their order (MaxPad\'s 8d0b9e4)', () => {
+    const source = 'A[^b] and B[^a].\n\n[^a]: Note a.\n\n    More of a.\n\n[^b]: Note b.\n\n[^u]: Uncited.\n\nEnd.';
+    equal(readableText(source), 'A1 and B2.\nUncited.\nEnd.\n\n1. Note b.\n2. Note a.\nMore of a.');
+    equal(readableHtml(source), '<p>A<sup>1</sup> and B<sup>2</sup>.</p><p>Uncited.</p><p>End.</p><hr><ol>' +
+        '<li value="1"><p>Note b.</p></li><li value="2"><p>Note a.</p><p>More of a.</p></li></ol>');
+});
