@@ -1462,8 +1462,20 @@ Paragraph > Callout and the type box's Callout make one or change its kind; Ctrl
 
 Done on 2026-12-06, as MaxMark's `1c37607` (MarkPad's `2227e68` the same). `editor.makeCallout(kind)` makes the paragraphs the selection reaches a callout of that kind, its marker on a line of its own above them with no title: a list item comes out of its list first, a quote becomes one as it is, an empty paragraph becomes the marker's line. In a callout it changes the kind, in capitals where it was. Ctrl+0 and Quote on the title take the callout off (the marker goes; a title-less marker line goes with its line); Quote on a whole callout makes ordinary paragraphs of it. `blockType` is `callout` in one (`- > [!tip] T` stays the item's), `setBlockType('callout')` makes a note, `calloutKind` says the kind. The option and property `githubCallouts`, off by default as MaxMark's, writes `[!TIP]` for `[!tip]`. The "/" list has `Callout: Tip` and the rest, last. In WebMark: Paragraph > Callout, a submenu of the kinds with the current one checked and "Written as GitHub Writes It" (kept in WebMark's settings), and the type box's Callout. Not in a CommonMark document. `CALLOUT_KINDS`, `calloutLook` and `calloutTitle` are exported, for a page's own menu.
 
-Where it differs from MaxMark: its Callout is also on a Quote button's check (the Quote button and Paragraph > Quote show checked in a callout, as MaxMark's `IsQuote` is true there). MaxMark keeps the form in Tools > Options; WebMark has no Options dialog, and keeps it at the end of the Callout submenu.
+As MaxMark's `IsQuote` is true in a callout, the Quote button and Paragraph > Quote show checked there. Where it differs from MaxMark: MaxMark keeps the form in Tools > Options; WebMark has no Options dialog, and keeps it at the end of the Callout submenu.
 
 Guessed, for you to overrule: the option's name, `githubCallouts`; the "/" entries' names, `Callout: Note` and so on.
 
 Tests: commands (MaxMark's cases: made from a paragraph, an item, a quote, an empty paragraph, in GitHub's form; the kind changed, by another of its names not; taken off by Ctrl+0 and by Quote; the type in and round a callout; the type box's Callout). All suites pass with `?steps=150` (172). Tried by hand in WebMark: Paragraph > Callout > Tip on the sample's first paragraph wrote `> [!tip]` above it, drew it as a tip, and the type box said Callout. Tried in Chrome only.
+
+## [DONE] Callouts, Part 3: Folded (MaxMark `68e57a0`)
+
+A callout written `-` shows folded and one written `+` open, and a click on the chevron after its title, or on its icon, folds it or opens it, without changing the file.
+
+Done on 2026-12-06, as MaxMark's `68e57a0` (MarkPad's `a67b47c` the same). A callout written `-` shows folded, its title alone, and one written `+` open; a click on the chevron after its title, or on its icon, folds it or opens it, without changing the file. Collapse All and Expand All fold and open them too. A callout with no fold mark does not fold.
+
+How: the view has folds of a host's own, as MaxMark's control has (`foldsNext`, `startsCollapsed` on a paragraph): such a paragraph folds the paragraphs it heads as a heading does, starts folded when a document is set where its host says, keeps its state when an edit replaces it, and has a chevron after its text and its marker clickable in place of a gutter mark. The projection gives a foldable callout's title the count of the callout's other paragraphs.
+
+Where it differs from MaxMark: the chevron is drawn with CSS, where MaxMark's is a glyph of Windows' icon font. A folded callout's box ends under its title (the view says so with `vtv-folding`).
+
+Tests: projection (a foldable callout's title, an inner callout's paragraphs among its own, `-` starting folded, none without a fold mark), view (a host's fold: collapsible, starting folded, no gutter mark, its chevron, a press on the chevron and on the icon, kept when replaced, Collapse All). All suites pass with `?steps=150` (174). Tried in the browser pane with the mouse: the `-` callout showed folded with its chevron to the right; a click on the chevron opened it with the caret where it was; a click on the `+` callout's icon folded it, the file unchanged. Tried in Chrome only.

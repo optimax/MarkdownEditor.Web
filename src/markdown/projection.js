@@ -279,6 +279,11 @@ class Projector {
         if (callout) {
             paragraph.styleId += '.c' + calloutLook(callout.callout.kind).name +
                 (paragraph.firstLine <= callout.firstLine ? '^' : '') + (paragraph.lastLine >= callout.lastLine ? '_' : '');
+            // (a foldable callout's title heads its other paragraphs, those of the callouts in it too)
+            for (let up = callout; up; up = calloutOf(up.parent)) {
+                const title = this.calloutTitles?.get(up);
+                if (title && title !== paragraph) title.foldsNext++;
+            }
         }
         this.out.push(paragraph);
         return paragraph;
@@ -376,10 +381,17 @@ class Projector {
             builder.shown(leaf.kindStart, leaf.kindEnd, 0, null);
             for (let at = leaf.kindStart; at < leaf.kindEnd; at++) builder.display[at - start] = title[at - leaf.kindStart];
         }
-        return this.add(builder.finish({
+        const paragraph = builder.finish({
             kind: 'paragraph', styleId: styleIdOf('callout', quotes, lists), block: leaf, firstLine: line, lastLine: line,
             contentStart: leaf.contentStart < leaf.contentEnd ? leaf.contentStart : leaf.kindStart, listMarker: CALLOUT_ICON,
-        }));
+        });
+        // (one written "-" or "+" folds: its title heads its other paragraphs, which `add` counts, and one written "-"
+        // shows folded -- MaxPad's 68e57a0)
+        if (leaf.fold) {
+            Object.assign(paragraph, { foldsNext: 0, startsCollapsed: leaf.fold === '-' });
+            (this.calloutTitles ??= new Map()).set(leaf.parent, paragraph);
+        }
+        return this.add(paragraph);
     }
 
     // A task's box ("[ ]" or "[x]" and a space) at the start of an item's first paragraph: drawn as a box; returns where
@@ -833,7 +845,8 @@ export class ProjectedParagraph {
 
     /** What makes the paragraph look as it does, to tell one that changed from one that did not. */
     get key() {
-        return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.cell ? [this.cell.row,
+        return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.foldsNext ?? 0,
+            !!this.startsCollapsed, this.cell ? [this.cell.row,
             this.cell.column, this.cell.align, this.cell.table.columns] : null, this.runs.map((run) => [run.text,
             run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.image?.src ?? null, run.image?.width ?? null,
             run.image?.height ?? null])]);

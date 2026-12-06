@@ -182,3 +182,12 @@ test('callouts: the title after its kind\'s icon, the marker syntax of its line;
     equal(project(parseMarkdown('- > [!tip] T\n  > x')).paragraphs.map((p) => p.styleId),
         ['callout.q1.l1.ctip^', 'bullet.q1.l1.ctip_'], 'in a list item (its text the item\'s, as in a quote)');
 });
+
+test('a callout written "-" or "+" folds: its title heads its other paragraphs, and one written "-" starts folded', () => {
+    // (MaxPad's projection CalloutTests.AFoldableCallout_HeadsItsText, its 68e57a0)
+    const source = '> [!faq]- Q\n> a\n>\n> b\n>\n> > [!tip] inner\n> > c\n\n> [!tip]+ T\n> x\n\n> [!note] N\n> y';
+    equal(project(parseMarkdown(source)).paragraphs.map((p) => [p.foldsNext ?? null, p.startsCollapsed ?? null]), [
+        [4, true], [null, null], [null, null], [null, null], [null, null], [1, false], [null, null], [null, null],
+        [null, null],
+    ], 'the inner callout\'s paragraphs among the outer one\'s; one with no fold mark folds not');
+});

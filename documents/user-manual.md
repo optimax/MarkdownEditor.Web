@@ -1025,7 +1025,7 @@ A quote is drawn with a bar on its left, its text in a quieter color.
 
 A callout is a quote that says what kind of note it is: a box in the kind's color, its icon and its title at the top. The editor reads both ways other programs write one:
 
-- Obsidian's: `> [!tip] Its title`, the title optional. A `-` or a `+` after the kind (`> [!faq]- Its title`) says that Obsidian shows it folded or open; the editor shows it open.
+- Obsidian's: `> [!tip] Its title`, the title optional. A `-` or a `+` after the kind (`> [!faq]- Its title`) makes it one that folds: written `-`, it shows folded, its title alone, and written `+` open. A click on the chevron after its title, or on its icon, folds it or opens it, without changing the file; Collapse All and Expand All (chapter 24) fold and open it too. A callout with neither does not fold, as in Obsidian.
 - GitHub's: `> [!NOTE]` alone on its line. A callout with no title is called by its kind: Note.
 
 ```markdown

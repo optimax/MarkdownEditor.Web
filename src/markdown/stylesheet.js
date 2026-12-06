@@ -156,8 +156,9 @@ ${calloutKinds()}
 }
 .mde-content-in-callout.mde-content-para.mde-content-callout-first { margin-top: 0.5em; padding-top: 0.5em;
   border-top-right-radius: 0.25em; }
-.mde-content-in-callout.mde-content-para.mde-content-callout-last { margin-bottom: 0.75em; padding-bottom: 0.5em;
-  border-bottom-right-radius: 0.25em; }
+.mde-content-in-callout.mde-content-para.mde-content-callout-last,
+.mde-content-in-callout.mde-content-para.mde-content-callout-first.vtv-folding { margin-bottom: 0.75em;
+  padding-bottom: 0.5em; border-bottom-right-radius: 0.25em; }
 .mde-content-in-callout.mde-content-para.mde-content-callout-title { font-weight: 700; color: var(--mde-callout-color); }
 .mde-content-callout-title > .vtv-marker { color: transparent; background-color: var(--mde-callout-color);
   -webkit-mask: var(--mde-callout-icon) center / 1.05em no-repeat; mask: var(--mde-callout-icon) center / 1.05em no-repeat; }

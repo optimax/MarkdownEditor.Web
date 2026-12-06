@@ -143,6 +143,31 @@ test('the outline: a heading folds what it heads, and the caret steps over it', 
     equal(view.paragraphs.map((_, i) => view.isFolded(i)), [false, false, false, false, false, false]);
 });
 
+test('a host\'s fold: a paragraph that heads the next ones folds them, starts folded where the host says, and a ' +
+    'click on its mark or its icon turns it', () => {
+    // (MaxPad's HostPartFoldTests, its 68e57a0: a callout's title)
+    const head = (text, foldsNext, startsCollapsed) => ({ runs: [{ text }], listMarker: '*', foldsNext, startsCollapsed });
+    const { view } = makeView([head('A', 2, true), plainParagraph('a1'), plainParagraph('a2'), plainParagraph('b'),
+        head('C', 1, false), plainParagraph('c1')]);
+    equal([0, 1, 4].map((i) => view.isCollapsible(i)), [true, false, true], 'a paragraph with something to fold');
+    equal(view.paragraphs.map((_, i) => view.isFolded(i)), [false, true, true, false, false, false], 'A starts folded');
+    view.leftGutterContent = GutterContent.Outline;
+    equal(view.gutter.querySelectorAll('.vtv-outline-mark:not([style*="none"])').length, 0, 'no mark in the gutter');
+    const fold = (i) => view._boxOf(i)._fold;
+    ok(fold(0).classList.contains('vtv-closed') && !fold(4).classList.contains('vtv-closed'), 'its mark after its text');
+    const press = (target) => target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+    view.setCaret(pos(3, 1));
+    press(fold(0));
+    equal([view.isCollapsed(0), view.isFolded(1), view.caret], [false, false, pos(3, 1)], 'its mark opens it, the caret stays');
+    press(view._boxOf(4).querySelector('.vtv-marker'));
+    equal([view.isCollapsed(4), view.isFolded(5)], [true, true], 'its icon (its marker) folds it');
+    view.replaceParagraphs(4, 1, [head('C!', 1, false)]);
+    ok(view.isCollapsed(4), 'replaced by one in its place, it stays folded');
+    view.expandAll();
+    view.collapseAll();
+    equal([view.isCollapsed(0), view.isCollapsed(4)], [true, true], 'Collapse All folds it too');
+});
+
 test('positions, text and selection', () => {
     const { view } = makeView(['ab', 'cde']);
     view.select(pos(0, 1), pos(1, 2));

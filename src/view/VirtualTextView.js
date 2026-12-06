@@ -72,6 +72,12 @@ const CSS = `
   text-align: right; }
 .vtv-base { display: inline-block; width: 0; height: 0; }
 .vtv-outline-mark { position: absolute; pointer-events: auto; cursor: pointer; opacity: 0.75; }
+.vtv-marker.vtv-fold-icon { pointer-events: auto; cursor: pointer; }
+.vtv-fold-mark { display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.3em 0.12em 0.5em; cursor: pointer;
+  border: solid currentColor; border-width: 0 0.12em 0.12em 0; transform: rotate(45deg); opacity: 0.75;
+  user-select: none; }
+.vtv-fold-mark:hover { opacity: 1; }
+.vtv-fold-mark.vtv-closed { transform: rotate(-45deg); margin-bottom: 0; }
 .vtv-outline-mark:hover { opacity: 1; }
 .vtv-outline-mark::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: var(--vtv-mark);
   height: var(--vtv-mark); margin-left: calc(var(--vtv-mark) / -2); background: currentColor;
@@ -499,6 +505,8 @@ export class VirtualTextView extends EventTarget {
         this.paragraphs = list;
         this._elements.clear();
         this._collapsed.clear();
+        // (a host's fold that says so starts collapsed: MaxPad's StartsCollapsed, a callout written "-")
+        for (const paragraph of list) if (paragraph.foldsNext > 0 && paragraph.startsCollapsed) this._collapsed.add(paragraph);
         this._collapseStamp++;
         this._foldedSet = new Set();
         this.heights = list.map((_, i) => this._estimateHeight(i));
@@ -1198,7 +1206,8 @@ export class VirtualTextView extends EventTarget {
         const marks = this._gutterMarks;
         let shownMarks = 0;
         for (const { index, top } of showOutline ? numbers : []) {
-            if (!this.isCollapsible(index)) continue;
+            // (a host's fold has a mark of its own, after its first line: `_fillBox`)
+            if (!this.isCollapsible(index) || this.paragraphs[index].foldsNext > 0) continue;
             let mark = marks[shownMarks];
             if (!mark) {
                 mark = el('div', 'vtv-outline-mark');
@@ -1245,9 +1254,13 @@ export class VirtualTextView extends EventTarget {
         return Math.max(0, Math.floor(this._paragraphStyle(paragraph.styleId).style.outlineLevel ?? 0) || 0);
     }
 
-    /** Whether paragraph `index` heads a part that can be collapsed: a heading with something under it. */
+    /**
+     * Whether paragraph `index` heads a part that can be collapsed: a heading with something under it, or a paragraph that
+     * heads the `foldsNext` paragraphs after it, as its host says (MaxPad's host folds, its 68e57a0: a callout's title).
+     */
     isCollapsible(index) {
         if (index < 0 || index + 1 >= this.paragraphs.length) return false;
+        if (this.paragraphs[index].foldsNext > 0) return true;
         const level = this.getOutlineLevel(index);
         if (level <= 0) return false;
         const next = this.getOutlineLevel(index + 1);
@@ -1331,6 +1344,7 @@ export class VirtualTextView extends EventTarget {
         const folded = new Uint8Array(n);
         const present = new Set();
         let foldLevel = 0; // (the level of the collapsed heading whose part this is; 0 outside any)
+        let foldTo = -1; // (the last paragraph a collapsed host's fold folds)
         for (let i = 0; i < n; i++) {
             const paragraph = this.paragraphs[i];
             const level = this.getOutlineLevel(i);
@@ -1343,9 +1357,17 @@ export class VirtualTextView extends EventTarget {
                     continue;
                 }
             }
+            if (i <= foldTo) {
+                folded[i] = 1;
+                if (this._collapsed.has(paragraph)) present.add(paragraph);
+                continue;
+            }
             if (level > 0 && this._collapsed.has(paragraph)) {
                 present.add(paragraph);
                 foldLevel = level;
+            } else if (paragraph.foldsNext > 0 && this._collapsed.has(paragraph)) {
+                present.add(paragraph);
+                foldTo = i + paragraph.foldsNext;
             }
         }
         if (present.size !== this._collapsed.size) this._collapsed = present;
@@ -1423,9 +1445,12 @@ export class VirtualTextView extends EventTarget {
             let to = null;
             for (let j = 0; j < inserted.length; j++) {
                 if (this.getOutlineLevel(first + j) === heading.level && paragraphText(inserted[j]) === heading.text &&
+                    (heading.level > 0 || inserted[j].foldsNext > 0) &&
                     (to === null || Math.abs(j - heading.offset) < Math.abs(to - heading.offset))) to = j;
             }
-            if (to === null && inserted.length === removeCount && this.getOutlineLevel(first + heading.offset) > 0) {
+            const inPlace = first + heading.offset;
+            if (to === null && inserted.length === removeCount &&
+                (this.getOutlineLevel(inPlace) > 0 || this.paragraphs[inPlace]?.foldsNext > 0)) {
                 to = heading.offset;
             }
             if (to !== null) this._collapsed.add(inserted[to]);
@@ -1626,6 +1651,16 @@ export class VirtualTextView extends EventTarget {
             this.measured[i] = false;
         }
         element._index = i;
+        // (a host's fold: its mark turned, and its box `vtv-folding` while it is collapsed, for a look of its own -- a
+        // callout's box ends there -- and measured again when that changes)
+        const fold = element._box._fold;
+        if (fold) {
+            const collapsed = this._collapsed.has(paragraph);
+            if (element._box.classList.contains('vtv-folding') !== collapsed) this.measured[i] = false;
+            element._box.classList.toggle('vtv-folding', collapsed);
+            fold.classList.toggle('vtv-closed', collapsed);
+            fold.title = collapsed ? 'Expand' : 'Collapse';
+        }
         element._box._index = i;
         return element;
     }
@@ -1652,8 +1687,9 @@ export class VirtualTextView extends EventTarget {
         if (style.hidden) box.classList.add('vtv-collapsed');
         box._runs = [];
         box._paragraph = paragraph;
+        const folds = paragraph.foldsNext > 0; // (a host's fold: its marker, and a mark after its text, turn it)
         if (paragraph.listMarker && !collapsed) {
-            const marker = el('span', 'vtv-marker');
+            const marker = el('span', folds ? 'vtv-marker vtv-fold-icon' : 'vtv-marker');
             marker.textContent = paragraph.listMarker;
             marker.style.right = `calc(100% - ${style.padding[3] + style.border[3]}px + 0.45em)`;
             marker.style.top = style.padding[0] + 'px';
@@ -1696,6 +1732,12 @@ export class VirtualTextView extends EventTarget {
         eol._start = length;
         box.append(eol);
         box._eol = eol;
+        box._fold = null;
+        if (folds) {
+            box._fold = el('span', 'vtv-fold-mark');
+            box._fold.setAttribute('aria-hidden', 'true');
+            box.append(box._fold);
+        }
         box._hung = !(paragraph.markerTextLength > 0);
     }
 
@@ -2602,6 +2644,14 @@ export class VirtualTextView extends EventTarget {
 
     _onMouseDown(e) {
         this._escaped = false;
+        // (a host's fold turned by its mark or its icon: no selection started, the caret where it is)
+        const fold = e.button === 0 ? e.target.closest?.('.vtv-fold-mark, .vtv-fold-icon') : null;
+        const folding = fold?.closest('.vtv-box')?._index;
+        if (folding !== undefined && folding !== null) {
+            e.preventDefault();
+            this.setCollapsed(folding, !this.isCollapsed(folding));
+            return;
+        }
         if (e.button === 2 && !this._onScrollBar(e)) {
             e.preventDefault(); // (the focus stays in the text area: the menu that follows is its, `_onContextMenu`)
             this.focus();
