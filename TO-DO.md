@@ -8,7 +8,7 @@ Title: TO-DO
 >
 ---
 
-## [IDLE] Update to MaxMark's and MarkPad's Level
+## Update to MaxMark's and MarkPad's Level
 
 Waits for the user's answers to its two questions below (2026-12-05); its other parts are done and in `DONE.md`.
 
@@ -29,6 +29,8 @@ Not taken, and why:
 - **The Tasks pane of a book or a folder** (`e70592e`): WebMark has no books. **A place to read from when a document is opened again** (the second half of `677a20e`): a page knows a file by its name alone.
 - **MaxMark's own files and settings** (`56472ba`, `f0285d7`, `5971272`, `f58ecde`).
 - **Rules and bookkeeping:** the masters of `AGENTS.md` and `TO-DO-INSTRUCTIONS.md` (`3889c16`, `bd2ee5c`, `88a8b12`), which this project has already (`6075717`, `38b3fbd`); the proposal of plugins (`63bb0a5`), which the user deferred; MaxMark's manual on stylesheets (`f36b929`); its assessment (`9eeee53`: WebMark's outline marks the heading the caret is under already); its `TO-DO.md` and `DONE.md`.
+
+Re-evaluate again to pick up any recent changes.
 
 ## Copy That Reads Right (MaxMark `7426d9d`)
 
