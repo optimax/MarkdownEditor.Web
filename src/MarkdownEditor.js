@@ -13,6 +13,7 @@ import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
+import { linkPreview } from './markdown/linkPreview.js';
 import { SelectionBar } from './selectionBar.js';
 import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
@@ -292,6 +293,8 @@ export class MarkdownEditor extends EventTarget {
         this.view.addEventListener('undo', () => this.raw.isOn && this.undo());
         this.view.addEventListener('redo', () => this.raw.isOn && this.redo());
         this.view.addEventListener('hyperlinkclick', (event) => this._onLinkClick(event));
+        // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f)
+        this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target));
         // (Shift+Delete and Ctrl+Shift+V use the asynchronous clipboard, which a page may not be allowed: it is told)
         this.view.addEventListener('clipboardunavailable', () => this.dispatchEvent(new Event('clipboardunavailable')));
         if (this.options.rawMode) this.rawMode = true;

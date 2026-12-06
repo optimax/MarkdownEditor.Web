@@ -1523,3 +1523,13 @@ How: the parser has a `comment_block` leaf and a `comment` inline; an HTML comme
 Where it differs from MaxMark: a block of comment's delimiter lines show one at a time with the caret on them, where a block of code's fences show together.
 
 Tests: parser, projection, html (the copy), incremental (a document of comments, and `%%` typed and taken away). All suites pass with `?steps=150` (182). Looked at in the browser pane: an inline comment, an HTML one, a block of each. Tried in Chrome only.
+
+## [DONE] A Link Previewed (MaxMark `a0d863f`)
+
+Ctrl and the pointer on a link show what it leads to in a tooltip, which fades quickly when the pointer leaves.
+
+Done on 2026-12-06, as MaxMark's `a0d863f` (MarkPad's `7b815e6` the same). Hold Ctrl and rest the pointer on a link: a tooltip shows what it leads to, for a link to a heading of the document the heading and the text of its part (GitHub's slugs, as MaxMark's; 400 characters at most, cut at a word). It fades away in 150 ms when the pointer leaves the link or Ctrl is let go. The tooltip is the view's own, no wider than 350 pixels (`AGENTS.md`, Rule 11), and the link's own title is put away while it shows. A page's own preview can be given to the view (`view.linkTip`).
+
+Where it differs from MaxMark: a link to a Markdown file shows nothing here, where MaxMark shows the start of the file: a page reads no file of the computer. Ctrl+click on a link to a heading still goes nowhere in the editor (it raises `linkclick` for the page), as before; MaxMark goes to the heading. That is a difference older than this task.
+
+Tests: editor (the slugs, a heading's part, the second of a name, the web, a cut; the tooltip with and without Ctrl, its width, the title, gone when the pointer leaves). The editor suite passes (53). Not tried with a real mouse and Ctrl key. Tried in Chrome only.

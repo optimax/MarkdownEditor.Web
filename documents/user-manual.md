@@ -1158,6 +1158,8 @@ text.
 (`mailto:`) opens in a new tab, unless the page does something else with it (chapter 33). A
 click without Ctrl puts the caret in the link, to edit it.
 
+**A link previewed.** Hold Ctrl and rest the pointer on a link to see what it leads to, in a tooltip: for a link to a heading of this document (`[the plan](#the-plan)`, the heading's text made small, its spaces hyphens, its punctuation left out, as GitHub names it), the heading and the text of its part, down to the next heading of its level, 400 characters at most. The tooltip fades away as soon as the pointer leaves the link or Ctrl is let go. A link to the web, or to a file, shows nothing (a page reads no file of your computer; MaxMark and MarkPad show the start of a Markdown file, as they can read it).
+
 ### 17.4 Other ways of writing links
 
 | Markdown | What it is |

@@ -78,6 +78,11 @@ const CSS = `
   user-select: none; }
 .vtv-fold-mark:hover { opacity: 1; }
 .vtv-note { font-size: 0.75em; vertical-align: super; line-height: 0; padding: 0 0.1em; user-select: none; }
+.vtv-link-tip { position: absolute; z-index: 30; max-width: 350px; box-sizing: border-box; padding: 6px 9px;
+  border: 1px solid var(--mde-line, #d0d7de); border-radius: 6px; background: var(--mde-bg, #fff);
+  color: var(--mde-ink, #1f2328); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); font: 12px/1.4 system-ui, -apple-system,
+  "Segoe UI", sans-serif; white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none;
+  transition: opacity 150ms; }
 .vtv-fold-mark.vtv-closed { transform: rotate(-45deg); margin-bottom: 0; }
 .vtv-outline-mark:hover { opacity: 1; }
 .vtv-outline-mark::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: var(--vtv-mark);
@@ -1743,6 +1748,53 @@ export class VirtualTextView extends EventTarget {
         box._hung = !(paragraph.markerTextLength > 0);
     }
 
+    // ---- A link's tooltip (MaxPad's control's LinkTips, its a0d863f) ------------------------------------------------
+    //
+    // With Ctrl (Cmd on a Mac) held over a link, the host's `linkTip(link)` says what the tooltip shows -- what the link
+    // leads to -- and the tooltip, the view's own, at most 350 pixels wide, follows the pointer; it fades away in 150 ms
+    // when the pointer leaves the link or Ctrl is let go. The link's own title, the browser's tooltip, is put away while it
+    // shows. Nothing where the host says nothing.
+
+    _onLinkHover(e) {
+        this._hover = { target: e.target, clientX: e.clientX, clientY: e.clientY };
+        const span = e.target instanceof Element ? e.target.closest('.vtv-link') : null;
+        const link = span?._run?.link;
+        if (!link || !(e.ctrlKey || e.metaKey) || !this.linkTip) return this._hideLinkTip();
+        if (this._tipSpan === span) return this._placeLinkTip(e);
+        const text = this.linkTip(link);
+        if (!text) return this._hideLinkTip();
+        this._hideLinkTip(true);
+        this._tip = el('div', 'vtv-link-tip');
+        this._tip.textContent = text;
+        this.host.append(this._tip);
+        this._tipSpan = span;
+        span._title = span.title;
+        span.title = '';
+        this._placeLinkTip(e);
+    }
+
+    _placeLinkTip(e) {
+        const tip = this._tip;
+        if (!tip) return;
+        const box = this.host.getBoundingClientRect();
+        const left = Math.max(0, Math.min(e.clientX - box.left + 12, box.width - tip.offsetWidth - 4));
+        let top = e.clientY - box.top + 18;
+        if (top + tip.offsetHeight > box.height) top = Math.max(0, e.clientY - box.top - tip.offsetHeight - 8);
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+    }
+
+    // The tooltip put away: faded, or at once.
+    _hideLinkTip(now = false) {
+        const tip = this._tip, span = this._tipSpan;
+        this._tip = this._tipSpan = null;
+        if (span && span._title !== undefined) span.title = span._title;
+        if (!tip) return;
+        if (now) return tip.remove();
+        tip.style.opacity = '0';
+        setTimeout(() => tip.remove(), 150);
+    }
+
     // A host's note drawn after a run, its number raised (a footnote's reference: MaxPad's, its d18836f), saying its
     // text when the pointer rests on it; Ctrl+click follows it, as a link to "#fn:" and its label (`_onMouseDown`).
     _noteElement(note) {
@@ -2340,6 +2392,13 @@ export class VirtualTextView extends EventTarget {
                 this.dispatchEvent(new Event('blur'));
             }),
             on(this.scroller, 'mousedown', (e) => this._onMouseDown(e)),
+            on(this.scroller, 'mousemove', (e) => this._onLinkHover(e)),
+            on(this.scroller, 'mouseleave', () => this._hideLinkTip()),
+            // (Ctrl pressed or let go over a link: asked again)
+            on(window, 'keydown', (e) => this._hover && this._onLinkHover({ ...this._hover, ctrlKey: e.ctrlKey,
+                metaKey: e.metaKey })),
+            on(window, 'keyup', (e) => this._hover && this._onLinkHover({ ...this._hover, ctrlKey: e.ctrlKey,
+                metaKey: e.metaKey })),
             on(this.scroller, 'contextmenu', (e) => this._onContextMenu(e)),
             on(this.scroller, 'scroll', () => this._onScroll(), { passive: true }),
             on(this.host, 'mousedown', (e) => {

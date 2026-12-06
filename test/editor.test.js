@@ -6,6 +6,7 @@ import { MarkdownEditor, DEFAULT_TOOLBAR, SOFT_BREAK } from '../src/index.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import { viewRunsOf } from '../src/markdown/projection.js';
 import { symbolOf } from '../src/markdown/symbols.js';
+import { linkPreview, headingSlug } from '../src/markdown/linkPreview.js';
 import { loadEmoji, suggestEmoji, rank, matches, usedEmoji, forgetEmojiUses } from '../src/emojiNames.js';
 
 function makeEditor(markdown) {
@@ -1074,6 +1075,31 @@ test('commands by typing "/": a list narrowed as you type; Enter runs one where 
     await type(editor, '/');
     equal(list(), null, 'off');
     checkView(editor);
+});
+
+test('a link previewed: with Ctrl over it, a heading\'s part, in a tooltip of the view\'s own that fades away', async () => {
+    // (MaxPad's LinkServiceTests.ALinksTip_IsItsPreview_WithCtrl, its a0d863f)
+    const source = 'See [the plan](#the-plan) and [web](https://example.com).\n\n## The Plan!\n\nFirst **step**.\n\n' +
+        '### Detail\n\nMore.\n\n## Next\n\nNot in it.\n\n## The Plan!\n\nSecond.';
+    const state = new MarkdownState(source);
+    equal(headingSlug('The Plan! (draft)_1'), 'the-plan-draft_1', 'GitHub\'s slug');
+    equal(linkPreview(state, '#the-plan'), 'The Plan!\nFirst step.\nDetail\nMore.', 'down to the next heading of its level');
+    equal(linkPreview(state, '#the-plan-1'), 'The Plan!\nSecond.', 'the second of a name "-1"');
+    equal([linkPreview(state, 'https://example.com'), linkPreview(state, '#none')], [null, null], 'the web, none: nothing');
+    equal(linkPreview(new MarkdownState('# T\n\n' + 'word '.repeat(200)), '#t').length <= 401, true, 'cut at a word');
+    const editor = makeEditor(source);
+    const link = editor.view.content.querySelector('.vtv-link');
+    const hover = (ctrlKey) => link.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, ctrlKey,
+        clientX: link.getBoundingClientRect().left + 2, clientY: link.getBoundingClientRect().top + 2 }));
+    const tip = () => editor.view.host.querySelector('.vtv-link-tip');
+    hover(false);
+    equal(tip(), null, 'without Ctrl, none');
+    hover(true);
+    equal([tip()?.textContent, link.title], ['The Plan!\nFirst step.\nDetail\nMore.', ''], 'with Ctrl, the preview');
+    ok(tip().getBoundingClientRect().width <= 350, 'no wider than 350 pixels');
+    editor.view.scroller.dispatchEvent(new MouseEvent('mouseleave'));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    equal([tip(), link.title.length > 0], [null, true], 'gone when the pointer leaves, the link\'s own title back');
 });
 
 test('a footnote\'s number: Ctrl+click goes to its note\'s text', async () => {
