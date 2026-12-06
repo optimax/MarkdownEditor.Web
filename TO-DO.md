@@ -55,10 +55,6 @@ Not taken from these commits, and why:
 
 **Recommended: (a).** A page that opens Markdown files by their addresses treats it as any link to a file, one that knows a vault has Obsidian's names, and the copy that reads right (Part 4) writes the same address. Until you answer, this part and Part 4 wait; Part 2 (pictures) goes on, as it reads `![[picture.png|300]]` alone.**
 
-## Obsidian's Links and Pictures, Part 2: Pictures Read (MaxMark `48ad6f7`)
-
-`![[picture.png|300]]` shown as a picture, found as a link's picture is (relative to `imageBase`), at its size.
-
 ## Footnotes, Part 2: Listed (MaxMark `8427343`)
 
 WebMark's View > Footnotes: a pane that lists the notes by their numbers and their text; a click goes to a note's first reference, Go to Note to the note. (MaxMark's pane sits under the documents.)

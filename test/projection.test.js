@@ -226,3 +226,12 @@ test('lists folded: an item with something under it heads the rest of it, its ma
         ['five', 1, 'hover'], ['quoted', 0, null], ['after', 0, null],
     ], 'one folds two, three and its paragraph; five its quote; four nothing');
 });
+
+test('Obsidian\'s pictures: "![[picture.png|300]]" a picture at its size, in MaxPad\'s flavor (its 48ad6f7)', () => {
+    const picture = (source) => project(parseMarkdown(source)).paragraphs[0].runs.find((run) => run.image)?.image ?? null;
+    equal([picture('![[pics/a b.png|300]]')?.src, picture('![[pics/a b.png|300]]')?.width], ['pics/a b.png', 300]);
+    equal([picture('![[c.jpg|120x80]]')?.width, picture('![[c.jpg|120x80]]')?.height], [120, 80]);
+    equal(picture('![[d.webp]]')?.width, null, 'at its own size');
+    equal(picture('![[Some note]]'), null, 'a note, no picture');
+    equal(picture('---\nmarkdown: gfm\n---\n![[e.png]]'), null, 'not in GitHub\'s flavor');
+});

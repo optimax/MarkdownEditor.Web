@@ -1583,3 +1583,13 @@ Done on 2026-12-06, as MaxMark's `9bda3c0` (MarkPad's `35a54cd` the same). WebMa
 Where it differs from MaxMark: MaxMark lists its recent files and its book's or folder's documents too, which a page does not know; its new document is a file in the folder, WebMark's a tab not saved yet. Page Up and Page Down and Edit > Go Back are not there.
 
 Tests: webmark (the matching). The webmark suite passes (11). Tried in the browser pane: Ctrl+Shift+O, `#co` listing "Code", Enter putting the caret at that heading. Tried in Chrome only.
+
+## [DONE] Obsidian's Links and Pictures, Part 2: Pictures Read (MaxMark `48ad6f7`)
+
+`![[picture.png|300]]` shown as a picture, found as a link's picture is (relative to `imageBase`), at its size.
+
+Done on 2026-12-06, as MaxMark's `48ad6f7` (MarkPad's `fe83c31` the same). In MaxMark's flavor, Obsidian's picture, `![[picture.png]]`, is a picture, found as a link's picture is (from `imageBase`), at its own size, or at a width (`![[picture.png|300]]`) or a size (`|300x200]]`). Its syntax shows while the caret is in it. Only a file of a picture's extension (png, jpg, jpeg, gif, svg, webp, bmp, avif) is one; `![[Some note]]`, a note embedded, is text, as part 3 of Obsidian's links and pictures (notes embedded) is not taken.
+
+Where it differs from MaxMark: MaxMark finds the picture's file as it finds a note's, in the document's folder or the folders under it; a page reads it from `imageBase`, as any picture.
+
+Tests: projection (a picture at a width, at a size, at its own; a note no picture; none in GitHub's flavor). All suites pass with `?steps=150` (189). Not looked at in the browser with a real picture file. Tried in Chrome only.

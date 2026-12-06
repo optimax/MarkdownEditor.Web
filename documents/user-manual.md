@@ -1194,6 +1194,8 @@ The notes are numbered 1, 2, 3 in the order of their first references. A referen
 
 ## 18. Pictures
 
+**Obsidian's pictures**, `![[picture.png]]`, show as pictures too, in MaxMark's flavor: at their own size, at a width (`![[picture.png|300]]`) or at a size (`![[picture.png|300x200]]`), read from where the page reads its pictures (chapter 33). A note embedded, `![[Some note]]`, is shown as it is written. MaxMark and MarkPad show them alike, and find the file in the document's folder.
+
 The toolbar's picture button asks for a picture's address and puts the picture at the
 caret:
 

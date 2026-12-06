@@ -27,6 +27,9 @@ const reHtmlTag = new RegExp('^(?:' + OPENTAG + '|' + CLOSETAG + '|<!-->|<!--->|
     '<![A-Za-z]+[^>]*>|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>)', 'i');
 const reEntity = /^&(?:#[xX][a-f0-9]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});/i;
 const reFootnoteReference = /\[\^([^\]\s]+)\]/y;
+// (Obsidian's picture: "![[file]]", or "![[file|300]]" at a width, "![[file|300x200]]" at a size)
+const reObsidianPicture = /!\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/y;
+const rePictureFile = /\.(png|jpe?g|gif|svg|webp|bmp|avif)$/i;
 
 /** A label as two labels that match compare: case folded, its white space made single spaces. */
 export function normalizeLabel(label) {
@@ -246,6 +249,20 @@ class InlineParser {
                 return;
             }
             case '!':
+                // (Obsidian's picture, "![[picture.png|300]]", in MaxPad's flavor: its 48ad6f7)
+                if (this.comments && text[start + 1] === '[' && text[start + 2] === '[') {
+                    reObsidianPicture.lastIndex = start;
+                    const picture = reObsidianPicture.exec(text);
+                    if (picture && rePictureFile.test(picture[1].trim())) {
+                        const node = this.add('image', start, start + picture[0].length);
+                        node.destination = picture[1].trim();
+                        node.title = null;
+                        const size = /^(\d+)(?:x(\d+))?$/.exec((picture[2] ?? '').trim());
+                        if (size) [node.width, node.height] = [+size[1], size[2] ? +size[2] : null];
+                        this.pos += picture[0].length;
+                        return;
+                    }
+                }
                 if (text[start + 1] === '[') {
                     this.pos += 2;
                     this.addBracket(this.text_(start, this.pos), true);
@@ -609,7 +626,7 @@ function finish(container) {
         }
         const plain = { type, start: node.start, end: node.end };
         for (const key of ['contentStart', 'contentEnd', 'textStart', 'textEnd', 'destination', 'title', 'delimiter',
-            'label']) {
+            'label', 'width', 'height']) {
             if (node[key] !== undefined) plain[key] = node[key];
         }
         if (node.firstChild || type === 'link' || type === 'image' || isEmphasis(type)) plain.children = finish(node);

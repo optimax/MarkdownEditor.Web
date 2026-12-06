@@ -873,6 +873,7 @@ class Builder {
                 this.syntax(node.start, node.end, node);
                 this.picture(node.start, {
                     src: node.destination ?? '', alt: plainText(node.children ?? [], this.source), title: node.title ?? null,
+                    width: node.width ?? null, height: node.height ?? null, // (an Obsidian picture's size)
                 }, link);
                 break;
             default:
