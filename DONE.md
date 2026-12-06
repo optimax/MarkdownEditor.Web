@@ -1573,3 +1573,13 @@ Done on 2026-12-06, as MaxMark's `222a27f` and `1238532` (MarkPad's `9d292f4` an
 Where it differs from MaxMark: a short slide shows at the top of the screen, not in its middle; MaxMark shows one too long at its start, as here. Shift+F5, a browser's reload past its cache, is WebMark's key for it while WebMark is in front.
 
 Tests: webmark (the slides of a document). The webmark suite passes (10). Tried in the browser pane: Shift+F5 showed the sample's first slide, 1 / 2; Right the second; Escape back to the document. Tried in Chrome only.
+
+## [DONE] A Quick Switcher (MaxMark `9bda3c0`)
+
+WebMark: a box that finds a document by its name among the tabs as you type, and a heading in it. (MaxMark finds the recent files and the book or folder too: a page knows neither.)
+
+Done on 2026-12-06, as MaxMark's `9bda3c0` (MarkPad's `35a54cd` the same). WebMark's File > Quick Switcher... (Ctrl+Shift+O) opens a box over the top of the page that finds a document by its name as you type, among the tabs (the one in front last): the letters typed, in their order, anywhere in the name, the best matches first, their letters in bold. `name#head` lists that document's headings, `#` alone the one in front's; Enter or a click goes there. Up and Down choose, Tab puts the document's name in the box, Shift+Enter makes a new document of the name typed (a tab whose heading is its name), Escape closes.
+
+Where it differs from MaxMark: MaxMark lists its recent files and its book's or folder's documents too, which a page does not know; its new document is a file in the folder, WebMark's a tab not saved yet. Page Up and Page Down and Edit > Go Back are not there.
+
+Tests: webmark (the matching). The webmark suite passes (11). Tried in the browser pane: Ctrl+Shift+O, `#co` listing "Code", Enter putting the caret at that heading. Tried in Chrome only.

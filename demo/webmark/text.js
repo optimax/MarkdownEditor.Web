@@ -4,6 +4,28 @@
 
 import { SOFT_BREAK, parseMarkdown } from '../../src/index.js';
 
+// ---- The quick switcher -------------------------------------------------------------------------------------------
+
+/**
+ * How a name matches what is typed in the quick switcher (MaxMark's `QuickSwitch`, its 9bda3c0, as Obsidian's): the
+ * letters typed, in their order, anywhere in it, case aside ("bn" finds "Beta Notes"); `{ score, at }` -- the lower the
+ * score the better (the letters together, and early), `at` the indexes of the letters matched -- or null.
+ */
+export function switchMatch(name, typed) {
+    const a = name.toLowerCase(), b = typed.toLowerCase().replace(/\s+/g, '');
+    const at = [];
+    let from = 0;
+    for (const letter of b) {
+        const found = a.indexOf(letter, from);
+        if (found < 0) return null;
+        at.push(found);
+        from = found + 1;
+    }
+    let score = at[0] ?? 0;
+    for (let i = 1; i < at.length; i++) score += (at[i] - at[i - 1] - 1) * 2;
+    return { score, at };
+}
+
 // ---- Slides -------------------------------------------------------------------------------------------------------
 
 /**

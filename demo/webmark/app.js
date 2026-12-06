@@ -24,7 +24,7 @@ import * as files from './files.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind, extractName, linkToFile, slidesOf,
+    tableFileKind, extractName, linkToFile, slidesOf, switchMatch,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -317,6 +317,98 @@ async function extractToDocument() {
     editor.controller.replace(start, end, linkToFile(handle.name));
     createDoc({ name: handle.name, text, handle });
 }
+
+// MaxMark's File > Quick Switcher... (Ctrl+Shift+O; its 9bda3c0, as Obsidian's): a box over the top of the page that
+// finds a document by its name as you type, among the tabs (the one in front last; MaxMark lists its recent files and
+// its book's or folder's too, which a page does not know), the best matches first, their letters in bold. "name#head"
+// lists that document's headings, "#" alone the one in front's; Enter or a click goes there, Tab puts the document's
+// name in the box, Shift+Enter makes a new document of the name typed (a tab, its name its heading), Escape closes.
+function quickSwitcher() {
+    const box = document.createElement('div');
+    box.className = 'switcher';
+    const input = document.createElement('input');
+    input.setAttribute('aria-label', 'Find a document or a heading');
+    const list = document.createElement('div');
+    list.className = 'switcher-list';
+    list.setAttribute('role', 'listbox');
+    box.append(input, list);
+    document.body.append(box);
+    let items = [], marked = 0;
+    const named = (doc) => doc.name.replace(/\.(md|markdown|txt|text)$/i, '');
+    const close = () => {
+        box.remove();
+        ed().focus();
+    };
+    const go = (item) => {
+        close();
+        if (!item) return;
+        activate(item.doc);
+        if (item.offset !== undefined) item.doc.editor.select(item.offset);
+    };
+    const render = () => {
+        const typed = input.value, hash = typed.indexOf('#');
+        const docs = [...docs_().filter((doc) => doc !== active), active];
+        if (hash >= 0) {
+            const name = typed.slice(0, hash).trim();
+            const doc = name ? docs.map((each) => ({ each, m: switchMatch(named(each), name) })).filter((x) => x.m)
+                .sort((x, y) => x.m.score - y.m.score)[0]?.each : active;
+            const state = doc?.editor.controller.state;
+            items = !state ? [] : state.paragraphs.filter((p) => p.kind === 'heading').map((p) => ({
+                doc, label: p.runs.filter((run) => run.owner === null).map((run) => run.text).join(''),
+                offset: p.contentStart,
+            })).map((item) => ({ ...item, m: switchMatch(item.label, typed.slice(hash + 1)) })).filter((item) => item.m)
+                .sort((x, y) => x.m.score - y.m.score);
+        } else {
+            items = docs.map((doc) => ({ doc, label: named(doc), m: switchMatch(named(doc), typed) }))
+                .filter((item) => item.m).sort((x, y) => (typed ? x.m.score - y.m.score : 0));
+        }
+        marked = Math.min(marked, Math.max(0, items.length - 1));
+        list.replaceChildren(...items.map((item, i) => {
+            const row = document.createElement('div');
+            row.className = 'switcher-item';
+            row.setAttribute('role', 'option');
+            row.setAttribute('aria-selected', String(i === marked));
+            [...item.label].forEach((letter, k) => {
+                const span = document.createElement(item.m.at.includes(k) ? 'b' : 'span');
+                span.textContent = letter;
+                row.append(span);
+            });
+            row.addEventListener('mousedown', (event) => event.preventDefault());
+            row.addEventListener('click', () => go(item));
+            return row;
+        }));
+        if (!items.length && typed.trim() && hash < 0) list.textContent = `Shift+Enter: a new document "${typed.trim()}"`;
+    };
+    input.addEventListener('input', () => {
+        marked = 0;
+        render();
+    });
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') close();
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            marked = Math.max(0, Math.min(items.length - 1, marked + (event.key === 'ArrowDown' ? 1 : -1)));
+            render();
+        } else if (event.key === 'Tab') {
+            if (items[marked] && !input.value.includes('#')) input.value = named(items[marked].doc);
+            render();
+        } else if (event.key === 'Enter' && event.shiftKey) {
+            const name = input.value.trim();
+            const same = docs_().find((doc) => named(doc).toLowerCase() === name.toLowerCase());
+            if (same) go({ doc: same });
+            else if (name) {
+                close();
+                createDoc({ name: name + '.md', text: `# ${name}\n` });
+            }
+        } else if (event.key === 'Enter') go(items[marked]);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    input.addEventListener('blur', () => setTimeout(() => box.isConnected && !box.contains(document.activeElement) && close()));
+    render();
+    input.focus();
+}
+const docs_ = () => docs;
 
 // MaxMark's View > Present as Slides (its 222a27f and 1238532, as Obsidian's): the document full screen, a slide at a time,
 // from the one the caret is in, each shown by an editor of its own that only shows it, large and in the middle, its
@@ -1382,6 +1474,7 @@ const MENUS = [
         item('_New', newDoc),
         '-',
         item('_Open...', open, { key: 'Ctrl+O' }),
+        item('_Quick Switcher...', quickSwitcher, { key: 'Ctrl+Shift+O' }),
         item('_Close Tab', () => closeDoc(active)),
         '-',
         item('_Save', () => save(), { key: 'Ctrl+S' }),

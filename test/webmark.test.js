@@ -1,12 +1,12 @@
 // WebMark's own working out (the example editor's: demo/webmark/text.js), which has no page in it: what a paragraph
 // of the view shows, where a term is found in it, a change of case, the counts, and a file's bytes as text and back.
-import { test, equal } from './harness.js';
+import { test, equal, ok } from './harness.js';
 import { SOFT_BREAK } from '../src/index.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile, slidesOf,
+    extractName, fileNameOf, linkToFile, slidesOf, switchMatch,
 } from '../demo/webmark/text.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
@@ -126,4 +126,10 @@ test('slides: the top level between its rules, no front matter, comments or defi
     const source = '---\ntitle: t\n---\n# One\n\ntext\n\n---\n\n- a\n\n  ---\n\n  b\n\n***\n\n___\n\n%%\nnote\n%%\n\nTwo\n\n[x]: /u';
     equal(slidesOf(source).map(({ start, end }) => source.slice(start, end)),
         ['# One\n\ntext', '- a\n\n  ---\n\n  b', 'Two']);
+});
+
+test('the quick switcher: the letters typed in their order, anywhere, the best first (MaxMark\'s 9bda3c0)', () => {
+    equal(switchMatch('Beta Notes', 'bn')?.at, [0, 5]);
+    equal(switchMatch('Beta Notes', 'nb'), null, 'in their order');
+    ok(switchMatch('Notes', 'no').score < switchMatch('Beta Notes', 'no').score, 'early and together first');
 });

@@ -145,6 +145,14 @@
   .dialog-table { border-collapse: collapse; width: 100%; }
   .dialog-table th, .dialog-table td { padding: 3px 14px 3px 0; text-align: left; vertical-align: top; }
   .dialog-table th { color: var(--quiet); font-weight: 600; border-bottom: 1px solid var(--border); }
+/* The quick switcher (File > Quick Switcher...): a box over the top of the page, its list under it. */
+.switcher { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 900; width: min(560px, 90vw);
+  background: var(--panel, #fff); border: 1px solid var(--line, #ccc); border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); padding: 8px; font: 14px system-ui, sans-serif; }
+.switcher input { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; }
+.switcher-list { max-height: 50vh; overflow-y: auto; margin-top: 6px; }
+.switcher-item { padding: 4px 8px; border-radius: 5px; cursor: pointer; }
+.switcher-item[aria-selected="true"] { background: var(--pressed, #dbe7ff); }
 /* Slides (View > Present as Slides): the document a slide at a time, full screen. */
 .slides { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
   background: var(--mde-bg, #fff); }

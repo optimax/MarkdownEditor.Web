@@ -55,10 +55,6 @@ Not taken from these commits, and why:
 
 **Recommended: (a).** A page that opens Markdown files by their addresses treats it as any link to a file, one that knows a vault has Obsidian's names, and the copy that reads right (Part 4) writes the same address. Until you answer, this part and Part 4 wait; Part 2 (pictures) goes on, as it reads `![[picture.png|300]]` alone.**
 
-## A Quick Switcher (MaxMark `9bda3c0`)
-
-WebMark: a box that finds a document by its name among the tabs as you type, and a heading in it. (MaxMark finds the recent files and the book or folder too: a page knows neither.)
-
 ## Obsidian's Links and Pictures, Part 2: Pictures Read (MaxMark `48ad6f7`)
 
 `![[picture.png|300]]` shown as a picture, found as a link's picture is (relative to `imageBase`), at its size.
