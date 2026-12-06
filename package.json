@@ -12,7 +12,8 @@
     "./view": "./src/view/VirtualTextView.js"
   },
   "files": [
-    "src"
+    "src",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "sideEffects": [
     "./src/index.js",

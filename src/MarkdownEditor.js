@@ -11,6 +11,8 @@ import { MarkdownController } from './markdown/controller.js';
 import { MarkdownStyleProvider, RawStyleProvider } from './markdown/styleProvider.js';
 import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
+import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
+import { MarkdownState } from './markdown/state.js';
 import { SelectionBar } from './selectionBar.js';
 import { symbolOf } from './markdown/symbols.js';
 
@@ -212,7 +214,8 @@ export class MarkdownEditor extends EventTarget {
      *   typewriterScrolling (the caret's line held at the middle as you type: `typewriterScrolling`; false by default),
      *   selectionBar (a bar of formats beside a selection made with the mouse: `selectionBar`; true by default),
      *   copyMarkdown (Copy puts the Markdown on the clipboard as its text, not the text as it reads: `copyMarkdown`;
-     *   false by default) }
+     *   false by default), emojiSuggestions (":" and two letters of a name list emoji: `emojiSuggestions`; true by
+     *   default) }
      */
     constructor(target, options = {}) {
         super();
@@ -732,17 +735,28 @@ export class MarkdownEditor extends EventTarget {
     _bindSuggestions() {
         this.suggestions = new SuggestionList(this.body, (item) => item.take());
         this._slash = null; // ({ start }: where the "/" is, in the source, while its list is open)
-        // (after the controller, which has made the edit: a "/" typed)
+        this._emoji = null; // ({ start, raw }: where the ":" is, in the source, and in which view, while it is open)
+        // (after the controller, which has made the edit: a "/" typed; in the raw view, whose edits are the view's own,
+        // once the view has made it)
         this.view.addEventListener('editcommand', (event) => {
             if (event.detail.command !== 'insertText') return;
             if (event.detail.text === '/') this._openSlash();
             else if (event.detail.text === ' ') this._replaceSymbol();
+            else if (event.detail.text === ':') {
+                if (this.raw.isOn) queueMicrotask(() => this._openEmoji());
+                else this._openEmoji();
+            }
         });
         const follow = () => {
             if (this._slash) this._showSlash();
+            if (this._emoji) this._showEmoji();
         };
         this.controller.addEventListener('change', follow);
         this.controller.addEventListener('selectionchange', follow);
+        const followRaw = () => this.raw.isOn && follow();
+        this.view.addEventListener('documentchange', followRaw);
+        this.view.addEventListener('selectionchange', followRaw);
+        this.addEventListener('modechange', () => this._closeSuggestions());
         this.view.addEventListener('blur', () => this._closeSuggestions());
         // (the list's keys, while it is open: before the view's own, which then do nothing)
         this.view.addEventListener('key', (event) => {
@@ -794,6 +808,7 @@ export class MarkdownEditor extends EventTarget {
 
     _closeSuggestions() {
         this._slash = null;
+        this._emoji = null;
         this.suggestions?.close();
     }
 
@@ -847,6 +862,88 @@ export class MarkdownEditor extends EventTarget {
                 command.run(this);
             });
         }
+        this.focus();
+    }
+
+    // ---- Lists of what can be typed: emoji by name ------------------------------------------------------------------
+
+    /**
+     * Emoji by name (MaxPad's, its 33cbce1): a ":" typed at the start of a line or after white space, and two letters or
+     * more of an emoji's name (":spar"), open a list of the emoji with a word of their names starting so, the ones taken
+     * most on the page first; Enter, Tab or a click puts the emoji itself in place of what was typed, one step of Undo;
+     * Escape, typing past what matches, or the caret moved away leaves the text as typed. After a letter or a digit
+     * ("10:30", "http://") nothing opens. In the formatted view and the raw one, not in code. The names, Unicode's, are
+     * loaded the first time a name is typed. On by default; false turns it off.
+     */
+    get emojiSuggestions() {
+        return this.options.emojiSuggestions !== false;
+    }
+
+    set emojiSuggestions(on) {
+        this.options.emojiSuggestions = !!on;
+        if (!on) this._closeSuggestions();
+    }
+
+    // The source, and the caret and the anchor in it, in either view (in the raw one, the text it holds now).
+    _sourceAtCaret() {
+        if (!this.raw.isOn) return { source: this.controller.state.source, ...this.controller.selection };
+        const { caret, anchor } = this.view;
+        if (!caret) return null;
+        return { source: this.raw.source(), caret: this.offsetAt(caret), anchor: this.offsetAt(anchor ?? caret) };
+    }
+
+    // A ":" just typed: emoji offered where text is written, at the start of a line or after white space.
+    _openEmoji() {
+        if (!this.emojiSuggestions || this.readOnly) return;
+        const at = this._sourceAtCaret();
+        if (!at || at.anchor !== at.caret) return;
+        const { source } = at, start = at.caret - 1;
+        if (source[start] !== ':' || (start > 0 && !/\s/.test(source[start - 1]))) return;
+        const state = this.raw.isOn ? new MarkdownState(source) : this.controller.state;
+        const p = state.paragraphAt(start);
+        if (!p || !['paragraph', 'heading', 'cell'].includes(p.kind)) return; // (not in code, front matter, HTML...)
+        const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+        if ((source.slice(lineStart, start).match(/`/g) ?? []).length % 2 === 1) return; // (in a code span)
+        this._emoji = { start, raw: this.raw.isOn };
+        this._showEmoji();
+    }
+
+    // The list as what is typed after the ":" narrows it, from its second letter; closed when the caret leaves, or nothing
+    // matches. The names loaded first, the first time.
+    _showEmoji() {
+        const { start, raw } = this._emoji;
+        const at = this._sourceAtCaret();
+        const query = at ? at.source.slice(start + 1, at.caret) : '';
+        const rect = this.view.caret && this.view.getCaretRect(this.view.caret);
+        if (!at || raw !== this.raw.isOn || at.anchor !== at.caret || at.caret <= start || at.source[start] !== ':' ||
+            !/^[\p{L}\p{N}_-]*$/u.test(query) || !rect) {
+            this._closeSuggestions();
+            return;
+        }
+        if (query.length < SHORTEST) {
+            this.suggestions.close();
+            return;
+        }
+        const list = loadedEmoji();
+        if (!list) {
+            loadEmoji().then(() => this._emoji && this._showEmoji(), () => this._closeSuggestions());
+            return;
+        }
+        const items = suggestEmoji(list, query)
+            .map(({ emoji, name }) => ({ label: `${emoji}  ${name}`, take: () => this._takeEmoji(emoji) }));
+        if (!items.length) this._closeSuggestions();
+        else this.suggestions.show(items, rect);
+    }
+
+    // An emoji taken: in place of the ":" and what followed it, one step of Undo.
+    _takeEmoji(emoji) {
+        const start = this._emoji?.start;
+        this._emoji = null;
+        const at = this._sourceAtCaret();
+        if (start === undefined || !at) return;
+        usedEmoji(emoji);
+        if (this.raw.isOn) this.view.typeOver(this.positionAt(start), this.positionAt(at.caret), emoji);
+        else this.controller.replace(start, at.caret, emoji);
         this.focus();
     }
 

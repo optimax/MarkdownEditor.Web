@@ -99,6 +99,7 @@ of one). The options, all optional:
 | `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
+| `emojiSuggestions` | `:` and two letters of a name, at the start of a line or after a space, list the emoji by their names: `:spar` ✨ (on; the names, Unicode's, loaded when first asked for). |
 | `selectionBar` | A small bar of formats (Bold, Italic, Link, Heading 2, Bullet list) above a selection made with the mouse (on). |
 | `copyMarkdown` | Copy puts the Markdown on the clipboard as its text (off: the text as it reads, its HTML for mail and Word, and its Markdown, which a paste in the editor takes). |
 

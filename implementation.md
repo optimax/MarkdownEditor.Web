@@ -126,9 +126,7 @@ an API that is not there and correct it later.
 
 ## Rule 10 — Third-Party Code
 
-The editor redistributes nothing of anyone else's. If that ever changes (a dependency, a
-copied file), the user decides first, and a `THIRD-PARTY-NOTICES.md` reproducing its license
-comes with it.
+The editor redistributes nothing of anyone else's but Unicode's emoji data (`src/emoji.js`, the names of the emoji for `:`: the user's answer (a) of 2026-12-05 to "Emoji by Name"), whose license `THIRD-PARTY-NOTICES.md` reproduces. Anything more (a dependency, a copied file), the user decides first, and its entry in `THIRD-PARTY-NOTICES.md` comes with it: the component, its version, what uses it, and its license as it is at that version.
 
 ------
 

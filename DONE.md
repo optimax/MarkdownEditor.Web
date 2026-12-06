@@ -1398,3 +1398,27 @@ Where it differs from MaxMark: MaxMark's HTML is its web page export, with its s
 Guessed, for you to overrule: the option's name, `copyMarkdown`; the type the Markdown goes on the clipboard as, `text/markdown`, Markdown's registered type.
 
 Tests: html (the text and the HTML), editor (the copy events' three formats, a paste of them, `copyMarkdown`, the page's menu's Copy, Cut and Paste through a `ClipboardItem`). All suites pass with `?steps=150` (166). The HTML of the sample, rendered in the browser pane, reads as the view does. Not tried with the system clipboard: the browser pane refuses a page the clipboard (`writeText` too), and its Ctrl+C makes no copy event, so a paste into mail or Word was not tried. Tried in Chrome only.
+
+## [DONE] Emoji by Name (MaxMark `33cbce1`)
+
+MaxMark's "Emoji by Name" (answer (a)): `:` typed at the start of a line or after white space, and two letters or more of a name, open a list of emoji by name. Look first at where MaxMark's names come from, and whether they may be copied here (`AGENTS.md`, section 2.2; `implementation.md`, Rule 10).
+
+The situation. In MaxMark, `:spar` lists ✨ sparkles, and Enter puts the emoji itself in the text. For that it carries a list of every emoji and its name, made from Unicode's own `emoji-test.txt` (version 18.0, 3,963 emoji, flags and skin tones among them), about 160 KB, under the Unicode License v3, which its `THIRD-PARTY-NOTICES.md` reproduces. This editor carries nothing of anyone else's, and `implementation.md` (Rule 10) says that you decide first, with a `THIRD-PARTY-NOTICES.md` beside it. A browser has no names of emoji of its own to use.
+
+Q: Should the web editor carry Unicode's names of the emoji, for `:` and a name?
+
+- **(a) Yes, MaxMark's list,** with a `THIRD-PARTY-NOTICES.md` giving the Unicode License: it is loaded only the first time `:` and two letters are typed, so a page that never uses it does not load it.
+- **(b) Yes, the same list built into the editor's code,** loaded with the editor every time (about 160 KB more for every page).
+- **(c) No:** the web editor has no emoji by name.
+
+Recommended: (a). Every emoji by the names people search for, as in MaxMark, at no cost to a page that does not use them; the Unicode License only asks for its notice. Until you answer, nothing is done.
+
+A: (a)
+
+Done on 2026-12-06, as MaxMark's `33cbce1` (MarkPad's the same). `:` typed at the start of a line or after a space, and two letters or more of a name, open the list the `/` commands use, of the emoji whose names have a word starting so: the ones taken most on the page first, then the one of that very name, then those whose names start so, each in Unicode's order, thirty at most. Enter, Tab or a click puts the emoji itself in place of what was typed, one step of Undo. Escape, typing past what matches, or the caret moved leaves the text as typed; after a letter or a digit (`10:30`, `http://`) and in code, nothing opens. It works in the raw view too, as MaxMark's does.
+
+The names are MaxMark's list as it is (`src/emoji.js`, about 160 KB, Unicode's `emoji-test.txt` 18.0, 3,963 emoji), imported the first time two letters of a name are typed: a page loads only the small `src/emojiNames.js` with the editor. `THIRD-PARTY-NOTICES.md` (new) reproduces the Unicode License v3, `package.json` ships it with `src`, and `implementation.md` (Rule 10) records your decision. The option `emojiSuggestions` (and property), on by default as MaxMark's setting; WebMark has no Options dialog to offer it in, and keeps it on.
+
+Where it differs from MaxMark: the emoji taken most are remembered for the page only, where MaxMark keeps them in its settings. The keycap `#️⃣` is offered here; MaxMark's loader skips any line of `Emoji.txt` that begins with `#` as a comment, and so leaves that emoji out: a bug of MaxMark's, and of MarkPad's, whose loader (`TEmojiSuggestions.Load`) does the same; not fixed there.
+
+Tests: editor (the ranking, the list, and typing `:` in the formatted and the raw view). All suites pass (168). Tried by hand in WebMark with keys typed one at a time: `:spar` listed 💖 sparkling heart, 🎇 sparkler, ✨ sparkles and ❇️ sparkle, and Down, Down, Enter put ✨ in the text; the page had loaded `emojiNames.js` but not `emoji.js` until then. Tried in Chrome only.

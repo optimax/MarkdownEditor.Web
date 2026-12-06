@@ -109,7 +109,7 @@ How the editor works inside, module by module, is in
 - **A web server for your page.** The editor is a set of JavaScript modules, and browsers do
   not load modules into a page opened from a file (`file://`). Any static web server does.
 - **The `src` folder** of this repository. Copy it into your site, or serve this folder as it
-  is. There is no package to install, no build step and no other library.
+  is. There is no package to install, no build step and no other library. The names of the emoji (`src/emoji.js`, chapter 10.5) are Unicode's: keep `THIRD-PARTY-NOTICES.md`, which gives their license, with it.
 
 ## 2. Seeing it work
 
@@ -652,6 +652,12 @@ The smileys with a nose too (`:-)`). After a word, the end of it is replaced: `W
 `---` are Markdown's own, nor inside something else (`x->y`, a table's `|--|`), nor in code.
 Ctrl+Z right after puts back what you typed. A page can turn it off
 (`symbolReplacements: false`, chapter 27).
+
+### 10.5 An emoji by its name
+
+Type `:` at the start of a line, or after a space, and two letters or more of an emoji's name: a list opens of the emoji whose names have a word starting so (`:spar` lists 💖 sparkling heart, 🎇 sparkler, ✨ sparkles and ❇️ sparkle; `:thumbs_up`, an underscore for a space, 👍 and its skin tones), the ones you have taken most on the page first, then the one of that very name, then those whose names start so. Choose with Up and Down, and press Enter or Tab, or click a line: the emoji itself takes the place of what you typed, so the document has the character, which every program shows; Ctrl+Z puts back what you typed. Escape, typing on past what matches, or moving the caret away leaves what you typed as it is; after a letter or a digit (`10:30`, `http://`) no list opens. It works in the formatted view and the raw one, not in code.
+
+The names are Unicode's, in English, for every emoji of Unicode's version 18.0, flags, skin tones and families too, as MaxMark and MarkPad have them. They are loaded the first time a name is typed after `:` (`src/emoji.js`, about 160 KB), so that a page whose writers never do so never loads them. A page can turn it off (`emojiSuggestions: false`, chapter 27).
 
 ## 11. Headings
 
@@ -1551,6 +1557,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `toolbar` | `true` | `true` for the whole toolbar, `false` for none, or a list of items and your own buttons (chapter 31). |
 | `slashCommands` | `true` | A list of commands when `/` is typed at the start of a line or after a space (chapter 8.1). Also a property. |
 | `symbolReplacements` | `true` | `->` made → and the other symbols as a space is typed after them (chapter 10.4). Also a property. |
+| `emojiSuggestions` | `true` | A list of emoji when `:` and two letters of a name are typed at the start of a line or after a space (chapter 10.5). Also a property. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |
 | `readOnly` | `false` | The document can be read, selected and copied, not changed (chapter 34). |

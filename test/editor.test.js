@@ -6,6 +6,7 @@ import { MarkdownEditor, DEFAULT_TOOLBAR, SOFT_BREAK } from '../src/index.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import { viewRunsOf } from '../src/markdown/projection.js';
 import { symbolOf } from '../src/markdown/symbols.js';
+import { loadEmoji, suggestEmoji, rank, matches, usedEmoji, forgetEmojiUses } from '../src/emojiNames.js';
 
 function makeEditor(markdown) {
     const stage = document.getElementById('stage');
@@ -1073,6 +1074,79 @@ test('commands by typing "/": a list narrowed as you type; Enter runs one where 
     await type(editor, '/');
     equal(list(), null, 'off');
     checkView(editor);
+});
+
+test('emoji by name: a word of the name starting so, case and accents aside; the most used first, then the name, ' +
+    'then those that start so, in Unicode\'s order', async () => {
+    // (MaxPad's EmojiSuggestionsTests, its 33cbce1)
+    equal([rank('sparkles', 'sparkles'), rank('sparkles', 'Spar'), rank('sparkling heart', 'heart'), rank('dog', 'cat')],
+        [0, 1, 2, -1], 'the name, its start, a later word, none');
+    ok(matches('thumbs up: light skin tone', 'thumbs up') && matches('thumbs up', 'thumbsup'), 'what follows a word, '
+        + 'and the name without its spaces');
+    ok(matches('piñata', 'pinata') && !matches('cat face', 'at'), 'accents aside; not inside a word');
+    forgetEmojiUses();
+    const list = await loadEmoji();
+    ok(list.length > 3900, 'Unicode\'s emoji, flags and skin tones among them');
+    ok(list.some((entry) => entry.name === 'keycap: #'), 'the keycap #, whose line begins with "#"');
+    const names = (typed) => suggestEmoji(list, typed).map((entry) => entry.emoji + ' ' + entry.name);
+    equal(names('s'), [], 'one letter: none');
+    equal(names('sparkles')[0], '✨ sparkles', 'the one of that name first');
+    ok(names('spar').includes('✨ sparkles'), 'and among those whose names start so');
+    equal(names('thumbs_up')[0], '\u{1F44D} thumbs up', 'an underscore a space');
+    equal(suggestEmoji(list, 'face').length, 30, 'thirty at most');
+    usedEmoji('\u{1F389}');
+    equal(names('pa')[0], '\u{1F389} party popper', 'the one used first');
+    forgetEmojiUses();
+});
+
+test('emoji by name after ":": a list from the second letter, the emoji itself taken, one step of Undo; Escape, past ' +
+    'what matches, after a digit, in code, off: nothing', async () => {
+    // (MaxPad's, its 33cbce1)
+    forgetEmojiUses();
+    await loadEmoji();
+    const editor = makeEditor('Text.\n\n');
+    const list = () => editor.suggestions.isOpen ? editor.suggestions.items.map((item) => item.label) : null;
+    editor.select(editor.value.length);
+    await type(editor, ':s');
+    equal(list(), null, 'one letter: no list yet');
+    await type(editor, 'parkles');
+    equal(list()?.[0], '✨  sparkles', 'two letters or more: the emoji whose names have a word starting so');
+    await press(editor, 'Enter');
+    equal([editor.value, list()], ['Text.\n\n✨', null], 'the emoji itself in place of ":sparkles"');
+    editor.undo();
+    equal(editor.value, 'Text.\n\n:sparkles', 'one step of Undo');
+    editor.value = 'A ';
+    editor.select(2);
+    await type(editor, ':thumbs_up');
+    equal(list()?.[0], '\u{1F44D}  thumbs up', 'an underscore a space');
+    await press(editor, 'Escape');
+    equal([editor.value, list()], ['A :thumbs_up', null], 'Escape: the text as typed');
+    editor.value = 'At 10';
+    editor.select(5);
+    await type(editor, ':30');
+    equal(list(), null, 'after a digit: nothing');
+    editor.value = 'See ';
+    editor.select(4);
+    await type(editor, ':qqqq');
+    equal([editor.value, list()], ['See :qqqq', null], 'typing past what matches: the text as typed');
+    editor.value = '```\ncode\n```';
+    editor.select(8);
+    await type(editor, ' :sp');
+    equal(list(), null, 'in code: nothing');
+    editor.value = 'Raw ';
+    editor.rawMode = true;
+    editor.select(4);
+    await type(editor, ':sparkles');
+    equal(list()?.[0], '✨  sparkles', 'in the raw view');
+    await press(editor, 'Tab');
+    equal([editor.value, list()], ['Raw ✨', null], 'taken there too');
+    editor.rawMode = false;
+    editor.emojiSuggestions = false;
+    editor.value = '';
+    await type(editor, ':sparkles');
+    equal(list(), null, 'off');
+    checkView(editor);
+    forgetEmojiUses();
 });
 
 test('a flavor\'s commands: what GitHub\'s or CommonMark\'s has not is off, in the toolbar and the "/" list', async () => {
