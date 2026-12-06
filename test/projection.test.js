@@ -203,3 +203,15 @@ test('footnotes: a note after its number, its marker syntax; a reference its num
     const note = paragraphs[0].runs.find((run) => run.note)?.note;
     equal([note?.number, note?.text], [1, 'The note.\nMore.'], 'the reference: its number, and its note\'s text');
 });
+
+test('comments: their text in the comment look, their delimiters syntax; a block of them a paragraph a line', () => {
+    // (MaxPad's projection CommentTests, its 2016c20)
+    const doc = parseMarkdown('a %%b%% and <!-- c --> d\n\n%%\nx\n%%\n\n<!--\ny\n-->');
+    const paragraphs = project(doc).paragraphs;
+    equal(paragraphs.map((p) => p.styleId), ['p', 'comment', 'comment', 'comment', 'comment', 'comment', 'comment']);
+    const runs = viewRunsOf(paragraphs[0], null, doc).runs.filter((run) => !run.hidden);
+    equal(runs.map((run) => [run.text, run.styleId]), [['a ', null], ['b', 'comment'], [' and ', null], [' c ', 'comment'],
+        [' d', null]]);
+    const shown = (p) => viewRunsOf(p, null, doc).runs.filter((run) => !run.hidden).map((run) => run.text).join('');
+    equal(paragraphs.slice(1).map(shown), ['', 'x', '', '', 'y', ''], 'the delimiters\' lines all syntax');
+});

@@ -99,6 +99,7 @@ const KINDS = {
     'table-cell': ['Table row', 'mde-content-table-cell'],
     callout: ['Callout', 'mde-content-callout-title'],
     footnote: ['Footnote', 'mde-content-footnote'],
+    comment: ['Comment', 'mde-content-comment-block'],
 };
 
 // Each name of a character style ID (its names joined by '+'): its class.
@@ -107,7 +108,7 @@ const RUNS = {
     strike: 'mde-content-strike', sub: 'mde-content-sub',
     sup: 'mde-content-sup', html: 'mde-content-html', syntax: 'mde-content-syntax',
     'rule-syntax': 'mde-content-rule-syntax', concealed: 'mde-content-concealed', task: 'mde-content-task-box',
-    'task-done': 'mde-content-task-box mde-content-task-done',
+    'task-done': 'mde-content-task-box mde-content-task-done', comment: 'mde-content-comment',
 };
 
 export class MarkdownStyleProvider {

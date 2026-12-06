@@ -20,18 +20,19 @@ import { calloutLook, calloutTitle } from './callouts.js';
 export const SOFT_BREAK = '\u2028';
 
 const F_BOLD = 1, F_ITALIC = 2, F_UNDERLINE = 4, F_STRIKE = 8, F_SUB = 16, F_SUP = 32, F_CODE = 64, F_HTML = 128,
-    F_TASK = 256, F_TASK_DONE = 512, F_HIGHLIGHT = 1024;
+    F_TASK = 256, F_TASK_DONE = 512, F_HIGHLIGHT = 1024, F_COMMENT = 2048;
 
 /** The bits of a run's `format`: what the text of the run is (a task's box is a run of its own, `task`). */
 export const RUN_FORMAT = Object.freeze({
     bold: F_BOLD, italic: F_ITALIC, underline: F_UNDERLINE, strike: F_STRIKE, sub: F_SUB, sup: F_SUP, code: F_CODE,
-    html: F_HTML, task: F_TASK, taskDone: F_TASK_DONE, highlight: F_HIGHLIGHT,
+    html: F_HTML, task: F_TASK, taskDone: F_TASK_DONE, highlight: F_HIGHLIGHT, comment: F_COMMENT,
 });
 const FORMAT_OF = {
     strong: F_BOLD, em: F_ITALIC, highlight: F_HIGHLIGHT, underline: F_UNDERLINE, strike: F_STRIKE, sub: F_SUB, sup: F_SUP,
 };
 const STYLE_NAMES = [[F_CODE, 'code'], [F_HIGHLIGHT, 'highlight'], [F_UNDERLINE, 'underline'], [F_STRIKE, 'strike'],
-    [F_SUB, 'sub'], [F_SUP, 'sup'], [F_HTML, 'html'], [F_TASK, 'task'], [F_TASK_DONE, 'task-done']];
+    [F_SUB, 'sub'], [F_SUP, 'sup'], [F_HTML, 'html'], [F_TASK, 'task'], [F_TASK_DONE, 'task-done'],
+    [F_COMMENT, 'comment']];
 
 // (a callout's title's marker: room for its kind's icon, which the stylesheet draws over it -- an em space)
 const CALLOUT_ICON = String.fromCharCode(0x2003);
@@ -338,6 +339,7 @@ class Projector {
             case 'heading': return this.textBlock(leaf, 'h' + leaf.level);
             case 'thematic_break': return this.rule(leaf);
             case 'callout_title': return this.calloutTitle(leaf);
+            case 'comment_block': return this.commentBlock(leaf, '%%', '%%');
             case 'code_block': return leaf.fenced ? this.fencedCode(leaf) : this.indentedCode(leaf);
             case 'html_block': return this.htmlBlock(leaf);
             case 'definitions': return this.verbatim(leaf, 'definition');
@@ -481,6 +483,7 @@ class Projector {
     // line's source all syntax, and the picture at its size (MaxPad's `ProjectHtmlPicture`, its user's "A Picture's Own
     // Size", (b)). Any other is shown as it is written.
     htmlBlock(leaf) {
+        if (leaf.htmlType === 2) return this.commentBlock(leaf, '<!--', '-->'); // (an HTML comment: a comment)
         const { start, end } = this.lines[leaf.firstLine];
         const content = Math.min(this.prefixEnd(leaf.firstLine), end);
         const picture = leaf.firstLine === leaf.lastLine ? htmlImage(this.source.slice(content, end)) : null;
@@ -494,6 +497,35 @@ class Projector {
             kind: 'paragraph', styleId: styleIdOf('image', quotes, lists), block: leaf, firstLine: leaf.firstLine,
             lastLine: leaf.firstLine, contentStart: content,
         }));
+    }
+
+    // A block of comment (MaxPad's, its 2016c20): Obsidian's "%%" lines, or an HTML comment: each line a paragraph of
+    // style `comment`, its text shown as written, the delimiter it opens with and the one it closes with syntax of their
+    // lines, shown with the caret on them.
+    commentBlock(leaf, open, close) {
+        const { quotes, lists } = this.placeOf(leaf);
+        const firstStart = Math.min(this.prefixEnd(leaf.firstLine), this.lines[leaf.firstLine].end);
+        const opening = this.source.indexOf(open, firstStart);
+        const lastLine = this.lines[leaf.lastLine];
+        const closing = this.source.lastIndexOf(close, lastLine.end);
+        for (let line = leaf.firstLine; line <= leaf.lastLine; line++) {
+            const { start, end } = this.lines[line];
+            const builder = this.builder(start, end);
+            const content = Math.min(this.prefixEnd(line), end);
+            builder.shown(content, end, 0, null);
+            const owner = this.lineOwner(line);
+            if (line === leaf.firstLine && opening >= content && opening < end) {
+                builder.syntax(opening, opening + open.length, owner);
+            }
+            if (line === leaf.lastLine && closing >= content && closing + close.length <= end &&
+                (line !== leaf.firstLine || closing >= opening + open.length)) {
+                builder.syntax(closing, closing + close.length, owner);
+            }
+            this.add(builder.finish({
+                kind: 'comment', styleId: styleIdOf('comment', quotes, lists), block: leaf, firstLine: line, lastLine: line,
+                contentStart: content,
+            }));
+        }
     }
 
     verbatim(leaf, kind) {
@@ -767,7 +799,21 @@ class Builder {
                 this.syntax(node.start, node.start + 1, node);
                 this.shown(node.start + 1, node.end, format, link);
                 break;
+            case 'comment':
+                // (a comment, Obsidian's "%%...%%": its delimiters syntax, its text in the quieter look -- MaxPad's 2016c20)
+                this.syntax(node.start, node.contentStart, node);
+                this.shown(node.contentStart, node.contentEnd, format | F_COMMENT, link);
+                this.syntax(node.contentEnd, node.end, node);
+                break;
             case 'html': {
+                // (an HTML comment, "<!-- -->", is a comment as Obsidian's is)
+                if (this.source.startsWith('<!--', node.start) && this.source.startsWith('-->', node.end - 3) &&
+                    node.end - node.start >= 7) {
+                    this.syntax(node.start, node.start + 4, node);
+                    this.shown(node.start + 4, node.end - 3, format | F_COMMENT, link);
+                    this.syntax(node.end - 3, node.end, node);
+                    break;
+                }
                 // (an img element alone is a picture at its size: MaxPad's, its user's "A Picture's Own Size", (b))
                 const picture = htmlImage(this.source.slice(node.start, node.end));
                 if (picture) {
@@ -990,7 +1036,8 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
             note: run.note ?? null,
         };
         const last = runs[runs.length - 1];
-        if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && last.bold === viewRun.bold && last.italic === viewRun.italic &&
+        if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && last.bold === viewRun.bold &&
+            last.italic === viewRun.italic &&
             last.hidden === viewRun.hidden && last.styleId === viewRun.styleId && last.link === viewRun.link) {
             last.text += viewRun.text;
         } else {

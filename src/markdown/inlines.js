@@ -19,7 +19,7 @@ export const CLOSETAG = '</' + TAGNAME + '\\s*[>]';
 const reEscapable = /^[!"#$%&'()*+,./:;<=>?@[\\\]^_`{|}~-]/;
 const rePunctuation = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~\p{P}\p{S}]/u;
 const reWhitespace = /^\s/u;
-const reText = /^[^\n`[\]\\!<&*_~^=+]+/;
+const reText = /^[^\n`[\]\\!<&*_~^=+%]+/;
 const reAutolink = /^<[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\x00-\x20]*>/;
 const DOMAIN_LABEL = '[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?';
 const reEmailAutolink = new RegExp("^<[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@" + DOMAIN_LABEL + '(?:\\.' + DOMAIN_LABEL + ')*>');
@@ -183,6 +183,7 @@ class InlineParser {
         this.footnotes = footnotes; // (the document's notes, by their labels: a reference to one is a footnote's)
         this.extras = EXTRAS[flavor] ?? EXTRAS.maxmark;
         this.strikeOnly = flavor === 'gfm'; // (GitHub's tilde: two of them, strikethrough; one, text)
+        this.comments = flavor === 'maxmark'; // (Obsidian's "%%...%%", MaxPad's flavor's)
     }
 
     parse() {
@@ -255,6 +256,18 @@ class InlineParser {
             case ']':
                 this.parseCloseBracket();
                 return;
+            case '%': {
+                // (a comment, Obsidian's "%%...%%", across lines too: MaxPad's 2016c20)
+                const close = this.comments && text[start + 1] === '%' && text[start - 1] !== '%'
+                    ? text.indexOf('%%', start + 2) : -1;
+                if (close >= 0) {
+                    Object.assign(this.add('comment', start, close + 2), { contentStart: start + 2, contentEnd: close });
+                    this.pos = close + 2;
+                } else {
+                    this.text_(start, ++this.pos);
+                }
+                return;
+            }
             case '<':
                 this.parseAngle();
                 return;

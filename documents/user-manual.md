@@ -1345,6 +1345,8 @@ and in its title they are read, as Markdown has it: an address written with `&am
 with `&`. The ones read there are the numbered ones (`&#38;`) and `&amp;`, `&lt;`, `&gt;`,
 `&quot;`, `&apos;` and `&nbsp;`; any other name is taken as it is written (chapter 38).
 
+**Comments** are text for you while you write, which a copy leaves out (chapter 22), as MaxMark's and MarkPad's printing and exports do. The editor reads both ways of writing one: Obsidian's, between two pairs of percent signs, `%%like this%%`, in a paragraph's text or as lines of their own, from a line that begins with `%%` to the one that closes it (blank lines and all); and HTML's, `<!-- like this -->`, which other programs read too. A comment shows in a quieter look, in italics; its `%%`, or its `<!--` and `-->`, show while the caret is on them. A document in GitHub's Markdown or CommonMark reads only HTML's. MaxMark and MarkPad do the same.
+
 ## 21. Undo and redo
 
 Ctrl+Z undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes, as many steps as there were. The toolbar's

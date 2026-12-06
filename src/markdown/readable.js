@@ -39,17 +39,17 @@ export function readableHtml(markdown, { flavor = null, base = null } = {}) {
     return writer.finish();
 }
 
-// The paragraphs the formatted view shows of the Markdown, but for what is never read: the front matter, and a block of
-// code's fences.
+// The paragraphs the formatted view shows of the Markdown, but for what is never read: the front matter, a block of
+// code's fences, and a comment (MaxPad's 2016c20: the writer's own, left out of what is printed and exported).
 function paragraphsOf(markdown, flavor) {
     return project(parseMarkdown(markdown, { flavor: flavor ?? undefined })).paragraphs.filter((p) =>
-        !p.styleId.startsWith('front-matter') && p.kind !== 'fence' && p.kind !== 'fence-close');
+        !p.styleId.startsWith('front-matter') && p.kind !== 'fence' && p.kind !== 'fence-close' && p.kind !== 'comment');
 }
 
 // The text a paragraph shows: its text, and not its syntax, a task's box (and the white space after it) or a picture.
 function shownText(p) {
-    const text = p.runs.filter((run) => run.owner === null && !(run.format & RUN_FORMAT.task)).map((run) => run.text)
-        .join('');
+    const text = p.runs.filter((run) => run.owner === null && !(run.format & (RUN_FORMAT.task | RUN_FORMAT.comment)))
+        .map((run) => run.text).join('');
     return p.task ? text.replace(/^[ \t]+/, '') : text;
 }
 
@@ -195,7 +195,7 @@ class HtmlWriter {
         };
         for (const run of p.runs) {
             const image = run.image;
-            if (!image && (run.owner !== null || run.format & RUN_FORMAT.task)) continue;
+            if (!image && (run.owner !== null || run.format & (RUN_FORMAT.task | RUN_FORMAT.comment))) continue;
             // (the white space after a task's box: the box's own, written after the box above)
             const shown = task && !image ? run.text.replace(/^[ \t]+/, '') : run.text;
             if (!image && !shown) continue;

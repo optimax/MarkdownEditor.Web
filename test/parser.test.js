@@ -279,3 +279,20 @@ test('footnotes: a note "[^label]: " and its indented lines, a reference to one,
     equal(parseMarkdown('---\nmarkdown: gfm\n---\nA[^a]\n\n[^a]: x').root.children.some((b) => b.type === 'footnote'),
         false, 'not in GitHub\'s flavor');
 });
+
+test('comments: Obsidian\'s "%%...%%" in the text and as lines of their own, in MaxPad\'s flavor; HTML\'s in every one', () => {
+    // (MaxPad's CommentTests, its 2016c20)
+    const source = 'a %%b\nc%% d 50%\n\n%%\nblock\n\nstill\n%% after\n\ntext';
+    const doc = parseMarkdown(source);
+    equal(doc.root.children.map((block) => [block.type, block.firstLine, block.lastLine]),
+        [['paragraph', 0, 1], ['comment_block', 3, 7], ['paragraph', 9, 9]], 'a block to the line that closes it');
+    const comment = doc.leaves[0].inlines.find((node) => node.type === 'comment');
+    equal(source.slice(comment.contentStart, comment.contentEnd), 'b\nc', 'across a line');
+    equal(parseMarkdown('para\n%%\nx').root.children.map((block) => block.type), ['paragraph', 'comment_block'],
+        'it ends a paragraph');
+    equal(parseMarkdown('%%\nopen to the end').root.children[0].lastLine, 1, 'or to the end');
+    const gfm = parseMarkdown('---\nmarkdown: gfm\n---\na %%b%%\n\n%%\nc');
+    equal([gfm.leaves.some((leaf) => leaf.type === 'comment_block'),
+        gfm.leaves.some((leaf) => (leaf.inlines ?? []).some((node) => node.type === 'comment'))], [false, false],
+        'not in GitHub\'s flavor');
+});

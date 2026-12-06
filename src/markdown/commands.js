@@ -426,6 +426,7 @@ export function enter(state, selection) {
     switch (p.kind) {
         case 'code':
         case 'html':
+        case 'comment':
         case 'definition':
         case 'other':
             return newLine(state, p, c);

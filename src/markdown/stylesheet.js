@@ -184,6 +184,8 @@ ${calloutKinds()}
 .mde-content-sub { vertical-align: sub; }
 .mde-content-sup { vertical-align: super; }
 .mde-content-html { color: var(--mde-html-color); font-family: var(--mde-code-font-family); }
+/* (a comment, the writer's own: quieter, in italics -- MaxMark's and MarkPad's) */
+.mde-content-comment, .mde-content-comment-block { color: var(--mde-quiet-color); font-style: italic; }
 .mde-content-syntax { color: var(--mde-syntax-color); font-weight: 400; font-style: normal; text-decoration-line: none; }
 .mde-content-rule-syntax { color: var(--mde-syntax-color); font-size: var(--mde-em); }
 .mde-content-concealed { color: transparent; }

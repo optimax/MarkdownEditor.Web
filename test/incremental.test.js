@@ -66,11 +66,13 @@ const DOCUMENTS = [
     '> [!tip] Save often\n> text\n>\n> more\n\n> [!NOTE]\n> x\n\n- > [!faq]- Q\n  > a\n\n> plain\n\nend',
     // (footnotes: their numbers are the whole document's, which is read anew whole)
     'A note.[^n] Another.[^m]\n\n[^m]: M.\n\n[^n]: N.\n\n    More of n.\n\nend',
+    // (comments: a block of them to the line that closes it, blank lines and all)
+    'a %%b%% c\n\n%%\nblock\n\nstill\n%%\n\n<!--\nhtml\n-->\n\nend',
 ];
 
 // What is typed or taken away: characters that make and unmake blocks, and plain ones.
 const PIECES = ['\n', '\n\n', '#', '# ', '- ', '> ', '```', '|', '*', '**', ' ', 'a', 'word', '[', ']', '(x)', '1. ',
-    '---', '===', '    ', '`', '<div>', '[ref]: /u', '~~~', '\t', '[!tip] ', '!'];
+    '---', '===', '    ', '`', '<div>', '[ref]: /u', '~~~', '\t', '[!tip] ', '!', '%%'];
 
 function random(seed) {
     let s = seed >>> 0;

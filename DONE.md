@@ -1511,3 +1511,15 @@ Done on 2026-12-06, as MaxMark's `d001a3e` (MarkPad's `23b5bc0` the same). `edit
 Where it differs from MaxMark: no key. MaxMark's and MarkPad's is Ctrl+Alt+F; Ctrl and Alt is AltGr, and you ruled out every Ctrl+Alt key here (2026-12-02); Ctrl+Alt+F types `[` on Hungarian and Czech keyboards.
 
 Tests: commands (MaxMark's cases, a selection, not in code). The commands and editor suites pass (91). Not tried by hand. Tried in Chrome only.
+
+## [DONE] Comments (MaxMark `2016c20`)
+
+Obsidian's `%%...%%` and HTML's `<!-- -->` shown in a quieter look while editing, and left out of the copy that reads right.
+
+Done on 2026-12-06, as MaxMark's `2016c20` (MarkPad's `13934cb` the same). Obsidian's comments, `%%like this%%` in a paragraph's text (across lines too) and as lines of their own (from a line that begins with `%%` to the one that closes it, blank lines and all, or to the end), in MaxMark's flavor; HTML's, `<!-- like this -->`, in every flavor. A comment shows in a quieter look, in italics; its delimiters show while the caret is on them. The copy that reads right leaves comments out, as MaxMark's printing and exports do.
+
+How: the parser has a `comment_block` leaf and a `comment` inline; an HTML comment is the HTML it was, known as a comment by the projection; the projection gives a comment block's lines the style `comment` and an inline comment's text the format `comment`; `readable.js` leaves both out.
+
+Where it differs from MaxMark: a block of comment's delimiter lines show one at a time with the caret on them, where a block of code's fences show together.
+
+Tests: parser, projection, html (the copy), incremental (a document of comments, and `%%` typed and taken away). All suites pass with `?steps=150` (182). Looked at in the browser pane: an inline comment, an HTML one, a block of each. Tried in Chrome only.

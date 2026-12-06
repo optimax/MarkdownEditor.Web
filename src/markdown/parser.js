@@ -17,7 +17,7 @@ const reAtxHeading = /^#{1,6}(?:[ \t]+|$)/;
 const reCodeFence = /^`{3,}(?!.*`)|^~{3,}/;
 const reClosingCodeFence = /^(?:`{3,}|~{3,})(?=[ \t]*$)/;
 const reSetextUnderline = /^(?:=+|-+)[ \t]*$/;
-const reMaybeSpecial = /^[#`~*+_=<>0-9|[-]/; // (a "[" for a callout's first line, and a footnote's)
+const reMaybeSpecial = /^[#`~*+_=<>0-9|[%-]/; // (a "[" for a callout's first line and a footnote's; "%%", a comment)
 const reFootnoteDefinition = /\[\^([^\]\s]+)\]:[ \t]*/y;
 const reNonSpace = /[^ \t\f\v\r\n]/;
 const reBulletMarker = /^[*+-]/;
@@ -588,6 +588,14 @@ class BlockParser {
             case 'callout_title':
             case 'thematic_break':
                 return 1;
+            case 'comment_block':
+                // (every line is its own, blank ones too, to the one with "%%" in it, which ends it)
+                if (this.line.indexOf('%%', this.offset) >= 0) {
+                    this.addLine(block);
+                    this.finalize(block, this.lineIndex);
+                    return 2;
+                }
+                return 0;
             case 'code_block': {
                 if (block.fenced) {
                     const rest = this.line.slice(this.nextNonspace);
@@ -852,7 +860,7 @@ function canContain(parentType, childType) {
 
 // Blocks that take every line given to them, with no block start looked for (code and HTML).
 function acceptsLinesWhole(type) {
-    return type === 'code_block' || type === 'html_block';
+    return type === 'code_block' || type === 'html_block' || type === 'comment_block';
 }
 
 // ---- Block starts: 0 nothing, 1 a container (look on for more), 2 a leaf (the line is its) ---------------------------
@@ -922,6 +930,16 @@ const blockStarts = [
         container.callout = { kind: marker.kind, fold: marker.fold, title };
         parser.finalize(title, parser.lineIndex);
         parser.lineDone = true;
+        return 2;
+    },
+    // a block of comment (MaxPad's flavor, Obsidian's: its 2016c20): from a line that begins with "%%" and does not close
+    // it, to the line that does, blank lines and all, or to the end of what holds it; it ends a paragraph, as a fence does
+    (parser) => {
+        if (parser.indented || parser.flavor !== 'maxmark') return 0;
+        const rest = parser.line.slice(parser.nextNonspace);
+        if (!rest.startsWith('%%') || rest.indexOf('%%', 2) >= 0) return 0;
+        parser.closeUnmatchedBlocks();
+        parser.addChild('comment_block');
         return 2;
     },
     // a footnote's note (MaxPad's flavor, as Markdig reads one, its d18836f): "[^label]: " and its text, at the top

@@ -189,3 +189,9 @@ test('a copy\'s HTML: a callout a box of its color with its title, as the view d
         '<p style="margin: 0 0 4px; font-weight: bold; color: rgb(8, 109, 221)">Note</p><p>x</p></div>');
     equal(readableText('> [!tip] Save often\n> AutoSave.'), 'Save often\nAutoSave.', 'as it reads: its title and its text');
 });
+
+test('a copy leaves comments out: the writer\'s own, as printing and the exports do (MaxPad\'s 2016c20)', () => {
+    const source = 'a %%b%% c <!-- d --> e\n\n%%\nhidden\n%%\n\nend';
+    equal(readableText(source), 'a  c  e\nend');
+    equal(readableHtml(source), '<p>a  c  e</p><p>end</p>');
+});
