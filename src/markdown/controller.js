@@ -259,6 +259,21 @@ export class MarkdownController extends EventTarget {
         return blocks.blockTypeAt(this.state, this.selection.caret);
     }
 
+    /** The kind of the callout the caret's paragraph is directly a part of ('note', 'tip'...), or null. */
+    get calloutKind() {
+        this._syncFromView();
+        return blocks.calloutKindAt(this.state, this.selection.caret);
+    }
+
+    /**
+     * Makes the paragraphs of the selection a callout of `kind`, or the callout they are in one of that kind; its marker
+     * written as GitHub writes one ("[!TIP]") with `github`, else as Obsidian does ("[!tip]").
+     */
+    makeCallout(kind, github = false) {
+        this._syncFromView();
+        this._run(() => blocks.makeCallout(this.state, this.selection, kind, github), 'block');
+    }
+
     insertRule() {
         this._run(() => blocks.insertRule(this.state, this.selection), 'block');
     }

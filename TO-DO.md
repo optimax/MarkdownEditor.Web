@@ -41,10 +41,6 @@ Not taken from these commits, and why:
 - **Exporting a callout, a footnote and an Obsidian link** to printing, PDF, STEAM, Pandoc and the other exports (in `a49e6d3`, `8d0b9e4`, `dd39c30`): WebMark exports nothing. What these commits do for MaxMark's copy that reads right, its HTML, is taken, in the parts named "Exported" below.
 - **MaxWrite** (`dae5beb`); **rules and bookkeeping** (`f26d278`, `154b10d`: MarkPad follows MaxMark; `57392db`, `4f32fb6`, `19eb30c`, `579b9b3`, `00a4044`, `5aa56ce`: MaxMark's own documents and handoff; `572f75d`, `1798864`: its `TO-DO.md` and `DONE.md`); MarkPad's build (`f5ceb64`, `25b6a58`, `35bc0b3`, `d25421d`).
 
-## Callouts, Part 2: Made (MaxMark `1c37607`)
-
-Paragraph > Callout and the type box's Callout make one or change its kind; Ctrl+0 and Quote take it off; an option says whether a callout is written as Obsidian or GitHub writes it (an option of the editor's with MaxMark's default, and a setting of WebMark's).
-
 ## Callouts, Part 3: Folded (MaxMark `68e57a0`)
 
 A callout written `-` shows folded and one written `+` open, and a click on the chevron after its title, or on its icon, folds it or opens it, without changing the file.

@@ -14,6 +14,7 @@ import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
 import { SelectionBar } from './selectionBar.js';
+import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
 
 const CSS = `
@@ -157,6 +158,10 @@ const SLASH_COMMANDS = [
     { label: 'Zoom In', run: (editor) => editor.zoomIn() },
     { label: 'Zoom Out', run: (editor) => editor.zoomOut() },
     { label: 'Actual Size', also: 'zoom', run: (editor) => editor.resetZoom() },
+    // (a callout of each kind, as MaxPad's list has Paragraph > Callout's: "/tip", "/callout"; last, so that "/" alone
+    // lists the others first)
+    ...CALLOUT_KINDS.map(({ name }) => ({ label: `Callout: ${calloutTitle(name)}`, also: `${name} callout`,
+        marks: 'callout', run: (editor) => editor.makeCallout(name) })),
 ];
 
 // Whether what is typed after "/" finds a command: a word of its name or of its other words begins with it, or its name
@@ -171,7 +176,7 @@ function slashMatches(command, query) {
 // The marks each flavor has not, whose commands are off in a document of it (MaxPad's a8d914b).
 const NOT_IN_FLAVOR = {
     gfm: new Set(['highlight', 'underline', 'sub', 'sup']),
-    commonmark: new Set(['highlight', 'underline', 'sub', 'sup', 'strike', 'table', 'task']),
+    commonmark: new Set(['highlight', 'underline', 'sub', 'sup', 'strike', 'table', 'task', 'callout']),
 };
 
 const COMMANDS = new Map([
@@ -995,9 +1000,42 @@ export class MarkdownEditor extends EventTarget {
         return !this.raw.isOn && this.controller.isInline(format);
     }
 
-    /** 'paragraph', 'h1' to 'h6', 'quote', 'bullet', 'number', 'task' or 'code' (a toggle, as the toolbar's buttons). */
+    /**
+     * 'paragraph', 'h1' to 'h6', 'quote', 'bullet', 'number', 'task' or 'code' (a toggle, as the toolbar's buttons);
+     * 'callout' a note, where the caret is in no callout (`makeCallout`).
+     */
     setBlockType(type) {
-        if (this._canFormat && (type !== 'task' || this.hasMarks('task'))) this.controller.setBlockType(type);
+        if (type === 'callout') this.makeCallout('note');
+        else if (this._canFormat && (type !== 'task' || this.hasMarks('task'))) this.controller.setBlockType(type);
+    }
+
+    /**
+     * Paragraph > Callout (MaxPad's, its 1c37607): the paragraphs the selection touches made a callout of `kind` ('note',
+     * 'abstract', 'info', 'todo', 'tip', 'success', 'question', 'warning', 'failure', 'danger', 'bug', 'example' or
+     * 'quote'; any other a note), its marker on a line of its own above them with no title; a list item comes out of its
+     * list first, a quote becomes one as it is, an empty paragraph the marker's line. In a callout, its kind changed.
+     * Ctrl+0 and Quote take a callout off. Not in a CommonMark document, which reads none.
+     */
+    makeCallout(kind = 'note') {
+        if (this._canFormat && this.hasMarks('callout')) this.controller.makeCallout(kind, this.githubCallouts);
+    }
+
+    /** The kind of the callout the caret is directly in ('note', 'tip'...), or null. */
+    get calloutKind() {
+        return this.raw.isOn ? null : this.controller.calloutKind;
+    }
+
+    /**
+     * Whether a callout made here is written as GitHub and Markdig write one, its kind in capitals ("> [!TIP]"), rather
+     * than as Obsidian does ("> [!tip]"): MaxPad's Tools > Options > Editing, "CalloutForm". False by default, as MaxPad's.
+     * GitHub shows only its own kinds as callouts (note, tip, important, warning, caution), and none with a title.
+     */
+    get githubCallouts() {
+        return this.options.githubCallouts === true;
+    }
+
+    set githubCallouts(on) {
+        this.options.githubCallouts = !!on;
     }
 
     /** Headings of `level` (1 to 6), or paragraphs (0), of the paragraphs the selection touches: not a toggle. */
@@ -1347,7 +1385,9 @@ export class MarkdownEditor extends EventTarget {
         for (const [item, button] of this.buttons) {
             let pressed = null;
             if (['strong', 'em', 'underline', 'strike', 'highlight', 'code'].includes(item)) pressed = this.isInline(item);
-            else if (['quote', 'bullet', 'number', 'task'].includes(item)) pressed = type === item;
+            else if (['quote', 'bullet', 'number', 'task'].includes(item)) {
+                pressed = type === item || (item === 'quote' && type === 'callout'); // (a callout is a quote)
+            }
             else if (item === 'codeblock') pressed = type === 'code';
             else if (item === 'marks') pressed = this.showFormattingMarks;
             else if (item === 'raw') pressed = raw;

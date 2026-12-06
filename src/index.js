@@ -12,6 +12,7 @@ export { MarkdownStyleProvider, RawStyleProvider, LIGHT_THEME, DARK_THEME } from
 export { MARKDOWN_CSS, injectMarkdownStylesheet } from './markdown/stylesheet.js';
 export { RawMode, RawHistory, rawStarts, rawTexts, rawTypes, sourceOfRaw, standInFor } from './markdown/rawView.js';
 export { parseMarkdown, flavorOf, flavorEdit, withFlavor } from './markdown/parser.js';
+export { CALLOUT_KINDS, calloutLook, calloutTitle } from './markdown/callouts.js';
 export { htmlToMarkdown, markdownFromClipboard, markersOf } from './markdown/html.js';
 export { pipeTable, rowsOf } from './markdown/commands.js';
 export { project, viewRunsOf, styleIdOf, parseStyleId } from './markdown/projection.js';

@@ -16,6 +16,7 @@
 
 import {
     MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, flavorEdit,
+    CALLOUT_KINDS, calloutTitle,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -42,7 +43,7 @@ const SETTINGS_KEY = 'webmark-settings';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
-    sideWidth: 260, typewriter: false, wordCount: true, tasks: false,
+    sideWidth: 260, typewriter: false, wordCount: true, tasks: false, githubCallouts: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -99,6 +100,7 @@ function applyViewSettings(editor) {
     editor.showParagraphTypes = settings.types;
     if (editor.showOutline !== settings.outlineMarks) editor.showOutline = settings.outlineMarks;
     editor.typewriterScrolling = settings.typewriter;
+    editor.githubCallouts = settings.githubCallouts;
 }
 
 /** Opens a document in a tab of its own, and brings it to the front. */
@@ -111,6 +113,7 @@ function createDoc(file) {
         prompt: (question, value) => ask(question, value),
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
+        githubCallouts: settings.githubCallouts,
     });
     const doc = {
         name, handle, encoding, source, editor, host, ending: null, savedEnding: null, savedVersion: editor.version,
@@ -1015,7 +1018,7 @@ const ICONS = {
 const TYPES = [
     ['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['h4', 'Heading 4'],
     ['h5', 'Heading 5'], ['h6', 'Heading 6'], ['bullet', 'Bullet List'], ['number', 'Numbered List'], ['task', 'Task List'],
-    ['quote', 'Quote'], ['code', 'Code Block'],
+    ['quote', 'Quote'], ['callout', 'Callout'], ['code', 'Code Block'],
 ];
 const SHOWN_TYPES = [['table', 'Table'], ['rule', 'Horizontal Line'], ['html', 'HTML'], ['markdown', 'Raw Markdown']];
 
@@ -1171,6 +1174,7 @@ function refresh() {
     typeBox.value = [...TYPES, ...SHOWN_TYPES].some(([value]) => value === type) ? type : 'paragraph';
     typeBox.disabled = !canFormat();
     typeBox.querySelector('option[value="task"]').disabled = !editor.hasMarks('task'); // (CommonMark has no task list)
+    typeBox.querySelector('option[value="callout"]').disabled = !editor.hasMarks('callout'); // (nor callouts)
     $('replace-one').disabled = $('replace-all').disabled = replaceText.disabled = !canEdit();
 
     $('status-modified').textContent = dirty ? 'Modified' : '';
@@ -1272,7 +1276,7 @@ async function act(command) {
 // answers itself, in the text, is `shown` only.
 const item = (label, run, more = {}) => ({ label, run: () => act(run), ...more });
 const block = (label, type, shown) => item(label, () => ed().setBlockType(type),
-    { shown, enabled: hasMarks(type), checked: () => ed().blockType === (type === 'code' ? 'code' : type) });
+    { shown, enabled: hasMarks(type), checked: () => [type, type === 'quote' ? 'callout' : type].includes(ed().blockType) });
 const heading = (level) => item(`Heading ${level}`, () => ed().setHeadingLevel(level),
     { shown: `Ctrl+${level}`, enabled: canFormat, checked: () => ed().blockType === `h${level}` });
 const format = (label, name, shown) => item(label, () => ed().toggleInline(name),
@@ -1397,6 +1401,15 @@ const MENUS = [
         block('Code Fences', 'code', 'Ctrl+Shift+C'),
         '-',
         block('Quote', 'quote', 'Ctrl+Shift+Q'),
+        // (MaxMark's Paragraph > Callout, its 1c37607: its kinds, the one the caret is in checked; and how a callout made
+        // here is written, which MaxMark's Tools > Options > Editing says)
+        { label: 'Ca_llout', items: [
+            ...CALLOUT_KINDS.map(({ name }) => item(calloutTitle(name), () => ed().makeCallout(name),
+                { enabled: hasMarks('callout'), checked: () => ed().calloutKind === name })),
+            '-',
+            item('Written as _GitHub Writes It', () => setView({ githubCallouts: !settings.githubCallouts }),
+                { checked: () => settings.githubCallouts }),
+        ] },
         '-',
         block('Ordered List', 'number', 'Ctrl+Shift+7'),
         block('Bullet List', 'bullet', 'Ctrl+Shift+8, Ctrl+-'),

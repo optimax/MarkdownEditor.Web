@@ -1037,6 +1037,8 @@ The kinds are Obsidian's: note, abstract, info, todo, tip, success, question, wa
 
 A document in GitHub's Markdown (`markdown: gfm`, chapter 20) reads only GitHub's form, in a quote that is in no list or other quote; one in CommonMark's (`markdown: commonmark`) reads none. MaxMark and MarkPad read callouts the same way.
 
+**Making one.** Type `/` and a kind (`/tip`, `/callout`), or use a page's command for it (WebMark's **Paragraph > Callout**, a submenu of the kinds, and its paragraph type box's **Callout**, which makes a note): the paragraphs the selection reaches become a callout of that kind, its marker on a line of its own above them, with no title (type one after the marker, or leave it called by its kind). A list item comes out of its list first, as **Quote** takes it out; a quote becomes a callout as it is; an empty paragraph becomes the marker's line, the caret after it, for the title. In a callout, another kind changes its kind, and nothing else: a marker in capitals stays in capitals. **Ctrl+0** or **Quote** on the title takes the callout off: its marker goes, and its title is an ordinary paragraph (a callout with no title loses the marker's line, and the rest stays a quote); Quote on the whole callout makes ordinary paragraphs of it all. A page can have callouts written as GitHub and Markdig write them (`> [!TIP]`) rather than as Obsidian does (`> [!tip]`, the default: `githubCallouts`, chapter 27); WebMark has it at the end of its Callout submenu. GitHub shows only its own kinds as callouts (Note, Tip, Important, Warning, Caution), and no title: any other shows there as a quote. Not in a CommonMark document. MaxMark and MarkPad make callouts the same way.
+
 ## 16. Code
 
 ### 16.1 Inline code
@@ -1576,6 +1578,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `emojiSuggestions` | `true` | A list of emoji when `:` and two letters of a name are typed at the start of a line or after a space (chapter 10.5). Also a property. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |
+| `githubCallouts` | `false` | A callout made here is written as GitHub writes one, `> [!TIP]`, not as Obsidian does, `> [!tip]` (chapter 15.1). Also a property. |
 | `readOnly` | `false` | The document can be read, selected and copied, not changed (chapter 34). |
 | `revealSyntax` | `true` | Show the syntax at the caret. `false` never shows it. |
 | `revealUnfocused` | `false` | Show the syntax at the caret while the editor does not have the focus too. |
@@ -1672,6 +1675,7 @@ document or in the raw Markdown view.
 | `setBlockType(type)` | The paragraphs the selection touches made `'paragraph'`, `'h1'` to `'h6'`, `'quote'`, `'bullet'`, `'number'`, `'task'` or `'code'`; the same type again makes them paragraphs. |
 | `setHeadingLevel(level)` | Headings of `level` 1 to 6, or paragraphs for 0 (headings alone). Not a switch. |
 | `makeParagraph()` | What the caret is in made an ordinary paragraph, whatever its type: Ctrl+0 (chapter 11.1). |
+| `makeCallout(kind)` | The paragraphs the selection touches made a callout of `kind` (`'note'`, `'tip'`, `'warning'`... any other a note), or the callout they are in one of that kind (chapter 15.1). `calloutKind` says the kind of the one the caret is in, or null; `CALLOUT_KINDS` (exported) lists the kinds, their colors and their icons. |
 | `stepHeadingLevel(by)` | One level deeper (`1`) or higher (`-1`). |
 | `insertTable(columns, rows)` | A table after the paragraph (3 and 2 if not given). |
 | `insertRule()` | A horizontal line after the paragraph. |

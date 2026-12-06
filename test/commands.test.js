@@ -6,7 +6,7 @@ import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
-    insertRule, insertCodeBlock, resizePicture,
+    insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -711,6 +711,36 @@ test('a list item made a heading or a quote comes out of its list, a quote in an
         check(makeParagraph, before, after);
         check(makeParagraph, after, null);
     }
+});
+
+test('callouts made, their kind changed, and taken off by Ctrl+0 and Quote, as MaxPad\'s', () => {
+    // (MaxPad's ParagraphServiceTests, the callout ones, its 1c37607)
+    const callout = (kind, github = false) => (state, selection) => makeCallout(state, selection, kind, github);
+    const quote = (state, selection) => setBlockType(state, selection, 'quote');
+    const type = (source, at) => blockTypeAt(new MarkdownState(source), source.indexOf(at));
+    check(callout('tip'), 'o¦ne\n', '> [!tip]\n> o¦ne\n');
+    check(callout('note'), '- one\n- t¦wo', '- one\n\n> [!note]\n> t¦wo', 'a list item out of its list first');
+    check(callout('warning'), '> one\n> t¦wo', '> [!warning]\n> one\n> t¦wo', 'a quote as it is');
+    check(callout('bug'), 'a\n\n¦b', 'a\n\n> [!bug]\n> ¦b');
+    check(callout('warning', true), 'o¦ne\n\n\n\ntwo', '> [!WARNING]\n> o¦ne\n\n\n\ntwo', 'GitHub\'s form');
+    check(callout('tip', true), 'one\n\n¦\n\ntwo', 'one\n\n> [!TIP] ¦\n\ntwo', 'an empty paragraph the marker\'s line');
+    equal([type('> [!tip]\n> one', 'one'), calloutKindAt(new MarkdownState('> [!tip]\n> one'), 10)], ['callout', 'tip']);
+    // (in a callout, another kind: written as it was, in capitals or not; its title, fold mark and text stay)
+    check(callout('tip'), '> [!NOTE] Title\n> Bo¦dy', '> [!TIP] Title\n> Bo¦dy');
+    check(callout('danger'), '> [!note]\n> Bo¦dy', '> [!danger]\n> Bo¦dy');
+    check(callout('example'), '> [!faq]- Folded\n> Bo¦dy', '> [!example]- Folded\n> Bo¦dy');
+    check(callout('tip'), '> [!important]\n> Bo¦dy', null, 'a tip already, by its other name');
+    // (Ctrl+0 on its title: the marker gone, the title a paragraph; a title that was none goes with its line)
+    check(makeParagraph, '> [!tip] Ti¦tle\n> Body', 'Ti¦tle\n\n> Body');
+    check(makeParagraph, '> [!NO¦TE]\n> Body', '¦> Body');
+    check(makeParagraph, '> [!tip] Ti¦tle', 'Ti¦tle');
+    check(quote, '«> [!tip] Title\n> Body»', '«Title\n\nBody»', 'Quote on a whole callout: ordinary paragraphs');
+    // (what the type is in and round a callout: a quote in it a quote, a callout in a list item the item's)
+    equal([type('> [!tip] T\n> > inner', 'inner'), type('- > [!tip] T', 'T'), type('> [!tip] T\n> - item', 'item'),
+        type('> [!tip] T\n> text', 'text')], ['quote', 'bullet', 'bullet', 'callout']);
+    check((state, selection) => setBlockType(state, selection, 'callout'), 'o¦ne\n', '> [!note]\n> o¦ne\n',
+        'the type Callout: a note');
+    check((state, selection) => setBlockType(state, selection, 'callout'), '> [!tip]\n> o¦ne\n', null, 'not in one');
 });
 
 test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart, an empty item one empty paragraph', () => {

@@ -7,8 +7,10 @@ import { contentOf } from './commands.js';
 import { inlinesOf } from './formatting.js';
 import { plainText } from './projection.js';
 import { htmlImage } from './htmlImage.js';
+import { calloutLook } from './callouts.js';
 
-export const BLOCK_TYPES = ['paragraph', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'quote', 'bullet', 'number', 'task', 'code'];
+export const BLOCK_TYPES = ['paragraph', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'quote', 'callout', 'bullet', 'number', 'task',
+    'code'];
 
 const order = (selection) =>
     selection.anchor <= selection.caret ? [selection.anchor, selection.caret] : [selection.caret, selection.anchor];
@@ -27,9 +29,11 @@ export function blockTypeAt(state, offset) {
         default: break;
     }
     // (the list item it is in names it, also through the quotes round it: "- > two" is a bullet, not a quote -- MaxPad's
-    // `TagOf` and `ItemHolding`, its 7f1f072, its user's "BUGS: Headings and quotes in list items")
+    // `TagOf` and `ItemHolding`, its 7f1f072, its user's "BUGS: Headings and quotes in list items"; and a callout's block
+    // is a callout, "- > [!tip] T" the item's, its 1c37607)
     const item = itemHolding(p.block);
     if (item) return item.task ? 'task' : item.parent.ordered ? 'number' : 'bullet';
+    if (calloutAround(p.block)) return 'callout';
     return p.block?.type === 'blockquote' || p.block?.parent?.type === 'blockquote' ? 'quote' : 'paragraph';
 }
 
@@ -58,9 +62,128 @@ export function setBlockType(state, selection, type) {
         const blank = blankAtCaret(state, selection);
         return blank && type !== 'paragraph' ? writeOnBlank(state, blank, markerOf(state, blank, type)) : null;
     }
-    const all = paragraphs.every((p) => blockTypeAt(state, p.start) === type);
-    const target = all ? 'paragraph' : type;
-    return rewriteAll(state, selection, paragraphs, () => target, all && type === 'quote');
+    if (type === 'callout') return calloutKindAt(state, selection.caret) ? null : makeCallout(state, selection, 'note');
+    // (a callout is a quote to Quote: MaxPad's `IsQuote`)
+    const isType = (p) => [type, type === 'quote' ? 'callout' : type].includes(blockTypeAt(state, p.start));
+    const all = paragraphs.every(isType);
+    if (all && type === 'quote') return unquoteAll(state, selection);
+    return rewriteAll(state, selection, paragraphs, () => (all ? 'paragraph' : type), false);
+}
+
+// Quote on what is all quotes: each paragraph out of the quote it is in, one level; a callout whose title is among them
+// taken off first (MaxPad's `ToggleQuote`, its 1c37607): the line of a marker with no title alone just goes.
+function unquoteAll(state, selection) {
+    let made = null;
+    const off = takeCalloutsOff(state, selection);
+    if (off) {
+        if (off.untitledOnly) return off.edit;
+        made = off.edit;
+        state = new MarkdownState(made.source);
+        selection = { anchor: made.anchor ?? made.caret, caret: made.caret };
+    }
+    const quoted = touchedText(state, selection).filter((p) => p.block.parent?.type === 'blockquote');
+    return (quoted.length && rewriteAll(state, selection, quoted, () => 'paragraph', true)) || made;
+}
+
+// ---- Callouts (MaxPad's ParagraphService.Callouts, its 1c37607) ------------------------------------------------------
+
+// The callout a block is directly a part of: the quote round it, where that is a callout's (a quote inside a callout is a
+// quote, and a list item's block is the item's).
+const calloutAround = (block) => (block?.parent?.type === 'blockquote' && block.parent.callout ? block.parent : null);
+
+/** The kind of the callout the paragraph at `offset` is directly a part of (CALLOUT_KINDS' name), or null for none. */
+export function calloutKindAt(state, offset) {
+    const quote = calloutAround(state.paragraphAt(offset)?.block);
+    return quote ? calloutLook(quote.callout.kind).name : null;
+}
+
+/**
+ * Paragraph > Callout: what the selection touches made a callout of `kind` (one of CALLOUT_KINDS' names), or the callout
+ * it is in one of that kind (MaxPad's `MakeCallout`):
+ *
+ * - In a callout, the kind changes, written as the callout writes it: in capitals where it was ("[!NOTE]" made a tip is
+ *   "[!TIP]"), small otherwise; its title, its fold mark and its text stay.
+ * - In a quote, the quote becomes a callout: a line of the marker goes before it, "> [!tip]", with no title.
+ * - Elsewhere, the paragraphs go into a quote first, as Quote puts them (a list item's out of its list), and that quote
+ *   becomes a callout. An empty paragraph becomes the line of a marker, the caret after it, for a title.
+ *
+ * A marker made here is Obsidian's form, "[!tip]", or with `github` GitHub's and Markdig's, "[!TIP]".
+ */
+export function makeCallout(state, selection, kind, github = false) {
+    const name = calloutLook(kind).name;
+    const touched = touchedText(state, selection);
+    const around = touched.length ? calloutAround(touched[0].block) : null;
+    if (around) {
+        const written = around.callout.kind;
+        if (calloutLook(written).name === name) return null; // (that kind already, by whichever of its names)
+        const text = /[a-z]/.test(written) ? name : name.toUpperCase();
+        const { kindStart: at, kindEnd: end } = around.callout.title;
+        const map = (offset) => (offset >= end ? offset + text.length - (end - at) : Math.min(offset, at + text.length));
+        return { source: state.replaced(at, end, text), caret: map(selection.caret), anchor: map(selection.anchor) };
+    }
+    const marker = '[!' + (github ? name.toUpperCase() : name) + ']';
+    if (!touched.length) {
+        const blank = blankAtCaret(state, selection);
+        return blank ? writeOnBlank(state, blank, '> ' + marker + ' ') : null;
+    }
+    let made = null;
+    // (into a quote first: what is in none, a list item's out of its list)
+    if (!touched.every((p) => p.block.parent?.type === 'blockquote' && !itemHolding(p.block))) {
+        made = rewriteAll(state, selection, touched, () => 'quote', false);
+        if (!made) return null;
+        state = new MarkdownState(made.source);
+        selection = { anchor: made.anchor ?? made.caret, caret: made.caret };
+    }
+    const quote = touchedText(state, selection)[0]?.block.parent;
+    if (quote?.type !== 'blockquote' || quote.callout) return made;
+    // (the marker's line before the quote's first, what holds the quote kept in front of it)
+    const mark = state.marks(quote.firstLine).find((each) => each.kind === 'quote' && each.block === quote);
+    const insert = '> ' + marker + '\n' + state.continuationPrefix(quote.firstLine, mark.start);
+    const map = (offset) => (offset >= mark.start ? offset + insert.length : offset);
+    return { source: state.replaced(mark.start, mark.start, insert), caret: map(selection.caret),
+        anchor: map(selection.anchor) };
+}
+
+// The callouts whose titles the selection touches, taken off, in one edit (MaxPad's `TakeCalloutsOff`): the marker goes,
+// and with it a line that has no title (where it is all the callout has, its line is left empty). A title, a paragraph of
+// the quote now, is set apart from the text right under it by a blank line of the quote, so that the two are not read as
+// one paragraph. `{ edit, untitledOnly }` -- `untitledOnly`: all the selection touches was the line of a marker with no
+// title -- or null where it touches no title.
+function takeCalloutsOff(state, selection) {
+    const touched = touchedText(state, selection);
+    const titles = touched.filter((p) => p.block.type === 'callout_title');
+    if (!titles.length) return null;
+    const changes = [];
+    for (const { block: title } of titles) {
+        const quote = title.parent, line = title.firstLine;
+        const start = state.lineStart(line), end = state.lineEnd(line);
+        const more = quote.children.length > 1 && line + 1 < state.lines.length;
+        if (title.contentStart >= title.contentEnd) {
+            changes.push(more ? { start, end: state.lineStart(line + 1), text: '' } : { start, end, text: '' });
+            continue;
+        }
+        const below = more ? state.lineText(line + 1).replace(/^[ \t>]*/, '') : '';
+        if (below) changes.push({ start: end, end, text: '\n' + state.continuationPrefix(line, title.markerStart)
+            .replace(/\s+$/, '') });
+        changes.push({ start: title.markerStart, end: title.contentStart, text: '' });
+    }
+    changes.sort((x, y) => y.start - x.start);
+    let source = state.source;
+    for (const change of changes) source = source.slice(0, change.start) + change.text + source.slice(change.end);
+    // (an offset after a change moves with it; one inside what goes, where it went; one at a line's end where a blank line
+    // is put after it, stays before that)
+    const map = (offset) => {
+        let shift = 0;
+        for (const change of [...changes].reverse()) {
+            const inserted = change.start === change.end;
+            if (inserted ? offset > change.end : offset >= change.end) shift += change.text.length - (change.end - change.start);
+            else if (offset > change.start) return change.start + shift;
+        }
+        return offset + shift;
+    };
+    const edit = { source, caret: map(selection.caret), anchor: map(selection.anchor) };
+    const untitled = (p) => p.block.type === 'callout_title' && p.block.contentStart >= p.block.contentEnd;
+    return { edit, untitledOnly: touched.every(untitled) };
 }
 
 // The heading level of a paragraph of text: 1 to 6 for a heading, 0 for any other.
@@ -164,6 +287,11 @@ export function makeParagraph(state, selection) {
         state = new MarkdownState(edit.source);
         selection = { anchor: edit.anchor ?? edit.caret, caret: edit.caret };
     };
+    // (a callout's marker first, where its title is among them; the line of one with no title alone goes, and what was
+    // under it stays the quote it is -- MaxPad's 1c37607)
+    const off = takeCalloutsOff(state, selection);
+    if (off?.untitledOnly) return off.edit;
+    step(off?.edit);
     for (let code = touchedCode(state, selection); code; code = touchedCode(state, selection)) step(unfence(state, code, selection));
     const headings = touchedText(state, selection).filter((p) => levelOf(p) > 0);
     if (headings.length) step(rewriteAll(state, selection, headings, () => 'paragraph', false));
