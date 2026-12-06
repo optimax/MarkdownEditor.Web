@@ -1372,3 +1372,29 @@ Done on 2026-12-05, as MaxMark's `ParagraphService` (MarkPad's `MarkPad.Paragrap
 `blockTypeAt` now names a paragraph by what holds it nearest, as MaxMark's `TagOf` does: `- > two` is a quote, so the quote's command takes off the quote it put on. WebMark's type box says so too. An empty item made a heading stays an item (`- ## `), as MaxMark's code does: the old test that expected `## ` out of the list was mine, from the old rule, and now expects that.
 
 Tests: commands (MaxMark's case of an item above an empty one, and the rest). All suites pass with `?steps=150`. Tried by hand in WebMark: Ctrl+2 on a numbered item gave `1. ## Numbered lists`, and Ctrl+0 gave it back. Tried in Chrome only.
+
+## [DONE] Copy That Reads Right (MaxMark `7426d9d`)
+
+MaxMark's "Copy That Reads Right" (the user's answer: Copy itself, Pro): in the formatted view, Copy puts on the clipboard the text as it reads, beside the Markdown. Read what MaxMark puts in each of the clipboard's formats before changing this editor's Copy, which other pages rely on.
+
+The situation. Select `Some **bold** text` and copy it. This editor puts the Markdown on the clipboard as its plain text: pasted into a mail, Word or Notepad, it reads `Some **bold** text`, stars and all. MaxMark's Copy, since your answer there, puts three things: the text as it reads (`Some bold text`, a heading without `#`, an item after its bullet), the same as HTML, which mail and Word take with its bold, and the Markdown in a format of MaxMark's own, which MaxMark's Paste prefers, so that copying between its documents loses nothing. Pages that embed this editor may rely on its Copy giving Markdown as plain text.
+
+Q: Should this editor's Copy do as MaxMark's does now?
+
+- **(a) As MaxMark:** the plain text is the text as it reads, with HTML for mail and Word, and the Markdown in a format of the editor's own that its Paste prefers. Pasted into Notepad or a form field, it reads `Some bold text`. A page that needs the Markdown as plain text turns it back with an option.
+- **(b) Markdown stays the plain text, and HTML is added:** mail and Word take the HTML, with bold; Notepad, a form field and another Markdown editor take the Markdown, as now.
+- **(c) As it is.
+
+Recommended: (a). It is your choice for MaxMark, so the two copy alike, and the option keeps a page that relies on Markdown whole. Until you answer, nothing changes.
+
+A: (a)
+
+Done on 2026-12-06, as MaxMark's `7426d9d` (MarkPad's the same, in its Pro). In the formatted view, Copy and Cut put three things on the clipboard: the text as it reads (`readableText`, `src/markdown/readable.js`), the same as HTML for mail and Word (`readableHtml`), and the Markdown, as `text/markdown`, and on the asynchronous clipboard as `web text/markdown` where Chrome keeps it. This editor's paste takes the Markdown before anything else. Where the clipboard does not give it back (Ctrl+C, then a page's Paste, which reads the asynchronous clipboard), a paste whose text is the text an editor of the page copied last takes that copy's Markdown. Paste as Plain Text takes the text as it reads. The raw view copies the Markdown as before.
+
+The option of your answer: `copyMarkdown`, an option and a property of the editor, and `copy-markdown` on the element; off by default. On, Copy puts the Markdown on the clipboard as its text, as it did.
+
+Where it differs from MaxMark: MaxMark's HTML is its web page export, with its stylesheet's classes, in a CF_HTML header that names the document's folder. Here it is plain elements with a few inline styles (a table's borders, a quote's bar, a task with its box and no bullet), as mail and Word take no stylesheet, and relative addresses are made whole from `imageBase` where a page gives one. A bullet reads `•` and a number `2.`, as MaxMark's.
+
+Guessed, for you to overrule: the option's name, `copyMarkdown`; the type the Markdown goes on the clipboard as, `text/markdown`, Markdown's registered type.
+
+Tests: html (the text and the HTML), editor (the copy events' three formats, a paste of them, `copyMarkdown`, the page's menu's Copy, Cut and Paste through a `ClipboardItem`). All suites pass with `?steps=150` (166). The HTML of the sample, rendered in the browser pane, reads as the view does. Not tried with the system clipboard: the browser pane refuses a page the clipboard (`writeText` too), and its Ctrl+C makes no copy event, so a paste into mail or Word was not tried. Tried in Chrome only.

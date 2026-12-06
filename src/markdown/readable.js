@@ -1,0 +1,222 @@
+// A copy that reads right (MaxPad's 7426d9d, its user's TO-DO "Copy That Reads Right"; answered (a) here too, 2026-12-06):
+// what Copy puts on the clipboard in the formatted view beside the Markdown -- the text as it reads, and the same as HTML,
+// which mail and Word take with its headings, bold, links, lists and tables. MaxPad's DocumentExport.ReadableTextOf and
+// ClipboardHtmlOf; worked out, as theirs are, from the paragraphs the formatted view shows of the Markdown copied.
+
+import { parseMarkdown } from './parser.js';
+import { project, RUN_FORMAT, SOFT_BREAK } from './projection.js';
+
+/**
+ * Markdown as it reads: the text the formatted view shows, without its marks, a paragraph a line; a list item after its
+ * bullet or number ("• ", "2. "), a row's cells separated by tabs; a picture, a task's box, the front matter and a
+ * block of code's fences left out. `flavor` is the document's (a part of it says none).
+ */
+export function readableText(markdown, flavor = null) {
+    let text = '', before = null;
+    for (const p of paragraphsOf(markdown, flavor)) {
+        let line = shownText(p).replaceAll(SOFT_BREAK, '\n');
+        if (p.listMarker) {
+            const number = /^\d+/.exec(p.listMarker);
+            line = (number ? number[0] + '. ' : '• ') + line;
+        }
+        const sameRow = p.cell && before?.cell && before.cell.table === p.cell.table && before.cell.row === p.cell.row;
+        if (before) text += sameRow ? '\t' : '\n';
+        text += line;
+        before = p;
+    }
+    return text;
+}
+
+/**
+ * Markdown as HTML, for mail and Word: its headings, paragraphs, quotes, lists, tables, code and rules as their elements,
+ * and its text as the view shows it, with its formats, links and pictures. `base` is the address relative pictures and
+ * links are read from (the editor's `imageBase`); without one they stay as they are written.
+ */
+export function readableHtml(markdown, { flavor = null, base = null } = {}) {
+    const writer = new HtmlWriter(base);
+    for (const p of paragraphsOf(markdown, flavor)) writer.paragraph(p);
+    return writer.finish();
+}
+
+// The paragraphs the formatted view shows of the Markdown, but for what is never read: the front matter, and a block of
+// code's fences.
+function paragraphsOf(markdown, flavor) {
+    return project(parseMarkdown(markdown, { flavor: flavor ?? undefined })).paragraphs.filter((p) =>
+        !p.styleId.startsWith('front-matter') && p.kind !== 'fence' && p.kind !== 'fence-close');
+}
+
+// The text a paragraph shows: its text, and not its syntax, a task's box (and the white space after it) or a picture.
+function shownText(p) {
+    const text = p.runs.filter((run) => run.owner === null && !(run.format & RUN_FORMAT.task)).map((run) => run.text)
+        .join('');
+    return p.task ? text.replace(/^[ \t]+/, '') : text;
+}
+
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// A relative address read from `base`; as it is without one, or when it cannot be read.
+function address(target, base) {
+    if (!base) return target;
+    try {
+        return new URL(target, base).href;
+    } catch {
+        return target;
+    }
+}
+
+// The formats of a run as elements, the innermost first.
+const WRAPS = [
+    [RUN_FORMAT.code, 'code'], [RUN_FORMAT.sub, 'sub'], [RUN_FORMAT.sup, 'sup'], [RUN_FORMAT.strike, 's'],
+    [RUN_FORMAT.underline, 'u'], [RUN_FORMAT.highlight, 'mark'], [RUN_FORMAT.italic, 'em'], [RUN_FORMAT.bold, 'strong'],
+];
+
+const CELL_STYLE = 'border: 1px solid #999; padding: 2px 6px';
+const QUOTE_STYLE = 'border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px';
+
+// The blocks a paragraph is in, the outermost first: its quotes, lists and items. (An empty item's paragraph is the
+// item's, and an empty line's in a quote the quote's.)
+function containersOf(p) {
+    const path = [];
+    let block = p.block;
+    if (block && block.type !== 'item' && block.type !== 'blockquote' && block.type !== 'list') block = block.parent;
+    for (; block && block.type !== 'document'; block = block.parent) path.unshift(block);
+    return path;
+}
+
+class HtmlWriter {
+    constructor(base) {
+        this.base = base;
+        this.html = '';
+        this.open = []; // (the quotes, lists and items open, the outermost first)
+        this.group = null; // ({ kind, block, items }: a block of code's lines, an HTML block's, a table's cells)
+    }
+
+    paragraph(p) {
+        // (an empty line in a list: the list goes on after it, and HTML has no empty line of its own there)
+        if (p.kind === 'blank' && this.open.some((block) => block.type === 'list')) return;
+        const kind = p.kind === 'code' ? 'code' : p.kind === 'cell' ? 'table'
+            : ['html', 'definition', 'other'].includes(p.kind) ? 'lines' : null;
+        if (this.group && (this.group.kind !== kind || this.group.block !== p.block || !p.block)) this.flush();
+        this.enter(containersOf(p));
+        if (kind) {
+            this.group ??= { kind, block: p.block, items: [] };
+            this.group.items.push(p);
+            return;
+        }
+        switch (p.kind) {
+            case 'heading': {
+                const level = p.block.level ?? 1;
+                this.html += `<h${level}>${this.runs(p)}</h${level}>`;
+                break;
+            }
+            case 'rule':
+                this.html += '<hr>';
+                break;
+            case 'blank':
+                this.html += '<p><br></p>';
+                break;
+            default: {
+                if (p.emptyItem) break; // (its item, opened, is all there is of it)
+                // (an item's text, with nothing after it but lists, as a list item's: no paragraph of its own)
+                const item = this.open[this.open.length - 1];
+                const bare = item?.type === 'item' && item.children[0] === p.block &&
+                    item.children.slice(1).every((block) => block.type === 'list');
+                this.html += bare ? this.runs(p) : `<p>${this.runs(p)}</p>`;
+            }
+        }
+    }
+
+    // The quotes, lists and items of `path` open, and those of the paragraph before that are not closed.
+    enter(path) {
+        let same = 0;
+        while (same < this.open.length && same < path.length && this.open[same] === path[same]) same++;
+        if (same < this.open.length || same < path.length) this.flush();
+        while (this.open.length > same) this.html += closing(this.open.pop());
+        for (const block of path.slice(same)) {
+            this.html += opening(block);
+            this.open.push(block);
+        }
+    }
+
+    flush() {
+        const group = this.group;
+        this.group = null;
+        if (!group) return;
+        if (group.kind === 'code') {
+            this.html += `<pre><code>${escapeHtml(group.items.map(shownText).join('\n'))}</code></pre>`;
+        } else if (group.kind === 'lines') {
+            this.html += `<p>${group.items.map((p) => escapeHtml(shownText(p))).join('<br>')}</p>`;
+        } else {
+            let html = '<table style="border-collapse: collapse">', row = -1;
+            for (const p of group.items) {
+                if (p.cell.row !== row) {
+                    html += (row >= 0 ? '</tr>' : '') + '<tr>';
+                    row = p.cell.row;
+                }
+                const tag = p.cell.header ? 'th' : 'td';
+                const align = p.cell.align ? `; text-align: ${p.cell.align}` : '';
+                html += `<${tag} style="${CELL_STYLE}${align}">${this.runs(p)}</${tag}>`;
+            }
+            this.html += html + (row >= 0 ? '</tr>' : '') + '</table>';
+        }
+    }
+
+    finish() {
+        this.enter([]);
+        this.flush();
+        return this.html;
+    }
+
+    // A paragraph's text as HTML: its runs with their formats, its links and its pictures; a task's box a box.
+    runs(p) {
+        let html = p.task ? `<input type="checkbox" disabled${p.task.checked ? ' checked' : ''}> ` : '';
+        let link = null, task = !!p.task;
+        const close = () => {
+            if (link) html += '</a>';
+            link = null;
+        };
+        for (const run of p.runs) {
+            const image = run.image;
+            if (!image && (run.owner !== null || run.format & RUN_FORMAT.task)) continue;
+            // (the white space after a task's box: the box's own, written after the box above)
+            const shown = task && !image ? run.text.replace(/^[ \t]+/, '') : run.text;
+            if (!image && !shown) continue;
+            task = false;
+            const target = image ? image.link : run.link;
+            if (target !== link) {
+                close();
+                if (target) {
+                    const title = target.title ? ` title="${escapeHtml(target.title)}"` : '';
+                    html += `<a href="${escapeHtml(address(target.target, this.base))}"${title}>`;
+                    link = target;
+                }
+            }
+            if (image) {
+                html += `<img src="${escapeHtml(address(image.src, this.base))}" alt="${escapeHtml(image.alt ?? '')}"` +
+                    (image.title ? ` title="${escapeHtml(image.title)}"` : '') +
+                    (image.width ? ` width="${image.width}"` : '') + (image.height ? ` height="${image.height}"` : '') +
+                    ' style="max-width: 100%">';
+                continue;
+            }
+            let text = escapeHtml(shown).replaceAll(SOFT_BREAK, '<br>');
+            for (const [format, tag] of WRAPS) if (run.format & format) text = `<${tag}>${text}</${tag}>`;
+            html += text;
+        }
+        close();
+        return html;
+    }
+}
+
+// (a quote with its bar, and a task with its box and no bullet, as the view shows them)
+function opening(block) {
+    if (block.type === 'blockquote') return `<blockquote style="${QUOTE_STYLE}">`;
+    if (block.type === 'item') return block.task ? '<li style="list-style-type: none">' : '<li>';
+    if (!block.ordered) return '<ul>';
+    return block.start !== undefined && block.start !== 1 ? `<ol start="${block.start}">` : '<ol>';
+}
+
+function closing(block) {
+    if (block.type === 'blockquote') return '</blockquote>';
+    if (block.type === 'item') return '</li>';
+    return block.ordered ? '</ol>' : '</ul>';
+}

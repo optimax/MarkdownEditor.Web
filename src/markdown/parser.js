@@ -61,10 +61,11 @@ class Block {
  * Reads `source` (lines joined by "\n") into a document: `{ source, lines, root, leaves, definitions, lineMarks }`.
  * `lines[i]` is `{ start, end }` (end before the line's "\n"); `leaves` are the blocks that hold text, in the order of
  * the source; `lineMarks[i]` lists what the containers put at the start of line i: `{ kind: 'quote'|'item'|'indent',
- * start, end, block }` (absolute offsets).
+ * start, end, block }` (absolute offsets). `options.flavor` reads it as that flavor's Markdown, whatever its front matter
+ * says: a part of a document, which has none (what a copy takes of it).
  */
-export function parseMarkdown(source) {
-    return new BlockParser(source).parse();
+export function parseMarkdown(source, options = {}) {
+    return new BlockParser(source, options.flavor).parse();
 }
 
 /**
@@ -306,9 +307,9 @@ function shiftInlines(nodes, delta) {
 const INLINE_OFFSET_KEYS = ['contentStart', 'contentEnd', 'textStart', 'textEnd'];
 
 class BlockParser {
-    constructor(source) {
+    constructor(source, flavor = null) {
         this.source = source;
-        this.flavor = flavorOf(source);
+        this.flavor = flavor ?? flavorOf(source);
         this.lines = [];
         let start = 0;
         for (;;) {

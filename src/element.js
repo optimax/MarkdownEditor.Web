@@ -64,7 +64,7 @@ export class MarkdownEditorElement extends HTMLElement {
     static formAssociated = true;
     static observedAttributes = [
         'readonly', 'theme', 'src', 'image-base', 'paragraph-numbers', 'paragraph-types', 'toolbar', 'outline',
-        'screen-reader',
+        'screen-reader', 'copy-markdown',
     ];
 
     constructor() {
@@ -93,6 +93,7 @@ export class MarkdownEditorElement extends HTMLElement {
             showParagraphTypes: this.hasAttribute('paragraph-types'),
             showOutline: this.hasAttribute('outline'),
             screenReader: this.getAttribute('screen-reader') ?? 'auto',
+            copyMarkdown: this.hasAttribute('copy-markdown'),
         });
         this.editor.addEventListener('change', () => {
             this._internals?.setFormValue(this.editor.value);
@@ -134,6 +135,7 @@ export class MarkdownEditorElement extends HTMLElement {
         else if (name === 'toolbar') this.editor.toolbarItems = toolbarOf(value);
         else if (name === 'outline') this.editor.showOutline = value !== null;
         else if (name === 'screen-reader') this.editor.screenReader = value ?? 'auto';
+        else if (name === 'copy-markdown') this.editor.copyMarkdown = value !== null;
     }
 
     // The `src` document loaded and made the element's: 'load' when it is (`detail.src`), 'error' when it cannot be

@@ -20,6 +20,12 @@ export const SOFT_BREAK = '\u2028';
 
 const F_BOLD = 1, F_ITALIC = 2, F_UNDERLINE = 4, F_STRIKE = 8, F_SUB = 16, F_SUP = 32, F_CODE = 64, F_HTML = 128,
     F_TASK = 256, F_TASK_DONE = 512, F_HIGHLIGHT = 1024;
+
+/** The bits of a run's `format`: what the text of the run is (a task's box is a run of its own, `task`). */
+export const RUN_FORMAT = Object.freeze({
+    bold: F_BOLD, italic: F_ITALIC, underline: F_UNDERLINE, strike: F_STRIKE, sub: F_SUB, sup: F_SUP, code: F_CODE,
+    html: F_HTML, task: F_TASK, taskDone: F_TASK_DONE, highlight: F_HIGHLIGHT,
+});
 const FORMAT_OF = {
     strong: F_BOLD, em: F_ITALIC, highlight: F_HIGHLIGHT, underline: F_UNDERLINE, strike: F_STRIKE, sub: F_SUB, sup: F_SUP,
 };

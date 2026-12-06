@@ -21,7 +21,14 @@ import * as commands from './commands.js';
 import { toggleInline, isInline } from './formatting.js';
 import * as blocks from './blocks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
+import { readableText, readableHtml } from './readable.js';
 import { SOFT_BREAK } from '../view/model.js';
+
+// The Markdown an editor of the page copied last, and its text as it reads: a paste of that text is that Markdown where
+// the clipboard does not give back the Markdown's own format (the page's Paste of a Ctrl+C, which the browser keeps
+// apart; a browser that keeps no format of a page's own).
+let lastCopy = null;
+const sameText = (a, b) => a.replace(/\r\n?/g, '\n') === b.replace(/\r\n?/g, '\n');
 
 /** The line ending a text uses ("\r\n", "\r" or "\n"; "\n" when it has none). */
 export function lineEndingOf(text) {
@@ -41,6 +48,8 @@ export class MarkdownController extends EventTarget {
         this._revealed = []; // ({ paragraph object, index }: the view paragraphs whose syntax is shown)
         this._break = null; // (the line breaks that wait at the end of a paragraph: `_waitBreak`)
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
+        // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
+        this.copyMarkdown = this.options.copyMarkdown === true;
         const listen = (type, handler) => view.addEventListener(type, (event) => {
             if (!this.suspended) handler(event);
         });
@@ -538,24 +547,26 @@ export class MarkdownController extends EventTarget {
                 return this.history.seal();
             }
             case 'paste': {
+                // (a copy of an editor's own: its Markdown, before anything else -- MaxPad's MarkdownClipboard.GetText)
+                const own = this._copiedMarkdown(event.detail, text);
                 // (no text to paste -- the clipboard holds a picture, a file, nothing: the selection stays, and the
                 // host is told, which may know what to do with what the clipboard does hold)
-                if (!text) {
+                if (!text && !own) {
                     this.dispatchEvent(new CustomEvent('pasteother', { detail: event.detail }));
                     return;
                 }
                 const breaks = this._takeBreaks();
                 if (breaks) {
                     // (after the breaks that wait there, the text, or its HTML as Markdown: no table of rows)
-                    const html = event.detail.plain ? null : event.detail.html;
-                    const markdown = html ? markdownFromClipboard(html, markersOf(state.doc)) : null;
+                    const html = event.detail.plain || own ? null : event.detail.html;
+                    const markdown = own ?? (html ? markdownFromClipboard(html, markersOf(state.doc)) : null);
                     this.history.seal();
                     this.apply(commands.insertText(this.state, this.selection, breaks + (markdown ?? text)), 'paste');
                     return this.history.seal();
                 }
                 // (rows of cells between tabs, as a spreadsheet copies them, with the caret in a table: its cells
                 // filled -- MaxPad's 00a78e7, before the HTML, which Excel puts on the clipboard too)
-                const plain = event.detail.plain;
+                const plain = event.detail.plain || !!own;
                 const rows = plain ? null : commands.rowsOf(text);
                 const from = Math.min(selection.anchor, selection.caret), to = Math.max(selection.anchor, selection.caret);
                 const at = missing ?? state.paragraphAt(from);
@@ -567,7 +578,7 @@ export class MarkdownController extends EventTarget {
                 // marks, where it says more than its plain text does -- MaxPad's Paste of formatted text; not for Paste
                 // as Plain Text, whose `plain` the view says)
                 const html = plain || edit ? null : event.detail.html;
-                const markdown = html ? markdownFromClipboard(html, markersOf(state.doc)) : null;
+                const markdown = own ?? (html ? markdownFromClipboard(html, markersOf(state.doc)) : null);
                 // (rows outside a table, with no HTML that says more: a table of them -- MaxPad's 9855cca)
                 if (!edit && !markdown && rows) edit = commands.pasteRowsAsTable(state, selection, rows);
                 this.history.seal();
@@ -616,11 +627,33 @@ export class MarkdownController extends EventTarget {
                 this.apply(commands.deleteSelection(state, selection), 'cut');
                 return this.history.seal();
             case 'copy':
-                event.detail.result = commands.copiedText(state, selection);
+                event.detail.result = this._copied(commands.copiedText(state, selection));
                 return undefined;
             default:
                 return undefined;
         }
+    }
+
+    // ---- A copy that reads right (MaxPad's 7426d9d, its user's "Copy That Reads Right") ----------------------------
+
+    // What a copy of `markdown` (what the selection takes of the source) puts on the clipboard: the text as it reads, the
+    // same as HTML, for mail and Word, and the Markdown, which a paste in an editor takes first (`_copiedMarkdown`).
+    // With `copyMarkdown`, the Markdown as its text, as before.
+    _copied(markdown) {
+        if (this.copyMarkdown) return markdown;
+        const flavor = this.state.doc.flavor;
+        const text = readableText(markdown, flavor);
+        lastCopy = { text, markdown };
+        return { text, html: readableHtml(markdown, { flavor, base: this.options.copyBase?.() ?? null }), markdown };
+    }
+
+    // The Markdown of an editor's own copy that a paste finds on the clipboard: in the Markdown's own format, or, where
+    // that did not come back, the Markdown copied last when the clipboard's text is that copy's text. None for Paste as
+    // Plain Text, which takes the text as it reads.
+    _copiedMarkdown(detail, text) {
+        if (detail.plain) return null;
+        if (detail.markdown) return detail.markdown;
+        return lastCopy && text && sameText(text, lastCopy.text) ? lastCopy.markdown : null;
     }
 
     // ---- A line break that waits (MaxPad's PendingBreak.cs, its 5dbea0a) --------------------------------------------

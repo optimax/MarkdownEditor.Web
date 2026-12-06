@@ -119,14 +119,31 @@ export function typesWithAltGr(event) {
     return !/^\p{L}$/u.test(key) || /^\p{Script=Latin}$/u.test(key);
 }
 
-// The clipboard's text and HTML, as the Async Clipboard API's read() gives them: the first item's of each.
-async function readTextAndHtml(clipboard) {
-    let text = null, html = null;
+// The format of the Markdown a host's copy puts beside its text (a copy that reads right: the editor's text as it reads,
+// its HTML, and its Markdown), as a copy event's data has it, and as the Async Clipboard API has it (Chrome's web custom
+// formats, where `ClipboardItem.supports` says so).
+const MARKDOWN_TYPE = 'text/markdown', WEB_MARKDOWN_TYPE = 'web text/markdown';
+
+// The clipboard's text, HTML and Markdown, as the Async Clipboard API's read() gives them: the first item's of each.
+async function readClipboard(clipboard) {
+    let text = null, html = null, markdown = null;
+    const read = async (item, type) => (item.types.includes(type) ? (await item.getType(type)).text() : null);
     for (const item of await clipboard.read()) {
-        if (text === null && item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text();
-        if (html === null && item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+        text ??= await read(item, 'text/plain');
+        html ??= await read(item, 'text/html');
+        markdown ??= await read(item, WEB_MARKDOWN_TYPE);
     }
-    return { text: text ?? '', html };
+    return { text: text ?? '', html, markdown };
+}
+
+// What a copy puts on the Async Clipboard API's clipboard: its text, its HTML and its Markdown, those it has.
+function clipboardItemOf({ text, html, markdown }) {
+    const items = { 'text/plain': new Blob([text], { type: 'text/plain' }) };
+    if (html) items['text/html'] = new Blob([html], { type: 'text/html' });
+    if (markdown !== null && ClipboardItem.supports?.(WEB_MARKDOWN_TYPE)) {
+        items[WEB_MARKDOWN_TYPE] = new Blob([markdown], { type: WEB_MARKDOWN_TYPE });
+    }
+    return new ClipboardItem(items);
 }
 
 /**
@@ -798,10 +815,13 @@ export class VirtualTextView extends EventTarget {
         this._selectionChanged();
     }
 
-    /** Copies the selection onto the clipboard: true once it is there ('clipboardunavailable' if it cannot be). */
+    /**
+     * Copies the selection onto the clipboard: true once it is there ('clipboardunavailable' if it cannot be). What goes
+     * there is the host's to say (the 'copy' command's `result`): its text, or `{ text, html, markdown }`.
+     */
     async copy() {
-        const text = this._copyText();
-        return text !== null && this._writeClipboard(text);
+        const copied = this._copied();
+        return copied !== null && this._writeClipboard(copied);
     }
 
     /**
@@ -811,28 +831,28 @@ export class VirtualTextView extends EventTarget {
     async cut() {
         const selection = this.selection;
         if (!selection || this._readOnly) return false;
-        const text = this._copyText();
-        if (text === null || !(await this._writeClipboard(text))) return false;
+        const copied = this._copied();
+        if (copied === null || !(await this._writeClipboard(copied))) return false;
         const now = this.selection;
         if (!now || !samePosition(now.start, selection.start) || !samePosition(now.end, selection.end)) return false;
-        this._command('cut', text, { written: true });
+        this._command('cut', copied.text, { written: true });
         return true;
     }
 
     /**
      * Pastes the clipboard's text at the caret ('clipboardunavailable', and nothing pasted, if it cannot be read): its HTML
-     * too, where the clipboard can be read so, for the host to make of it what it can (the 'paste' command's `html`),
-     * unless `plain` is true (Paste as Plain Text).
+     * and its Markdown too (a host's own copy's), where the clipboard can be read so, for the host to make of them what
+     * it can (the 'paste' command's `html` and `markdown`), unless `plain` is true (Paste as Plain Text).
      */
     async paste({ plain = false } = {}) {
         if (!this.caret || this._readOnly) return;
-        let text, html = null;
+        let text, html = null, markdown = null;
         try {
             const clipboard = this.clipboard ?? navigator.clipboard;
             if (!clipboard?.readText) throw new Error('No clipboard to read.');
             if (!plain && clipboard.read) {
                 try {
-                    ({ text, html } = await readTextAndHtml(clipboard));
+                    ({ text, html, markdown } = await readClipboard(clipboard));
                 } catch {
                     text = await clipboard.readText(); // (read() refused where readText() is not: the text alone)
                 }
@@ -842,7 +862,7 @@ export class VirtualTextView extends EventTarget {
             return;
         }
         // (no text on the clipboard: null, as a paste event's)
-        this._command('paste', text || null, { html: plain ? null : html || null, plain });
+        this._command('paste', text || null, { html: plain ? null : html || null, markdown: plain ? null : markdown, plain });
     }
 
     // ---- The rules of a delete, for a host that does its own --------------------------------------------------
@@ -2509,7 +2529,9 @@ export class VirtualTextView extends EventTarget {
         this._syncInput(); // (what the text area holds again: in screen reader mode, the text round the caret)
     }
 
-    _copyText() {
+    // What a copy of the selection puts on the clipboard, `{ text, html, markdown }` (null for none): the host's to say,
+    // the 'copy' command's `result` (its text, or those three), else the selection's text. Null with no selection.
+    _copied() {
         const selection = this.selection;
         if (!selection) return null;
         const event = new CustomEvent('editcommand', {
@@ -2517,17 +2539,30 @@ export class VirtualTextView extends EventTarget {
             detail: { command: 'copy', text: null, start: selection.start, end: selection.end, hasSelection: true, result: null },
         });
         this.dispatchEvent(event);
-        if (event.defaultPrevented && typeof event.detail.result === 'string') return event.detail.result;
-        return this.selectedText.replaceAll(SOFT_BREAK, '\n');
+        const result = event.defaultPrevented ? event.detail.result : null;
+        if (typeof result === 'string') return { text: result, html: null, markdown: null };
+        if (typeof result?.text === 'string') {
+            return { text: result.text, html: result.html ?? null, markdown: result.markdown ?? null };
+        }
+        return { text: this.selectedText.replaceAll(SOFT_BREAK, '\n'), html: null, markdown: null };
     }
 
-    // The text onto the clipboard (the view's `clipboard`, or the browser's asynchronous one): true once it is there.
-    // A clipboard there is none of, or that refuses (a page not allowed to write it), raises 'clipboardunavailable'.
-    async _writeClipboard(text) {
+    // A copy onto the clipboard (the view's `clipboard`, or the browser's asynchronous one): its text, and its HTML and
+    // its Markdown where it has them and the clipboard takes them (else its text alone); true once it is there. A
+    // clipboard there is none of, or that refuses (a page not allowed to write it), raises 'clipboardunavailable'.
+    async _writeClipboard(copied) {
         try {
             const clipboard = this.clipboard ?? navigator.clipboard;
             if (!clipboard?.writeText) throw new Error('No clipboard to write.');
-            await clipboard.writeText(text);
+            if ((copied.html || copied.markdown !== null) && clipboard.write && typeof ClipboardItem === 'function') {
+                try {
+                    await clipboard.write([clipboardItemOf(copied)]);
+                    return true;
+                } catch {
+                    // (formats this clipboard will not take: the text alone, below)
+                }
+            }
+            await clipboard.writeText(copied.text);
             return true;
         } catch {
             this.dispatchEvent(new Event('clipboardunavailable'));
@@ -2538,20 +2573,23 @@ export class VirtualTextView extends EventTarget {
     _onCopy(e, cut) {
         e.preventDefault();
         if (cut && this._readOnly) return;
-        const text = this._copyText();
-        if (text === null) return;
-        e.clipboardData?.setData('text/plain', text);
-        if (this.clipboard) this._writeClipboard(text);
-        if (cut) this._command('cut', text, { written: true });
+        const copied = this._copied();
+        if (copied === null) return;
+        e.clipboardData?.setData('text/plain', copied.text);
+        if (copied.html) e.clipboardData?.setData('text/html', copied.html);
+        if (copied.markdown !== null) e.clipboardData?.setData(MARKDOWN_TYPE, copied.markdown);
+        if (this.clipboard) this._writeClipboard(copied);
+        if (cut) this._command('cut', copied.text, { written: true });
     }
 
     _onPaste(e) {
         e.preventDefault();
         if (this._readOnly || !this.caret) return;
         // (a clipboard that holds no text -- a picture, a file -- gives '' for it: null says that there is none; and its
-        // HTML, for the host to make of it what it can)
+        // HTML and its Markdown, for the host to make of them what it can)
         const html = e.clipboardData?.getData('text/html') || null;
-        this._command('paste', e.clipboardData?.getData('text/plain') || null, { html, plain: false });
+        const markdown = e.clipboardData?.types.includes(MARKDOWN_TYPE) ? e.clipboardData.getData(MARKDOWN_TYPE) : null;
+        this._command('paste', e.clipboardData?.getData('text/plain') || null, { html, markdown, plain: false });
     }
 
     // ---- Mouse ----------------------------------------------------------------------------------------------------

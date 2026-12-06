@@ -100,6 +100,7 @@ of one). The options, all optional:
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
 | `selectionBar` | A small bar of formats (Bold, Italic, Link, Heading 2, Bullet list) above a selection made with the mouse (on). |
+| `copyMarkdown` | Copy puts the Markdown on the clipboard as its text (off: the text as it reads, its HTML for mail and Word, and its Markdown, which a paste in the editor takes). |
 
 What a page reads and calls:
 
@@ -129,6 +130,7 @@ What a page reads and calls:
 | `showParagraphTypes` | The gutter's paragraph types on or off (the toolbar's button beside #). |
 | `showOutline` | Collapsible headings on or off (yours to offer: the default toolbar has no button). |
 | `typewriterScrolling` | Typewriter scrolling on or off. |
+| `copyMarkdown` | Copy as the Markdown, or as the text reads (the default). |
 | `collapseAll()`, `expandAll()` | Fold every heading, or open them all. |
 | `paragraphNumber` | The caret's paragraph's number, as the gutter shows it: for a status bar. |
 | `theme`, `zoom` | Change the look, or the scale, at any time. |

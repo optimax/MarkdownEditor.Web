@@ -210,7 +210,9 @@ export class MarkdownEditor extends EventTarget {
      *   showOutline (headings that can be collapsed: the marks beside them there that fold what they head; false by
      *   default, the page's to offer), screenReader ('auto', the default, 'on' or 'off': `screenReader`),
      *   typewriterScrolling (the caret's line held at the middle as you type: `typewriterScrolling`; false by default),
-     *   selectionBar (a bar of formats beside a selection made with the mouse: `selectionBar`; true by default) }
+     *   selectionBar (a bar of formats beside a selection made with the mouse: `selectionBar`; true by default),
+     *   copyMarkdown (Copy puts the Markdown on the clipboard as its text, not the text as it reads: `copyMarkdown`;
+     *   false by default) }
      */
     constructor(target, options = {}) {
         super();
@@ -241,7 +243,9 @@ export class MarkdownEditor extends EventTarget {
         if (this.options.imageBase) this.imageBase = this.options.imageBase;
         this.controller = new MarkdownController(this.view, {
             markdown: this.options.markdown ?? '', revealSyntax: this.options.revealSyntax !== false,
-            revealUnfocused: this.options.revealUnfocused === true,
+            revealUnfocused: this.options.revealUnfocused === true, copyMarkdown: this.options.copyMarkdown === true,
+            // (where a copy's HTML reads relative pictures and links from: the pictures' own base, made whole)
+            copyBase: () => (this._imageBase ? new URL(this._imageBase, location.href).href : null),
         });
         this.raw = new RawMode(this.view, this.controller, new RawStyleProvider(this.styles));
         // (screen reader mode, 'auto': on while the main pointer is a fine one, a mouse's, and so as that changes)
@@ -635,6 +639,24 @@ export class MarkdownEditor extends EventTarget {
         this._finePointer?.removeEventListener?.('change', this._onPointerChange);
         this.view.destroy();
         this.root.remove();
+    }
+
+    // ---- A copy that reads right ----------------------------------------------------------------------------------------
+
+    /**
+     * Whether Copy and Cut put the Markdown on the clipboard as its text. Off by default: in the formatted view they put
+     * there the text as it reads ("**bold**" is "bold", a heading has no "#", a list item its bullet or number, a row's
+     * cells tabs between them), the same as HTML, which mail and Word take with its formatting, and the Markdown, which a
+     * paste in an editor takes, so that nothing is lost between documents (MaxPad's copy, its 7426d9d). On, the
+     * Markdown is the text, as for a page that hands what is copied to something that reads Markdown. The raw view
+     * copies the Markdown either way.
+     */
+    get copyMarkdown() {
+        return this.controller.copyMarkdown;
+    }
+
+    set copyMarkdown(on) {
+        this.controller.copyMarkdown = !!on;
     }
 
     // ---- The formatting bar beside a selection ------------------------------------------------------------------------

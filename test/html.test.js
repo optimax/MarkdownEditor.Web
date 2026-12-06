@@ -4,6 +4,7 @@
 import { test, equal } from './harness.js';
 import { htmlToMarkdown, markdownFromClipboard, markersOf, htmlFragment, DEFAULT_MARKERS } from '../src/markdown/html.js';
 import { parseMarkdown } from '../src/markdown/parser.js';
+import { readableText, readableHtml } from '../src/markdown/readable.js';
 
 // The clipboard's HTML as Windows has it, a header and the page round the fragment copied (Chrome gives a page the page
 // with its comments, and no header).
@@ -132,4 +133,49 @@ test('what would be syntax is escaped, and so is what would begin a block', () =
         'a\\*b\\_c \\[d\\] \\<e> 1 + 1 \\=\\= 2, C\\+\\+\n\n\\- not an item\n\n1\\. not one either\n\n\\# nor a heading');
     equal(htmlToMarkdown('<p>a<br>b<br></p><p><code>x`y</code></p>'), 'a\\\nb\n\n``x`y``');
     equal(htmlToMarkdown('<script>alert(1)</script><style>p{}</style><p>kept</p>'), 'kept');
+});
+
+// A copy that reads right (MaxPad's 7426d9d, its DocumentExport.ReadableTextOf and ClipboardHtmlOf): what Copy puts on the
+// clipboard beside the Markdown, the text as it reads and the same as HTML.
+const COPIED = [
+    '---', 'title: x', '---', '# Title', '',
+    'Some **bold**, `code` and a [link](https://example.com).', 'Next line\\', 'broken', '',
+    '- one', '- two', '  1. nested', '', '- [x] done', '', '> Quoted', '',
+    '```js', 'let a;', '```', '',
+    '| A | B |', '| :-- | --: |', '| 1 | 2 |', '',
+    '![pic](p.png)', '', '---', '', 'End',
+].join('\n');
+
+test('a copy\'s text as it reads: a paragraph a line, items after their bullets, cells between tabs, no front matter', () => {
+    equal(readableText(COPIED).split('\n'), [
+        'Title', 'Some bold, code and a link. Next line', 'broken', '• one', '• two', '1. nested', 'done',
+        'Quoted', 'let a;', 'A\tB', '1\t2', '', '', 'End',
+    ]);
+    equal(readableText('3) three\n4) four'), '3. three\n4. four', 'a number as MaxPad writes it');
+    equal(readableText('a ==b== ~c~'), 'a b c', 'MaxPad\'s marks');
+    equal(readableText('a ==b== ~c~', 'commonmark'), 'a ==b== ~c~', 'not in CommonMark, whose document says so');
+});
+
+test('a copy\'s HTML: headings, lists, quotes, code, tables, pictures and rules as their elements, for mail and Word', () => {
+    const cell = (tag, align, text) => `<${tag} style="border: 1px solid #999; padding: 2px 6px; text-align: ${align}">` +
+        `${text}</${tag}>`;
+    equal(readableHtml(COPIED), '<h1>Title</h1>' +
+        '<p>Some <strong>bold</strong>, <code>code</code> and a <a href="https://example.com">link</a>. Next line<br>' +
+        'broken</p><ul><li>one</li><li>two<ol><li>nested</li></ol></li>' +
+        '<li style="list-style-type: none"><input type="checkbox" disabled checked> done</li></ul>' +
+        '<blockquote style="border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px"><p>Quoted</p></blockquote>' +
+        '<pre><code>let a;</code></pre>' +
+        '<table style="border-collapse: collapse"><tr>' + cell('th', 'left', 'A') + cell('th', 'right', 'B') + '</tr>' +
+        '<tr>' + cell('td', 'left', '1') + cell('td', 'right', '2') + '</tr></table>' +
+        '<p><img src="p.png" alt="pic" style="max-width: 100%"></p><hr><p>End</p>');
+    equal(readableHtml('5. five\n\n   more\n6. six'), '<ol start="5"><li><p>five</p><p>more</p></li><li>six</li></ol>',
+        'a list that starts at 5; an item of two paragraphs');
+    equal(readableHtml('a ==b== ++c++ ~~d~~ ~e~ ^f^ *g* <br> & "q"'),
+        '<p>a <mark>b</mark> <u>c</u> <s>d</s> <sub>e</sub> <sup>f</sup> <em>g</em> &lt;br&gt; &amp; &quot;q&quot;</p>',
+        'formats as their elements; HTML written in the text is text, as the view shows it');
+    equal(readableHtml('![p](p.png) [l](doc.md "T")', { base: 'https://example.com/docs/' }),
+        '<p><img src="https://example.com/docs/p.png" alt="p" style="max-width: 100%"> ' +
+        '<a href="https://example.com/docs/doc.md" title="T">l</a></p>', 'relative addresses read from the base');
+    equal(htmlToMarkdown(readableHtml('## Title\n\nSome **bold** and a [link](https://example.com).\n\n- one\n- two')),
+        '## Title\n\nSome **bold** and a [link](<https://example.com>).\n\n- one\n- two', 'and read back as Markdown');
 });

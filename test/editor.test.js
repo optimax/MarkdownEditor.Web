@@ -793,18 +793,33 @@ test('a Mac\'s Cmd with the arrows, Backspace and Delete: the ends of the line a
     equal(editor.value, 'a', 'not on a Mac: a Backspace');
 });
 
-test('the clipboard\'s events: copy and cut give Markdown, paste reads it; in a table cell, read-only', async () => {
+test('the clipboard\'s events: copy and cut give the text as it reads, its HTML and its Markdown; paste reads the ' +
+    'Markdown; in a table cell, read-only', async () => {
     const original = 'Some **bold** text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |';
     const editor = makeEditor(original);
+    let data = null;
     const clip = (type, text = null) => {
-        const data = new DataTransfer();
+        data = new DataTransfer();
         if (text !== null) data.setData('text/plain', text);
         editor.view.input.dispatchEvent(new ClipboardEvent(type, { clipboardData: data, bubbles: true, cancelable: true }));
         return data.getData('text/plain');
     };
     editor.select(7, 11);
-    equal(clip('copy'), '**bold**', 'copy: the word in **bold** taken with its syntax');
-    equal([clip('cut'), editor.value.split('\n')[0]], ['**bold**', 'Some  text'], 'cut');
+    equal([clip('copy'), data.getData('text/html'), data.getData('text/markdown')], ['bold', '<p><strong>bold</strong></p>',
+        '**bold**'], 'copy: the word in **bold** as it reads, as HTML, and as Markdown, taken with its syntax');
+    equal([clip('cut'), data.getData('text/markdown'), editor.value.split('\n')[0]], ['bold', '**bold**', 'Some  text'], 'cut');
+    // (a paste of it: its Markdown, which the copy event's data keeps, or, where the clipboard gives back its text
+    // alone, the Markdown copied last that reads as that text)
+    const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    editor.view.input.dispatchEvent(paste);
+    equal(editor.value, original, 'pasted back: the Markdown');
+    editor.undo();
+    clip('paste', 'bold');
+    equal(editor.value, original, 'its text alone: the Markdown copied last');
+    editor.undo();
+    clip('paste', 'bolder');
+    equal(editor.value.split('\n')[0], 'Some bolder text', 'other text: the text');
+    editor.undo();
     editor.undo();
     editor.select(18);
     clip('paste', '\r\n\r\n## Pasted\r\n\r\n- item');
@@ -831,11 +846,48 @@ test('the clipboard\'s events: copy and cut give Markdown, paste reads it; in a 
     equal([editor.value, editor.selection, other], [original, { anchor: 7, caret: 11 }, 3], 'a paste with no text');
     editor.readOnly = true;
     editor.select(7, 11);
-    equal(clip('copy'), '**bold**', 'read-only: copy');
+    equal(clip('copy'), 'bold', 'read-only: copy');
     clip('cut');
     clip('paste', 'nope');
     equal(editor.value, original, 'read-only: no cut, no paste');
     editor.readOnly = false;
+    editor.copyMarkdown = true;
+    editor.select(7, 11);
+    equal([clip('copy'), data.types.includes('text/html')], ['**bold**', false], 'copyMarkdown: the Markdown as the text');
+});
+
+test('Copy and Cut from a page\'s menu: the text as it reads, its HTML and its Markdown; Paste the Markdown', async () => {
+    const editor = makeEditor('Some **bold** text');
+    let item = null, text = null;
+    const blobOf = async (type) => item[type]?.text();
+    editor.view.clipboard = {
+        write: async ([written]) => {
+            item = Object.fromEntries(await Promise.all(written.types.map(async (type) => [type, await written.getType(type)])));
+            text = null;
+        },
+        writeText: async (written) => {
+            item = null;
+            text = written;
+        },
+        read: async () => [{ types: Object.keys(item), getType: async (type) => item[type] }],
+        readText: async () => text ?? blobOf('text/plain'),
+    };
+    editor.select(5, 13);
+    equal(await editor.view.copy(), true, 'copied');
+    equal([await blobOf('text/plain'), await blobOf('text/html')], ['bold', '<p><strong>bold</strong></p>'],
+        'its text as it reads, and its HTML');
+    const own = ClipboardItem.supports?.('web text/markdown') ? '**bold**' : undefined;
+    equal(await blobOf('web text/markdown'), own, 'its Markdown, where the browser keeps a page\'s own format');
+    editor.select(18);
+    await editor.view.paste();
+    equal(editor.value, 'Some **bold** text**bold**', 'Paste: the Markdown');
+    editor.undo();
+    await editor.view.paste({ plain: true });
+    equal(editor.value, 'Some **bold** textbold', 'Paste as Plain Text: the text as it reads');
+    editor.undo();
+    editor.select(5, 13);
+    equal([await editor.view.cut(), editor.value, await blobOf('text/plain')], [true, 'Some  text', 'bold'], 'Cut');
+    editor.view.clipboard = null;
 });
 
 test('a paste of formatted text is Markdown in the document\'s marks; Paste as Plain Text and Ctrl+Shift+V its text',
