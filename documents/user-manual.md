@@ -1190,6 +1190,8 @@ The notes are numbered 1, 2, 3 in the order of their first references. A referen
 
 **Copied** (chapter 22), the references are their numbers, raised for mail and Word, and the notes go at the end, in the order of their numbers, after a line; as plain text, each note after its number (`1. `). A note nothing refers to stays where it is.
 
+**Listed:** WebMark's **View > Footnotes** lists the notes in the order of their numbers, each its number and its text; a click goes to the note's first reference, a double click to the note. (MaxMark's and MarkPad's pane is under the documents.)
+
 **Inserting one:** type `/footnote`, or use a page's command for it (WebMark's **Insert > Footnote**; `insertFootnote()`, chapter 29): a reference goes in at the caret, after a selection, labelled with the next number no note has, and its note, empty, at the end of the document, under the notes there or a blank line after the text; the caret goes there to type it. One step of Undo. Not in code. MaxMark and MarkPad have the same, on Ctrl+Alt+F, which the editor does not take: Ctrl and Alt is AltGr, and types a character on many keyboards.
 
 ## 18. Pictures

@@ -43,7 +43,7 @@ const SETTINGS_KEY = 'webmark-settings';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
-    sideWidth: 260, typewriter: false, wordCount: true, tasks: false, githubCallouts: false,
+    sideWidth: 260, typewriter: false, wordCount: true, tasks: false, githubCallouts: false, footnotes: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -932,6 +932,46 @@ function paneRow(text, detail, title, go) {
 
 // A task in the Tasks pane (MaxMark's View > Tasks): its box, which checks it or not and goes nowhere, and its text,
 // which a click goes to; its right-click menu, Hide Until.
+// MaxMark's View > Footnotes (its 8427343; the pane under its documents, here among the panes at the side): the notes
+// a reference cites, in the order of their numbers, each its number and its text; a click goes to its first
+// reference, a double click to the note itself (MaxMark's Go to Note).
+function footnoteRows(editor) {
+    const doc = editor.controller.state.doc;
+    const firsts = new Map();
+    const walk = (nodes) => {
+        for (const node of nodes ?? []) {
+            if (node.type === 'footnote_ref' && !firsts.has(node.label)) firsts.set(node.label, node.start);
+            else if (node.children) walk(node.children);
+        }
+    };
+    for (const leaf of doc.leaves) {
+        walk(leaf.inlines);
+        for (const row of leaf.rows ?? []) for (const cell of row.cells ?? []) walk(cell.inlines);
+    }
+    const notes = [...(doc.footnotes ?? new Map())].filter(([, note]) => note.number).sort(([, a], [, b]) => a.number - b.number);
+    return notes.map(([label, note]) => {
+        const leaves = [];
+        const collect = (block) => (block.children.length ? block.children.forEach(collect) : leaves.push(block));
+        note.children.forEach(collect);
+        const text = leaves.map((leaf) => doc.source.slice(doc.lines[leaf.firstLine].start, doc.lines[leaf.lastLine].end)
+            .replace(/^\[\^[^\]]+\]:[ \t]*/, '').trim()).join(' ');
+        const row = el('div', 'pane-row');
+        row.append(el('span', 'pane-detail', String(note.number) + '  '), el('span', null, text || '(empty)'));
+        row.title = 'Click: its first reference. Double click: the note.';
+        row.addEventListener('mousedown', (event) => event.preventDefault());
+        row.addEventListener('click', () => {
+            if (firsts.has(label)) editor.select(firsts.get(label));
+            editor.focus();
+        });
+        row.addEventListener('dblclick', () => {
+            const at = editor.controller.noteOffset(label);
+            if (at !== null) editor.select(at);
+            editor.focus();
+        });
+        return row;
+    });
+}
+
 function taskRow(task) {
     const editor = ed(), view = editor.view;
     const row = el('div', 'pane-row task-row' + (task.box.done ? ' done' : ''));
@@ -1011,7 +1051,7 @@ async function hideUntil(task) {
 function rebuildPanes() {
     const editor = ed(), view = editor.view, raw = editor.rawMode;
     const lists = { outline: $('outline-list'), links: $('links-list'), images: $('images-list'),
-        tasks: $('tasks-list') };
+        tasks: $('tasks-list'), footnotes: $('footnotes-list') };
     for (const list of Object.values(lists)) list.replaceChildren();
     headings = [];
     if (raw) {
@@ -1083,7 +1123,9 @@ function rebuildPanes() {
     for (const task of [...tasks.filter((task) => !task.box.done), ...tasks.filter((task) => task.box.done)]) {
         lists.tasks.append(taskRow(task));
     }
-    const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.', tasks: 'No tasks.' };
+    if (settings.footnotes) for (const row of footnoteRows(editor)) lists.footnotes.append(row);
+    const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.', tasks: 'No tasks.',
+        footnotes: 'No footnotes.' };
     for (const name of Object.keys(lists)) {
         if (settings[name] && !lists[name].firstChild) lists[name].append(el('div', 'pane-note', none[name]));
     }
@@ -1321,7 +1363,8 @@ function layoutWindow() {
     $('pane-links').hidden = !settings.links;
     $('pane-images').hidden = !settings.images;
     $('pane-tasks').hidden = !settings.tasks;
-    const side = settings.outline || settings.links || settings.images || settings.tasks;
+    $('pane-footnotes').hidden = !settings.footnotes;
+    const side = settings.outline || settings.links || settings.images || settings.tasks || settings.footnotes;
     $('side').hidden = $('splitter').hidden = !side;
     $('side').style.width = `${settings.sideWidth}px`;
 }
@@ -1537,6 +1580,7 @@ const MENUS = [
         switchOf('Link_s', 'links'),
         switchOf('Ima_ges', 'images'),
         switchOf('Tas_ks', 'tasks'),
+        switchOf('Foot_notes', 'footnotes'),
         '-',
         switchOf('Paragraph t_ypes', 'types'),
         switchOf('Paragraph _numbers', 'numbers'),

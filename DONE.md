@@ -1593,3 +1593,13 @@ Done on 2026-12-06, as MaxMark's `48ad6f7` (MarkPad's `fe83c31` the same). In Ma
 Where it differs from MaxMark: MaxMark finds the picture's file as it finds a note's, in the document's folder or the folders under it; a page reads it from `imageBase`, as any picture.
 
 Tests: projection (a picture at a width, at a size, at its own; a note no picture; none in GitHub's flavor). All suites pass with `?steps=150` (189). Not looked at in the browser with a real picture file. Tried in Chrome only.
+
+## [DONE] Footnotes, Part 2: Listed (MaxMark `8427343`)
+
+WebMark's View > Footnotes: a pane that lists the notes by their numbers and their text; a click goes to a note's first reference, Go to Note to the note. (MaxMark's pane sits under the documents.)
+
+Done on 2026-12-06, as MaxMark's `8427343` (MarkPad's `f19c2f1` and `d42dfff` the same). WebMark's View > Footnotes shows a pane that lists the notes a reference cites, in the order of their numbers, each its number and its text; a click goes to the note's first reference, a double click to the note itself (MaxMark's Go to Note).
+
+Where it differs from MaxMark: the pane is among WebMark's panes at the side, where MaxMark's goes under the documents (its new Bottom panel, which WebMark has not); Go to Note is a double click, where MaxMark's is on the pane's menu.
+
+Tests: none of the suites drives WebMark's panes. Tried in the browser pane: View > Footnotes listed two notes, 1 and 2, in their numbers' order. Tried in Chrome only.
