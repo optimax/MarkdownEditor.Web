@@ -49,10 +49,29 @@ export const goesSomewhere = ({ note, headings, block }) => note.length > 0 || h
 export function wikiLink(address) {
     const { note, headings, block } = wikiAddress(address);
     const heading = headings.at(-1) ?? null;
-    const file = note ? (/\.(md|markdown|txt|text)$/i.test(note) ? note : note + '.md') : '';
     const fragment = block ? '#^' + block : heading ? '#' + headingSlug(heading) : '';
-    const target = encodeURI(file).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/#/g, '%23') + fragment;
-    return { target, title: null, wiki: { note, heading, block }, headings };
+    return { target: noteFile(note) + fragment, title: null, wiki: { note, heading, block }, headings };
+}
+
+// The address of a note's file: its name with ".md" after it unless it ends as a Markdown file's, percent-encoded as a
+// link's address is; '' for this document.
+function noteFile(note) {
+    const file = !note || /\.(md|markdown|txt|text)$/i.test(note) ? note : note + '.md';
+    return encodeURI(file).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/#/g, '%23');
+}
+
+/**
+ * What an Obsidian link (`wiki`, `{ note, heading, block }`) is in a copy that reads right (MaxPad's
+ * `DocumentExport.ExportedAddress`, its dd39c30): a link to its note's file, the heading's slug after it, as a link to a
+ * heading of another document is (`Notes.md#plan`); a heading of this document by its slug alone (`#plan`). A block is
+ * the note's file alone, as no file has an anchor of a block. Null, its text alone, where it goes nowhere a file has: a
+ * block of this document, a heading with nothing to name it by.
+ */
+export function exportedAddress({ note, heading, block }) {
+    const slug = !block && heading ? headingSlug(heading) : '';
+    const anchor = slug ? '#' + slug : '';
+    if (!note) return anchor || null;
+    return noteFile(note) + anchor;
 }
 
 /**

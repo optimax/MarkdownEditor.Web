@@ -6,6 +6,7 @@
 import { parseMarkdown } from './parser.js';
 import { project, RUN_FORMAT, SOFT_BREAK } from './projection.js';
 import { calloutLook } from './callouts.js';
+import { exportedAddress } from './wikiLinks.js';
 
 /**
  * Markdown as it reads: the text the formatted view shows, without its marks, a paragraph a line; a list item after its
@@ -229,16 +230,21 @@ class HtmlWriter {
             if (link) html += '</a>';
             link = null;
         };
+        // (a link opened where the one open is another; an Obsidian link's address the one a copy has, none its text
+        // alone -- MaxPad's dd39c30)
+        const openLink = (target) => {
+            if (target === link) return;
+            close();
+            const href = !target ? null : target.wiki ? exportedAddress(target.wiki) : target.target;
+            if (href === null) return;
+            const title = target.title ? ` title="${escapeHtml(target.title)}"` : '';
+            html += `<a href="${escapeHtml(address(href, this.base))}"${title}>`;
+            link = target;
+        };
         for (const run of p.runs) {
             const image = run.image;
             if (run.before?.text) { // (an Obsidian link's " > ", in its link)
-                if (run.before.link !== link) {
-                    close();
-                    if (run.before.link) {
-                        html += `<a href="${escapeHtml(address(run.before.link.target, this.base))}">`;
-                        link = run.before.link;
-                    }
-                }
+                openLink(run.before.link);
                 html += escapeHtml(run.before.text);
             }
             if (run.note) { // (a footnote's reference: its number, raised)
@@ -250,15 +256,7 @@ class HtmlWriter {
             const shown = task && !image ? run.text.replace(/^[ \t]+/, '') : run.text;
             if (!image && !shown) continue;
             task = false;
-            const target = image ? image.link : run.link;
-            if (target !== link) {
-                close();
-                if (target) {
-                    const title = target.title ? ` title="${escapeHtml(target.title)}"` : '';
-                    html += `<a href="${escapeHtml(address(target.target, this.base))}"${title}>`;
-                    link = target;
-                }
-            }
+            openLink(image ? image.link : run.link);
             if (image) {
                 html += `<img src="${escapeHtml(address(image.src, this.base))}" alt="${escapeHtml(image.alt ?? '')}"` +
                     (image.title ? ` title="${escapeHtml(image.title)}"` : '') +

@@ -203,7 +203,15 @@ test('a copy\'s footnotes: the references their numbers, the notes at the end in
         '<li value="1"><p>Note b.</p></li><li value="2"><p>Note a.</p><p>More of a.</p></li></ol>');
 });
 
-test('a copy\'s Obsidian links: what they show, a link to the note\'s file (MaxPad\'s 13c3af3)', () => {
+test('a copy\'s Obsidian links: what they show, a link to the note\'s file (MaxPad\'s 13c3af3 and dd39c30)', () => {
     equal(readableText('See [[Notes#Plan]] and [[#Plan|the plan]].'), 'See Notes > Plan and the plan.');
     equal(readableHtml('See [[Notes#Plan]].'), '<p>See <a href="Notes.md#plan">Notes &gt; Plan</a>.</p>');
+    equal(readableHtml('[[#Plan|the plan]] [[Notes|n]] [[Notes#^sum]] [[#^sum]] [[#!!]]'),
+        '<p><a href="#plan">the plan</a> <a href="Notes.md">n</a> <a href="Notes.md">Notes &gt; ^sum</a> ^sum !!</p>',
+        'a heading of this document by its slug; a block its note\'s file alone; this document\'s block, and a ' +
+        'heading with no slug, their text alone');
+    equal(readableHtml('[[My Notes#Plan]]', { base: 'https://example.com/docs/' }),
+        '<p><a href="https://example.com/docs/My%20Notes.md#plan">My Notes &gt; Plan</a></p>', 'read from the base');
+    equal(readableHtml('a ![[p.png|300]]'), '<p>a <img src="p.png" alt="" width="300" style="max-width: 100%"></p>',
+        'an Obsidian picture at its size');
 });

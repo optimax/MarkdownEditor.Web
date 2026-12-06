@@ -1210,7 +1210,7 @@ The brackets, the `#` and what is not shown appear while the caret is in the lin
 
 **Ctrl+click** a link to a heading or a paragraph of the same document, `[[#Plan]]` or `[[#^summary]]`, to go there: to the heading of that name (in capitals or not, its punctuation aside), or to the paragraph that ends with `^summary`. A link to another note is the page's to follow: it is told the address of the note's file and Obsidian's names for the note, the heading and the block (chapter 33). WebMark goes to the tab of that name, `Notes.md` or `Notes`, and in it to the heading or the paragraph, and says so where no tab has that name; MaxMark and MarkPad open the note's file, found in the document's folder or in the folders under it. Hold Ctrl and rest the pointer on a link of the same document to see what it leads to (17.3).
 
-**Ctrl+K** in such a link shows its address as itself, `[[Notes#Plan]]`: give it another to make it a standard Markdown link of the text it shows, or none to leave that text. WebMark's **Copy Link Address** copies it as `[[Notes#Plan]]`, and its Links pane lists it as it shows. The editor itself writes standard Markdown links.
+**Ctrl+K** in such a link shows its address as itself, `[[Notes#Plan]]`: give it another to make it a standard Markdown link of the text it shows, or none to leave that text. WebMark's **Copy Link Address** copies it as `[[Notes#Plan]]`, and its Links pane lists it as it shows. The editor itself writes standard Markdown links. A copy (chapter 22) has such a link as a link to its note's file, `Notes.md#plan`.
 
 ## 18. Pictures
 
@@ -1402,6 +1402,8 @@ Some «**bold** and *italic*» text.
 puts on the clipboard `bold and italic`, the text as it reads, for Notepad or a form; the same formatted, for mail and Word, where it arrives with its bold and italic; and the Markdown, `**bold** and *italic*`, which this editor's paste takes first, so that pasting it into another document, or back into this one, keeps its formats. Selecting just the word in `**bold**` takes `**bold**`: a construct whose whole text is selected is copied with its syntax.
 
 As it reads, a heading has no `#`, a list item has its bullet (`•`) or its number (`2.`) before it, a table's cells have tabs between them, and a paragraph is a line. Pictures, a task's box, the front matter and the fences of a block of code are left out; a quote is its text. Formatted, the headings, lists, quotes, code, tables, links, pictures and rules are kept, a task with its box. (MaxMark's and MarkPad's copy, in their formatted view, is the same, in their Pro editions.)
+
+An Obsidian link (chapter 17.6) is copied as it shows, `Notes > Plan`, and formatted, as a link to its note's file, as MaxMark and MarkPad copy and export it: `[[Notes#Plan]]` to `Notes.md#plan`, `[[#Plan]]` to `#plan` in the same document, `[[Notes#^summary]]` to `Notes.md` (no file has a place of a block's), and `[[#^summary]]` as its text alone. An Obsidian picture, `![[cat.png|300]]`, is its picture at its size.
 
 Where the browser keeps no format of a page's own beside the text and the HTML, a paste in an editor of the same page still takes the Markdown, when the clipboard's text is the text last copied there. Pasted into an editor of another page, it is then the formatted text that is read back as Markdown (below).
 
