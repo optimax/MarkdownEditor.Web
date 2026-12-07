@@ -397,8 +397,10 @@ class Projector {
             firstLine: first, lastLine: last, listMarker, contentStart,
             itemLine: item && item.firstLine === first ? item : null,
         });
-        // (content that is nothing but syntax keeps its line: an empty heading)
-        if (!paragraph.runs.some((run) => run.owner === null)) paragraph.keepsLine = true;
+        // (content that is nothing but syntax keeps its line: an empty heading. A picture alone has its line, the
+        // picture's, and its syntax is hidden: kept at its size, a long address made the paragraph as tall as it would be
+        // wrapped -- found with WebMark's tour, 2026-12-06)
+        if (!paragraph.runs.some((run) => run.owner === null || run.image)) paragraph.keepsLine = true;
         return this.add(paragraph);
     }
 

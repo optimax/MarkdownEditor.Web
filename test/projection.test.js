@@ -30,6 +30,13 @@ test('blank lines: the first separates, each further one is an empty paragraph',
     equal(projected('\n\na'), ['', '', 'a']);
     equal(projected('> a\n>\n>'), ['⟦> ⟧a', '⟨>⟩']);
     equal(projected('-'), ['⟨-⟩']);
+    equal(projected('##'), ['⟨##⟩'], 'an empty heading keeps its line');
+    // (a picture alone has its line, the picture's: its syntax is hidden, not kept at its size, so that a long address
+    // makes the paragraph no taller -- found with WebMark's tour, 2026-12-06)
+    const long = `![a](data:image/svg+xml,${'x'.repeat(400)})`;
+    equal(projected(long), [`⟦!⟧⟦${long.slice(1)}⟧`], 'a picture alone: hidden');
+    equal(projected('<img src="y.png">'), ['⟦<⟧⟦img src="y.png">⟧'], 'an img element alone too');
+    equal(projected('- ![a](p.png)'), ['⟦- ⟧⟦!⟧⟦[a](p.png)⟧'], 'and in an item');
 });
 
 test('an img element alone is a picture at its size, in a line of text or as a block of one line (MaxPad\'s cases)', () => {

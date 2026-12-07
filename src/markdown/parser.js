@@ -943,9 +943,13 @@ const blockStarts = [
         return 2;
     },
     // a footnote's note (MaxPad's flavor, as Markdig reads one, its d18836f): "[^label]: " and its text, at the top
-    // level; its later lines indented by four spaces, its blocks a container's, as a list item's are
+    // level; its later lines indented by four spaces, its blocks a container's, as a list item's are. A line after a
+    // list of the document's that none of its items takes is at the top level too, though the list, which takes every
+    // line, is the container it reached: the note ends the list.
     (parser, container) => {
-        if (parser.indented || parser.flavor !== 'maxmark' || container.type !== 'document') return 0;
+        const topLevel = container.type === 'document' ||
+            (container.type === 'list' && container.parent?.type === 'document');
+        if (parser.indented || parser.flavor !== 'maxmark' || !topLevel) return 0;
         reFootnoteDefinition.lastIndex = parser.nextNonspace;
         const match = reFootnoteDefinition.exec(parser.line);
         if (!match) return 0;

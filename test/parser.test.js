@@ -278,6 +278,13 @@ test('footnotes: a note "[^label]: " and its indented lines, a reference to one,
         'a reference to a note there is none of is text');
     equal(parseMarkdown('---\nmarkdown: gfm\n---\nA[^a]\n\n[^a]: x').root.children.some((b) => b.type === 'footnote'),
         false, 'not in GitHub\'s flavor');
+    // (after a list, at the top level, a note too: the list's line is no item's, and the note ends the list, as Markdig
+    // reads it)
+    const types = (text) => parseMarkdown(text).root.children.map((block) => block.type);
+    equal(types('A[^n]\n\n- a\n- b\n\n[^n]: The note.'), ['paragraph', 'list', 'footnote'], 'after a list');
+    equal(types('A[^n]\n\n1. a\n\n\n[^n]: The note.'), ['paragraph', 'list', 'footnote'], 'after a numbered one');
+    equal([...parseMarkdown('A[^n]\n\n- a\n\n[^n]: The note.').footnotes.keys()], ['N'], 'the document\'s note');
+    equal(types('A[^n]\n\n- a\n\n  [^n]: x'), ['paragraph', 'list'], 'in an item: none (the top level\'s alone)');
 });
 
 test('comments: Obsidian\'s "%%...%%" in the text and as lines of their own, in MaxPad\'s flavor; HTML\'s in every one', () => {
