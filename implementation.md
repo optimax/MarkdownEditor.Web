@@ -32,8 +32,9 @@ MaxMark was called MaxPad until 2026-11-21, and the older documents and the comm
   and input methods are not tried yet: say so rather than assume.
 - Windows 11 is the development machine. `tools/serve.ps1` serves the folder at
   `http://localhost:8765/` with nothing but Windows PowerShell (ES modules are not loaded from
-  `file://` pages); `.claude/launch.json` starts it for Claude's browser. `run-test-editor.bat`
-  starts it and opens WebMark in the default browser, for the user.
+  `file://` pages); `.claude/launch.json` starts it for Claude's browser. `serve.bat`, at the
+  root, runs it in its window, for the user (the user, 2026-12-06: "create serve.bat in the root"), and
+  `run-test-editor.bat` starts it and opens WebMark in the default browser.
 
 - **Scripts are batch files** (the user, 2026-12-06: "don't make .ps1 files - make .bat"): a script or a tool made for the project is a `.bat`, its work done with what Windows has (`curl.exe`, `tar.exe`, `certutil.exe`), and where cmd cannot do it, with a PowerShell command it builds and runs (`powershell -NoProfile -Command`), as `run-test-editor.bat` does. `tools/serve.ps1`, a web server, was there before.
 - **The modules minified** (the user, 2026-12-06: "produce a minified `VirtualTextView.js` and install that in the editor example", of the minifier: "esbuild", and then: "minify all js files that make sense to minify"): `tools/minify.bat` minifies every module of `src/` into `dist/`, by the same name in the same folder, and each of WebMark's (`demo/webmark/`) beside it as `.min.js`, each with a source map, with esbuild; WebMark loads them in the modules' place (an import map in `demo/webmark.html`). Not the tests, which test the modules; and `src/emoji.js`, Unicode's names as data with their notice, is copied into `dist/` as it is. esbuild 0.28.2 (MIT) is a tool, not part of the editor: the script downloads its Windows program from npm's registry the first time, uses it only if it is the one the registry's integrity hash names, and keeps it in `tools/esbuild/`, which git ignores. Nothing of esbuild's is in what it makes. The files in `src/` stay what a page imports, as they are written, or `dist/` in their place; the minified copies are made from them and committed.
@@ -82,7 +83,7 @@ document back in its own line endings. Be especially careful when translating be
 
 # 6. Testing
 
-The tests run in the browser: start `tools/serve.ps1` (or the `markdown-editor-web` launch
+The tests run in the browser: start `serve.bat` (or `tools/serve.ps1`, or the `markdown-editor-web` launch
 configuration), then open `http://localhost:8765/test/index.html`.
 
 - `?suites=parser,commands` runs some of the suites; `?steps=150` makes the random test
@@ -209,7 +210,7 @@ Besides what `AGENTS.md`, section 1, asks for before changing source:
 
 # 14. After Each Task
 
-Before committing each task, run the tests (`tools/serve.ps1`, then `test/index.html`; with
+Before committing each task, run the tests (`serve.bat`, then `test/index.html`; with
 `?steps=150` too for a change to the parser, the projection, the commands or the controller):
 every test passes. There is nothing to build or publish (sections 6 and 11), but for the minified modules: after a change to a module of `src/` or `demo/webmark/`, run `tools/minify.bat`, commit what it makes with the change (the `minified` suite fails until then), and run the suites on them too (`?minified`).
 

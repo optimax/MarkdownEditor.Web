@@ -64,6 +64,7 @@ demo/                   the editor, the element in a form, TinyPad,
 test/                   a browser test runner and the tests
 tools/serve.ps1         a local web server for the demos and tests
 tools/minify.bat        the modules minified, with esbuild
+serve.bat               the server, in its window
 run-test-editor.bat     the server, and WebMark opened in the browser
 ```
 

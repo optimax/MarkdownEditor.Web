@@ -113,14 +113,15 @@ How the editor works inside, module by module, is in
 
 ## 2. Seeing it work
 
-On Windows, with nothing installed but PowerShell, run this in the repository's folder:
+On Windows, with nothing installed, run `serve.bat` in the repository's folder, or double-click it:
 
-```bash
-powershell -ExecutionPolicy Bypass -File tools/serve.ps1
+```bat
+serve.bat
 ```
 
 It serves the folder at `http://localhost:8765/`, an address that takes the browser to the
-demo, until you press Ctrl+C or Esc. `run-test-editor.bat`, in the same folder, does it in one
+demo, until you press Ctrl+C or Esc; `serve.bat 8800` serves it at another port. (It runs
+`tools/serve.ps1`, which needs nothing but Windows PowerShell.) `run-test-editor.bat`, in the same folder, does it in one
 step: it starts the server in its window (Ctrl+C or Esc stops it, and closes a window that the
 batch file opened) and opens WebMark, the example editor, in the default
 browser; where a server answers at the address already, it only opens the page.

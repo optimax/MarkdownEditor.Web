@@ -14,7 +14,8 @@ A WYSIWYG Markdown editor for web pages, as a plain JavaScript component: no fra
 
 ## Quick start
 
-Serve the folder (ES modules are not loaded from `file://` pages), then:
+Serve the folder (ES modules are not loaded from `file://` pages; on Windows, `serve.bat` does),
+then:
 
 ```html
 <div id="editor" style="height: 480px"></div>
