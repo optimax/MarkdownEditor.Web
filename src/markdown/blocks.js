@@ -20,6 +20,10 @@ const order = (selection) =>
 export function blockTypeAt(state, offset) {
     const p = state.paragraphAt(offset);
     if (!p) return 'paragraph';
+    // (front matter, which is drawn as a block of code is and is none: a type of its own, as MaxPad's and MarkPad's
+    // paragraph types tell it apart -- their "unknown" -- 2026-12-06, the user: "Front matter paragraphs appear as
+    // 'Code Block' in style dropdown")
+    if (isFrontMatter(p)) return 'front-matter';
     switch (p.kind) {
         case 'heading': return 'h' + p.block.level;
         case 'code': case 'fence': case 'fence-close': return 'code';
@@ -48,6 +52,9 @@ function itemHolding(block) {
 }
 
 const textParagraph = (p) => p.kind === 'paragraph' || p.kind === 'heading';
+
+// Whether a paragraph is of the document's front matter (its fences or its lines).
+const isFrontMatter = (p) => p.block?.type === 'front_matter';
 
 /**
  * Makes the paragraphs the selection touches (or the caret's) `type`; when they all are already, makes them paragraphs
@@ -543,6 +550,8 @@ function hardBreaksOf(nodes, out = []) {
 
 // A block of code round the paragraphs touched, or the fences of the block the caret is in taken away.
 function toggleCodeBlock(state, touched, caret) {
+    // (not in front matter, which a block of code's fences would break: nothing, as for a type that does not apply)
+    if (touched.some(isFrontMatter)) return null;
     const code = touched.find((p) => p.kind === 'code' || p.kind === 'fence' || p.kind === 'fence-close');
     if (code && code.block.fenced) {
         const block = code.block;

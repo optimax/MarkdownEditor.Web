@@ -1691,7 +1691,7 @@ editor.select(13);             // the caret at the end
 A selection made backward, from right to left, has its `anchor` after its `caret`.
 
 **`blockType`** is one of `'paragraph'`, `'h1'` to `'h6'`, `'bullet'`, `'number'`,
-`'task'`, `'quote'`, `'code'`, `'table'`, `'rule'`, `'html'`, `'blank'` (an empty
+`'task'`, `'quote'`, `'callout'`, `'code'`, `'table'`, `'rule'`, `'html'`, `'front-matter'` (the document's front matter, which looks like a block of code and is none: Code Block does nothing there), `'blank'` (an empty
 paragraph), and `'markdown'` in the raw view.
 
 **Unsaved changes.** Keep the `version` you saved:

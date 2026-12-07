@@ -1285,7 +1285,8 @@ const TYPES = [
     ['h5', 'Heading 5'], ['h6', 'Heading 6'], ['bullet', 'Bullet List'], ['number', 'Numbered List'], ['task', 'Task List'],
     ['quote', 'Quote'], ['callout', 'Callout'], ['code', 'Code Block'],
 ];
-const SHOWN_TYPES = [['table', 'Table'], ['rule', 'Horizontal Line'], ['html', 'HTML'], ['markdown', 'Raw Markdown']];
+const SHOWN_TYPES = [['table', 'Table'], ['rule', 'Horizontal Line'], ['html', 'HTML'], ['front-matter', 'Front Matter'],
+    ['markdown', 'Raw Markdown']];
 
 function setType(type) {
     const editor = ed(), current = editor.blockType;

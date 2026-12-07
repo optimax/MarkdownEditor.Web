@@ -806,3 +806,17 @@ test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart,
     }
     equal(new MarkdownState('- one\n\n\n- three').paragraphAt(7).kind, 'blank');
 });
+
+test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {
+    // (it was "Code Block" in WebMark's type box, and Ctrl+Shift+C put a code fence inside it -- 2026-12-06; MaxPad's and
+    // MarkPad's type is "unknown" for it)
+    const source = '---\ntitle: x\n---\n\n# H\n\n```\ncode\n```';
+    const state = new MarkdownState(source);
+    equal([0, 6, 15].map((at) => blockTypeAt(state, at)), ['front-matter', 'front-matter', 'front-matter'],
+        'its fences and its lines');
+    equal(blockTypeAt(state, source.indexOf('code')), 'code', 'a block of code is still one');
+    const set = (to) => (state, selection) => setBlockType(state, selection, to);
+    check(set('code'), '---\ntit¦le: x\n---\n\nText', null);
+    check(set('code'), '---\n«title: x\n---\n\nTe»xt', null); // (nor a selection from it)
+    check(set('bullet'), '---\ntit¦le: x\n---', null);
+});
