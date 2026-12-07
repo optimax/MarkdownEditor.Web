@@ -8,7 +8,8 @@
   :root { --bg: #f4f5f7; --panel: #ffffff; --ink: #1f2328; --line: #d0d7de; --muted: #57606a; }
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: var(--bg); color: var(--ink); }
-  header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px; background: var(--panel);
+  header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 8px 16px;
+    background: var(--panel);
     border-bottom: 1px solid var(--line); }
   header h1 { font-size: 15px; margin: 0 12px 0 0; }
   header .demos { margin-right: 6px; color: var(--muted); text-decoration: none; }
@@ -17,7 +18,7 @@
     color: var(--ink); cursor: pointer; }
   button:disabled { color: #a0a7b0; cursor: default; }
   #editor { flex: 1; margin: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-  footer { padding: 4px 16px 10px; color: var(--muted); font-size: 12px; }
+  footer { padding: 4px 16px 10px; color: var(--muted); font-size: 12px; text-align: center; }
 </style>
 </head>
 <body>
