@@ -1124,7 +1124,7 @@ headings: the outline marks, section 4.11; off by default, the page's to offer),
   | Ctrl+Shift+7, 8, 9 | numbered list, bullet list, task list |
   | Ctrl+- | bullet list, as Ctrl+Shift+8 |
   | Ctrl+Shift+Q, C, L | quote, code block, horizontal line (MaxPad's and MarkPad's keys) |
-  | Ctrl+Shift+R | the raw Markdown view on or off (`toggleRawMode`) |
+  | Ctrl+Shift+R, Shift+F12 | the raw Markdown view on or off (`toggleRawMode`; Shift+F12 is MaxPad's F12, which the browser keeps for its developer tools, with Shift: 2026-12-06, the user: "Make Shift+F12 toggle RAW mode") |
   | Alt+F10 | the focus to the toolbar (`focusToolbar`), as in the editors of the web |
   | Shift+Alt+F1 | screen reader mode on or off (`screenReader`), said through `announce` |
 
@@ -1399,7 +1399,7 @@ not of the time a key takes). Measure timings with the page in sight.
 - MaxPad's and MarkPad's outline panel, find and replace, stylesheet files (the raw view's too, section 9), spelling and export; code highlighting; drag and drop of text; pasting pictures; table commands beyond typing, Tab and Enter. (WebMark, the example page of section 11.1, has an outline pane and find and replace of its own, made of what the view gives a page; the editor itself has neither.)
 - A document whose line endings are a mixture is saved with its first kind.
 - An editor without the focus shows no syntax (MaxPad and MarkPad show it at the caret always; section 8).
-- The keys that a browser keeps are elsewhere (section 11); Ctrl+Shift+R switches the raw view both ways, MaxPad's and MarkPad's Ctrl+Shift+W being the browser's.
+- The keys that a browser keeps are elsewhere (section 11); Ctrl+Shift+R and Shift+F12 switch the raw view both ways, MaxPad's and MarkPad's Ctrl+Shift+W and F12 being the browser's (WebMark has Ctrl+Shift+E, MaxMark's, and Shift+F12).
 - Tried in Chrome only; Firefox, Safari, phone keyboards and input methods not yet.
 
 ------

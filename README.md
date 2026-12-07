@@ -173,7 +173,7 @@ new MarkdownEditor('#editor', {
 `<markdown-editor toolbar="undo redo | strong em">` picks the editor's items by name. A name
 that is no command is shown as a button that is off, so that a misspelt one is seen.
 
-**The raw Markdown view** (`rawMode`, the toolbar's last button, Ctrl+Shift+R) shows the Markdown itself in the editor, as plain text, and lets you edit it there, as MaxPad's and MarkPad's View > Raw Markdown: the caret stays where it was, looking changes nothing, and what you change there becomes the document when you leave the view, one undo bringing back the document as it was before. While it is on, `value` is the text it shows, and undo and redo go an edit at a time.
+**The raw Markdown view** (`rawMode`, the toolbar's last button, Ctrl+Shift+R or Shift+F12) shows the Markdown itself in the editor, as plain text, and lets you edit it there, as MaxPad's and MarkPad's View > Raw Markdown: the caret stays where it was, looking changes nothing, and what you change there becomes the document when you leave the view, one undo bringing back the document as it was before. While it is on, `value` is the text it shows, and undo and redo go an edit at a time.
 
 A theme object overrides any of `LIGHT_THEME`'s values: `fontFamily`, `fontSize`,
 `codeFontFamily`, `color`, `background`, `headingColor`, `linkColor`, `syntaxColor`,
@@ -220,7 +220,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+Shift+Q, C, L | Quote, code block, horizontal line |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+V, Ctrl+Shift+V | Paste (a web page's or Word's formatted text as Markdown, a spreadsheet's rows as a table), paste as plain text |
-| Ctrl+Shift+R | The raw Markdown view on or off |
+| Ctrl+Shift+R, Shift+F12 | The raw Markdown view on or off |
 | Alt+F10 | To the toolbar: Left and Right in it, Escape back |
 | Shift+Alt+F1 | Screen reader mode on or off |
 | Escape, then Tab | Out of the editor (Tab alone indents) |

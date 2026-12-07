@@ -1331,7 +1331,7 @@ const TOOLBAR = [
     },
     '|',
     {
-        text: 'MD', title: 'Raw Markdown (Ctrl+Shift+E; off: WYSIWYG)', run: () => ed().toggleRawMode(),
+        text: 'MD', title: 'Raw Markdown (Ctrl+Shift+E, Shift+F12; off: WYSIWYG)', run: () => ed().toggleRawMode(),
         pressed: () => ed().rawMode,
     },
     '|',
@@ -1637,7 +1637,9 @@ const MENUS = [
         }, { checked: () => settings.centered }),
         switchOf('Type_writer Scrolling', 'typewriter'),
         '-',
-        item('Raw _Markdown Toggle', () => ed().toggleRawMode(), { key: 'Ctrl+Shift+E', checked: () => ed().rawMode }),
+        // (and Shift+F12, MaxMark's F12, which the browser keeps for its developer tools: the user, 2026-12-06)
+        item('Raw _Markdown Toggle', () => ed().toggleRawMode(),
+            { key: 'Ctrl+Shift+E', alsoKey: 'Shift+F12', checked: () => ed().rawMode }),
         item('WYSIWYG _View', () => (ed().rawMode = false), { checked: () => !ed().rawMode }),
         item('Raw Markdown Vi_ew', () => (ed().rawMode = true), { checked: () => ed().rawMode }),
         '-',
@@ -1754,6 +1756,7 @@ for (const menu of MENUS) {
     walk(menu.items, (each) => {
         if (each.key) KEYS.set(each.key, each);
         else if (each.shown) each.key = each.shown;
+        if (each.alsoKey) KEYS.set(each.alsoKey, each); // (a second key of the page's, not shown in the menu)
     });
 }
 
@@ -1778,7 +1781,8 @@ async function keyboardShortcuts() {
     const rows = [];
     for (const menu of MENUS) {
         walk(menu.items, (each, path) => {
-            if (each.key) rows.push([each.key, [menu.label.replace('_', ''), ...path].join(' > ')]);
+            const keys = each.alsoKey ? `${each.key}, ${each.alsoKey}` : each.key;
+            if (keys) rows.push([keys, [menu.label.replace('_', ''), ...path].join(' > ')]);
         });
     }
     rows.push(

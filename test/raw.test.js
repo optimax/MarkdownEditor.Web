@@ -197,3 +197,19 @@ test('formatting does nothing in the source; setting the value leaves it', () =>
     ok(!editor.rawMode);
     equal(editor.value, '# New');
 });
+
+test('Shift+F12 switches the raw view on and off, as Ctrl+Shift+R does (MaxPad\'s F12, which the browser keeps)',
+    async () => {
+    const editor = makeEditor('Some **bold** text.');
+    editor.select(3);
+    const press = (key, modifiers) => editor.view.input.dispatchEvent(
+        new KeyboardEvent('keydown', { key, code: key, cancelable: true, ...modifiers }));
+    press('F12', { shiftKey: true });
+    ok(editor.rawMode, 'on');
+    press('F12', { shiftKey: true });
+    ok(!editor.rawMode, 'and off');
+    press('R', { code: 'KeyR', ctrlKey: true, shiftKey: true });
+    ok(editor.rawMode, 'Ctrl+Shift+R still');
+    editor.rawMode = false;
+    equal(editor.value, 'Some **bold** text.', 'nothing changed');
+});

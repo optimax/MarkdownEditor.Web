@@ -272,8 +272,8 @@ Open the demo (chapter 2) and try these.
    again.
 5. **A table.** Click the toolbar's table button. Type in the selected cell, press Tab to go
    to the next one, and Enter to add a row.
-6. **The Markdown itself.** Press Ctrl+Shift+R. The editor shows the Markdown as plain text,
-   which you can edit. Press Ctrl+Shift+R again to go back.
+6. **The Markdown itself.** Press Ctrl+Shift+R (or Shift+F12). The editor shows the Markdown as plain text,
+   which you can edit. Press it again to go back.
 7. **Undo.** Press Ctrl+Z a few times: each step comes back, all the way to the document you
    began with. Ctrl+Y redoes.
 
@@ -402,7 +402,7 @@ and buttons of its own (the demo adds three): chapter 31.
 | Paragraph marks | ¶ at the end of each paragraph, ↵ at each line break | |
 | Paragraph numbers | Each paragraph's number, left of the text | |
 | Paragraph types | Each paragraph's type (Heading 2, Bullet...), left of the text | |
-| Markdown source | The raw Markdown view on and off (chapter 23) | Ctrl+Shift+R |
+| Markdown source | The raw Markdown view on and off (chapter 23) | Ctrl+Shift+R, Shift+F12 |
 | Zoom out, Zoom in | 10% smaller or larger | Ctrl and the mouse wheel |
 | The zoom (100%) | Says the zoom; a click puts it back at 100% | |
 
@@ -1444,7 +1444,7 @@ selects nothing of the document: use Ctrl+A.)
 
 ## 23. The raw Markdown view
 
-Ctrl+Shift+R, or the toolbar's Markdown source button, shows the document as the Markdown
+Ctrl+Shift+R or Shift+F12, or the toolbar's Markdown source button, shows the document as the Markdown
 it is: plain text in the code font, every `#`, `*` and `|` in sight. Press it again to go
 back to the formatted view.
 
@@ -1574,10 +1574,10 @@ on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
 | On a Mac: Cmd+Backspace, Cmd+Delete | Delete to the start or the end of the line |
 | Alt+F10 | To the toolbar (Escape comes back) |
 | Shift+Alt+F1 | Screen reader mode on or off (chapter 8) |
-| Ctrl+Shift+R | The raw Markdown view on or off |
+| Ctrl+Shift+R, Shift+F12 | The raw Markdown view on or off |
 | Ctrl and the mouse wheel | Zoom |
 
-**Why these keys.** They are MaxPad's and MarkPad's, the Windows editors this one follows, except where a browser keeps a key for itself: Ctrl+Shift+T, Ctrl+\[ and Ctrl+\] are the browser's, so the lists are on the keys Google Docs uses (Ctrl+Shift+7, 8 and 9). The editor takes Ctrl+Shift+R while it has the focus, so the browser does not reload the page, and Ctrl+Shift+C, the browser's key to open its developer tools on an element (F12 opens them still).
+**Why these keys.** They are MaxPad's and MarkPad's, the Windows editors this one follows, except where a browser keeps a key for itself: Ctrl+Shift+T, Ctrl+\[ and Ctrl+\] are the browser's, so the lists are on the keys Google Docs uses (Ctrl+Shift+7, 8 and 9). The editor takes Ctrl+Shift+R while it has the focus, so the browser does not reload the page, and Ctrl+Shift+C, the browser's key to open its developer tools on an element (F12 opens them still). MaxMark and MarkPad switch the raw view with F12 too, which the browser keeps: here it is Shift+F12.
 
 **In Firefox, Ctrl+Shift+Q quits the browser** (it asks first). It is Firefox's own key and a
 page is not given it: make a quote with the toolbar's button there.

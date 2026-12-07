@@ -108,7 +108,7 @@ const LABELS = {
     bullet: 'Bullet list (Ctrl+Shift+8, Ctrl+-)', number: 'Numbered list (Ctrl+Shift+7)', task: 'Task list (Ctrl+Shift+9)',
     codeblock: 'Code block (Ctrl+Shift+C)', link: 'Link (Ctrl+K)', image: 'Picture', table: 'Table',
     rule: 'Horizontal line (Ctrl+Shift+L)', marks: 'Paragraph marks', block: 'Paragraph or heading (Ctrl+0 to Ctrl+6)',
-    raw: 'Markdown source (Ctrl+Shift+R)', numbers: 'Paragraph numbers', types: 'Paragraph types',
+    raw: 'Markdown source (Ctrl+Shift+R, Shift+F12)', numbers: 'Paragraph numbers', types: 'Paragraph types',
     outline: 'Outline marks (fold what a heading heads)', zoomout: 'Zoom out', zoomin: 'Zoom in',
     zoom: 'Zoom (click for 100%; Ctrl+wheel zooms too)',
 };
@@ -154,7 +154,7 @@ const SLASH_COMMANDS = [
     { label: 'Superscript', marks: 'sup', run: (editor) => editor.toggleInline('sup') },
     { label: 'Link', also: 'hyperlink', detail: 'Ctrl+K', run: (editor) => editor.promptLink(), later: true },
     { label: 'Footnote', also: 'note', marks: 'footnote', run: (editor) => editor.insertFootnote() },
-    { label: 'Raw Markdown', also: 'source', detail: 'Ctrl+Shift+R', run: (editor) => editor.toggleRawMode() },
+    { label: 'Raw Markdown', also: 'source', detail: 'Ctrl+Shift+R, Shift+F12', run: (editor) => editor.toggleRawMode() },
     { label: 'Paragraph Marks', run: (editor) => void (editor.showFormattingMarks = !editor.showFormattingMarks) },
     { label: 'Paragraph Numbers', run: (editor) => void (editor.showParagraphNumbers = !editor.showParagraphNumbers) },
     { label: 'Paragraph Types', run: (editor) => void (editor.showParagraphTypes = !editor.showParagraphTypes) },
@@ -1159,6 +1159,9 @@ export class MarkdownEditor extends EventTarget {
             return true;
         };
         keys.set('Ctrl+Shift+R', run(() => this.toggleRawMode()));
+        // (MaxPad's F12, with Shift: F12 is the browser's, its developer tools -- the user, 2026-12-06: "Make Shift+F12
+        // toggle RAW mode")
+        keys.set('Shift+F12', run(() => this.toggleRawMode()));
         keys.set('Ctrl+Z', run(() => this.undo()));
         keys.set('Ctrl+Y', run(() => this.redo()));
         keys.set('Ctrl+Shift+Z', run(() => this.redo()));
