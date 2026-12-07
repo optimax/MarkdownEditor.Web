@@ -62,13 +62,14 @@ of the demos' page.
 
 The pages:
 
-- <http://localhost:8765/demo/index.html>: the demos' page, a card for each demo.
-- <http://localhost:8765/demo/editor.html>: the editor, with its toolbar and three buttons of
+- <http://localhost:8765/demo/index.html>: the demos' page, a tile for each demo, from the
+  least to the most.
+- <http://localhost:8765/demo/tinypad.html>: TinyPad, the bare minimum: the tutorial's small
+  word processor on the bare `VirtualTextView`, with no Markdown.
+- <http://localhost:8765/demo/element.html>: Form Field, `<markdown-editor>` in a form.
+- <http://localhost:8765/demo/editor.html>: The Editor, with its toolbar and three buttons of
   the page's own in it: collapsible headings, a dark theme and read-only mode.
-- <http://localhost:8765/demo/element.html>: `<markdown-editor>` in a form.
-- <http://localhost:8765/demo/tinypad.html>: TinyPad, the tutorial's small word processor,
-  on the bare `VirtualTextView`.
-- <http://localhost:8765/demo/webmark.html>: WebMark, an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved.
+- <http://localhost:8765/demo/webmark.html>: WebMark, the most of them: an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved. It opens on a tour of what it does, with paragraph numbers and types, collapsible headings and its panes shown.
 - <http://localhost:8765/test/index.html>: the tests (add `?steps=150` for a longer random
   run, or `?suites=parser,commands` for some of them).
 

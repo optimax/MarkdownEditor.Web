@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="72" viewBox="0 0 320 72">
+  <rect width="320" height="72" rx="12" fill="#005fb8"/>
+  <text x="160" y="45" font-family="Segoe UI, system-ui, sans-serif" font-size="24" fill="#ffffff"
+    text-anchor="middle">MarkdownEditor.Web</text>
+</svg>

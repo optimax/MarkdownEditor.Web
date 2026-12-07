@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MarkdownEditor.Web demos</title>
 <!-- The demos' page (the user, 2026-12-06: "Put a menu of links to the three demos (editor, tinypad, webmark) in
-     index.html - this will be the demo landing page. Make it pretty."): a card for each demo, with a small drawing of
-     its window, and the others below. demo.bat serves the folder and opens it. -->
+     index.html - this will be the demo landing page. Make it pretty."; then "Provide a better gradation that
+     illustrates the growing capabilities of the editors, from TinyPad, to The Editor, to WebMark", with "the fourth
+     tile, to appear right after TinyPad, called Form Field and opening the element.html example"): a tile for each
+     demo, from the least to the most, each with its step, what it does, and a small drawing of its window. demo.bat
+     serves the folder and opens it. -->
 <style>
   :root {
     --page: #f4f6f9; --page-glow: #dfe9f7; --card: #ffffff; --ink: #1b1f24; --quiet: #5b6470; --line: #dde2e8;
-    --accent: #005fb8; --accent-soft: #e3eefa; --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 18px rgba(16, 24, 40, 0.07);
+    --accent: #005fb8; --accent-soft: #e3eefa; --check: #1a7f37;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 18px rgba(16, 24, 40, 0.07);
     --lift: 0 2px 4px rgba(16, 24, 40, 0.08), 0 16px 36px rgba(16, 24, 40, 0.14);
     --screen: #ffffff; --bar: #eef1f5; --stroke: #c9d1db; --text-line: #d5dbe3; --heading-line: #8aa4c2;
     color-scheme: light;
@@ -18,7 +22,8 @@
   @media (prefers-color-scheme: dark) {
     :root {
       --page: #15171b; --page-glow: #1c2633; --card: #1f2227; --ink: #e8eaed; --quiet: #a2a9b3; --line: #30353c;
-      --accent: #6cb8ff; --accent-soft: #1d3247; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
+      --accent: #6cb8ff; --accent-soft: #1d3247; --check: #57c27a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
       --lift: 0 2px 4px rgba(0, 0, 0, 0.45), 0 16px 36px rgba(0, 0, 0, 0.45);
       --screen: #282c32; --bar: #30353c; --stroke: #444a53; --text-line: #3f454e; --heading-line: #5d7fa3;
       color-scheme: dark;
@@ -29,69 +34,112 @@
   body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink);
     font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
     background: radial-gradient(1200px 520px at 50% -140px, var(--page-glow), transparent 70%), var(--page); }
-  main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 64px 24px 32px; }
+  main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 56px 24px 32px; }
 
   /* The title */
-  .hero { text-align: center; margin-bottom: 44px; }
+  .hero { text-align: center; margin-bottom: 40px; }
   .mark { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border-radius: 14px;
     background: var(--accent); color: #fff; font: 700 20px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: -0.5px;
     box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent); }
   @media (prefers-color-scheme: dark) { .mark { color: #0d1a27; } }
   h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.02em; }
-  .tagline { max-width: 620px; margin: 0 auto; color: var(--quiet); font-size: 17px; }
+  .tagline { max-width: 640px; margin: 0 auto; color: var(--quiet); font-size: 17px; }
+
+  /* From the least to the most */
+  .scale { display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 26px auto 0; color: var(--quiet);
+    font-size: 13px; }
+  .scale b { flex: 1; height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, transparent), var(--accent)); }
 
   /* The demos */
-  .demos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin: 0;
-    padding: 0; list-style: none; }
+  .demos { display: grid; grid-template-columns: 1fr; gap: 20px; margin: 0; padding: 0; list-style: none; }
+  @media (min-width: 640px) { .demos { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1120px) { .demos { grid-template-columns: repeat(4, 1fr); } }
   .card { display: flex; flex-direction: column; height: 100%; padding: 16px 16px 20px; border: 1px solid var(--line);
     border-radius: 16px; background: var(--card); color: inherit; text-decoration: none; box-shadow: var(--shadow);
     transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease; }
   .card:hover { transform: translateY(-3px); box-shadow: var(--lift);
     border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
   .card:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; }
-  .card h2 { margin: 18px 4px 6px; font-size: 19px; }
-  .card p { flex: 1; margin: 0 4px 16px; color: var(--quiet); font-size: 14px; }
+  .step { display: flex; align-items: center; gap: 10px; margin: 16px 4px 4px; color: var(--quiet); font-size: 12px;
+    font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .step span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+  .meter { display: flex; gap: 3px; margin-left: auto; }
+  .meter i { width: 14px; height: 6px; border-radius: 3px; background: var(--line); }
+  .meter i.on { background: var(--accent); }
+  .card h2 { margin: 6px 4px 6px; font-size: 19px; }
+  .card p { margin: 0 4px 12px; color: var(--quiet); font-size: 14px; }
+  .card p code { font: 12.5px Consolas, ui-monospace, monospace; }
+  .card ul { flex: 1; margin: 0 4px 16px; padding: 0; list-style: none; font-size: 13.5px; }
+  .card li { position: relative; padding-left: 20px; margin-bottom: 4px; }
+  .card li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 8px; height: 4px;
+    border-left: 2px solid var(--check); border-bottom: 2px solid var(--check); transform: rotate(-45deg); }
   .open { margin: 0 4px; color: var(--accent); font-weight: 600; font-size: 14px; }
   .open::after { content: "\2192"; display: inline-block; margin-left: 6px; transition: transform 160ms ease; }
   .card:hover .open::after { transform: translateX(4px); }
 
-  /* A demo's window, drawn small: bars, panes and lines of text */
-  .shot { display: flex; flex-direction: column; height: 168px; overflow: hidden; border: 1px solid var(--stroke);
+  /* A demo's window, drawn small: bars, fields, panes and lines of text */
+  .shot { display: flex; flex-direction: column; height: 172px; overflow: hidden; border: 1px solid var(--stroke);
     border-radius: 10px; background: var(--screen); }
-  .titlebar { display: flex; gap: 5px; align-items: center; height: 20px; padding: 0 8px; background: var(--bar);
-    border-bottom: 1px solid var(--stroke); }
+  .shot.dark { --screen: #23262b; --bar: #2c3036; --stroke: #3f454e; --text-line: #434a54; --heading-line: #5d86b3;
+    --quiet: #8b939e; }
+  .titlebar { display: flex; gap: 5px; align-items: center; flex: none; height: 18px; padding: 0 8px;
+    background: var(--bar); border-bottom: 1px solid var(--stroke); }
   .titlebar i { width: 7px; height: 7px; border-radius: 50%; background: var(--stroke); }
-  .tools { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--stroke); }
-  .tools i { width: 12px; height: 9px; border-radius: 2px; background: var(--text-line); }
+  .tools { display: flex; flex: none; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--stroke); }
+  .tools i { width: 11px; height: 9px; border-radius: 2px; background: var(--text-line); }
   .tools i.on { background: var(--accent); opacity: 0.75; }
-  .tools i.wide { width: 34px; }
-  .tools i.gap { margin-left: 6px; }
-  .menu { display: flex; gap: 8px; padding: 5px 8px 3px; }
-  .menu i { width: 16px; height: 5px; border-radius: 2px; background: var(--text-line); }
-  .tabs { display: flex; gap: 3px; padding: 0 8px; border-bottom: 1px solid var(--stroke); }
-  .tabs i { width: 40px; height: 9px; border: 1px solid var(--stroke); border-bottom: 0; border-radius: 3px 3px 0 0; }
+  .tools i.wide { width: 28px; }
+  .tools i.gap { margin-left: 5px; }
+  .menu { display: flex; flex: none; gap: 7px; padding: 5px 8px 3px; }
+  .menu i { width: 15px; height: 5px; border-radius: 2px; background: var(--text-line); }
+  .tabs { display: flex; flex: none; gap: 3px; padding: 4px 8px 0; border-bottom: 1px solid var(--stroke); }
+  .tabs i { width: 34px; height: 9px; border: 1px solid var(--stroke); border-bottom: 0; border-radius: 3px 3px 0 0; }
   .tabs i.on { background: var(--screen); border-color: var(--accent); }
   .body { display: flex; flex: 1; min-height: 0; }
-  .pane { width: 32%; padding: 8px; border-right: 1px solid var(--stroke); background: var(--bar); }
-  .pane i { display: block; height: 5px; margin: 0 0 6px; border-radius: 2px; background: var(--text-line); }
+  .pane { width: 30%; padding: 8px 6px; border-right: 1px solid var(--stroke); background: var(--bar); }
+  .pane i { display: block; height: 4px; margin: 0 0 5px; border-radius: 2px; background: var(--text-line); }
   .pane i.on { background: var(--accent); opacity: 0.6; }
-  .text { flex: 1; padding: 10px 14px; }
-  .text.page { margin: 8px 18px 0; border: 1px solid var(--stroke); border-bottom: 0; border-radius: 4px 4px 0 0; }
+  .pane hr { margin: 7px 0; border: 0; border-top: 1px solid var(--stroke); }
+  .gutter { width: 16px; padding: 10px 3px 0 0; text-align: right; font: 7px/13px Consolas, monospace;
+    color: var(--quiet); }
+  .text { flex: 1; padding: 10px 12px; }
+  .text.page { margin: 8px 14px 0; border: 1px solid var(--stroke); border-bottom: 0; border-radius: 4px 4px 0 0; }
   .text i { display: block; height: 6px; margin: 0 0 7px; border-radius: 3px; background: var(--text-line); }
-  .text i.h { width: 55%; height: 10px; margin-bottom: 10px; background: var(--heading-line); }
+  .text i.h { width: 55%; height: 9px; margin-bottom: 9px; background: var(--heading-line); }
   .text i.b { position: relative; margin-left: 10px; }
   .text i.b::before { content: ""; position: absolute; left: -9px; top: 1px; width: 4px; height: 4px; border-radius: 50%;
     background: var(--quiet); }
+  .text i.fold { position: relative; }
+  .text i.fold::before { content: ""; position: absolute; left: -10px; top: 0; width: 4px; height: 4px;
+    border-right: 1.5px solid var(--quiet); border-bottom: 1.5px solid var(--quiet); transform: rotate(45deg); }
   .text i.bold { background: var(--quiet); opacity: 0.55; }
+  .text i.callout { height: 16px; border-left: 3px solid #00bfbc; border-radius: 2px;
+    background: color-mix(in srgb, #00bfbc 14%, transparent); }
+  .inline { display: flex; gap: 4px; }
+  .inline i { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 2px; }
+  .grid i { height: 7px; margin: 0; border-radius: 1px; }
   .text i.caret { display: inline-block; width: 2px; height: 11px; margin: 0; border-radius: 0; background: var(--accent);
     vertical-align: middle; animation: blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
+  /* (the form field's page: a field, the editor in a frame, a button) */
+  .form { flex: 1; padding: 10px 12px; }
+  .form .label { width: 26%; height: 5px; margin-bottom: 4px; border-radius: 2px; background: var(--quiet); opacity: 0.5; }
+  .form .field { height: 13px; margin-bottom: 9px; border: 1px solid var(--stroke); border-radius: 3px; }
+  .form .editor { display: flex; flex-direction: column; height: 74px; margin-bottom: 9px; border: 1px solid var(--stroke);
+    border-radius: 3px; }
+  .form .editor .tools { padding: 4px 6px; }
+  .form .editor .tools i { width: 8px; height: 6px; }
+  .form .editor .text { padding: 6px 8px; }
+  .form .editor .text i { height: 5px; margin-bottom: 5px; }
+  .form .button { width: 30%; height: 12px; border-radius: 3px; background: var(--accent); opacity: 0.8; }
 
   /* The others */
-  .more { margin-top: 40px; text-align: center; color: var(--quiet); font-size: 14px; }
+  .more { margin-top: 36px; text-align: center; color: var(--quiet); font-size: 14px; }
   .more a { color: var(--accent); text-decoration: none; }
   .more a:hover { text-decoration: underline; }
-  .more span { margin: 0 10px; opacity: 0.6; }
   footer { padding: 24px; text-align: center; color: var(--quiet); font-size: 13px; }
   footer code { font: 12px Consolas, ui-monospace, monospace; padding: 1px 5px; border-radius: 4px;
     background: var(--accent-soft); }
@@ -109,6 +157,7 @@
     <h1>MarkdownEditor.Web</h1>
     <p class="tagline">A WYSIWYG Markdown editor for web pages, as a plain JavaScript component. You edit formatted text,
       and the document stays Markdown.</p>
+    <div class="scale" aria-hidden="true">The bare minimum <b></b> A whole editor</div>
   </header>
 
   <ul class="demos">
@@ -116,85 +165,142 @@
       <a class="card" href="tinypad.html">
         <div class="shot" aria-hidden="true">
           <div class="titlebar"><i></i><i></i><i></i></div>
-          <div class="tools"><i class="wide"></i><i class="wide"></i><i class="gap on"></i><i></i><i></i><i class="gap"></i>
-            <i></i></div>
+          <div class="tools"><i class="wide"></i><i class="wide"></i><i class="gap on"></i><i></i><i class="gap wide"></i>
+            <i class="wide"></i></div>
           <div class="body">
             <div class="text">
-              <i style="width: 88%"></i>
-              <i style="width: 30%; display: inline-block" class="bold"></i>
-              <i style="width: 52%; display: inline-block; margin-left: 4px"></i>
-              <i style="width: 95%"></i>
-              <i style="width: 70%"></i>
-              <i style="width: 82%"></i>
+              <i class="h" style="width: 48%"></i>
+              <div class="inline"><i style="width: 22%" class="bold"></i><i style="width: 60%"></i></div>
+              <i style="width: 90%"></i>
+              <i style="width: 66%; display: inline-block"></i> <i class="caret"></i>
             </div>
           </div>
         </div>
+        <div class="step"><span>1</span> The bare minimum
+          <div class="meter"><i class="on"></i><i></i><i></i><i></i></div></div>
         <h2>TinyPad</h2>
-        <p>The editor, used on its own as a small word processor: styles, bold and italic,
-          undo and redo, and the editing surface.</p>
+        <p>The editor's editing surface, used on its own as a small word processor, with no Markdown at all.</p>
+        <ul>
+          <li>Typing, selecting and the clipboard</li>
+          <li>Undo and redo</li>
+          <li>Bold, italic and a heading</li>
+        </ul>
         <span class="open">Open TinyPad</span>
       </a>
-    </li>  
-  
+    </li>
+    <li>
+      <a class="card" href="element.html">
+        <div class="shot" aria-hidden="true">
+          <div class="titlebar"><i></i><i></i><i></i></div>
+          <div class="form">
+            <div class="label"></div>
+            <div class="field"></div>
+            <div class="label" style="width: 20%"></div>
+            <div class="editor">
+              <div class="tools"><i></i><i></i><i class="on"></i><i></i><i class="gap"></i><i></i><i></i></div>
+              <div class="text">
+                <i class="h" style="height: 7px; margin-bottom: 6px"></i>
+                <i class="b" style="width: 50%"></i>
+                <i class="b" style="width: 62%"></i>
+              </div>
+            </div>
+            <div class="button"></div>
+          </div>
+        </div>
+        <div class="step"><span>2</span> In a form
+          <div class="meter"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+        <h2>Form Field</h2>
+        <p>The Markdown editor as a field of a form, <code>&lt;markdown-editor&gt;</code>, submitted as Markdown like a
+          textarea.</p>
+        <ul>
+          <li>Formatted text, kept as Markdown</li>
+          <li>Headings, lists, quotes and tasks</li>
+          <li>The syntax shown at the caret</li>
+          <li>Submitted with its form</li>
+        </ul>
+        <span class="open">Open the form</span>
+      </a>
+    </li>
     <li>
       <a class="card" href="editor.html">
         <div class="shot" aria-hidden="true">
           <div class="titlebar"><i></i><i></i><i></i></div>
-          <div class="tools"><i></i><i></i><i class="wide"></i><i class="on gap"></i><i></i><i></i><i class="gap"></i><i></i>
-            <i></i><i class="gap"></i><i></i></div>
+          <div class="tools"><i></i><i></i><i class="wide"></i><i class="on gap"></i><i></i><i></i><i></i><i class="gap"></i>
+            <i></i><i></i><i class="gap"></i><i></i><i></i><i class="gap"></i><i></i></div>
           <div class="body">
             <div class="text page">
               <i class="h"></i>
               <i style="width: 92%"></i>
-              <i style="width: 78%"></i>
               <i class="b" style="width: 52%"></i>
               <i class="b" style="width: 64%"></i>
-              <i style="width: 40%; display: inline-block"></i> <i class="caret"></i>
+              <div class="grid"><i class="bold"></i><i class="bold"></i><i class="bold"></i><i></i><i></i><i></i></div>
             </div>
           </div>
         </div>
+        <div class="step"><span>3</span> A page's editor
+          <div class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
         <h2>The Editor</h2>
-        <p>The component with its whole toolbar: formats, lists, tables, links, the raw Markdown view, paragraph numbers,
-          collapsible headings, a dark theme and read-only.</p>
+        <p>The component with its whole toolbar, on a page of its own, as a page would build it in.</p>
+        <ul>
+          <li>Every format and paragraph type</li>
+          <li>Tables, code blocks, links and pictures</li>
+          <li>The raw Markdown view</li>
+          <li>Collapsible headings</li>
+          <li>A dark theme and read-only</li>
+        </ul>
         <span class="open">Open the editor</span>
       </a>
     </li>
-   
     <li>
       <a class="card" href="webmark.html">
-        <div class="shot" aria-hidden="true">
-          <div class="menu"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="tools"><i></i><i></i><i></i><i class="gap wide"></i><i class="gap on"></i><i></i><i></i></div>
+        <div class="shot dark" aria-hidden="true">
+          <div class="menu"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tools"><i></i><i></i><i></i><i class="gap wide"></i><i class="gap on"></i><i></i><i></i>
+            <i class="gap on"></i><i class="on"></i><i></i></div>
           <div class="body">
             <div class="pane">
               <i style="width: 80%"></i>
-              <i class="on" style="width: 60%; margin-left: 8px"></i>
-              <i style="width: 55%; margin-left: 8px"></i>
+              <i class="on" style="width: 60%; margin-left: 6px"></i>
+              <i style="width: 55%; margin-left: 6px"></i>
+              <hr>
               <i style="width: 70%"></i>
-              <i style="width: 50%; margin-left: 8px"></i>
+              <i style="width: 50%"></i>
+              <hr>
+              <i style="width: 64%"></i>
             </div>
-            <div style="display: flex; flex: 1; flex-direction: column">
-              <div class="tabs" style="padding-top: 4px"><i class="on"></i><i></i><i></i></div>
-              <div class="text">
-                <i class="h" style="width: 45%"></i>
-                <i style="width: 90%"></i>
-                <i class="b" style="width: 62%"></i>
-                <i style="width: 75%"></i>
+            <div style="display: flex; flex: 1; flex-direction: column; min-width: 0">
+              <div class="tabs"><i class="on"></i><i></i><i></i></div>
+              <div class="body">
+                <div class="gutter">1<br>2<br>3<br>4<br>5<br>6<br>7</div>
+                <div class="text" style="padding-left: 14px">
+                  <i class="h fold" style="width: 50%"></i>
+                  <i style="width: 88%"></i>
+                  <i class="callout"></i>
+                  <i class="fold" style="width: 40%; height: 7px; background: var(--heading-line)"></i>
+                  <i class="b" style="width: 58%"></i>
+                </div>
               </div>
             </div>
           </div>
         </div>
+        <div class="step"><span>4</span> A whole editor
+          <div class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
         <h2>WebMark</h2>
-        <p>A full-featured Markdown editor built around the component: menus, tabs, an outline, find and
-          replace, a status bar, and files opened and saved.</p>
+        <p>A whole Markdown editor round the component, after MaxMark and MarkPad, opening on a tour of what it does.</p>
+        <ul>
+          <li>Menus, tabs, and files opened and saved</li>
+          <li>Paragraph numbers and types</li>
+          <li>Collapsible headings and callouts</li>
+          <li>Outline, tasks and footnotes panes</li>
+          <li>Find and replace</li>
+          <li>A dark theme and read-only</li>
+        </ul>
         <span class="open">Open WebMark</span>
       </a>
     </li>
   </ul>
 
-  <p class="more">
-    <a href="element.html">The editor as a form field</a><span>&middot;</span><a href="../test/index.html">The tests</a>
-  </p>
+  <p class="more"><a href="../test/index.html">The tests</a></p>
 </main>
 <footer>Plain JavaScript modules, no framework and no dependencies: import <code>src/index.js</code>, or its minified
   copy, <code>dist/index.js</code>.</footer>

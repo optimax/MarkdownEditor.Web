@@ -119,7 +119,7 @@ On Windows, with nothing installed, run `demo.bat` in the repository's folder, o
 demo.bat
 ```
 
-It serves the folder at `http://localhost:8765/` in its window, until you press Ctrl+C or Esc, and opens the demos' page in the default browser: a card for each demo, the editor, TinyPad and WebMark. Where a server answers at that address already, it only opens the page. `demo.bat 8800` uses another port, and `demo.bat 8765 webmark.html` opens WebMark, the example editor, in place of the demos' page (any page of the `demo` folder, given after the port). (It runs `tools/serve.ps1`, which needs nothing but Windows PowerShell.) Any other static server works as well, for example Python's:
+It serves the folder at `http://localhost:8765/` in its window, until you press Ctrl+C or Esc, and opens the demos' page in the default browser: a tile for each demo, from the least to the most, TinyPad, the form field, the editor and WebMark. Where a server answers at that address already, it only opens the page. `demo.bat 8800` uses another port, and `demo.bat 8765 webmark.html` opens WebMark, the example editor, in place of the demos' page (any page of the `demo` folder, given after the port). (It runs `tools/serve.ps1`, which needs nothing but Windows PowerShell.) Any other static server works as well, for example Python's:
 
 ```bash
 python -m http.server 8765
@@ -129,11 +129,11 @@ Then open these pages:
 
 | Page | What it shows |
 | --- | --- |
-| <http://localhost:8765/demo/index.html> | The demos' page: a card for each demo, and links to the element and the tests. The server's own address, `http://localhost:8765/`, goes there. |
-| <http://localhost:8765/demo/editor.html> | The editor with its whole toolbar and three buttons of the page's own: collapsible headings, a dark theme and read-only. A status bar, and a Download .md button. |
-| <http://localhost:8765/demo/element.html> | `<markdown-editor>` as a field of a form, and what the form submits. |
-| <http://localhost:8765/demo/tinypad.html> | TinyPad: the text view the editor is built on, used on its own as a small word processor. |
-| <http://localhost:8765/demo/webmark.html> | WebMark, an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved. |
+| <http://localhost:8765/demo/index.html> | The demos' page: a tile for each demo, from the least to the most, each with what it does, and a link to the tests. The server's own address, `http://localhost:8765/`, goes there. |
+| <http://localhost:8765/demo/tinypad.html> | TinyPad, the bare minimum: the text view the editor is built on, used on its own as a small word processor, with no Markdown: typing, undo and redo, bold, italic and a heading. |
+| <http://localhost:8765/demo/element.html> | Form Field: `<markdown-editor>` as a field of a form, and what the form submits. |
+| <http://localhost:8765/demo/editor.html> | The Editor, with its whole toolbar and three buttons of the page's own: collapsible headings, a dark theme and read-only. A status bar, and a Download .md button. |
+| <http://localhost:8765/demo/webmark.html> | WebMark, the most of them: a whole editor round the component, made to resemble MaxMark and MarkPad, with menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved. It opens on a tour of what it does, with the paragraphs' numbers and types, collapsible headings, and the outline, tasks and footnotes panes shown; its toolbar switches collapsible headings, the dark theme and read-only. |
 | <http://localhost:8765/test/index.html> | The tests. |
 
 In the editor's demo, `window.editor` is the editor: you can try every method of Part II in the

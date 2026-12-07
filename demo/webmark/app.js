@@ -39,14 +39,20 @@ function el(tag, className, text) {
 
 // ---- Settings: how the window looks, kept in the browser between visits ---------------------------------------------
 
-const SETTINGS_KEY = 'webmark-settings';
+// (WebMark, the last and the most of the demos, opens with as much shown as it has: paragraph numbers and types,
+// collapsible headings, and the outline, tasks and footnotes panes -- the user, 2026-12-06: "WebMark should be the most
+// powerful, illustrating as many features as possible, with paragraph numbers and styles, collapsible headings, dark
+// theme, read-only, etc." Only what a visitor changes is kept, so that a default changed later reaches whoever has not
+// chosen otherwise; until then every setting was kept, under 'webmark-settings', which is no longer read.)
+const SETTINGS_KEY = 'webmark-settings-2';
 const DEFAULTS = {
     theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
-    images: false, marks: false, numbers: false, types: false, outlineMarks: false, matchCase: false, wholeWord: false,
-    sideWidth: 260, typewriter: false, wordCount: true, tasks: false, githubCallouts: false, footnotes: false,
+    images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
+    sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
 };
 const settings = { ...DEFAULTS };
 try {
+    localStorage.removeItem('webmark-settings');
     const kept = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
     for (const key of Object.keys(DEFAULTS)) if (typeof kept?.[key] === typeof DEFAULTS[key]) settings[key] = kept[key];
 } catch {
@@ -55,8 +61,9 @@ try {
 
 function keep(changes) {
     Object.assign(settings, changes);
+    const changed = Object.fromEntries(Object.entries(settings).filter(([key, value]) => value !== DEFAULTS[key]));
     try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(changed));
     } catch {
         // (they last while the page is open)
     }
@@ -1264,6 +1271,9 @@ const ICONS = {
         '<path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
     collapse: '<path d="m6 11 6-6 6 6"/><path d="m6 19 6-6 6 6"/>',
     expand: '<path d="m6 5 6 6 6-6"/><path d="m6 13 6 6 6-6"/>',
+    outline: '<path d="m4 6 3 3 3-3"/><path d="M13 7h7"/><path d="m5 14 3 3-3 3"/><path d="M13 17h7"/>',
+    dark: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     zoomout: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
     zoomin: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>',
 };
@@ -1337,6 +1347,10 @@ const TOOLBAR = [
     },
     '|',
     {
+        icon: 'outline', title: 'Collapsible headings: the marks that fold a heading\'s part away',
+        run: () => setView({ outlineMarks: !settings.outlineMarks }), pressed: () => settings.outlineMarks,
+    },
+    {
         icon: 'collapse', title: 'Collapse All: every heading\'s part folded away', run: () => ed().collapseAll(),
         enabled: () => settings.outlineMarks && !ed().rawMode,
     },
@@ -1344,6 +1358,17 @@ const TOOLBAR = [
         icon: 'expand', title: 'Expand All: every part folded away shown again', run: () => ed().expandAll(),
         enabled: () => settings.outlineMarks && !ed().rawMode,
     },
+    '|',
+    {
+        icon: 'dark', title: 'Dark theme', run: () => {
+            // (the system's theme where it is the one asked for: following it, as View > Theme > System does)
+            const dark = !isDark();
+            keep({ theme: dark === darkQuery.matches ? 'system' : dark ? 'dark' : 'light' });
+            applyTheme();
+        },
+        pressed: () => isDark(),
+    },
+    { icon: 'lock', title: 'Read-only', run: () => (ed().readOnly = !ed().readOnly), pressed: () => ed().readOnly },
     '|',
     { icon: 'zoomout', title: 'Zoom out', run: () => ed().zoomOut() },
     { text: '100%', className: 'zoom', title: 'Reset zoom', run: () => ed().resetZoom(), zoom: true },
@@ -1802,11 +1827,13 @@ buildToolbar();
 layoutWindow();
 applyTheme();
 
-// (the window opens with the editor's sample, as a document not saved in a file; with nothing, if it cannot be read)
-const sampleUrl = new URL('../sample.md', import.meta.url).href;
-const sample = await fetch(sampleUrl).then((response) => (response.ok ? response.text() : null)).catch(() => null);
-if (sample === null) newDoc();
-else createDoc({ name: 'sample.md', text: sample, source: sampleUrl, imageBase: new URL('./', sampleUrl).href });
+// (the window opens with WebMark's tour, a document more involved than the editor's sample, which shows what WebMark
+// does -- the user, 2026-12-06: "The text sample in it should be more involved than the one in The Editor" -- as a
+// document not saved in a file; with nothing, if it cannot be read)
+const tourUrl = new URL('tour.md', import.meta.url).href;
+const tour = await fetch(tourUrl).then((response) => (response.ok ? response.text() : null)).catch(() => null);
+if (tour === null) newDoc();
+else createDoc({ name: 'tour.md', text: tour, source: tourUrl, imageBase: new URL('./', tourUrl).href });
 
 // (for whoever drives the page: a test, the console)
 window.webmark = { docs, get active() { return active; }, settings, find, menus };
