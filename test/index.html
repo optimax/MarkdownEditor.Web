@@ -14,6 +14,16 @@
 <h1>MarkdownEditor.Web tests</h1>
 <div id="output"></div>
 <div id="stage"></div>
+<script>
+  // (?view=min: the suites run on the minified view, src/view/VirtualTextView.min.js, as WebMark loads it -- an import
+  // map put in before any module is loaded)
+  if (new URLSearchParams(location.search).get('view') === 'min') {
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports: { '../src/view/VirtualTextView.js': '../src/view/VirtualTextView.min.js' } });
+    document.currentScript.after(map);
+  }
+</script>
 <script type="module">
   import { run, test } from './harness.js';
   const suites = new URLSearchParams(location.search).get('suites');

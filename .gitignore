@@ -4,6 +4,9 @@
 # Downloads kept beside the project, never committed
 .downloads/
 
+# esbuild's program, which tools/minify.ps1 downloads to minify the view (a tool, not part of the editor)
+tools/esbuild/
+
 # Claude Code's local settings and its worktrees (its launch.json starts the server for
 # Claude's browser)
 .claude/

@@ -109,7 +109,7 @@ How the editor works inside, module by module, is in
 - **A web server for your page.** The editor is a set of JavaScript modules, and browsers do
   not load modules into a page opened from a file (`file://`). Any static web server does.
 - **The `src` folder** of this repository. Copy it into your site, or serve this folder as it
-  is. There is no package to install, no build step and no other library. The names of the emoji (`src/emoji.js`, chapter 10.5) are Unicode's: keep `THIRD-PARTY-NOTICES.md`, which gives their license, with it.
+  is. There is no package to install, no build step and no other library. The names of the emoji (`src/emoji.js`, chapter 10.5) are Unicode's: keep `THIRD-PARTY-NOTICES.md`, which gives their license, with it. The view is there minified too, `src/view/VirtualTextView.min.js`: a page can load it in the view's place (chapter 37.12).
 
 ## 2. Seeing it work
 
@@ -2506,6 +2506,20 @@ function replaceAll(term, replacement) {
 The last match is replaced first, so that the ones before it stay where they were found. This finds a term inside one run of text; WebMark also finds one that runs over a change of format ("DOM is" in `**DOM** is`), and leaves out the syntax that the caret's paragraph shows (runs whose `styleId` has `syntax` in it).
 
 To change the Markdown at a place of the view yourself, `offsetAt(position)` gives the place's offset for `editor.controller.replace` (chapter 37.6), and `positionAt(offset)` is the way back.
+
+### 37.12 The view minified
+
+`src/view/VirtualTextView.min.js` is the rich text view, the editor's largest module, minified: 73 KB where `VirtualTextView.js` is 164 KB (22 KB and 40 KB as a server's gzip sends them). It does the same. To load it in the view's place, put an import map in the page before its first module script, with the address of `src/view` as the page reaches it:
+
+```html
+<script type="importmap">
+  { "imports": {
+      "./src/view/VirtualTextView.js": "./src/view/VirtualTextView.min.js"
+  } }
+</script>
+```
+
+WebMark loads it so. Its source map, `VirtualTextView.min.js.map`, shows a browser's developer tools `VirtualTextView.js` itself, where that is beside it. The other modules are not minified.
 
 ## 38. Limits and what is not done yet
 

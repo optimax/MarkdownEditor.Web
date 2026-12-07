@@ -220,6 +220,11 @@
   <span id="status-file"></span>
   <span id="status-link" class="spring"></span>
 </footer>
+<!-- (the view minified, in place of src/view/VirtualTextView.js: tools/minify.ps1 makes it with esbuild -- the user,
+     2026-12-06: "produce a minified VirtualTextView.js and install that in the editor example") -->
+<script type="importmap">
+  { "imports": { "../src/view/VirtualTextView.js": "../src/view/VirtualTextView.min.js" } }
+</script>
 <script type="module" src="webmark/app.js"></script>
 </body>
 </html>
