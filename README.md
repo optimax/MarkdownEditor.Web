@@ -59,10 +59,10 @@ To run the demos and the tests on Windows, with nothing installed but PowerShell
 powershell -ExecutionPolicy Bypass -File tools/serve.ps1
 ```
 
-Ctrl+C or Esc stops the server. Or run `run-test-editor.bat`, in the repository's folder: it
+Ctrl+C or Esc stops the server. Or run `demo-webmark.bat`, in the repository's folder: it
 starts that server in its window (Ctrl+C or Esc stops it, and closes a window that the batch
 file opened) and opens WebMark, below, in the default browser; where a server
-answers at the address already, it only opens the page. `run-test-editor.bat 8800` uses another port.
+answers at the address already, it only opens the page. `demo-webmark.bat 8800` uses another port.
 
 Then open:
 

@@ -3,7 +3,7 @@ rem Runs WebMark, the example editor (demo\webmark.html), in the default browser
 rem http://localhost:8765/ by tools\serve.ps1 in this window (Ctrl+C or Esc stops the server, and the window with it);
 rem where a server answers there already, such as one another window started, the page is opened from it.
 rem
-rem   run-test-editor.bat [port]
+rem   demo-webmark.bat [port]
 
 setlocal
 set "PORT=%~1"

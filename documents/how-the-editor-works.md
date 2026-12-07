@@ -65,7 +65,7 @@ test/                   a browser test runner and the tests
 tools/serve.ps1         a local web server for the demos and tests
 tools/minify.bat        the modules minified, with esbuild
 serve.bat               the server, in its window
-run-test-editor.bat     the server, and WebMark opened in the browser
+demo-webmark.bat        the server, and WebMark opened in the browser
 ```
 
 How they map to MarkdownTools (MaxPad) and to Delphi/Markdown (MarkPad):
@@ -1352,8 +1352,9 @@ Where its input is not a console (the browser pane's launch configuration), Ctrl
 signal it was, which the steps let PowerShell act on. A port the server cannot take (another
 program's) is said in one line, and the script ends with exit code 1.
 
-`run-test-editor.bat`, at the root (2026-12-02, the user: "create a run-test.bat in the root to run
-the test WebMark editor"; then "rename run-test.bat to run-test-editor.bat"), opens `demo/webmark.html` in the default browser. It first asks
+`demo-webmark.bat`, at the root (2026-12-02, the user: "create a run-test.bat in the root to run
+the test WebMark editor"; then "rename run-test.bat to run-test-editor.bat"; 2026-12-06: "rename
+run-test-editor.bat to demo-webmark.bat"), opens `demo/webmark.html` in the default browser. It first asks
 for the page at `http://localhost:8765/` (or the port given as its argument): where a server
 answers, such as one another session or window started, it only opens the page. Otherwise it
 runs `tools/serve.ps1` in its own window, and a PowerShell beside it opens the page as soon
