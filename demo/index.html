@@ -44,9 +44,12 @@
   @media (prefers-color-scheme: dark) { .mark { color: #0d1a27; } }
   h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.02em; }
   .tagline { max-width: 640px; margin: 0 auto; color: var(--quiet); font-size: 17px; }
+  /* (the slogan, before the cards: the user, 2026-12-06) */
+  .slogan { margin: 34px 0 0; font-size: clamp(19px, 2.4vw, 24px); font-weight: 600; letter-spacing: -0.01em; }
+  .slogan span { color: var(--accent); }
 
   /* From the least to the most */
-  .scale { display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 26px auto 0; color: var(--quiet);
+  .scale { display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 14px auto 0; color: var(--quiet);
     font-size: 13px; }
   .scale b { flex: 1; height: 4px; border-radius: 2px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, transparent), var(--accent)); }
@@ -157,6 +160,7 @@
     <h1>MarkdownEditor.Web</h1>
     <p class="tagline">A WYSIWYG Markdown editor for web pages, as a plain JavaScript component. You edit formatted text,
       and the document stays Markdown.</p>
+    <p class="slogan">One component &mdash; <span>a whole range of capabilities.</span></p>
     <div class="scale" aria-hidden="true">The bare minimum <b></b> A whole editor</div>
   </header>
 
