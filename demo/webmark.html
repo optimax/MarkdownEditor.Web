@@ -28,8 +28,12 @@
   [hidden] { display: none !important; }
 
   /* The menus */
-  #menubar { display: flex; flex-wrap: wrap; padding: 2px 4px; background: var(--surface);
+  #menubar { display: flex; flex-wrap: wrap; padding: 2px 84px 2px 4px; background: var(--surface);
     border-bottom: 1px solid var(--border); user-select: none; }
+  /* (the way back to the demos' page, at the menu bar's right end, drawn as a menu's title is) */
+  #demos { position: absolute; top: 2px; right: 4px; padding: 3px 8px; border-radius: 4px; color: var(--quiet);
+    text-decoration: none; }
+  #demos:hover { background: var(--hover); color: var(--text); }
   .menu-title { padding: 3px 8px; border-radius: 4px; cursor: default; }
   .menu-title:hover, .menu-title.open { background: var(--hover); }
   .menu { position: fixed; z-index: 100; box-sizing: border-box; min-width: 190px; max-width: 420px; padding: 4px;
@@ -163,6 +167,7 @@
 </head>
 <body>
 <div id="menubar"></div>
+<a id="demos" href="index.html" title="The demos' page">&larr; Demos</a>
 <div id="toolbar" role="toolbar" aria-label="Toolbar"></div>
 <div id="findbar" role="search" hidden>
   <div class="row">

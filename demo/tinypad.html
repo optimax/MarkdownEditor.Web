@@ -11,6 +11,8 @@
   header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px; background: var(--panel);
     border-bottom: 1px solid var(--line); }
   header h1 { font-size: 15px; margin: 0 12px 0 0; }
+  header .demos { margin-right: 6px; color: var(--muted); text-decoration: none; }
+  header .demos:hover { color: var(--ink); text-decoration: underline; }
   button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff;
     color: var(--ink); cursor: pointer; }
   button:disabled { color: #a0a7b0; cursor: default; }
@@ -20,6 +22,7 @@
 </head>
 <body>
 <header>
+  <a class="demos" href="index.html">&larr; Demos</a>
   <h1>TinyPad</h1>
   <button id="undo" title="Ctrl+Z">Undo</button>
   <button id="redo" title="Ctrl+Y">Redo</button>
