@@ -42,11 +42,12 @@ function el(tag, className, text) {
 // (WebMark, the last and the most of the demos, opens with as much shown as it has: paragraph numbers and types,
 // collapsible headings, and the outline, tasks and footnotes panes -- the user, 2026-12-06: "WebMark should be the most
 // powerful, illustrating as many features as possible, with paragraph numbers and styles, collapsible headings, dark
-// theme, read-only, etc." Only what a visitor changes is kept, so that a default changed later reaches whoever has not
-// chosen otherwise; until then every setting was kept, under 'webmark-settings', which is no longer read.)
+// theme, read-only, etc." -- and in the dark theme: "start WebMark in dark mode". Only what a visitor changes is kept,
+// so that a default changed later reaches whoever has not chosen otherwise; until then every setting was kept, under
+// 'webmark-settings', which is no longer read.)
 const SETTINGS_KEY = 'webmark-settings-2';
 const DEFAULTS = {
-    theme: 'system', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
+    theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
 };

@@ -69,7 +69,7 @@ The pages:
 - <http://localhost:8765/demo/element.html>: Form Field, `<markdown-editor>` in a form.
 - <http://localhost:8765/demo/editor.html>: The Editor, with its toolbar and three buttons of
   the page's own in it: collapsible headings, a dark theme and read-only mode.
-- <http://localhost:8765/demo/webmark.html>: WebMark, the most of them: an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved. It opens on a tour of what it does, with paragraph numbers and types, collapsible headings and its panes shown.
+- <http://localhost:8765/demo/webmark.html>: WebMark, the most of them: an example of a whole editor round the component, made to resemble MaxMark and MarkPad: menus, a toolbar, tabs for several documents, an outline, a tasks pane, find and replace, a status bar, and files opened and saved. It opens in the dark theme, on a tour of what it does, with paragraph numbers and types, collapsible headings and its panes shown.
 - <http://localhost:8765/test/index.html>: the tests (add `?steps=150` for a longer random
   run, or `?suites=parser,commands` for some of them).
 
