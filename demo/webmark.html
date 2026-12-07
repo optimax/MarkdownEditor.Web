@@ -30,10 +30,11 @@
   /* The menus */
   #menubar { display: flex; flex-wrap: wrap; padding: 2px 84px 2px 4px; background: var(--surface);
     border-bottom: 1px solid var(--border); user-select: none; }
-  /* (the way back to the demos' page, at the menu bar's right end, drawn as a menu's title is) */
-  #demos { position: absolute; top: 2px; right: 4px; padding: 3px 8px; border-radius: 4px; color: var(--quiet);
-    text-decoration: none; }
-  #demos:hover { background: var(--hover); color: var(--text); }
+  /* (the way back to the demos' page, at the menu bar's right end, drawn as a menu's title is, in the accent's color
+     and bold so that it is seen: in its quiet color it was missed, 2026-12-06) */
+  #demos { position: absolute; top: 2px; right: 4px; padding: 3px 8px; border-radius: 4px; color: var(--accent);
+    font-weight: 600; text-decoration: none; }
+  #demos:hover { background: var(--hover); }
   .menu-title { padding: 3px 8px; border-radius: 4px; cursor: default; }
   .menu-title:hover, .menu-title.open { background: var(--hover); }
   .menu { position: fixed; z-index: 100; box-sizing: border-box; min-width: 190px; max-width: 420px; padding: 4px;

@@ -8,7 +8,7 @@ tags: [demo, markdown]
 WebMark is a whole Markdown editor made of **MarkdownEditor.Web**, and laid out as MaxMark and MarkPad are: menus, a toolbar, tabs, panes and a status bar. Everything here is Markdown, shown as it reads: put the caret in **bold text**, a [link](https://commonmark.org) or `code`, and its syntax shows, ready to edit; move away, and it hides again.
 
 > [!tip] What is on screen
-> The gutter on the left numbers the paragraphs and names their types. The marks beside the headings fold their parts away (try **Collapse All** on the toolbar). The Outline, Tasks and Footnotes panes are on the side; the moon on the toolbar switches the dark theme, and the lock makes the document read-only.
+> The gutter on the left numbers the paragraphs and names their types. The marks beside the headings fold their parts away (try **Collapse All** on the toolbar). The Outline, Tasks and Footnotes panes are on the side; the moon on the toolbar switches the dark theme, and the lock makes the document read-only. **← Demos**, at the right end of the menu bar, goes back to the other demos.
 
 ## Writing
 
