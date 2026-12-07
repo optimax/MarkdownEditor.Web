@@ -30,9 +30,10 @@ export async function run(output) {
     const results = { passed, failed: failures.length, failures };
     window.testResults = results;
     if (output) {
+        // (the page's stylesheet draws them: the summary by its class, `passed` or `failed`; a failure a card)
         const summary = document.createElement('h2');
+        summary.className = failures.length ? 'failed' : 'passed';
         summary.textContent = `${passed} passed, ${failures.length} failed`;
-        summary.style.color = failures.length ? '#b00020' : '#137a10';
         output.append(summary);
         for (const failure of failures) {
             const item = document.createElement('pre');

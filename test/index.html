@@ -4,16 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MarkdownEditor.Web tests</title>
+<!-- The tests' page: a column in the middle, as the demos' page is (the user, 2026-12-06: "Center the content of the
+     test/index.html and make the page a bit more pretty"). The stage, where the tests make their editors, keeps its
+     600 by 300 pixels, which some tests measure against; it is only centered. -->
 <style>
-  body { font: 14px system-ui, sans-serif; margin: 16px; background: #fff; color: #222; }
-  pre { background: #fdf0f0; padding: 8px; white-space: pre-wrap; }
-  #stage { width: 600px; height: 300px; border: 1px solid #ccc; margin-top: 16px; }
+  :root { --page: #f4f6f9; --card: #ffffff; --ink: #1b1f24; --quiet: #5b6470; --line: #dde2e8; --accent: #005fb8;
+    --pass: #1a7f37; --pass-soft: #e6f4ea; --fail: #b3261e; --fail-soft: #fdecea; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { min-height: 100vh; margin: 0; color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1000px 420px at 50% -160px, #dfe9f7, transparent 70%) no-repeat, var(--page); }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 24px 48px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  .mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); color: #fff; font: 700 15px/1 "Segoe UI", system-ui, sans-serif; }
+  h1 { flex: 1; margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+  header a, #runs a { color: var(--accent); text-decoration: none; }
+  header a:hover, #runs a:hover { text-decoration: underline; }
+  #run { margin: 18px 0 4px; color: var(--quiet); }
+  #runs { margin: 0 0 20px; font-size: 13px; color: var(--quiet); }
+  #runs a + a::before { content: "\00b7"; display: inline-block; margin: 0 8px; color: var(--quiet); }
+  #output:empty::before { content: "Running the tests\2026"; display: block; padding: 14px 18px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--line); color: var(--quiet); font-size: 16px; }
+  #output h2 { margin: 0; padding: 14px 18px; border: 1px solid; border-radius: 12px; font-size: 18px; }
+  #output h2.passed { color: var(--pass); background: var(--pass-soft); border-color: #b7dfc2; }
+  #output h2.failed { color: var(--fail); background: var(--fail-soft); border-color: #f3c1bc; }
+  #output pre { margin: 10px 0 0; padding: 10px 14px; border: 1px solid #f3c1bc; border-left: 4px solid var(--fail);
+    border-radius: 8px; background: var(--card); font: 12.5px/1.5 Consolas, ui-monospace, monospace;
+    white-space: pre-wrap; overflow-wrap: anywhere; }
+  #output pre::first-line { font-weight: 700; }
+  .stage-label { margin: 28px 0 8px; text-align: center; color: var(--quiet); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.04em; text-transform: uppercase; }
+  #stage { width: 600px; height: 300px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 18px rgba(16, 24, 40, 0.07); }
 </style>
 </head>
 <body>
-<h1>MarkdownEditor.Web tests</h1>
-<div id="output"></div>
-<div id="stage"></div>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">M&darr;</div>
+    <h1>MarkdownEditor.Web tests</h1>
+    <a href="../demo/index.html">The demos</a>
+  </header>
+  <p id="run"></p>
+  <p id="runs">
+    <a href="?">Every suite</a><a href="?steps=150">A longer random test</a><a href="?minified">On the minified modules</a>
+  </p>
+  <div id="output"></div>
+  <p class="stage-label">The stage, where the tests make their editors</p>
+  <div id="stage"></div>
+</main>
 <script>
   // (?minified: the suites run on the minified modules, as WebMark loads them -- an import map put in before any module
   // is loaded: the editor's in dist/, WebMark's beside them)
@@ -31,6 +70,15 @@
 <script type="module">
   import { run, test } from './harness.js';
   const suites = new URLSearchParams(location.search).get('suites');
+  // (what this run is: its suites, the modules it runs on, how long its random test is)
+  {
+    const params = new URLSearchParams(location.search);
+    const named = suites ? suites.split(',') : [];
+    const parts = [named.length ? `The suite${named.length > 1 ? 's' : ''} ${named.join(', ')}` : 'Every suite'];
+    if (params.has('minified')) parts.push('on the minified modules (dist/)');
+    if (params.get('steps')) parts.push(`a random test of ${params.get('steps')} steps`);
+    document.getElementById('run').textContent = parts.join(', ') + '.';
+  }
   const all = ['parser', 'projection', 'incremental', 'commands', 'html', 'view', 'editor', 'raw', 'element', 'webmark',
     'minified'];
   for (const name of suites ? suites.split(',') : all) {
