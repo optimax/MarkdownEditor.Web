@@ -14,7 +14,7 @@ A WYSIWYG Markdown editor for web pages, as a plain JavaScript component: no fra
 
 ## Quick start
 
-Serve the folder (ES modules are not loaded from `file://` pages; on Windows, `serve.bat` does),
+Serve the folder (ES modules are not loaded from `file://` pages; on Windows, `demo.bat` does),
 then:
 
 ```html
@@ -53,21 +53,18 @@ examples: getting started, writing in it (every key, every kind of Markdown, the
 and building it into a page (options, methods, events, the toolbar, themes and stylesheets,
 the element, recipes).
 
-To run the demos and the tests on Windows, with nothing installed but PowerShell:
+To run the demos and the tests on Windows, with nothing installed but PowerShell, run
+`demo.bat` in the repository's folder, or double-click it: it serves the folder at
+`http://localhost:8765/` in its window (Ctrl+C or Esc stops it) and opens the demos' page in
+the default browser; where a server answers at the address already, it only opens the page.
+`demo.bat 8800` uses another port, and `demo-webmark.bat` opens WebMark in place of the
+demos' page.
 
-```bash
-powershell -ExecutionPolicy Bypass -File tools/serve.ps1
-```
+The pages:
 
-Ctrl+C or Esc stops the server. Or run `demo-webmark.bat`, in the repository's folder: it
-starts that server in its window (Ctrl+C or Esc stops it, and closes a window that the batch
-file opened) and opens WebMark, below, in the default browser; where a server
-answers at the address already, it only opens the page. `demo-webmark.bat 8800` uses another port.
-
-Then open:
-
-- <http://localhost:8765/demo/index.html>: the editor, with its toolbar and two buttons of
-  the page's own in it: a dark theme and read-only mode.
+- <http://localhost:8765/demo/index.html>: the demos' page, a card for each demo.
+- <http://localhost:8765/demo/editor.html>: the editor, with its toolbar and three buttons of
+  the page's own in it: collapsible headings, a dark theme and read-only mode.
 - <http://localhost:8765/demo/element.html>: `<markdown-editor>` in a form.
 - <http://localhost:8765/demo/tinypad.html>: TinyPad, the tutorial's small word processor,
   on the bare `VirtualTextView`.

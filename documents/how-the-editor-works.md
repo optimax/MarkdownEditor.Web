@@ -59,12 +59,13 @@ src/
     styleProvider.js    the styles as classes, the themes, the raw view's
     stylesheet.js       the default stylesheet (the look), in a CSS layer
 dist/                   src/ minified, by the same names (tools/minify.bat)
-demo/                   the editor, the element in a form, TinyPad,
-                        WebMark, an example editor (webmark.html)
+demo/                   the demos' page (index.html), the editor
+                        (editor.html), the element in a form,
+                        TinyPad, and WebMark (webmark.html)
 test/                   a browser test runner and the tests
 tools/serve.ps1         a local web server for the demos and tests
 tools/minify.bat        the modules minified, with esbuild
-serve.bat               the server, in its window
+demo.bat                the server, and the demos' page in the browser
 demo-webmark.bat        the server, and WebMark opened in the browser
 ```
 
@@ -1361,6 +1362,8 @@ runs `tools/serve.ps1` in its own window, and a PowerShell beside it opens the p
 as the server answers, waiting ten seconds at most; Ctrl+C or Esc stops the server, and the
 batch file ends with it (a window that it opened closes), and a server that cannot start
 (its port taken by another program) leaves its error on screen (`pause`).
+
+`demo.bat`, at the root (the user, 2026-12-06: "Extract the content of demos\index.html into editor.html. Put a menu of links to the three demos (editor, tinypad, webmark) in index.html - this will be the demo landing page. Make it pretty. Rename serve.bat to demo.bat and make it display demo\index.html."; it was `serve.bat`, which served the folder alone), does the same for any page of `demo/`, given after the port, the demos' page, `demo/index.html`, without one; `demo-webmark.bat` is it with `webmark.html`. The demos' page has a card for each demo, the editor (`editor.html`, which was `index.html`), TinyPad and WebMark, each with a small drawing of its window made of the page's own boxes, and links to the element's demo and the tests; light or dark as the system is, one column on a narrow screen, and no animation where the system asks for less motion. The server's root goes to it.
 
 ------
 
