@@ -307,7 +307,7 @@ test('a character typed with AltGr is no chord of a keymap', () => {
     equal(chord({ key: 'ł', code: 'KeyL', ctrlKey: true }), 'Ctrl+L', 'Ctrl alone is no AltGr');
 });
 
-test('the minified view, which WebMark loads, is made from the view as it is (run tools/minify.ps1 after a change)',
+test('the minified view, which WebMark loads, is made from the view as it is (run tools/minify.bat after a change)',
     async () => {
         const text = async (name) => (await fetch(new URL(`../src/view/${name}`, import.meta.url), { cache: 'no-store' }))
             .text();

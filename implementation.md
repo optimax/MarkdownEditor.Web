@@ -35,7 +35,8 @@ MaxMark was called MaxPad until 2026-11-21, and the older documents and the comm
   `file://` pages); `.claude/launch.json` starts it for Claude's browser. `run-test-editor.bat`
   starts it and opens WebMark in the default browser, for the user.
 
-- **The view minified** (the user, 2026-12-06: "produce a minified `VirtualTextView.js` and install that in the editor example", and of the minifier: "esbuild"): `tools/minify.ps1` makes `src/view/VirtualTextView.min.js` and its source map with esbuild, and WebMark loads them in the view's place (an import map in `demo/webmark.html`). esbuild 0.28.2 (MIT) is a tool, not part of the editor: the script downloads its Windows program from npm's registry the first time, uses it only if it is the one the registry's integrity hash names, and keeps it in `tools/esbuild/`, which git ignores. Nothing of esbuild's is in what it makes. The files in `src/` stay what a page imports, as they are written; the minified copy is made from the view and committed beside it.
+- **Scripts are batch files** (the user, 2026-12-06: "don't make .ps1 files - make .bat"): a script or a tool made for the project is a `.bat`, its work done with what Windows has (`curl.exe`, `tar.exe`, `certutil.exe`), and where cmd cannot do it, with a PowerShell command it builds and runs (`powershell -NoProfile -Command`), as `run-test-editor.bat` does. `tools/serve.ps1`, a web server, was there before.
+- **The view minified** (the user, 2026-12-06: "produce a minified `VirtualTextView.js` and install that in the editor example", and of the minifier: "esbuild"): `tools/minify.bat` makes `src/view/VirtualTextView.min.js` and its source map with esbuild, and WebMark loads them in the view's place (an import map in `demo/webmark.html`). esbuild 0.28.2 (MIT) is a tool, not part of the editor: the script downloads its Windows program from npm's registry the first time, uses it only if it is the one the registry's integrity hash names, and keeps it in `tools/esbuild/`, which git ignores. Nothing of esbuild's is in what it makes. The files in `src/` stay what a page imports, as they are written; the minified copy is made from the view and committed beside it.
 
 Do not introduce a framework, a bundler, TypeScript, npm packages or any other dependency
 unless the user asks for it. esbuild, above, is the one the user asked for.
@@ -210,7 +211,7 @@ Besides what `AGENTS.md`, section 1, asks for before changing source:
 
 Before committing each task, run the tests (`tools/serve.ps1`, then `test/index.html`; with
 `?steps=150` too for a change to the parser, the projection, the commands or the controller):
-every test passes. There is nothing to build or publish (sections 6 and 11), but for the minified view: after a change to `src/view/VirtualTextView.js`, run `tools/minify.ps1`, commit the `.min.js` and its map with the change (the view suite fails until then), and run the suites on it too (`?view=min`).
+every test passes. There is nothing to build or publish (sections 6 and 11), but for the minified view: after a change to `src/view/VirtualTextView.js`, run `tools/minify.bat`, commit the `.min.js` and its map with the change (the view suite fails until then), and run the suites on it too (`?view=min`).
 
 ------
 

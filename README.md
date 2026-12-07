@@ -264,7 +264,7 @@ selection over it; a hidden text area takes the keyboard, the input method and t
 clipboard.
 
 **The view minified.** `src/view/VirtualTextView.min.js` is the view minified with esbuild
-by `tools/minify.ps1` (73 KB where the view is 164 KB), which WebMark loads in the view's
+by `tools/minify.bat` (73 KB where the view is 164 KB), which WebMark loads in the view's
 place through an import map. A page can do the same (the user manual, chapter 37.12).
 
 ## Not done yet
