@@ -66,7 +66,6 @@ test/                   a browser test runner and the tests
 tools/serve.ps1         a local web server for the demos and tests
 tools/minify.bat        the modules minified, with esbuild
 demo.bat                the server, and the demos' page in the browser
-demo-webmark.bat        the server, and WebMark opened in the browser
 ```
 
 How they map to MarkdownTools (MaxPad) and to Delphi/Markdown (MarkPad):
@@ -1353,17 +1352,16 @@ Where its input is not a console (the browser pane's launch configuration), Ctrl
 signal it was, which the steps let PowerShell act on. A port the server cannot take (another
 program's) is said in one line, and the script ends with exit code 1.
 
-`demo-webmark.bat`, at the root (2026-12-02, the user: "create a run-test.bat in the root to run
-the test WebMark editor"; then "rename run-test.bat to run-test-editor.bat"; 2026-12-06: "rename
-run-test-editor.bat to demo-webmark.bat"), opens `demo/webmark.html` in the default browser. It first asks
-for the page at `http://localhost:8765/` (or the port given as its argument): where a server
+`demo.bat`, at the root, opens a page of `demo/` in the default browser: the one given after the port
+(`demo.bat 8765 webmark.html` opens WebMark), else the demos' page, `demo/index.html`. It first asks
+for the page at `http://localhost:8765/` (or the port given as its first argument): where a server
 answers, such as one another session or window started, it only opens the page. Otherwise it
 runs `tools/serve.ps1` in its own window, and a PowerShell beside it opens the page as soon
 as the server answers, waiting ten seconds at most; Ctrl+C or Esc stops the server, and the
 batch file ends with it (a window that it opened closes), and a server that cannot start
 (its port taken by another program) leaves its error on screen (`pause`).
 
-`demo.bat`, at the root (the user, 2026-12-06: "Extract the content of demos\index.html into editor.html. Put a menu of links to the three demos (editor, tinypad, webmark) in index.html - this will be the demo landing page. Make it pretty. Rename serve.bat to demo.bat and make it display demo\index.html."; it was `serve.bat`, which served the folder alone), does the same for any page of `demo/`, given after the port, the demos' page, `demo/index.html`, without one; `demo-webmark.bat` is it with `webmark.html`. The demos' page has a card for each demo, the editor (`editor.html`, which was `index.html`), TinyPad and WebMark, each with a small drawing of its window made of the page's own boxes, and links to the element's demo and the tests; light or dark as the system is, one column on a narrow screen, and no animation where the system asks for less motion. The server's root goes to it.
+Its history: it was `run-test.bat` (2026-12-02, the user: "create a run-test.bat in the root to run the test WebMark editor"), then `run-test-editor.bat` ("rename run-test.bat to run-test-editor.bat") and `demo-webmark.bat` (2026-12-06: "rename run-test-editor.bat to demo-webmark.bat"), which opened WebMark alone; `serve.bat` (2026-12-06: "create serve.bat in the root"), which served the folder alone, became `demo.bat` (the user, 2026-12-06: "Extract the content of demos\index.html into editor.html. Put a menu of links to the three demos (editor, tinypad, webmark) in index.html - this will be the demo landing page. Make it pretty. Rename serve.bat to demo.bat and make it display demo\index.html."), and `demo-webmark.bat` a call of it with `webmark.html`, until it was deleted (2026-12-06, the user: "delete demo-webmark.bat"). The demos' page has a card for each demo, the editor (`editor.html`, which was `index.html`), TinyPad and WebMark, each with a small drawing of its window made of the page's own boxes, and links to the element's demo and the tests; light or dark as the system is, one column on a narrow screen, and no animation where the system asks for less motion. The server's root goes to it.
 
 ------
 

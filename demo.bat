@@ -2,8 +2,8 @@
 rem The demos (the user, 2026-12-06: "Rename serve.bat to demo.bat and make it display demo\index.html"): the folder
 rem served at http://localhost:8765/ by tools\serve.ps1 in this window (Ctrl+C or Esc stops the server, and the window
 rem with it), and the demos' page, demo\index.html, opened in the default browser; or another page of demo\, given
-rem after the port (demo-webmark.bat opens WebMark so). Where a server answers there already, such as one another window
-rem started, the page is opened from it.
+rem after the port ("demo.bat 8765 webmark.html" opens WebMark). Where a server answers there already, such as one
+rem another window started, the page is opened from it.
 rem
 rem   demo.bat [port] [page]
 

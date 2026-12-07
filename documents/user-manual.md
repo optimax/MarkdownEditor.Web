@@ -119,7 +119,7 @@ On Windows, with nothing installed, run `demo.bat` in the repository's folder, o
 demo.bat
 ```
 
-It serves the folder at `http://localhost:8765/` in its window, until you press Ctrl+C or Esc, and opens the demos' page in the default browser: a card for each demo, the editor, TinyPad and WebMark. Where a server answers at that address already, it only opens the page. `demo.bat 8800` uses another port; `demo-webmark.bat` opens WebMark, the example editor, in place of the demos' page. (They run `tools/serve.ps1`, which needs nothing but Windows PowerShell.) Any other static server works as well, for example Python's:
+It serves the folder at `http://localhost:8765/` in its window, until you press Ctrl+C or Esc, and opens the demos' page in the default browser: a card for each demo, the editor, TinyPad and WebMark. Where a server answers at that address already, it only opens the page. `demo.bat 8800` uses another port, and `demo.bat 8765 webmark.html` opens WebMark, the example editor, in place of the demos' page (any page of the `demo` folder, given after the port). (It runs `tools/serve.ps1`, which needs nothing but Windows PowerShell.) Any other static server works as well, for example Python's:
 
 ```bash
 python -m http.server 8765

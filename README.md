@@ -57,8 +57,8 @@ To run the demos and the tests on Windows, with nothing installed but PowerShell
 `demo.bat` in the repository's folder, or double-click it: it serves the folder at
 `http://localhost:8765/` in its window (Ctrl+C or Esc stops it) and opens the demos' page in
 the default browser; where a server answers at the address already, it only opens the page.
-`demo.bat 8800` uses another port, and `demo-webmark.bat` opens WebMark in place of the
-demos' page.
+`demo.bat 8800` uses another port, and `demo.bat 8765 webmark.html` opens WebMark in place
+of the demos' page.
 
 The pages:
 
