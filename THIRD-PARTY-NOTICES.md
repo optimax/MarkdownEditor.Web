@@ -12,10 +12,10 @@ The editor includes the third-party data listed below, licensed by its authors u
 
 ## 1. Unicode emoji data
 
-- **Component:** the emoji and their names of Unicode's `emoji-test.txt`, which the editor carries as a list of its own (`src/emoji.js`, the list MaxMark carries as its `Emoji.txt`) to offer emoji by name after `:`
+- **Component:** the emoji and their names of Unicode's `emoji-test.txt`, which the editor carries as a list of its own (`src/emoji.js`, and its copy in `dist/emoji.js`, the editor minified; the list MaxMark carries as its `Emoji.txt`) to offer emoji by name after `:`
 - **Version:** 18.0 (the file of 2026-04-30)
 - **Source:** <https://unicode.org/Public/emoji/latest/emoji-test.txt>
-- **Used by:** the editor (`src/emojiNames.js` loads it the first time a name is typed after `:`)
+- **Used by:** the editor (`src/emojiNames.js`, or `dist/emojiNames.js`, loads it the first time a name is typed after `:`)
 - **License:** Unicode License v3, as follows.
 
 ```text

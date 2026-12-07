@@ -109,7 +109,7 @@ How the editor works inside, module by module, is in
 - **A web server for your page.** The editor is a set of JavaScript modules, and browsers do
   not load modules into a page opened from a file (`file://`). Any static web server does.
 - **The `src` folder** of this repository. Copy it into your site, or serve this folder as it
-  is. There is no package to install, no build step and no other library. The names of the emoji (`src/emoji.js`, chapter 10.5) are Unicode's: keep `THIRD-PARTY-NOTICES.md`, which gives their license, with it. The view is there minified too, `src/view/VirtualTextView.min.js`: a page can load it in the view's place (chapter 37.12).
+  is. There is no package to install, no build step and no other library. The names of the emoji (`src/emoji.js`, chapter 10.5) are Unicode's: keep `THIRD-PARTY-NOTICES.md`, which gives their license, with it. The editor is there minified too, in the `dist` folder, the same modules by the same names in about 300 KB where `src` has 700: a page can use it in place of `src` (chapter 37.12).
 
 ## 2. Seeing it work
 
@@ -2507,19 +2507,25 @@ The last match is replaced first, so that the ones before it stay where they wer
 
 To change the Markdown at a place of the view yourself, `offsetAt(position)` gives the place's offset for `editor.controller.replace` (chapter 37.6), and `positionAt(offset)` is the way back.
 
-### 37.12 The view minified
+### 37.12 The editor minified
 
-`src/view/VirtualTextView.min.js` is the rich text view, the editor's largest module, minified: 73 KB where `VirtualTextView.js` is 164 KB (22 KB and 40 KB as a server's gzip sends them). It does the same. To load it in the view's place, put an import map in the page before its first module script, with the address of `src/view` as the page reaches it:
+The `dist` folder is the `src` folder minified: the same modules, by the same names, in the same folders, doing the same. The editor's modules are about 300 KB there, 700 KB in `src` (106 KB and 194 KB as a server's gzip sends them). `emoji.js`, the names of the emoji, is in it as it is in `src` (164 KB, loaded the first time a name is typed after `:`).
+
+A page can import from `dist` in place of `src`:
+
+```js
+import { MarkdownEditor } from './dist/index.js';
+```
+
+Or, keeping its imports as they are, it can have the browser take each module from `dist` with an import map, before its first module script:
 
 ```html
 <script type="importmap">
-  { "imports": {
-      "./src/view/VirtualTextView.js": "./src/view/VirtualTextView.min.js"
-  } }
+  { "imports": { "./src/": "./dist/" } }
 </script>
 ```
 
-WebMark loads it so. Its source map, `VirtualTextView.min.js.map`, shows a browser's developer tools `VirtualTextView.js` itself, where that is beside it. The other modules are not minified.
+WebMark does so. Each file of `dist` has a source map, which shows a browser's developer tools the module of `src` it was made from, where `src` is beside `dist`.
 
 ## 38. Limits and what is not done yet
 

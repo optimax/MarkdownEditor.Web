@@ -263,9 +263,11 @@ browser's own layout, one element per paragraph near the viewport, and its own c
 selection over it; a hidden text area takes the keyboard, the input method and the
 clipboard.
 
-**The view minified.** `src/view/VirtualTextView.min.js` is the view minified with esbuild
-by `tools/minify.bat` (73 KB where the view is 164 KB), which WebMark loads in the view's
-place through an import map. A page can do the same (the user manual, chapter 37.12).
+**The editor minified.** `dist/` is `src/` minified with esbuild by `tools/minify.bat`, the
+same modules by the same names (the editor's modules about 300 KB where they are 700 KB in
+`src/`), which WebMark loads in their place through an import map, with its own modules
+minified beside them. A page can import from `dist/`, or map `src/` to it (the user manual,
+chapter 37.12).
 
 ## Not done yet
 

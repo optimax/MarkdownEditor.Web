@@ -306,14 +306,3 @@ test('a character typed with AltGr is no chord of a keymap', () => {
     equal(chord({ key: 'Enter', code: 'Enter', ...altGr }), 'Ctrl+Alt+Enter');
     equal(chord({ key: 'ł', code: 'KeyL', ctrlKey: true }), 'Ctrl+L', 'Ctrl alone is no AltGr');
 });
-
-test('the minified view, which WebMark loads, is made from the view as it is (run tools/minify.bat after a change)',
-    async () => {
-        const text = async (name) => (await fetch(new URL(`../src/view/${name}`, import.meta.url), { cache: 'no-store' }))
-            .text();
-        const source = (await text('VirtualTextView.js')).replace(/\r\n?/g, '\n');
-        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
-        const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-        const stamp = /LF line endings: ([0-9a-f]{64})\)/.exec(await text('VirtualTextView.min.js'))?.[1] ?? null;
-        equal(stamp, hash, 'the SHA-256 the minified file was made from is the view\'s own');
-    });

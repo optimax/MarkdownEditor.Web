@@ -220,11 +220,19 @@
   <span id="status-file"></span>
   <span id="status-link" class="spring"></span>
 </footer>
-<!-- (the view minified, in place of src/view/VirtualTextView.js: tools/minify.bat makes it with esbuild -- the user,
-     2026-12-06: "produce a minified VirtualTextView.js and install that in the editor example") -->
+<!-- (the modules minified, in their place: the editor's in dist/, by the same names as in src/, and WebMark's own
+     beside them, as .min.js; tools/minify.bat makes them with esbuild -- the user, 2026-12-06: "produce a minified
+     VirtualTextView.js and install that in the editor example", and "minify all js files that make sense to
+     minify") -->
 <script type="importmap">
-  { "imports": { "../src/view/VirtualTextView.js": "../src/view/VirtualTextView.min.js" } }
+  { "imports": {
+      "../src/": "../dist/",
+      "./webmark/dialogs.js": "./webmark/dialogs.min.js",
+      "./webmark/files.js": "./webmark/files.min.js",
+      "./webmark/menus.js": "./webmark/menus.min.js",
+      "./webmark/text.js": "./webmark/text.min.js"
+  } }
 </script>
-<script type="module" src="webmark/app.js"></script>
+<script type="module" src="webmark/app.min.js"></script>
 </body>
 </html>

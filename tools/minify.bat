@@ -1,16 +1,19 @@
 @echo off
-rem The view minified, for WebMark (the user, 2026-12-06: "produce a minified VirtualTextView.js and install that in the
-rem editor example", and of the minifier: "esbuild"): src\view\VirtualTextView.min.js and its source map, made by
-rem esbuild from src\view\VirtualTextView.js, which WebMark loads in its place (an import map in demo\webmark.html).
-rem Run it again after every change to the view: a test fails while the minified file is not made from the view as it
-rem is (test\view.test.js).
+rem The editor's modules and WebMark's minified, for WebMark (the user, 2026-12-06: "produce a minified
+rem VirtualTextView.js and install that in the editor example", of the minifier: "esbuild", and then: "minify all js
+rem files that make sense to minify"): each module of src\ into dist\, by the same name in the same folder, and each
+rem of demo\webmark\ beside it as .min.js (its app.js finds its files from its own address), every one with a source
+rem map that points at the module itself. WebMark loads them in the modules' place (the import map in
+rem demo\webmark.html). Not the tests, which test the modules, and not src\emoji.js, Unicode's names as data, with
+rem their notice: it is copied into dist\ as it is. Run it again after every change to a module: a test fails while a
+rem copy is not made from its module as it is (test\minified.test.js).
 rem
 rem   tools\minify.bat
 rem
 rem esbuild is not in the repository. Its Windows program, of the version below, is downloaded from npm's registry the
 rem first time, into tools\esbuild\ (which git ignores), and used only if the download is the one the registry's
 rem integrity hash names. Needs Windows 10 or later: its curl.exe, tar.exe and certutil.exe, and Windows PowerShell for
-rem the view's SHA-256.
+rem the modules' SHA-256.
 
 setlocal EnableExtensions
 
@@ -31,35 +34,65 @@ if not defined PACKAGE (
 )
 
 set "ESBUILD=%~dp0esbuild\esbuild-%VERSION%-%PACKAGE%.exe"
-for %%F in ("%~dp0..\src\view\VirtualTextView.js") do set "SOURCE=%%~fF"
-set "DESTINATION=%SOURCE:~0,-3%.min.js"
-
+for %%R in ("%~dp0..") do set "ROOT=%%~fR"
 if not exist "%ESBUILD%" (
     call :download
     if errorlevel 1 exit /b 1
 )
 
-rem (the view's SHA-256, of its text with LF line endings, whatever git wrote the file with: the test that the minified
-rem file is made from the view as it is reads it in the file's first line)
-set "HASH="
-set "PS=$t = [IO.File]::ReadAllText('%SOURCE%') -replace '\r\n?', [char]10;"
-set "PS=%PS% $b = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($t));"
-set "PS=%PS% [BitConverter]::ToString($b).Replace('-', '').ToLower()"
-for /f %%H in ('powershell -NoProfile -Command "%PS%"') do set "HASH=%%H"
-if not defined HASH (
-    echo The view's SHA-256 could not be worked out.
-    exit /b 1
-)
-set "BANNER=// VirtualTextView.js minified by tools\minify.bat with esbuild %VERSION%"
-set "BANNER=%BANNER% (SHA-256 of its text, LF line endings: %HASH%). Do not edit: make it again."
+rem (what was made before goes, so that a module taken away leaves no copy behind)
+if exist "%ROOT%\dist" rmdir /s /q "%ROOT%\dist"
+del /q "%ROOT%\demo\webmark\*.min.js" "%ROOT%\demo\webmark\*.min.js.map" 2>nul
 
-"%ESBUILD%" "%SOURCE%" --minify --format=esm --charset=utf8 --legal-comments=none --sourcemap=linked ^
-    --sources-content=false "--banner:js=%BANNER%" "--outfile=%DESTINATION%" --log-level=warning
-if errorlevel 1 (
-    echo esbuild could not minify the view.
+rem (each module's SHA-256, of its text with LF line endings, whatever git wrote the file with, worked out in one go:
+rem a line of its hash and its path each; the test that a copy is made from its module as it is reads the hash in the
+rem copy's first line)
+set "PS=$files = @(Get-ChildItem -Recurse -File -Filter *.js '%ROOT%\src') + @(Get-ChildItem -File -Filter *.js"
+set "PS=%PS% '%ROOT%\demo\webmark'); $sha = [Security.Cryptography.SHA256]::Create();"
+set "PS=%PS% foreach ($f in $files) { if ($f.Name -notlike '*.min.js') {"
+set "PS=%PS% $t = [IO.File]::ReadAllText($f.FullName) -replace '\r\n?', [char]10;"
+set "PS=%PS% $b = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($t));"
+set "PS=%PS% [BitConverter]::ToString($b).Replace('-', '').ToLower() + ' ' + $f.FullName } }"
+set /a COUNT=0, BEFORE=0, AFTER=0
+set "FAILED="
+for /f "tokens=1,*" %%A in ('powershell -NoProfile -Command "%PS%"') do call :one "%%B" %%A
+if %COUNT%==0 (
+    echo No module was found, or their SHA-256 could not be worked out.
     exit /b 1
 )
-for %%F in ("%SOURCE%" "%DESTINATION%") do echo %%~nxF: %%~zF bytes
+echo %COUNT% modules: %BEFORE% bytes, minified %AFTER% bytes.
+if defined FAILED exit /b 1
+exit /b 0
+
+rem One module (its path, and its SHA-256): under src\, its copy the same path under dist\; in demo\webmark\, .min.js
+rem beside it
+:one
+set "FILE=%~1"
+set "HASH=%~2"
+set "REL=%FILE:*\src\=%"
+if "%REL%"=="%FILE%" (
+    set "OUT=%FILE:~0,-3%.min.js"
+) else (
+    set "OUT=%ROOT%\dist\%REL%"
+)
+call set "NAME=%%FILE:%ROOT%\=%%"
+set "BANNER=// %NAME% minified by tools\minify.bat with esbuild %VERSION%"
+set "BANNER=%BANNER% (SHA-256 of its text, LF line endings: %HASH%). Do not edit: make it again."
+for %%D in ("%OUT%") do if not exist "%%~dpD" mkdir "%%~dpD"
+if /i "%REL%"=="emoji.js" (
+    copy /y "%FILE%" "%OUT%" >nul || set "FAILED=1"
+) else (
+    "%ESBUILD%" "%FILE%" --minify --format=esm --charset=utf8 --legal-comments=none --sourcemap=linked ^
+        --sources-content=false "--banner:js=%BANNER%" "--outfile=%OUT%" --log-level=warning || set "FAILED=1"
+)
+if not exist "%OUT%" (
+    echo %NAME% could not be minified.
+    set "FAILED=1"
+    exit /b 0
+)
+set /a COUNT+=1
+for %%S in ("%FILE%") do set /a BEFORE+=%%~zS
+for %%S in ("%OUT%") do set /a AFTER+=%%~zS
 exit /b 0
 
 rem esbuild's package downloaded into a folder of its own, its SHA-512 checked, and its program taken out of it
