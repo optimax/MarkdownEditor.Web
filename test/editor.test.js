@@ -175,6 +175,26 @@ test('typing, Enter in a list, and leaving it', async () => {
     checkView(editor);
 });
 
+test('in a list item, the hidden indentation of a line after a soft break takes no stop of the caret', async () => {
+    // (the user's answer (b) of 2026-12-12 to "Indentation Shown After a Line Ending in a List Item")
+    const source = '- a\n\n  second\n  soft';
+    const editor = makeEditor(source);
+    const soft = source.indexOf('soft'), lineEnd = source.indexOf('\n  soft');
+    editor.select(soft);
+    checkView(editor);
+    await press(editor, 'ArrowLeft');
+    equal(editor.controller.selection.caret, lineEnd, 'a step left goes on before the space that the line ending is');
+    await press(editor, 'ArrowRight');
+    equal(editor.controller.selection.caret, soft, 'a step right goes over that space and the indentation');
+    await press(editor, 'ArrowLeft', { shiftKey: true });
+    equal(editor.controller.selection, { anchor: soft, caret: lineEnd }, 'a selection too');
+    editor.select(lineEnd + 1);
+    equal(editor.controller.selection.caret, soft, 'a place inside the indentation is taken to its end');
+    await type(editor, 'x');
+    equal(editor.value, '- a\n\n  second\n  xsoft', 'and what is typed goes after the indentation');
+    checkView(editor);
+});
+
 test('undo and redo go back and forth exactly', async () => {
     const editor = makeEditor('# Title\n\nSome *text*.');
     editor.select(16);

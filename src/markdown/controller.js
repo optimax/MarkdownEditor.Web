@@ -15,7 +15,7 @@
 //   the same text, so nothing is edited or recorded); the caret on either fence of a block of code shows both.
 
 import { MarkdownState } from './state.js';
-import { viewRunsOf } from './projection.js';
+import { viewRunsOf, gapsOf } from './projection.js';
 import { EditHistory, difference } from './history.js';
 import * as commands from './commands.js';
 import { toggleInline, isInline } from './formatting.js';
@@ -412,6 +412,13 @@ export class MarkdownController extends EventTarget {
 
     // Puts the view's selection where the source selection is, and shows the syntax at the caret.
     _showSelection(scroll) {
+        if (!this._break) {
+            // (never inside white space the view does not show: at its end, where typing goes after it)
+            const caret = this._outOfGaps(this.selection.caret) ?? this.selection.caret;
+            const anchor = this.selection.anchor === this.selection.caret ? caret
+                : this._outOfGaps(this.selection.anchor) ?? this.selection.anchor;
+            if (caret !== this.selection.caret || anchor !== this.selection.anchor) this.selection = { anchor, caret };
+        }
         const projection = this.state.projection;
         const caret = projection.toView(this.selection.caret);
         const anchor = projection.toView(this.selection.anchor);
@@ -448,11 +455,36 @@ export class MarkdownController extends EventTarget {
             this.view.batch(() => this._showSelection(false));
             return true;
         }
-        this.selection = { anchor: projection.toSource(view.anchor), caret: projection.toSource(view.caret) };
+        const caret = projection.toSource(view.caret), anchor = projection.toSource(view.anchor);
+        // (the caret moved into white space the view does not show is taken out of it: `_outOfGaps`)
+        const outCaret = this._outOfGaps(caret, this.selection.caret);
+        const outAnchor = samePosition(view.anchor, view.caret) ? outCaret : this._outOfGaps(anchor);
+        if (outCaret !== null || outAnchor !== null) {
+            this.selection = { anchor: outAnchor ?? anchor, caret: outCaret ?? caret };
+            this.history.seal();
+            view.batch(() => this._showSelection(false));
+            return true;
+        }
+        this.selection = { anchor, caret };
         this._placed = { caret: view.caret, anchor: view.anchor };
         this.history.seal();
         view.batch(() => this._reveal());
         return true;
+    }
+
+    // A source offset inside white space that the view never shows (`gapsOf`: in a list item, what a line starts with
+    // after a soft break) taken out of it: to its end, where typing goes after the indentation, as it looks; but a step
+    // left from its end (from `from`) goes on before the line ending, the space the view shows there, as a step over a
+    // character does. Null for an offset in none.
+    _outOfGaps(at, from = null) {
+        const p = this.state.paragraphs[this.state.projection.paragraphAt(at)];
+        if (!p?.leads) return null;
+        for (const [a, b] of gapsOf(p, this.state.doc)) {
+            const start = p.start + a, end = p.start + b;
+            if (at < start || at >= end) continue;
+            return from === end && at === end - 1 ? start - 1 : end;
+        }
+        return null;
     }
 
     /** Shows or hides the syntax at the caret again, after what decides it changed (the view made read-only). */

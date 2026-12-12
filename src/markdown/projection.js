@@ -333,6 +333,7 @@ class Projector {
             let content = Math.min(end, this.prefixEnd(line));
             while (content < end && (this.source[content] === ' ' || this.source[content] === '\t')) content++;
             builder.keep(this.lines[line].start, content);
+            if (content > this.lines[line].start) (builder.leads ??= []).push([this.lines[line].start - start, content - start]);
         }
         // (what the containers put at the start of each line -- a quote's marker, a list item's indentation --, which in
         // a list item hangs left of the text while it is shown: viewRunsOf)
@@ -949,7 +950,7 @@ class Builder {
         }
         return new ProjectedParagraph({
             start: this.start, end: this.end, runs, task: this.task, listMarker: null, contentStart: this.start,
-            prefixes: this.prefixes ?? null, ...properties,
+            prefixes: this.prefixes ?? null, leads: this.leads ?? null, ...properties,
         });
     }
 }
@@ -958,7 +959,8 @@ class Builder {
  * One paragraph of the view: [start, end) of the source, its runs (each `{ text, start, owner, format, link, image }`,
  * owner null for text and the owner of the syntax otherwise), its style, and what it is (`kind`: paragraph, heading,
  * code, fence, fence-close, rule, html, definition, cell, blank, other). `prefixes` are the stretches, from the start of
- * the paragraph, that its containers put at the start of its lines (`[from, to)`), or null.
+ * the paragraph, that its containers put at the start of its lines (`[from, to)`), or null; `leads` what each line after
+ * the first starts with up to its text (the containers' part and the white space after it), or null.
  */
 export class ProjectedParagraph {
     constructor(properties) {
@@ -1084,31 +1086,36 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
     // goes on, after a break or in the item's next paragraph -- hangs left of the text, as the item's marker shown does,
     // so that the text stays where it is; not the item's own marker, which hangs as `markerTextLength`, nor in a cell)
     const prefixes = paragraph.prefixes && paragraph.kind !== 'cell' && inItem(paragraph.block) ? paragraph.prefixes : null;
+    // (and the white space a line starts with after a line ending that is no line break, which the view shows as a
+    // space, stays hidden with the caret on the line: shown, it opened a gap in the middle of the line -- `gapsOf`)
+    const gaps = gapsOf(paragraph, doc);
     let lineStart = true, at = 0;
     for (const run of paragraph.runs) {
         const revealed = reveal && run.owner !== null && isRevealed(run.owner, caret, doc);
         const styles = [];
         for (const [flag, name] of STYLE_NAMES) if (run.format & flag) styles.push(name);
+        const formatStyle = styles.length ? styles.join('+') : null;
         let hidden = false;
         if (run.owner !== null) {
             if (revealed) styles.push(run.owner.kind === 'rule' ? 'rule-syntax' : 'syntax');
             else if (paragraph.keepsLine) styles.push('concealed');
             else hidden = true;
         }
-        for (const [text, prefix, first, final] of piecesOf(run, revealed ? prefixes : null)) {
+        const ranges = revealed ? [prefixes, gaps.length ? gaps : null] : [null, null];
+        for (const [text, prefix, gap, first, final] of piecesOf(run, ...ranges)) {
             const viewRun = {
                 text,
                 bold: (run.format & F_BOLD) !== 0,
                 italic: (run.format & F_ITALIC) !== 0,
-                hidden,
-                styleId: styles.length ? styles.join('+') : null,
+                hidden: hidden || gap,
+                styleId: gap ? formatStyle : styles.length ? styles.join('+') : null,
                 link: run.link ?? null,
                 image: final ? run.image ?? null : null,
                 note: final ? run.note ?? null : null,
                 before: first && run.before ? viewRunOf(run.before) : null,
             };
-            if (prefix && lineStart && at >= markerTextLength) viewRun.hang = true;
-            if (text.length || viewRun.image) lineStart = !hidden && !viewRun.image && text.endsWith(SOFT_BREAK);
+            if (prefix && !gap && lineStart && at >= markerTextLength) viewRun.hang = true;
+            if (text.length || viewRun.image) lineStart = !viewRun.hidden && !viewRun.image && text.endsWith(SOFT_BREAK);
             at += text.length;
             const last = runs[runs.length - 1];
             if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && !viewRun.before &&
@@ -1125,28 +1132,48 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
     return { runs, listMarker, markerTextLength };
 }
 
+/**
+ * The stretches of `paragraph` (`[from, to)`, from its start) that the view never shows, the caret on their line or not:
+ * in a list item, the white space a line starts with up to its text, after a line ending that is no line break (a soft
+ * break, which the view shows as a space, or one inside a code span). Shown, it opened a gap in the middle of the line
+ * (the user's answer (b) of 2026-12-12 to "Indentation Shown After a Line Ending in a List Item"). A quote's marker on
+ * such a line still shows. The caret never rests inside one (the controller's `_outOfGaps`).
+ */
+export function gapsOf(paragraph, doc) {
+    if (!paragraph.leads || paragraph.kind === 'cell' || !inItem(paragraph.block)) return [];
+    const text = paragraph.text;
+    const gaps = [];
+    for (const [from, to] of paragraph.leads) {
+        if (from === 0 || text[from - 1] === SOFT_BREAK) continue; // (a line of the view begins there: it hangs)
+        if (/^[ \t]*$/.test(doc.source.slice(paragraph.start + from, paragraph.start + to))) gaps.push([from, to]);
+    }
+    return gaps;
+}
+
 // Whether a block is in a list item.
 function inItem(block) {
     for (let up = block; up; up = up.parent) if (up.type === 'item') return true;
     return false;
 }
 
-// A run's text cut where what the containers put at the start of a line (`prefixes`, from the paragraph's start) begins
-// and ends: `[text, inPrefix, first, final]` for each piece. A run with a picture or a note is not cut.
-function piecesOf(run, prefixes) {
+// A run's text cut where what the containers put at the start of a line (`prefixes`, from the paragraph's start), and
+// the white space the view never shows (`gaps`), begin and end: `[text, inPrefix, inGap, first, final]` for each
+// piece. A run with a picture or a note is not cut.
+function piecesOf(run, prefixes, gaps) {
     const end = run.text.length;
-    if (!prefixes || run.owner === null || run.image || run.note) return [[run.text, false, true, true]];
-    const pieces = [];
-    let k = 0;
-    for (const [from, to] of prefixes) {
-        const a = Math.max(k, from - run.start), b = Math.min(end, to - run.start);
-        if (b <= a) continue;
-        if (a > k) pieces.push([run.text.slice(k, a), false]);
-        pieces.push([run.text.slice(a, b), true]);
-        k = b;
+    if (!prefixes && !gaps || run.owner === null || run.image || run.note) return [[run.text, false, false, true, true]];
+    const cuts = new Set([0, end]);
+    for (const [from, to] of [...prefixes ?? [], ...gaps ?? []]) {
+        for (const at of [from - run.start, to - run.start]) if (at > 0 && at < end) cuts.add(at);
     }
-    if (k < end || pieces.length === 0) pieces.push([run.text.slice(k), false]);
-    return pieces.map(([text, prefix], i) => [text, prefix, i === 0, i === pieces.length - 1]);
+    const points = [...cuts].sort((x, y) => x - y);
+    const inside = (ranges, a, b) => !!ranges?.some(([from, to]) => a >= from - run.start && b <= to - run.start);
+    const pieces = [];
+    for (let i = 0; i + 1 < points.length; i++) {
+        const a = points[i], b = points[i + 1];
+        pieces.push([run.text.slice(a, b), inside(prefixes, a, b), inside(gaps, a, b), i === 0, i + 2 === points.length]);
+    }
+    return pieces.length ? pieces : [[run.text, false, false, true, true]];
 }
 
 // Text with no source drawn before a run (an Obsidian link's " > "), as the view draws it: `{ text, bold, italic, styleId,

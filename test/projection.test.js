@@ -186,6 +186,18 @@ test('in a list item, what the containers put at the start of a line, shown, han
         project(doc).paragraphs[0].text, 'the runs say the paragraph\'s text');
 });
 
+test('in a list item, the white space a line starts with after a soft break stays hidden with the caret on the line', () => {
+    // (shown, it opened a gap in the middle of the line: the user's answer (b) of 2026-12-12)
+    const at = (source, word) => projected(source, source.indexOf(word) + 1);
+    equal(at('- a\n\n  second\n  soft', 'soft')[1], '⟦  ⟧second ⟦  ⟧soft');
+    equal(at('- a\n  b', 'b')[0], '⟦- ⟧a ⟦  ⟧b');
+    equal(at('1. a\n      b', 'b')[0], '⟦1. ⟧a ⟦      ⟧b', 'spaces beyond the item\'s indentation too');
+    equal(at('- `a\n  b`', 'b')[0], '⟦- ⟧`a ⟦  ⟧b`', 'in a code span that runs over the line ending');
+    equal(at('- > a\n  > b', 'b')[0], '⟦- > ⟧a   > b', 'a quote\'s marker still shows');
+    equal(at('> a\n> b', 'b')[0], '⟦> ⟧a > b', 'and so does a quote\'s in no item');
+    equal(at('- a\\\n  b', 'b')[0], '⟦- ⟧a⟦\\⟧' + String.fromCharCode(0x2028) + '  b', 'after a line break it shows, and hangs');
+});
+
 test('a picture\'s alt is its description\'s plain text: no syntax, no escapes', () => {
     const alt = (source) => project(parseMarkdown(source)).paragraphs[0].runs.find((run) => run.image).image.alt;
     equal(alt('![a cat](x.png)'), 'a cat');

@@ -1685,3 +1685,31 @@ Done (Claude, 2026-12-12). With the caret on a line of a list item that goes on,
 - A line that goes on without a line break (a soft break, shown as a space) shows its indentation as spaces in the middle of the line, as before: a question of its own, "Indentation Shown After a Line Ending in a List Item", and a known limit in the manual, chapter 38.
 - What the line has beyond its containers (an indented block of code's own four spaces, spaces typed beyond the item's indentation) shows in the text, as at the top level.
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 198 passed. Tried in Chrome (the browser pane): a line after Shift+Enter in a numbered item, a bullet, a task, a nested item, an item's next paragraph, code in an item, a quote in an item and an item in a quote. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Indentation Shown After a Line Ending in a List Item
+
+Found with "Indenting after a line break" (Claude, 2026-12-12).
+
+In a list item, a paragraph's text may go on to the next line of the Markdown without a line break, and the editor shows the two lines as one line:
+
+```markdown
+- first paragraph
+
+  second paragraph
+  soft line
+```
+
+is shown as "second paragraph soft line". With the caret on "soft", the indentation of that line of the Markdown (its two spaces) shows as syntax, and opens a gap in the middle of the shown line, "second paragraph    soft line", which closes when the caret leaves. A line after Shift+Enter now has its indentation hung left of the text, but this one has no line start to hang at.
+
+What is to be decided: whether that indentation shows at all.
+
+- (a) Shown, as now. By their rules MaxMark and MarkPad show it too (not tried in either).
+- (b) Not shown in a list item, where it is only white space: no gap. A quote's `>` on such a line still shows, as now. MaxMark hides what such a line starts with already in a heading's text and in a code span that runs over the line ending.
+
+Recommended: (b), because the spaces show nothing to read or edit, and only move the text under the caret. Until you answer: (a), as now.
+
+The user, 2026-12-12: "Do (b)".
+
+Done (Claude, 2026-12-12). In a list item, the white space a line starts with after a line ending that is no line break (a soft break, or one inside a code span) never shows, the caret on the line or not (`gapsOf` in `projection.js`, used by `viewRunsOf`), and the caret never rests in it (the controller's `_outOfGaps`): a click, a key or a command that puts it there takes it to the end, before the line's text, where typing goes after the indentation; a step left from there goes on before the space that the line ending is. Backspace before the text and Delete before the space already took the line ending and the indentation together. A quote's marker on such a line shows as before. Recorded in `documents/how-the-editor-works.md`, sections 6.4 and 8, and in the user manual, section 7.2, whose known limit in chapter 38 is taken off.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 200 passed. Tried in Chrome (the browser pane): the line keeps its place with the caret on it; Left, Right and Shift+Left beside the hidden indentation; a click before the line's text and a letter typed; Backspace, Delete and Undo. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad, which by their rules show this indentation.
