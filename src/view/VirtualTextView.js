@@ -1709,11 +1709,14 @@ export class VirtualTextView extends EventTarget {
         // (no room, no text: it sits on the first line's baseline, which is where the gutter's number goes)
         box._base = el('span', 'vtv-base');
         box.append(box._base);
-        let at = 0;
+        box._hangs = null;
+        let at = 0, lineStart = true;
         for (const run of paragraph.runs) {
             if (run.before?.text) box.append(this._beforeElement(run.before));
             const { css, className } = this._runLook(run);
             const pieces = run.hidden || !run.text.includes(SOFT_BREAK) ? [run.text] : run.text.split(BREAKS);
+            // (a run that hangs, at the start of a line: the paragraph's, or one after a break in it -- not in a cell)
+            const hangs = run.hang && !run.hidden && lineStart && !paragraph.cell;
             let offset = at;
             for (const piece of pieces) {
                 if (piece.length === 0) continue;
@@ -1734,11 +1737,13 @@ export class VirtualTextView extends EventTarget {
                 span._run = run;
                 box.append(span);
                 box._runs.push(span);
+                if (hangs && offset === at) (box._hangs ??= []).push(span);
                 offset += piece.length;
             }
             if (run.image) box.append(this._imageElement(run, at + run.text.length));
             if (run.note) box.append(this._noteElement(run.note));
             at += run.text.length;
+            if (run.text.length || run.image) lineStart = !run.image && !run.hidden && run.text.endsWith(SOFT_BREAK);
         }
         const eol = el('span', 'vtv-eol');
         eol.textContent = ZWSP;
@@ -1751,7 +1756,7 @@ export class VirtualTextView extends EventTarget {
             box._fold.setAttribute('aria-hidden', 'true');
             box.append(box._fold);
         }
-        box._hung = !(paragraph.markerTextLength > 0);
+        box._hung = !(paragraph.markerTextLength > 0) && !box._hangs;
     }
 
     // ---- A link's tooltip (MaxPad's control's LinkTips, its a0d863f) ------------------------------------------------
@@ -2011,19 +2016,27 @@ export class VirtualTextView extends EventTarget {
         return changed;
     }
 
-    // The characters of a list item's marker shown as text hang left of the text, where the drawn marker goes.
+    // The characters of a list item's marker shown as text hang left of the text, where the drawn marker goes; and so does
+    // a run that hangs (`hang`), at the start of a line (a list item's indentation shown on a line that goes on), as far
+    // as the room there allows.
     _hang(box) {
         if (!box || box._hung) return;
         box._hung = true;
         const paragraph = box._paragraph;
         const count = paragraph.markerTextLength ?? 0;
-        if (count <= 0) return;
-        const rects = this._rangeRectsInBox(box, 0, count);
-        const width = rects.reduce((sum, rect) => sum + (rect.right - rect.left), 0);
+        if (count <= 0 && !box._hangs) return;
         const style = this._paragraphStyle(paragraph.styleId);
         const room = style.margin[3] + style.padding[3] + style.border[3];
-        const indent = style.firstLineIndent - Math.min(width, room);
-        box.style.textIndent = indent + 'px';
+        if (count > 0) {
+            const rects = this._rangeRectsInBox(box, 0, count);
+            const width = rects.reduce((sum, rect) => sum + (rect.right - rect.left), 0);
+            const indent = style.firstLineIndent - Math.min(width, room);
+            box.style.textIndent = indent + 'px';
+        }
+        for (const span of box._hangs ?? []) {
+            const width = span.getBoundingClientRect().width;
+            if (width > 0 && room > 0) span.style.marginLeft = -Math.min(width, room) + 'px';
+        }
     }
 
     _boxOf(i) {
@@ -3250,6 +3263,7 @@ function sameRuns(a, b) {
     for (let k = 0; k < a.length; k++) {
         const x = a[k], y = b[k];
         if (x.text !== y.text || !!x.bold !== !!y.bold || !!x.italic !== !!y.italic || !!x.hidden !== !!y.hidden ||
+            !!x.hang !== !!y.hang ||
             (x.styleId ?? null) !== (y.styleId ?? null) || (x.link?.target ?? null) !== (y.link?.target ?? null) ||
             (x.image?.src ?? null) !== (y.image?.src ?? null) || (x.image?.width ?? null) !== (y.image?.width ?? null) ||
             (x.image?.height ?? null) !== (y.image?.height ?? null)) return false;

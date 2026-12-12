@@ -2,8 +2,10 @@
 // a style ID. A place in the document is { paragraph, index }: the index of a paragraph, and of a character in its text.
 // (The web counterparts of VirtualParagraph, VirtualRun, DocumentPosition and TextEdit.)
 //
-// A run: { text, bold, italic, hidden, styleId, link: { target, title }, image: { src, alt, title } }. A run with an image
-//   draws it after its text. Only `text` is required.
+// A run: { text, bold, italic, hidden, styleId, link: { target, title }, image: { src, alt, title }, hang }. A run with an
+//   image draws it after its text. A run that hangs, at the start of a line (the paragraph's, or one after a break in
+//   it), is drawn left of where the line's text begins, in the room the paragraph's indent leaves. Only `text` is
+//   required.
 // A paragraph: { runs, styleId, listMarker, markerTextLength, cell: { table, row, column, align, header } }. A table's
 //   cells are consecutive paragraphs, row by row, whose `cell.table` is the same object ({ columns }).
 
@@ -54,7 +56,7 @@ const sameLink = (a, b) => a === b || (!!a && !!b && a.target === b.target && (a
  */
 export function sameFormat(a, b) {
     return !a.image && !b.image && !a.note && !b.note && !b.before &&
-        !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.hidden === !!b.hidden &&
+        !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.hidden === !!b.hidden && !!a.hang === !!b.hang &&
         (a.styleId ?? null) === (b.styleId ?? null) && sameLink(a.link, b.link);
 }
 
@@ -106,6 +108,7 @@ export function formatAt(paragraph, index) {
     const { text, image, ...format } = found ?? paragraph.runs[0] ?? {};
     if (format.link && foundEnd <= index) delete format.link;
     delete format.hidden;
+    delete format.hang; // (what is typed never hangs: it is the host's to say)
     return format;
 }
 

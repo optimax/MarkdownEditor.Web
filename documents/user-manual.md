@@ -320,6 +320,8 @@ Where the caret is, the syntax of what it is in shows, in grey, ready to be edit
 | on either fence of a block of code | both fences, and the language after the first |
 | on a horizontal line | its `---`, at the text's size |
 
+A list item's marker, and the indentation of its other lines (a line after Shift+Enter, the item's next paragraph), show left of the text, where the bullet or the number is drawn, so that the text does not move when the caret comes to its line.
+
 The syntax that shows is text like any other: you can type in it and delete it. Put the
 caret in a link and change its address; put it on a heading and delete one `#` to make it a
 level higher.
@@ -2540,6 +2542,7 @@ WebMark does so. Each file of `dist` has a source map, which shows a browser's d
 - **Deleting the first item of a numbered list that is right under a paragraph**, with no empty line between them, leaves the items after it as text of that paragraph: Markdown starts a numbered list under a paragraph only with the number 1. Put an empty line between the paragraph and the list first.
 - **Deleting the first paragraph of a list item that has a second one**, selected up to the start of the second, leaves the second with its indentation. Under an item numbered 10 or more that is four spaces, and the paragraph is then shown as code: take the spaces off in the raw Markdown view.
 - **No find and replace of the editor's own**, spelling, or export yet. A page can make its own find and replace (chapter 37.11), as WebMark (`demo/webmark.html`) does.
+- **A line that goes on in a list item without a line break** (its paragraph's text written over two lines of the Markdown, which the editor shows as one) shows its indentation as spaces in the middle of the line while the caret is on that part of it.
 - **Mixed line endings:** a document whose lines end in more than one way is saved with the
   line ending of its first line.
 - **Character entities in a link's address or title** are read only when they are numbered

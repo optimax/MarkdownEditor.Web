@@ -160,6 +160,32 @@ test('list markers', () => {
     equal(viewRunsOf(first, 2, doc).markerTextLength, 2);
 });
 
+test('in a list item, what the containers put at the start of a line, shown, hangs left of the text', () => {
+    // (the item's text stays where it is with the caret on a line that goes on, as it does with the caret on the item's
+    // own line, whose marker hangs: the user's "Indenting after a line break", 2026-12-12)
+    const hung = (source, word) => {
+        const doc = parseMarkdown(source);
+        const caret = source.indexOf(word) + 1;
+        const p = project(doc).paragraphs.find((q) => caret >= q.start && caret <= q.end);
+        return viewRunsOf(p, caret, doc).runs.filter((run) => run.hang).map((run) => run.text);
+    };
+    equal(hung('1. one\\\n   two', 'two'), ['   '], 'after a hard break');
+    equal(hung('1. one\\\n   two', 'one'), [], 'not the item\'s own marker, which hangs as markerTextLength, nor what ' +
+        'is not shown');
+    equal(hung('- one\n\n  two', 'two'), ['  '], 'the item\'s next paragraph');
+    equal(hung('- one\n  two', 'two'), [], 'not after a line ending in the line, which is no line of the view');
+    equal(hung('- a\n\n      code', 'code'), ['  '], 'the item\'s indentation, not the code\'s own');
+    equal(hung('- a\n  ```\n  x\n  ```', 'x'), ['  '], 'a line of fenced code');
+    equal(hung('- > one\\\n  > two', 'two'), ['  > '], 'a quote\'s marker in the item, as on its first line');
+    equal(hung('> - one\\\n>   two', 'two'), ['>   ']);
+    equal(hung('  1. a\n     - one\\\n       two', 'two'), ['       '], 'a nested item');
+    equal(hung('> one\\\n> two', 'two'), [], 'in no item: a quote\'s marker does not hang');
+    equal(hung('one\\\n   two', 'two'), [], 'nor the spaces a paragraph\'s line starts with');
+    const doc = parseMarkdown('- one\\\n  two');
+    equal(viewRunsOf(project(doc).paragraphs[0], 9, doc).runs.map((run) => run.text).join(''),
+        project(doc).paragraphs[0].text, 'the runs say the paragraph\'s text');
+});
+
 test('a picture\'s alt is its description\'s plain text: no syntax, no escapes', () => {
     const alt = (source) => project(parseMarkdown(source)).paragraphs[0].runs.find((run) => run.image).image.alt;
     equal(alt('![a cat](x.png)'), 'a cat');

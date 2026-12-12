@@ -334,6 +334,12 @@ class Projector {
             while (content < end && (this.source[content] === ' ' || this.source[content] === '\t')) content++;
             builder.keep(this.lines[line].start, content);
         }
+        // (what the containers put at the start of each line -- a quote's marker, a list item's indentation --, which in
+        // a list item hangs left of the text while it is shown: viewRunsOf)
+        for (let line = this.lineAt(start); line < this.lines.length && this.lines[line].start < end; line++) {
+            const from = this.lines[line].start, to = Math.min(end, this.prefixEnd(line));
+            if (from >= start && to > from) (builder.prefixes ??= []).push([from - start, to - start]);
+        }
         return builder;
     }
 
@@ -943,7 +949,7 @@ class Builder {
         }
         return new ProjectedParagraph({
             start: this.start, end: this.end, runs, task: this.task, listMarker: null, contentStart: this.start,
-            ...properties,
+            prefixes: this.prefixes ?? null, ...properties,
         });
     }
 }
@@ -951,7 +957,8 @@ class Builder {
 /**
  * One paragraph of the view: [start, end) of the source, its runs (each `{ text, start, owner, format, link, image }`,
  * owner null for text and the owner of the syntax otherwise), its style, and what it is (`kind`: paragraph, heading,
- * code, fence, fence-close, rule, html, definition, cell, blank, other).
+ * code, fence, fence-close, rule, html, definition, cell, blank, other). `prefixes` are the stretches, from the start of
+ * the paragraph, that its containers put at the start of its lines (`[from, to)`), or null.
  */
 export class ProjectedParagraph {
     constructor(properties) {
@@ -1068,6 +1075,16 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
     const onLine = caret !== null && caret !== undefined && caret >= doc.lines[paragraph.firstLine].start &&
         caret <= doc.lines[paragraph.lastLine].end;
     const runs = [];
+    let listMarker = paragraph.listMarker, markerTextLength = 0;
+    if (listMarker && paragraph.itemLine && reveal && onLine && caret <= doc.lines[paragraph.firstLine].end) {
+        listMarker = null; // (the item's own marker is shown as text, where the drawn one was)
+        markerTextLength = Math.max(0, paragraph.contentStart - paragraph.start);
+    }
+    // (in a list item, what the containers put at the start of a line, shown -- the item's indentation on a line that
+    // goes on, after a break or in the item's next paragraph -- hangs left of the text, as the item's marker shown does,
+    // so that the text stays where it is; not the item's own marker, which hangs as `markerTextLength`, nor in a cell)
+    const prefixes = paragraph.prefixes && paragraph.kind !== 'cell' && inItem(paragraph.block) ? paragraph.prefixes : null;
+    let lineStart = true, at = 0;
     for (const run of paragraph.runs) {
         const revealed = reveal && run.owner !== null && isRevealed(run.owner, caret, doc);
         const styles = [];
@@ -1078,33 +1095,58 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
             else if (paragraph.keepsLine) styles.push('concealed');
             else hidden = true;
         }
-        const viewRun = {
-            text: run.text,
-            bold: (run.format & F_BOLD) !== 0,
-            italic: (run.format & F_ITALIC) !== 0,
-            hidden,
-            styleId: styles.length ? styles.join('+') : null,
-            link: run.link ?? null,
-            image: run.image ?? null,
-            note: run.note ?? null,
-            before: run.before ? viewRunOf(run.before) : null,
-        };
-        const last = runs[runs.length - 1];
-        if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && !viewRun.before &&
-            last.bold === viewRun.bold &&
-            last.italic === viewRun.italic &&
-            last.hidden === viewRun.hidden && last.styleId === viewRun.styleId && last.link === viewRun.link) {
-            last.text += viewRun.text;
-        } else {
-            runs.push(viewRun);
+        for (const [text, prefix, first, final] of piecesOf(run, revealed ? prefixes : null)) {
+            const viewRun = {
+                text,
+                bold: (run.format & F_BOLD) !== 0,
+                italic: (run.format & F_ITALIC) !== 0,
+                hidden,
+                styleId: styles.length ? styles.join('+') : null,
+                link: run.link ?? null,
+                image: final ? run.image ?? null : null,
+                note: final ? run.note ?? null : null,
+                before: first && run.before ? viewRunOf(run.before) : null,
+            };
+            if (prefix && lineStart && at >= markerTextLength) viewRun.hang = true;
+            if (text.length || viewRun.image) lineStart = !hidden && !viewRun.image && text.endsWith(SOFT_BREAK);
+            at += text.length;
+            const last = runs[runs.length - 1];
+            if (last && !last.image && !viewRun.image && !last.note && !viewRun.note && !viewRun.before &&
+                last.bold === viewRun.bold &&
+                last.italic === viewRun.italic &&
+                last.hidden === viewRun.hidden && last.styleId === viewRun.styleId && last.link === viewRun.link &&
+                !last.hang && !viewRun.hang) {
+                last.text += viewRun.text;
+            } else {
+                runs.push(viewRun);
+            }
         }
     }
-    let listMarker = paragraph.listMarker, markerTextLength = 0;
-    if (listMarker && paragraph.itemLine && reveal && onLine && caret <= doc.lines[paragraph.firstLine].end) {
-        listMarker = null; // (the item's own marker is shown as text, where the drawn one was)
-        markerTextLength = Math.max(0, paragraph.contentStart - paragraph.start);
-    }
     return { runs, listMarker, markerTextLength };
+}
+
+// Whether a block is in a list item.
+function inItem(block) {
+    for (let up = block; up; up = up.parent) if (up.type === 'item') return true;
+    return false;
+}
+
+// A run's text cut where what the containers put at the start of a line (`prefixes`, from the paragraph's start) begins
+// and ends: `[text, inPrefix, first, final]` for each piece. A run with a picture or a note is not cut.
+function piecesOf(run, prefixes) {
+    const end = run.text.length;
+    if (!prefixes || run.owner === null || run.image || run.note) return [[run.text, false, true, true]];
+    const pieces = [];
+    let k = 0;
+    for (const [from, to] of prefixes) {
+        const a = Math.max(k, from - run.start), b = Math.min(end, to - run.start);
+        if (b <= a) continue;
+        if (a > k) pieces.push([run.text.slice(k, a), false]);
+        pieces.push([run.text.slice(a, b), true]);
+        k = b;
+    }
+    if (k < end || pieces.length === 0) pieces.push([run.text.slice(k), false]);
+    return pieces.map(([text, prefix], i) => [text, prefix, i === 0, i === pieces.length - 1]);
 }
 
 // Text with no source drawn before a run (an Obsidian link's " > "), as the view draws it: `{ text, bold, italic, styleId,

@@ -1672,3 +1672,16 @@ Not taken from these commits, and why:
 - **MaxWrite** (`dae5beb`); **rules and bookkeeping** (`f26d278`, `154b10d`: MarkPad follows MaxMark; `57392db`, `4f32fb6`, `19eb30c`, `579b9b3`, `00a4044`, `5aa56ce`: MaxMark's own documents and handoff; `572f75d`, `1798864`: its `TO-DO.md` and `DONE.md`); MarkPad's build (`f5ceb64`, `25b6a58`, `35bc0b3`, `d25421d`).
 
 Done on 2026-12-06, with its last parts, Obsidian's links (parts 1 and 4). Before it was closed, MarkdownTools' `main` and Delphi/Markdown's were looked at again: still `5aa56ce` and `f19c2f1`, the commits read, with nothing newer to take.
+
+## [DONE] Indenting after a line break
+
+![pasted-5](<TO-DO.images/pasted-5.png>)
+
+The line on which the cursors is, is indented too much.
+
+Done (Claude, 2026-12-12). With the caret on a line of a list item that goes on, the line's indentation shows as its syntax, and it pushed the line's text right by its width, while the item's own line hangs its marker where the drawn one was and keeps its text in place (MaxMark's rule, its user's of 2026-10-04). The same was so for the first line of an item's next paragraph. Now, in a list item, what the containers put at the start of a line (the item's indentation, and a quote's marker with it where the two are nested) hangs left of the text while it is shown, as the marker does: the projection records each line's containers' part (`prefixes`), `viewRunsOf` gives it `hang` at the start of a line of the view, and the view draws a run that hangs with a negative margin, never wider than the room left of the text. Recorded in `documents/how-the-editor-works.md`, sections 4.1, 4.5 and 6.4, and in the user manual, section 7.2.
+
+- MaxMark and MarkPad have no rule of their own for this line, and were not tried.
+- A line that goes on without a line break (a soft break, shown as a space) shows its indentation as spaces in the middle of the line, as before: a question of its own, "Indentation Shown After a Line Ending in a List Item", and a known limit in the manual, chapter 38.
+- What the line has beyond its containers (an indented block of code's own four spaces, spaces typed beyond the item's indentation) shows in the text, as at the top level.
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 198 passed. Tried in Chrome (the browser pane): a line after Shift+Enter in a numbered item, a bullet, a task, a nested item, an item's next paragraph, code in an item, a quote in an item and an item in a quote. Not tried in Firefox, Safari or on a phone.

@@ -87,6 +87,21 @@ test('paragraph numbers in the gutter, a table\'s row being one', () => {
     equal(view.content.getBoundingClientRect().left, left, 'and its room is given back');
 });
 
+test('a run that hangs, at the start of a line, is drawn left of the text, in the room of the paragraph\'s indent', () => {
+    const styles = { getParagraphStyle: (id) => (id === 'item' ? { padding: [0, 0, 0, 40] } : {}) };
+    const BREAK = String.fromCharCode(0x2028);
+    const { view } = makeView([{ styleId: 'item', runs: [{ text: 'one' + BREAK }, { text: '   ', hang: true },
+        { text: 'two ' }, { text: '   ', hang: true }, { text: 'three' }] }], styles);
+    const spans = [...view.content.querySelectorAll('.vtv-run')];
+    const leftOf = (text) => spans.find((span) => span.textContent === text).getBoundingClientRect().left;
+    ok(Math.abs(leftOf('two ') - leftOf('one')) < 0.5, 'the line after the break begins where the first does');
+    const [after, inside] = spans.filter((span) => span.textContent === '   ');
+    ok(parseFloat(after.style.marginLeft) < 0, 'the run after the break hangs');
+    equal(inside.style.marginLeft, '', 'one inside a line does not');
+    view.setParagraphs([{ styleId: null, runs: [{ text: '   ', hang: true }, { text: 'x' }] }]);
+    equal(view.content.querySelector('.vtv-run').style.marginLeft, '', 'nor one with no room left of it');
+});
+
 test('style names in the gutter, outside the numbers', () => {
     const styles = { getParagraphStyle: (id) => (id === 'h1' ? { name: 'Heading 1', fontSize: 28 } : {}) };
     const { view } = makeView([{ styleId: 'h1', runs: [{ text: 'Title' }] }, { styleId: 'odd', runs: [{ text: 'x' }] },
