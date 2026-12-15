@@ -1951,3 +1951,56 @@ Done (Claude, 2026-12-15), as MaxMark's table of contents where it applies: `[TO
 
 - Not taken: MaxMark's paragraph type "Table of Contents" in the type box, its stylesheet's `tableOfContents`, keys that walk the list a line at a time, Copy of its lines, and the list in an export. Guessed: the empty list says "Table of contents: no headings".
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 226 passed. Tried in Chrome (the browser pane): the list drawn and in the links' color, an edit of a heading followed, a Ctrl+click on a line (a mouse event made by a script; a real Ctrl+click at the line's place was not followed then, before the link took its present form, and was not tried again). Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Small Differences From MaxMark's Editing Rules
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+Each was seen with the commands, against MaxMark's tests or its code; MarkPad was not checked for these. Done so far (Claude, 2026-12-15), as MaxMark's:
+
+- Enter in the middle of an opening fence's text breaks the line at the caret (MaxMark's `NewLine`), with the task "A Fence Typed Above a Block of Code".
+- Backspace at the start of the first line of code, just after the fence, moves the caret to the fence's end (`BackspaceAtStart`), with "Lines of Code, HTML and Front Matter Joined".
+- Backspace at the start of a paragraph after a thematic break moves the caret to its end (`CanJoin`), with "No Join Across Quote Depths".
+- Leaving a quote with Enter takes the `>` blank lines the first Enter made (MaxMark's `ExitQuote`): `> quote`, Enter twice, is `> quote`, a blank line, the caret; in the middle of a quote, the quote is split there.
+- Shift+Enter on a fence breaks the line at the caret (MaxMark's `SoftBreak`, its `NewLine`), where at the end of a fence nothing closes it made the block, as Enter does.
+
+Left: two rules of Backspace where this editor differs from MaxMark, and where its own way may be better. Each is a question of its own.
+
+1. Backspace at the start of a quoted paragraph of more than one line.
+
+```markdown
+> one
+> two
+```
+
+With the caret before "one", Backspace: this editor takes the whole paragraph out of the quote ("one two", one paragraph). MaxMark takes off only the first line's `>`: "one" leaves the quote, and "two" stays in it, a paragraph of its own. Which should the editor do?
+
+- (a) As MaxMark: only the first line leaves the quote, and the paragraph is split in two.
+- (b) As now: the whole paragraph leaves the quote, recorded as a difference from MaxMark.
+
+Recommended: (b), since MaxMark's way splits a paragraph the user only meant to take out of the quote. Until you answer, (b), as now.
+
+A: (b)
+
+2. Backspace at the start of the text of a list's first item, right under a paragraph.
+
+```markdown
+text
+- item
+```
+
+With the caret before "item", Backspace: this editor takes the marker off and puts a blank line before "item", which stays a paragraph of its own. MaxMark takes the marker off and nothing else, and Markdown then reads "item" as more of the paragraph above: "text item". Which should the editor do?
+
+- (a) As MaxMark: "item" joins the paragraph above.
+- (b) As now: "item" stays a paragraph of its own, recorded as a difference from MaxMark.
+
+Recommended: (b), since MaxMark's way changes the paragraph above, which the user did not touch. Until you answer, (b), as now.
+
+A2: (a)
+
+Done (Claude, 2026-12-15), at the user's answers:
+
+- 1, Backspace at the start of a quoted paragraph of several lines: (b), kept as this editor does it, the whole paragraph out of the quote; recorded as a difference from MaxMark in `documents/how-the-editor-works.md`, section 15.
+- 2, Backspace at the start of a list's first item right under a paragraph: (a), as MaxMark's `TryRemoveListMarker`: the first item of a list in no item loses its marker and nothing else, and joins the paragraph above; after another item, or first in a list in an item, the blank line goes before it as before (`removeItemMarker` in `src/markdown/commands.js`).
+
+Tests: a test of its own in `test/commands.test.js` (under a paragraph, in a quote, after a blank line, after another item, first in an item). Every suite passed (227), with `?steps=150` and `?minified`. Tried in Chrome with a real Backspace: `text`, `- ¦item` became `text`, `¦item`. Not tried in Firefox, Safari or on a phone.

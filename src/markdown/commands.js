@@ -966,7 +966,10 @@ function removeBlank(state, index, c, isFolded = null) {
 }
 
 // Backspace at the start of an item's text: its marker comes off (a task's box with it); after another item, a blank
-// line goes before it, so that it is a paragraph of its own and not more of that item.
+// line goes before it, so that it is a paragraph of its own and not more of that item (MaxPad's `TryRemoveListMarker`).
+// The first item of a list that is not in an item loses its marker and nothing else: right under a paragraph, Markdown
+// reads it as more of that paragraph, as MaxPad does (the user's answer (a) of 2026-12-15). The first item of a list in
+// an item follows that item's text, and needs the blank line too.
 function removeItemMarker(state, p) {
     const item = p.itemLine;
     const line = p.firstLine;
@@ -975,7 +978,9 @@ function removeItemMarker(state, p) {
     const outer = state.continuationPrefix(line, mark.start);
     const lineStart = state.lineStart(line);
     const bp = state.blankPrefix(line, mark.start);
-    const replacement = (line > 0 && !state.isBlankLine(line - 1) ? bp + '\n' : '') + outer;
+    const list = item.parent;
+    const first = list?.type === 'list' && list.parent?.type !== 'item' && list.children[0] === item;
+    const replacement = (!first && line > 0 && !state.isBlankLine(line - 1) ? bp + '\n' : '') + outer;
     const source = state.replaced(lineStart, p.contentStart, replacement);
     return result(source, lineStart + replacement.length);
 }

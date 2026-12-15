@@ -948,7 +948,7 @@ number:
 ```
 
 **Backspace at the start of an item's text** takes its marker off: the item becomes a
-paragraph after the list.
+paragraph after the list. The first item of a list loses its marker and nothing else: right under a line of text, it becomes more of that text, as in MaxMark and MarkPad.
 
 ```markdown
 - Milk

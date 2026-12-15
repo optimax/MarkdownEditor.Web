@@ -247,6 +247,15 @@ test('Backspace', () => {
     check(commands.backspace, 'a **«bold»** d', 'a ¦ d');
 });
 
+test('Backspace at the start of a list\'s first item takes its marker and nothing else; after another item, or first ' +
+    'in an item, a blank line goes before it (MaxPad\'s TryRemoveListMarker, the user\'s answer (a) of 2026-12-15)', () => {
+    check(commands.backspace, 'text\n- ¦item', 'text\n¦item');
+    check(commands.backspace, '> text\n> - ¦item', '> text\n> ¦item');
+    check(commands.backspace, 'text\n\n- ¦a\n- b', 'text\n\n¦a\n- b');
+    check(commands.backspace, '- a\n- ¦b', '- a\n\n¦b');
+    check(commands.backspace, '- a\n  - ¦b', '- a\n\n  ¦b');
+});
+
 test('lines of code, HTML and front matter joined by Delete and Backspace; elsewhere Backspace only moves the caret ' +
     '(MaxPad\'s CanJoin and BackspaceAtStart, its DeleteTests)', () => {
     const del = [
