@@ -854,14 +854,18 @@ export function backspace(state, selection, word = false, isFolded = null) {
 
 /**
  * Whether two paragraphs can be one, joined by Backspace or Delete (MaxPad's `CanJoin`): lines of the same block (code,
- * HTML, front matter), or paragraphs and headings; never a table's cell, an empty paragraph or a fence.
+ * HTML, front matter), or paragraphs and headings in the same quote, as deep; never a table's cell, an empty paragraph
+ * or a fence. (A paragraph joined one of another quote depth: `> a`, a blank line, `¦b` was `> ab`.)
  */
-function canJoin(first, second) {
+function canJoin(state, first, second) {
     const apart = ['cell', 'blank', 'fence', 'fence-close'];
     if (apart.includes(first.kind) || apart.includes(second.kind)) return false;
     if (first.block && first.block === second.block) return true;
-    return isTextKind(first) && isTextKind(second);
+    return isTextKind(first) && isTextKind(second) && quoteDepth(state, first) === quoteDepth(state, second);
 }
+
+// How many quotes a paragraph is in (MaxPad's `QuoteDepth`).
+const quoteDepth = (state, p) => state.marks(p.firstLine).filter((mark) => mark.kind === 'quote').length;
 
 /**
  * Backspace at the start of a line of code, HTML, front matter, a fence, a rule and the like (MaxPad's
@@ -873,7 +877,7 @@ function backspaceAtLineStart(state, index, c) {
     const p = state.paragraphs[index], previous = state.paragraphs[index - 1];
     if (!previous) return null;
     if (previous.kind === 'blank') return joinWithPrevious(state, index, c);
-    if (canJoin(previous, p)) return result(state.replaced(previous.end, Math.max(c, p.contentStart), ''), previous.end);
+    if (canJoin(state, previous, p)) return result(state.replaced(previous.end, Math.max(c, p.contentStart), ''), previous.end);
     return result(state.source, previous.end);
 }
 
@@ -1001,11 +1005,9 @@ function joinWithPrevious(state, index, c, from = Math.max(c, state.paragraphs[i
         const end = previous.firstLine > 0 ? state.lineEnd(previous.firstLine) : state.lineStart(previous.firstLine + 1);
         return result(state.replaced(start, end, ''), c - (end - start));
     }
-    if (previous.kind === 'rule') {
-        const start = state.lineStart(previous.firstLine);
-        return result(state.replaced(start, state.lineStart(p.firstLine), ''), start + (c - state.lineStart(p.firstLine)));
-    }
-    if (!isTextKind(previous) || previous.kind === 'cell') return result(state.source, previous.end);
+    // (what cannot be one with it -- a rule, code, a table, a paragraph of another quote depth -- is not joined into: the
+    // caret goes to its end, as MaxPad's BackspaceAtStart; a rule before it went until 2026-12-15)
+    if (!canJoin(state, previous, p)) return result(state.source, previous.end);
     return joinParagraphs(state, previous, p, from);
 }
 
@@ -1050,8 +1052,9 @@ export function deleteForward(state, selection, word = false) {
     if (!isTextKind(p) || !isTextKind(next)) {
         // (lines of one block -- code, HTML, front matter -- join, what the next line's containers put in front of it
         // going; nothing else that is not text does: MaxPad's CanJoin)
-        return canJoin(p, next) ? result(state.replaced(p.end, next.contentStart, ''), c) : null;
+        return canJoin(state, p, next) ? result(state.replaced(p.end, next.contentStart, ''), c) : null;
     }
+    if (!canJoin(state, p, next)) return null; // (not into a quote, nor out of one: MaxPad's CanJoin)
     const joined = joinParagraphs(state, p, next);
     return atEnd ? result(joined.source, c) : joined;
 }

@@ -1845,3 +1845,13 @@ Delete at the end of a line of code (`ab¦` over `cd`), of HTML or of front matt
 Done (Claude, 2026-12-15), as MaxMark's `CanJoin` and `BackspaceAtStart` (`canJoin` and `backspaceAtLineStart` in `src/markdown/commands.js`): Delete at the end of a line of code, HTML or front matter joins the next line of the same block, and Backspace at the start of one joins it to the line above, what the containers put in front of the line going and the code's own indentation kept; never a fence. Where nothing can join, Backspace takes the caret to the end of the paragraph before: at a closing fence, at the first line of code (an item of "Small Differences From MaxMark's Editing Rules", which says so), at a rule. Cases from MaxMark's DeleteTests are in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 16.2. `canJoin` does not look at quotes yet: that is "No Join Across Quote Depths".
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 215 passed. Not tried by hand (a change of the commands alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] No Join Across Quote Depths
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+Backspace at the start of `b` after `> a` and a blank line gives `> ab`; Delete at `a¦` over `> b` gives `ab`. MaxMark joins only paragraphs of the same quote depth: Backspace there only moves the caret, and Delete does nothing (`CanJoin`, `MaxMark.Editing/MarkdownViewController.Delete.cs`; MarkPad's `CanJoin`).
+
+Done (Claude, 2026-12-15), as MaxMark's `CanJoin` (`canJoin` in `src/markdown/commands.js`, with `quoteDepth`): paragraphs and headings join only at the same quote depth. Backspace at the start of a paragraph after one of another depth takes the caret to its end, and Delete at the end of a paragraph before one does nothing. With it, Backspace after a rule moves the caret to the rule's end where it deleted the rule: an item of "Small Differences From MaxMark's Editing Rules", which says so. Tests in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 10.3.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 216 passed. Not tried by hand (a change of the commands alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

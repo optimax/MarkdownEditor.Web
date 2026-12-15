@@ -262,6 +262,16 @@ test('lines of code, HTML and front matter joined by Delete and Backspace; elsew
     for (const [before, after] of back) check(commands.backspace, before, after);
 });
 
+test('paragraphs of different quote depths are not joined, and a rule is not taken: Backspace only moves the caret ' +
+    '(MaxPad\'s CanJoin)', () => {
+    check(commands.backspace, '> a\n\n¦b', '> a¦\n\nb');
+    check(commands.backspace, 'a\n\n---\n\n¦b', 'a\n\n---¦\n\nb');
+    check(commands.deleteForward, 'a¦\n> b', null);
+    check(commands.deleteForward, '> a¦\n\nb', null);
+    check(commands.deleteForward, '> a¦\n>\n> b', '> a¦b'); // (as deep: joined)
+    check(commands.backspace, '# T\n\n¦b', '# T¦b');
+});
+
 test('Backspace after the spaces in front of a paragraph\'s text takes one, Ctrl+Backspace all (MaxPad\'s ' +
     'IndentationBefore, its DeleteTests)', () => {
     const cases = [

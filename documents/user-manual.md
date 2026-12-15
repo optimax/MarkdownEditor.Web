@@ -626,9 +626,8 @@ One sentence.¦Another sentence.
 ```
 
 Delete at the end of a paragraph joins the next one to it. An empty paragraph before the
-caret (with Backspace) or after it (with Delete) is taken away instead, and so is a
-horizontal line before it. Backspace does not join a paragraph into a block of code or a
-table: the caret goes to the end of it.
+caret (with Backspace) or after it (with Delete) is taken away instead. Backspace does not join a paragraph into a horizontal line, a block of code or a
+table: the caret goes to the end of it. Nor are paragraphs joined into a quote or out of one: Backspace at the start of a paragraph after a quote takes the caret to the quote's end, and Delete at the end of a paragraph before one does nothing. MaxMark and MarkPad do the same.
 
 Spaces in front of a paragraph's text go first, one at a time with Backspace and all at once with Ctrl+Backspace, as the text's own do, and only then does the paragraph join the one before, as in MaxMark and MarkPad. (In a list item they are the item's, and Backspace takes the marker off.)
 
