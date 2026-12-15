@@ -1688,6 +1688,26 @@ character with it: the Polish ł is AltGr+L and ć is AltGr+C, the Spanish @ is 
 French @ is AltGr+0. Such a key always types its character, and no command of the editor's
 is on Ctrl and Alt with any key, so that none is in the way of a character on any keyboard.
 
+**Vim keys.** A page can give the keyboard the keys of the Vim editor (`vimKeys`, chapter 27); WebMark has them in **Tools > Vim Keys**, for every tab, remembered, and its status bar says their mode. They work in modes. In **Normal** mode, where the text starts, the keys are commands that move the caret, and the caret is a block on the character a command works on; `i`, `a`, `I`, `A`, `o` and `O` go to **Insert** mode, where the keys type as ever, and **Escape** (or Ctrl+\[) comes back, the caret on the character typed last. A count before a command does it that many times (`3w`).
+
+| Keys | What they do |
+| --- | --- |
+| `h` `j` `k` `l`, the arrows, Space, Backspace | Left, down, up, right; Space right, Backspace left. |
+| `w` `b` `e`, `W` `B` `E` | The next word, the word before, the end of the word; of words of anything but spaces. |
+| `0` `^` `$` `g_` | The start of the line, its first character that is not a space, its end, its last that is not. |
+| `gg` `G`, a number and `G` | The first paragraph, the last, the one of that number. |
+| `{` `}` | A paragraph back, a paragraph on. |
+| `f` `t` `F` `T` and a character, `;` `,` | To that character in the line, or just short of it; again, and the other way. |
+| `%` | The bracket that pairs with this one (or the next in the line). |
+| `H` `M` `L` | The top, the middle and the bottom of what is on the screen. |
+| `+` `-` `_`, Enter | The next line's first character, the line before's, this one's; Enter as `+`. |
+| Ctrl+F, Ctrl+D, Ctrl+B, Ctrl+U | A page down, or up (where the page has not given the key a command of its own: WebMark's Ctrl+F is Find). |
+| `zz` `zt` `zb` | The caret's line to the middle of the window, its top, its bottom. |
+| `i` `a` `I` `A` | Type before the caret, after it, at the start of the line, at its end. |
+| `o` `O` | Open a paragraph below, or above, and type. |
+
+A line is a line on the screen: a long paragraph wrapped into several lines is that many, for `0`, `^`, `$`, `f` and `t`, and `j` and `k` move by them; `o` and `O` open a paragraph after or before the paragraph's own line, as one opened in the middle of a wrapped paragraph would split it. These are MaxMark's and MarkPad's keys, which have more: the operators (`d`, `c`, `y`, `p`, `u`, `.`), the Visual modes (`v`, `V`, Ctrl+V), search and the `:` line are to come here (chapter 38); such a key is named in the status bar as no command yet.
+
 ------
 
 # Part II: Building it into a page
@@ -1733,6 +1753,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `screenReader` | `'auto'` | Screen reader mode (chapter 8): `'on'`, `'off'`, or `'auto'`, on with a mouse and off on a touch screen. Also a property. |
 | `typewriterScrolling` | `false` | The caret's line held at the middle as you type (chapter 25). Also a property. |
 | `focusMode` | `false` | Every paragraph but the one being written faded (chapter 25). Also a property. |
+| `vimKeys` | `false` | The keys of the Vim editor (chapter 26). Also a property; `vimMode` and `vimStatus` say where they are, and the `vimstatuschange` event tells of a change. |
 | `showFrontMatter` | `false` | Front matter shown: off, its lines are folded away and the caret steps over them (chapter 20). Also a property. |
 | `rawMode` | `false` | Start in the raw Markdown view. |
 | `imageBase` | the page | The URL that relative picture addresses are read from (chapter 33). |
@@ -2642,6 +2663,7 @@ WebMark does so. Each file of `dist` has a source map, which shows a browser's d
 - **Tables:** no commands to add or delete columns, delete rows or set alignment; use the
   raw Markdown view.
 - **Code is not colored** by its language.
+- **Vim keys** (chapter 26) have Normal mode's motions and Insert mode so far; their operators (`d`, `c`, `y`, `p`, `u`, `.`), Visual modes, search and `:` line are to come, as MaxMark's and MarkPad's.
 - **Pictures** cannot be pasted or dropped in; text cannot be dragged and dropped. A file
   dropped on the editor is refused, so that the browser does not open it in place of the
   page. A page that takes drops on the editor itself (to upload a picture, say) listens for

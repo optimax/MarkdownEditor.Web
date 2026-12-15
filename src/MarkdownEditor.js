@@ -234,7 +234,8 @@ export class MarkdownEditor extends EventTarget {
      *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default),
      *   showFrontMatter (the YAML between "---" at the top of the document shown: `showFrontMatter`; false by
      *   default), focusMode (every paragraph but the one being written faded: `focusMode`; false by default),
-     *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]`: `readNote`) }
+     *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]`: `readNote`),
+     *   vimKeys (Vim's keys: `vimKeys`; false by default) }
      */
     constructor(target, options = {}) {
         super();
@@ -263,6 +264,7 @@ export class MarkdownEditor extends EventTarget {
             padding: this.options.padding ?? [16, 24, 24, 24],
             typewriterScrolling: this.options.typewriterScrolling === true,
             focusMode: this.options.focusMode === true,
+            vimKeys: this.options.vimKeys === true,
             foldHiddenParagraphs: true, // (front matter's lines, while they are hidden: `showFrontMatter`)
             columnResizing: true, // (a table's columns dragged wider or narrower: the controller writes the dashes)
         });
@@ -314,6 +316,7 @@ export class MarkdownEditor extends EventTarget {
         this.view.addEventListener('undo', () => this.raw.isOn && this.undo());
         this.view.addEventListener('redo', () => this.raw.isOn && this.redo());
         this.view.addEventListener('hyperlinkclick', (event) => this._onLinkClick(event));
+        this.view.addEventListener('vimstatuschange', () => this.dispatchEvent(new Event('vimstatuschange')));
         this.view.addEventListener('overwritechange', () => this.dispatchEvent(new Event('overwritechange')));
         // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f)
         this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target,
@@ -481,6 +484,30 @@ export class MarkdownEditor extends EventTarget {
 
     set typewriterScrolling(on) {
         this.view.typewriterScrolling = !!on;
+    }
+
+    /**
+     * Vim's keys (MaxPad's Tools > Vim Keys): in Normal mode the keys are commands that move the caret, a count before
+     * them; i, a, I, A, o and O go to Insert mode, where the keys type as ever, until Escape. In both views. Off by
+     * default; a page offers it, and shows `vimStatus` ('vimstatuschange' tells of a change). The operators, the Visual
+     * modes, search and the ":" line are to come (`documents/how-the-editor-works.md`, section 15).
+     */
+    get vimKeys() {
+        return this.view.vimKeys;
+    }
+
+    set vimKeys(on) {
+        this.view.vimKeys = !!on;
+    }
+
+    /** The mode Vim's keys are in ('normal', 'insert'), null while they are off. */
+    get vimMode() {
+        return this.view.vimMode;
+    }
+
+    /** What a status bar says of Vim's keys: their mode, or a command typed so far; '' while they are off. */
+    get vimStatus() {
+        return this.view.vimStatus;
     }
 
     /**

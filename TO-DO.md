@@ -8,11 +8,27 @@ Title: TO-DO
 >
 ---
 
-## Vim Keys
+## [IDLE] Vim Keys
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 MaxMark's Tools > Vim Keys gives normal, insert and visual modes, with motions, operators, blocks and `:s` substitutions (MaxMark's manual, "Vim keys"; MarkdownTools' `OptimaxTools.RichText/VirtualTextView.Vim.cs`, `VimBlock.cs`, `VimSubstitute.cs`; MarkPad's `MarkPad.Commands.pas`). Nothing of it is in the web, nor in its documents. Ctrl+W and Ctrl+T are the browser's, and a page cannot take them. A large task: split it into parts when it is taken up.
+
+Split into four parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Vim keys, in four parts", defines them.
+
+Waiting (Claude, 2026-12-15) for its parts: "Vim Keys, Part 1: Modes and Motions" to "Vim Keys, Part 4: Search and the Command Line".
+
+## Vim Keys, Part 2: Operators and Changes
+
+From "Vim Keys" (Claude, 2026-12-15). d, c and y with a motion or a text object (iw aw ip ap, i" a", i( a( and the like) and a count either side, dd cc yy, D C Y s S x X r ~, p P (the clipboard the one register, whole lines below or above), J, u and Ctrl+R (the document's own Undo and Redo), . (the last change again), and R (Replace mode).
+
+## Vim Keys, Part 3: Visual Modes
+
+From "Vim Keys" (Claude, 2026-12-15). v and V (characters and whole lines, o for the other end, the operators, p, J and the text objects on them), and Ctrl+V or Ctrl+Q, a block: d y c, I and A typed on every line, r ~ u U, o and O for the other corners, $ to the lines' ends (MaxMark's `VimBlock.cs`).
+
+## Vim Keys, Part 4: Search and the Command Line
+
+From "Vim Keys" (Claude, 2026-12-15). / and ? with n N, * and # (WebMark's Find), the ":" line (:w :q :wq :x :wa :qa :e :tabnew :tabn :tabp :noh :help, a number, :q! asking about unsaved changes), :s with Vim's patterns and its flags and ranges (MaxMark's `VimSubstitute.cs`), ZZ ZQ gt gT.
 
 ## The `/` List With Every Command
 

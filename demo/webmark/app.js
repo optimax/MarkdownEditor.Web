@@ -50,7 +50,7 @@ const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
-    frontMatter: false, focus: false,
+    frontMatter: false, focus: false, vim: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -115,6 +115,7 @@ function applyViewSettings(editor) {
     editor.githubCallouts = settings.githubCallouts;
     editor.showFrontMatter = settings.frontMatter;
     editor.focusMode = settings.focus;
+    editor.vimKeys = settings.vim;
 }
 
 /** Opens a document in a tab of its own, and brings it to the front. */
@@ -128,6 +129,7 @@ function createDoc(file) {
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
+        vimKeys: settings.vim,
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
             .map((other) => ({ name: other.name, headings: other.editor.headings })),
@@ -162,6 +164,8 @@ function createDoc(file) {
         for (const other of docs) other.editor.overwrite = overwrite;
         $('status-overwrite').textContent = overwrite ? 'Overwrite' : '';
     });
+    // (Vim's keys: their mode in the status bar, MaxMark's)
+    editor.addEventListener('vimstatuschange', mine(() => ($('status-vim').textContent = editor.vimStatus)));
     editor.addEventListener('zoomchange', mine(() => {
         keep({ zoom: editor.zoom });
         refresh();
@@ -1492,6 +1496,7 @@ function refresh() {
     $('replace-one').disabled = $('replace-all').disabled = replaceText.disabled = !canEdit();
 
     $('status-modified').textContent = dirty ? 'Modified' : '';
+    $('status-vim').textContent = editor.vimStatus;
     const caret = view.caret;
     let where = '';
     if (caret && editor.rawMode) {
@@ -1775,6 +1780,11 @@ const MENUS = [
         { label: '_EOL Conversion', items: [
             lineEnding('_Windows (CRLF)', '\r\n'), lineEnding('_Unix (LF)', '\n'), lineEnding('_Macintosh (CR)', '\r'),
         ] },
+    ] },
+    // (MaxMark's Tools menu: what changes how the keyboard and the window work)
+    { label: 'Too_ls', items: [ // (L: the menus' T and O are Table's and Format's)
+        // (MaxMark's Tools > Vim Keys: for every tab, remembered; their mode in the status bar)
+        switchOf('_Vim Keys', 'vim'),
     ] },
     { label: '_Window', items: () => docs.map((doc) => ({
         label: `${isDirty(doc) ? '* ' : ''}${doc.name}`, plain: true, checked: () => doc === active,

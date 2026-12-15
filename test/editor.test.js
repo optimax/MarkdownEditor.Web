@@ -848,6 +848,59 @@ test('front matter hidden by default, folded away, the caret stepping over it; s
     equal(shown.view.isFolded(1), false, 'the option shows it');
 });
 
+test('Vim keys, part 1: Normal mode\'s motions with their counts, and Insert mode by i, a, I, A, o and O (MaxPad\'s ' +
+    'VirtualTextView.Vim.cs)', async () => {
+    const source = 'one two three\n\nfour (five) six';
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const editor = new MarkdownEditor(stage, { markdown: source, toolbar: false, vimKeys: true });
+    editor.focus();
+    const vim = (keys, from = null) => {
+        if (from !== null) editor.select(from);
+        editor.view._vim.type(keys);
+        editor.controller._syncFromView(); // (as the view's selectionchange, a moment later)
+        return editor.selection.caret;
+    };
+    equal([editor.vimKeys, editor.vimMode, editor.vimStatus], [true, 'normal', '-- NORMAL --'], 'Normal mode at first');
+    equal([vim('w', 0), vim('2w', 0), vim('b', 8), vim('e', 0), vim('$', 4), vim('0', 9), vim('^', 9)],
+        [4, 8, 4, 2, 13, 0, 0], 'w, 2w, b, e, $, 0, ^');
+    equal([vim('fe', 0), vim(';'), vim(';'), vim(','), vim('tw', 0), vim('Fo', 6)], [2, 11, 12, 11, 4, 0], 'f t F ; ,');
+    equal([vim('%', 15), vim('%')], [25, 20], '% to the bracket that pairs, and back');
+    equal([vim('G', 0), vim('gg'), vim('2G', 0), vim('}', 0), vim('{', 20)], [15, 0, 15, 15, 15], 'G gg 2G } {');
+    equal([vim('j', 1), vim('k')], [16, 1], 'j and k');
+    equal([vim('3l', 0), vim('h'), vim('20l', 0)], [3, 2, 13], 'l h, never out of the line');
+    vim('2', 0);
+    equal(editor.vimStatus, '-- NORMAL -- 2', 'a count typed so far');
+    vim('d');
+    equal(editor.vimStatus, 'd: not a command here yet', 'a key of a part to come');
+    vim('A', 0);
+    equal([editor.vimMode, editor.vimStatus], ['insert', '-- INSERT --'], 'A: Insert mode');
+    vim('X');
+    await press(editor, 'Escape');
+    equal([editor.value.split('\n')[0], editor.vimMode, editor.selection.caret], ['one two threeX', 'normal', 13],
+        'typed at the end of the line; Escape back, the caret on the character typed last');
+    vim('o', 0);
+    vim('new');
+    await press(editor, 'Escape');
+    equal(editor.value, 'one two threeX\n\nnew\n\nfour (five) six', 'o: a paragraph opened after');
+    vim('O', editor.value.indexOf('four'));
+    vim('up');
+    await press(editor, 'Escape');
+    equal(editor.value, 'one two threeX\n\nnew\n\nup\n\nfour (five) six', 'O: one opened before');
+    vim('I', 2);
+    vim('>');
+    await press(editor, 'Escape');
+    equal(editor.value.split('\n')[0], '>one two threeX', 'I: before the first character');
+    editor.undo();
+    // (the letters come as text, as the keyboard types them: commands, not typed)
+    editor.select(0);
+    editor.view.input.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'w', cancelable: true }));
+    editor.controller._syncFromView();
+    equal([editor.selection.caret, editor.value.startsWith('one')], [4, true], 'a key typed is a command');
+    editor.vimKeys = false;
+    equal([editor.vimMode, editor.vimStatus], [null, ''], 'off');
+});
+
 test('Obsidian\'s embedded notes: "![[Notes]]" alone on its line the note\'s text in a box under its name, a heading\'s ' +
     'part, a block; a link where the page gives no such note (MaxPad\'s, its "Obsidian\'s Links and Pictures, Part 3")',
 async () => {

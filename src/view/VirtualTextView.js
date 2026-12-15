@@ -24,6 +24,7 @@ import {
     backspaceStart, deleteEnd, nextCharacterBoundary, nextWordBoundary, previousCharacterBoundary, previousWordBoundary,
     wordAt,
 } from './text.js';
+import { VimKeys } from './vim.js';
 
 const BUFFER = 600; // (pixels laid out above and below the viewport)
 // (a chosen picture's handles, by the side or corner each is at, and where: its left and top, in percent of the picture)
@@ -305,6 +306,7 @@ export class VirtualTextView extends EventTarget {
         this._overwrite = false; // (overwrite mode: Insert turns it on and off, `overwrite`)
         this._typewriter = !!options.typewriterScrolling;
         this._focusMode = !!options.focusMode;
+        this._vim = options.vimKeys ? new VimKeys(this) : null; // (Vim's keys, while they are on: `vimKeys`)
         this.acceptsTab = !!options.acceptsTab;
         this._padding = sides(options.padding ?? [12, 16, 12, 16]);
         this._wordWrap = options.wordWrap !== false;
@@ -494,6 +496,33 @@ export class VirtualTextView extends EventTarget {
             }
         }
         this._drawOverlay();
+    }
+
+    /**
+     * Vim's keys (MaxPad's Tools > Vim Keys, the WPF control's `VimKeys`): on, the view starts in Normal mode, where the
+     * keys are commands -- the motions, with a count before them (h j k l, w b e, 0 ^ $, gg G, { }, f t F T ; ,, %,
+     * H M L, zz zt zb) -- and i, a, I, A, o and O go to Insert mode, where the keys type as ever, until Escape (`vim.js`).
+     * Off by default. `vimMode` and `vimStatus` say where they are; 'vimstatuschange' tells of a change.
+     */
+    get vimKeys() {
+        return !!this._vim;
+    }
+
+    set vimKeys(value) {
+        if (!!value === !!this._vim) return;
+        this._vim = value ? new VimKeys(this) : null;
+        this._drawOverlay();
+        this.dispatchEvent(new Event('vimstatuschange'));
+    }
+
+    /** The mode Vim's keys are in: 'normal' or 'insert'; null while `vimKeys` is off. */
+    get vimMode() {
+        return this._vim?.mode ?? null;
+    }
+
+    /** What a status bar says of Vim's keys ("-- NORMAL --", "-- INSERT --", a command typed so far); '' while off. */
+    get vimStatus() {
+        return this._vim?.status ?? '';
     }
 
     /** The paragraphs in focus, `[first, last]`: from the selection's start to its end, or the caret's alone; null while
@@ -2759,8 +2788,10 @@ export class VirtualTextView extends EventTarget {
             this.caretElement.style.left = rect.left + 'px';
             this.caretElement.style.top = rect.top + 'px';
             this.caretElement.style.height = rect.height + 'px';
-            this.caretElement.style.width = this._overwrite && !selection ? this._overwriteWidth(rect) + 'px' : '';
-            this.caretElement.classList.toggle('vtv-overwrite', this._overwrite && !selection);
+            // (a block over the character typing replaces, or a Vim command works on, in its Normal mode)
+            const block = (this._overwrite || !!this._vim?.blockCaret) && !selection;
+            this.caretElement.style.width = block ? this._overwriteWidth(rect) + 'px' : '';
+            this.caretElement.classList.toggle('vtv-overwrite', block);
             this.caretElement.classList.remove('vtv-blink');
             void this.caretElement.offsetWidth; // (the blink starts again at a move)
             this.caretElement.classList.add('vtv-blink');
@@ -2952,6 +2983,11 @@ export class VirtualTextView extends EventTarget {
             e.preventDefault();
             return;
         }
+        // (Vim's keys, after the host's and the keymap's, as MaxPad's: its Ctrl+F is the window's Find while that is)
+        if (this._vim?.key(e)) {
+            e.preventDefault();
+            return;
+        }
         const shift = e.shiftKey;
         const word = e.ctrlKey || e.altKey;
         // (a Mac's Cmd with the arrows: the ends of the line and of the document; with Backspace and Delete, what is
@@ -3043,6 +3079,7 @@ export class VirtualTextView extends EventTarget {
         if (type === 'insertText' || type === 'insertReplacementText') {
             e.preventDefault();
             const text = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
+            if (text && type === 'insertText' && this._vim?.text(text)) return; // (in Vim's Normal mode, commands)
             if (text) {
                 if (type === 'insertText') this._selectOverwritten(text);
                 this._command('insertText', text.replace(/\r\n?/g, '\n'));

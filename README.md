@@ -98,6 +98,7 @@ of one). The options, all optional:
 | `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
 | `showFrontMatter` | The YAML between `---` at the top of the document shown (off: it is folded away, as in MaxMark and MarkPad). |
 | `focusMode` | Every paragraph but the one being written faded, as MaxMark's and MarkPad's View > Focus Mode (off). |
+| `vimKeys` | The keys of the Vim editor: Normal mode's motions, Insert mode (off; `vimMode`, `vimStatus`, `vimstatuschange`). |
 | `readNote` | `(name) => markdown`: a note's Markdown by its name, for Obsidian's embedded notes, `![[Notes]]`, shown in a box. |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
