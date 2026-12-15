@@ -460,7 +460,7 @@ export function enter(state, selection) {
             if (c >= state.lineEnd(p.firstLine)) return endOfBlock(state, p);
             return newCodeLineBefore(state, p);
         case 'cell':
-            return addTableRow(state, p);
+            return enterInCell(state, p);
         case 'rule':
             return endOfBlock(state, p);
         case 'blank':
@@ -654,6 +654,38 @@ function enterInItem(state, p, c) {
     const insert = '\n' + outer + marker;
     return result(state.replaced(start, end, insert), start + insert.length);
 }
+
+/**
+ * Enter in a table cell (MaxPad's `EnterInCell`, its user's of 2026-09-22): in a blank last row of the body, the row goes
+ * and an empty paragraph after the table takes its place -- the table is left, as Enter on an empty item leaves a list;
+ * in the last cell of the last row (of the header, in a table that has nothing else), the table is left, the caret in an
+ * empty paragraph after it; anywhere else, a row under the caret's (`addTableRow`). Until 2026-12-15 Enter always added a
+ * row, and never left a table.
+ */
+function enterInCell(state, p) {
+    const table = p.cell.table.block;
+    const rows = table.rows.filter((row) => !row.delimiter);
+    const lastRow = p.cell.row >= rows.length - 1;
+    const row = rowOf(p);
+    if (!row) return addTableRow(state, p);
+    const tableEnd = table.rows[table.rows.length - 1].line;
+    if (lastRow && p.cell.row > 0 && isBlankRow(state.source.slice(state.lineStart(row.line), state.lineEnd(row.line)))) {
+        const left = new MarkdownState(state.replaced(state.lineStart(row.line) - 1, state.lineEnd(row.line), ''));
+        return endOfBlock(left, { firstLine: row.line - 1, lastLine: row.line - 1 });
+    }
+    if (lastRow && p.cell.column === p.cell.table.columns - 1) {
+        // (after the table's last line, the delimiter row in a table that is nothing but its header; in a quote or an
+        // item, a blank line of it and a new line of it, as MaxPad writes them: "> | c | d¦ |" is ">", "> ¦")
+        const prefix = state.continuationPrefix(row.line);
+        if (!prefix) return endOfBlock(state, { firstLine: tableEnd, lastLine: tableEnd });
+        const at = state.lineEnd(tableEnd), insert = '\n' + prefix.trimEnd() + '\n' + prefix;
+        return result(state.replaced(at, at, insert), at + insert.length);
+    }
+    return addTableRow(state, p);
+}
+
+// A row with nothing in any of its cells: nothing on its line but what is in front of the table, pipes and white space.
+const isBlankRow = (line) => /^[ \t>]*[| \t]*$/.test(line);
 
 // Enter in a table cell: a row of empty cells under the caret's (under the delimiter row, from the header), the caret
 // in its first cell.

@@ -80,6 +80,30 @@ test('Enter in code and tables', () => {
     check(commands.enter, '| a | b |\n|---|---|\n| 1¦ | 2 |', '| a | b |\n|---|---|\n| 1 | 2 |\n| ¦ |  |');
 });
 
+test('Enter in a table: a row under the caret\'s, but in the last cell of the last row, or in a blank last row, out of ' +
+    'the table (MaxPad\'s EnterInCell, its EnterTests)', () => {
+    const cases = [
+        // (a row under the caret's: the header's under the delimiter row)
+        ['| a | b |\n|---|---|\n| c¦ | d |', '| a | b |\n|---|---|\n| c | d |\n| ¦ |  |'],
+        ['| a¦ | b |\n|---|---|\n| c | d |', '| a | b |\n|---|---|\n| ¦ |  |\n| c | d |'],
+        ['| a | b |\n|---|---|\n| c | d |\n| e¦ | f |', '| a | b |\n|---|---|\n| c | d |\n| e | f |\n| ¦ |  |'],
+        ['| a | x |\n|---|---|\n| b¦ | y |\n\nafter', '| a | x |\n|---|---|\n| b | y |\n| ¦ |  |\n\nafter'],
+        ['| a¦ | x |\n|---|---|', '| a | x |\n|---|---|\n| ¦ |  |'],
+        ['| a | b |\n|---|---|\n| c | d¦ |\n| e | f |', '| a | b |\n|---|---|\n| c | d |\n| ¦ |  |\n| e | f |'],
+        // (the last cell of the last row: out of the table, the row kept)
+        ['| a | b |\n|---|---|\n| c | d¦ |', '| a | b |\n|---|---|\n| c | d |\n\n¦'],
+        ['| a | b |\n|---|---|\n| c | ¦d |', '| a | b |\n|---|---|\n| c | d |\n\n¦'],
+        ['| a |\n|---|\n| b¦ |', '| a |\n|---|\n| b |\n\n¦'],
+        ['| a | b¦ |\n|---|---|', '| a | b |\n|---|---|\n\n¦'],
+        ['> | a | b |\n> |---|---|\n> | c | d¦ |', '> | a | b |\n> |---|---|\n> | c | d |\n>\n> ¦'],
+        ['| a | b |\n|---|---|\n| c | d¦ |\n\nafter', '| a | b |\n|---|---|\n| c | d |\n\n¦\nafter'],
+        // (a blank last row: it goes, and the table is left)
+        ['| a | b |\n|---|---|\n| c | d |\n| ¦ |  |', '| a | b |\n|---|---|\n| c | d |\n\n¦'],
+        ['| a | b |\n|---|---|\n| c | d |\n||¦|', '| a | b |\n|---|---|\n| c | d |\n\n¦'],
+    ];
+    for (const [before, after] of cases) check(commands.enter, before, after);
+});
+
 test('Shift+Enter', () => {
     check(commands.softBreak, 'ab¦cd', 'ab\\\n¦cd');
     check(commands.softBreak, '- ab¦cd', '- ab\\\n  ¦cd');

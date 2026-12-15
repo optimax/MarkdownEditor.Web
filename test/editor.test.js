@@ -742,6 +742,18 @@ test('Tab on a numbered item nests it, numbered 1', async () => {
     equal(editor.value, '1. a\n2. b', 'and Shift+Tab takes it out again');
 });
 
+test('Enter in the last cell of a table leaves it, one step of Undo (MaxPad\'s EnterInCell)', async () => {
+    const editor = makeEditor('| a | b |\n|---|---|\n| c | d |');
+    editor.select(27);
+    await press(editor, 'Enter');
+    equal(editor.value, '| a | b |\n|---|---|\n| c | d |\n\n', 'out of the table');
+    equal(editor.selection.caret, 31);
+    checkView(editor);
+    editor.undo();
+    equal(editor.value, '| a | b |\n|---|---|\n| c | d |', 'one step');
+    checkView(editor);
+});
+
 test('Tab on an empty item under the text of the item above: a blank line before it, which the first letter typed ' +
     'into it takes out, and Shift+Tab right after with it (MaxPad\'s IsEmptyUnderText)', async () => {
     // ("- a", "  - " is a heading: "a" over its underline, and the item was gone)

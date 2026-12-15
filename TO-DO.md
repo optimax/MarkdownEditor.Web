@@ -8,18 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Enter Never Leaves a Table
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-The web's `enter` (`src/markdown/commands.js`) always adds a row in a table, so Enter never leaves one. MaxMark's rule (the user, 2026-09-22; `EnterInCell`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; EnterTests 438 to 453; MarkPad's `EnterInCell` and `IsBlankRow`):
-
-- In the last cell of the last row, Enter leaves the table: the caret goes to an empty paragraph after it, inside the quote or the item the table is in.
-- In a blank last row of the body, the row goes, and an empty paragraph after the table takes its place, as Enter on an empty item leaves a list.
-- Elsewhere, Enter adds a row of empty cells under the caret's, as now.
-
-MaxMark's `Documents/maxmark-editing.md`, row "Enter / a table cell", still says that a row is appended in the last row: its code and tests are the rule.
-
 ## Enter on a Folded List Item Takes Its Children
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

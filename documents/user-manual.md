@@ -1314,7 +1314,7 @@ they are, as text. In code, a quote or a list item they are pasted as text too.
 | --- | --- |
 | Tab | to the next cell, its text selected; in the last cell, a new row at the end |
 | Shift+Tab | to the cell before, its text selected |
-| Enter | a new row under the caret's row (under the heading row, from a heading), the caret in its first cell |
+| Enter | a new row under the caret's row (under the heading row, from a heading), the caret in its first cell; in the last cell of the last row, out of the table, into an empty paragraph after it; in an empty last row, the row goes, and you are out of the table, as Enter on an empty item ends a list (MaxMark and MarkPad do the same) |
 | Up, Down | to the cell above or below |
 
 - A `|` typed or pasted in a cell is written `\|`, so that it is text and not the edge of a

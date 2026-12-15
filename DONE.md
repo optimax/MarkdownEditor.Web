@@ -1769,3 +1769,19 @@ Done (Claude, 2026-12-15): `src/markdown/formatting.js` is now a port of MaxMark
 - Besides the cases of this task, the selection afterwards is on the text, without white space at its ends, as MaxMark's (`a« foo »b` made bold selects `foo`), and code with a run of two backticks in it is written between one (`` `a``b` ``), where it was between three.
 - Where the web's DOM differs from MaxMark's: its parser reads text in pieces, so the word at the caret is looked for in the run of text nodes round it; a character reference is part of a text node, so `&am¦p;` is found by its pattern.
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 206 passed. Tried in Chrome (the browser pane) with real keys: Ctrl+I, then Ctrl+B, on `***both***` selected. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Enter Never Leaves a Table
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+The web's `enter` (`src/markdown/commands.js`) always adds a row in a table, so Enter never leaves one. MaxMark's rule (the user, 2026-09-22; `EnterInCell`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; EnterTests 438 to 453; MarkPad's `EnterInCell` and `IsBlankRow`):
+
+- In the last cell of the last row, Enter leaves the table: the caret goes to an empty paragraph after it, inside the quote or the item the table is in.
+- In a blank last row of the body, the row goes, and an empty paragraph after the table takes its place, as Enter on an empty item leaves a list.
+- Elsewhere, Enter adds a row of empty cells under the caret's, as now.
+
+MaxMark's `Documents/maxmark-editing.md`, row "Enter / a table cell", still says that a row is appended in the last row: its code and tests are the rule.
+
+Done (Claude, 2026-12-15), as MaxMark's `EnterInCell` (`enterInCell` in `src/markdown/commands.js`): in the last cell of the last row (of the header, in a table with nothing else), anywhere in the cell, Enter leaves the table, the caret in an empty paragraph after it; in a quote or an item, a blank line of it and a new line of it, as MaxMark writes them (`> | c | d¦ |` gives `>`, `> ¦`, where a quote's own paragraph gives `>¦`, as in MaxMark too). In a blank last row of the body the row goes and the table is left. Anywhere else a row under the caret's, as before. Every case of MaxMark's EnterTests for tables is in `test/commands.test.js`, and one in `test/editor.test.js` that leaving is one step of Undo. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 19.2.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 208 passed. Tried in Chrome (the browser pane) with real keys: Enter in the last cell of a table, then "after" typed. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
