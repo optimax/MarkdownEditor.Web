@@ -844,7 +844,7 @@ export function backspace(state, selection, word = false, isFolded = null) {
     }
     const at = atText ? blockStart : c;
     if (at === p.contentStart && p.contentStart > p.start) {
-        if (p.itemLine) return removeItemMarker(state, p);
+        if (p.itemLine) return removeNestedEmptyItem(state, p) ?? removeItemMarker(state, p);
         if (p.kind === 'heading' && p.isEmpty) return takeOutLine(state, p, state.blankPrefix(p.firstLine));
         const quotes = state.marks(p.firstLine).filter((mark) => mark.kind === 'quote');
         if (quotes.length && p.kind === 'paragraph') return unquote(state, p);
@@ -958,6 +958,20 @@ function removeItemMarker(state, p) {
     const replacement = (line > 0 && !state.isBlankLine(line - 1) ? bp + '\n' : '') + outer;
     const source = state.replaced(lineStart, p.contentStart, replacement);
     return result(source, lineStart + replacement.length);
+}
+
+// Backspace in an empty item that starts on the line of the item it is in (`- - ¦`): only its own marker goes, from its
+// marker to the end of the line, and the outer item is left, empty (MaxPad's `TryRemoveEmptyItem`). Null for any other.
+// (Both markers went, and the item with them: `- - ¦` was `  ¦`.)
+function removeNestedEmptyItem(state, p) {
+    const line = p.firstLine;
+    if (/\S/.test(state.source.slice(p.contentStart, state.lineEnd(line)))) return null;
+    const marks = state.marks(line);
+    const mark = marks.find((each) => each.kind === 'item' && each.block === p.itemLine);
+    if (!mark || !marks.some((each) => each.kind === 'item' && each.block !== p.itemLine && each.start < mark.start)) {
+        return null;
+    }
+    return result(state.replaced(mark.start, state.lineEnd(line), ''), mark.start);
 }
 
 // Backspace at the start of a quote's paragraph: one level of quote comes off its lines. Where that would make it more

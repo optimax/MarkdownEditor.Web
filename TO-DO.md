@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Backspace on a Nested Empty Item Loses Both Markers
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`- - ¦`, Backspace, gives `  `: both markers go. MaxMark gives `- ` (`TryRemoveEmptyItem`, `MaxMark.Editing/MarkdownViewController.Delete.cs`; MarkPad's `TryRemoveEmptyItem`).
-
 ## Tab Into a Nested Ordered List Keeps the Item's Own Number
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

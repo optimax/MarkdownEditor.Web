@@ -262,6 +262,15 @@ test('lines of code, HTML and front matter joined by Delete and Backspace; elsew
     for (const [before, after] of back) check(commands.backspace, before, after);
 });
 
+test('Backspace in an empty item on the line of the item it is in takes only its own marker (MaxPad\'s ' +
+    'TryRemoveEmptyItem)', () => {
+    check(commands.backspace, '- - ¦', '- ¦');
+    check(commands.backspace, '1. - ¦', '1. ¦');
+    check(commands.backspace, '> - - ¦', '> - ¦');
+    check(commands.backspace, '- a\n- - ¦', '- a\n- ¦');
+    check(commands.backspace, '- a\n- ¦', '- a\n\n¦'); // (an empty item of its own: its marker off, as before)
+});
+
 test('paragraphs of different quote depths are not joined, and a rule is not taken: Backspace only moves the caret ' +
     '(MaxPad\'s CanJoin)', () => {
     check(commands.backspace, '> a\n\n¦b', '> a¦\n\nb');

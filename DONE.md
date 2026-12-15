@@ -1855,3 +1855,13 @@ Backspace at the start of `b` after `> a` and a blank line gives `> ab`; Delete 
 Done (Claude, 2026-12-15), as MaxMark's `CanJoin` (`canJoin` in `src/markdown/commands.js`, with `quoteDepth`): paragraphs and headings join only at the same quote depth. Backspace at the start of a paragraph after one of another depth takes the caret to its end, and Delete at the end of a paragraph before one does nothing. With it, Backspace after a rule moves the caret to the rule's end where it deleted the rule: an item of "Small Differences From MaxMark's Editing Rules", which says so. Tests in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 10.3.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 216 passed. Not tried by hand (a change of the commands alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Backspace on a Nested Empty Item Loses Both Markers
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`- - ¦`, Backspace, gives `  `: both markers go. MaxMark gives `- ` (`TryRemoveEmptyItem`, `MaxMark.Editing/MarkdownViewController.Delete.cs`; MarkPad's `TryRemoveEmptyItem`).
+
+Done (Claude, 2026-12-15), as the first branch of MaxMark's `TryRemoveEmptyItem` (`removeNestedEmptyItem` in `src/markdown/commands.js`): Backspace in an empty item that starts on the line of the item it is in (`- - ¦`) takes only its own marker, to the end of the line, and leaves the outer item, empty (`- ¦`), in a quote and a numbered item too. Its other branch, an empty item of its own leaving the list as Enter does (`ExitListItem`), gives what this editor's marker removal gives already in MaxMark's cases, and was left as it is. Tests in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 217 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
