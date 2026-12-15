@@ -50,14 +50,28 @@ text
 
 **Recommended: (b), since MaxMark's way changes the paragraph above, which the user did not touch. Until you answer, (b), as now.**
 
-## Two Readings Where the Parser Differs From Markdig
+## [QUESTION] Two Readings Where the Parser Differs From Markdig
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 Markdig's reading is the reference (`implementation.md`, section 4); the web's parser follows commonmark.js, and here the two differ:
 
-- `intro`, a blank line and `- ¦`, then Enter: MaxMark keeps `- ` as text, as Markdig reads it; the web reads an empty item, as commonmark.js does. Check which reading CommonMark's specification gives, and Markdig's.
-- A bare address (`http://x.com`): MaxMark keeps it whole when formatting, as Markdig's autolinks extension reads it as a link; the web's parser has no extended autolinks, and formats inside it. Whether the web takes the extension (GitHub has it: the `gfm` flavor) is the user's to decide.
+- `intro`, a blank line and `- ¦`, then Enter: MaxMark keeps `- ` as text, as Markdig reads it (its test `AnEmptyItemAfterAParagraph_IsText_AsMarkdigReadsIt`); the web reads an empty item, as commonmark.js does. Checked (Claude, 2026-12-15): the CommonMark specification reads it as an empty list item ("A list may start or end with an empty list item", its example of `*` alone, and `-` alone between two items). The specification is the authority there (`implementation.md`, section 4), and the web keeps its reading; recorded as a difference from MaxMark and MarkPad in `documents/how-the-editor-works.md`, section 15.
+- A bare address: the question below.
+
+**A web address written without angle brackets, as in this line:**
+
+```markdown
+See http://example.com for more.
+```
+
+**is plain text in this editor, as CommonMark reads it. MaxMark and MarkPad read it as a link, as GitHub does (GitHub's "autolinks" extension, which Markdig has): it is drawn as a link, Ctrl+click follows it, and a format put on part of it goes round all of it. The extensions this editor takes (`implementation.md`, section 4) do not include it. Should the editor read bare addresses as links?**
+
+- **(a) Yes, in every document, as MaxMark does: `http://`, `https://` and `www.` addresses, and e-mail addresses, are links.**
+- **(b) Only in a document written as GitHub's (`markdown: gfm` in its front matter), as GitHub reads them; elsewhere text, as now.**
+- **(c) No: they stay text everywhere, recorded as a difference from MaxMark.**
+
+**Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
 ## Clear Formatting (Ctrl+Space)
 
