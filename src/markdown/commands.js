@@ -834,14 +834,7 @@ export function backspace(state, selection, word = false, isFolded = null) {
     }
     if (p.kind === 'cell') return null;
     if (p.kind === 'blank') return removeBlank(state, index, c, isFolded);
-    if (p.kind === 'code') {
-        const previous = state.paragraphs[index - 1];
-        if (previous?.kind === 'code' && previous.block === p.block) {
-            return result(state.replaced(previous.end, c, ''), previous.end);
-        }
-        return null;
-    }
-    if (p.kind !== 'paragraph' && p.kind !== 'heading') return null;
+    if (!isTextKind(p)) return backspaceAtLineStart(state, index, c);
     // (spaces in front of the text -- Markdown's indentation, shown as syntax with the caret on the line -- go one at a
     // time, as the text's own do, and all at once with Ctrl, before the paragraph joins the one above)
     const indentation = indentationBefore(state, p, c);
@@ -857,6 +850,31 @@ export function backspace(state, selection, word = false, isFolded = null) {
         if (quotes.length && p.kind === 'paragraph') return unquote(state, p);
     }
     return joinWithPrevious(state, index, c, Math.max(at, p.contentStart));
+}
+
+/**
+ * Whether two paragraphs can be one, joined by Backspace or Delete (MaxPad's `CanJoin`): lines of the same block (code,
+ * HTML, front matter), or paragraphs and headings; never a table's cell, an empty paragraph or a fence.
+ */
+function canJoin(first, second) {
+    const apart = ['cell', 'blank', 'fence', 'fence-close'];
+    if (apart.includes(first.kind) || apart.includes(second.kind)) return false;
+    if (first.block && first.block === second.block) return true;
+    return isTextKind(first) && isTextKind(second);
+}
+
+/**
+ * Backspace at the start of a line of code, HTML, front matter, a fence, a rule and the like (MaxPad's
+ * `BackspaceAtStart`): an empty paragraph before it goes; a line of the same block before it takes this one's text,
+ * after what its containers put in front of it (`canJoin`); otherwise the caret goes to the end of the paragraph before,
+ * and nothing changes. (A line of HTML joined nothing, and the caret stayed at the start of a closing fence.)
+ */
+function backspaceAtLineStart(state, index, c) {
+    const p = state.paragraphs[index], previous = state.paragraphs[index - 1];
+    if (!previous) return null;
+    if (previous.kind === 'blank') return joinWithPrevious(state, index, c);
+    if (canJoin(previous, p)) return result(state.replaced(previous.end, Math.max(c, p.contentStart), ''), previous.end);
+    return result(state.source, previous.end);
 }
 
 /**
@@ -1029,7 +1047,11 @@ export function deleteForward(state, selection, word = false) {
     if (next.kind === 'blank') {
         return result(state.replaced(state.lineStart(next.firstLine) - 1, state.lineEnd(next.firstLine), ''), c);
     }
-    if (!isTextKind(p) || !isTextKind(next)) return null;
+    if (!isTextKind(p) || !isTextKind(next)) {
+        // (lines of one block -- code, HTML, front matter -- join, what the next line's containers put in front of it
+        // going; nothing else that is not text does: MaxPad's CanJoin)
+        return canJoin(p, next) ? result(state.replaced(p.end, next.contentStart, ''), c) : null;
+    }
     const joined = joinParagraphs(state, p, next);
     return atEnd ? result(joined.source, c) : joined;
 }

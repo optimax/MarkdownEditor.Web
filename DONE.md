@@ -1835,3 +1835,13 @@ From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add t
 Done (Claude, 2026-12-15), as MaxMark's `IndentationBefore` (`indentationBefore` in `src/markdown/commands.js`): Backspace at the start of a paragraph's or a heading's text with spaces before it, at the start of its line or after a quote's marker and its space, takes one space, and Ctrl+Backspace all; only then does the paragraph join the one before. In a list item the white space is the item's, as before. MaxMark's DeleteTests cases are in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 10.3.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 214 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Lines of Code, HTML and Front Matter Joined
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+Delete at the end of a line of code (`ab¦` over `cd`), of HTML or of front matter does nothing, and so does Backspace at the start of a line of HTML. MaxMark joins the lines (`MaxMark.Editing/MarkdownViewController.Delete.cs`). The web's `deleteForward` and `backspace` (`src/markdown/commands.js`) give nothing for a paragraph that is not text. MarkPad was not checked.
+
+Done (Claude, 2026-12-15), as MaxMark's `CanJoin` and `BackspaceAtStart` (`canJoin` and `backspaceAtLineStart` in `src/markdown/commands.js`): Delete at the end of a line of code, HTML or front matter joins the next line of the same block, and Backspace at the start of one joins it to the line above, what the containers put in front of the line going and the code's own indentation kept; never a fence. Where nothing can join, Backspace takes the caret to the end of the paragraph before: at a closing fence, at the first line of code (an item of "Small Differences From MaxMark's Editing Rules", which says so), at a rule. Cases from MaxMark's DeleteTests are in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 16.2. `canJoin` does not look at quotes yet: that is "No Join Across Quote Depths".
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 215 passed. Not tried by hand (a change of the commands alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

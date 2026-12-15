@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Lines of Code, HTML and Front Matter Joined
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-Delete at the end of a line of code (`ab¦` over `cd`), of HTML or of front matter does nothing, and so does Backspace at the start of a line of HTML. MaxMark joins the lines (`MaxMark.Editing/MarkdownViewController.Delete.cs`). The web's `deleteForward` and `backspace` (`src/markdown/commands.js`) give nothing for a paragraph that is not text. MarkPad was not checked.
-
 ## No Join Across Quote Depths
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
@@ -46,11 +40,10 @@ Each was seen with the commands, against MaxMark's tests or its code; MarkPad wa
 
 - Leaving a quote with Enter keeps a `>` blank line in the source (`> quote`, `>`, then the new paragraph), where MaxMark writes none. It does not show.
 - Backspace at the start of a paragraph after a thematic break deletes the break; MaxMark moves the caret to its end.
-- Backspace at the start of the first line of code, just after the fence, does nothing; MaxMark moves the caret to the fence's end.
 - Shift+Enter at the end of an unclosed fence closes the block, as Enter does.
 - Backspace at a quote's start takes the `>` off every line of the paragraph, where MaxMark takes the first one's; Backspace on the first item of a list right under a paragraph puts a blank line in, where MaxMark does not. The audit thought the web's way arguably better in both: ask the user before changing these two.
 
-Enter in the middle of an opening fence's text, which was on this list (it added a line after the fence instead of breaking the line), breaks the line at the caret since the task "A Fence Typed Above a Block of Code" (Claude, 2026-12-15), as MaxMark's `NewLine`.
+Enter in the middle of an opening fence's text, which was on this list (it added a line after the fence instead of breaking the line), breaks the line at the caret since the task "A Fence Typed Above a Block of Code" (Claude, 2026-12-15), as MaxMark's `NewLine`. Backspace at the start of the first line of code, just after the fence, which was on it too (it did nothing), moves the caret to the fence's end since the task "Lines of Code, HTML and Front Matter Joined" (Claude, 2026-12-15), as MaxMark's `BackspaceAtStart`.
 
 ## Two Readings Where the Parser Differs From Markdig
 

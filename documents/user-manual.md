@@ -1130,7 +1130,7 @@ In a block of code:
 - **Enter** starts a new line of code, indented as the line it was pressed on.
 - **Tab** types a tab character.
 - **Shift+Enter** is Enter.
-- **Backspace at the start of a line** joins it to the line above.
+- **Backspace at the start of a line** joins it to the line above, and **Delete at the end of a line** the line below to it; at the start of the first line, or of the closing fence, Backspace takes the caret to the end of the line before. Lines of HTML and of front matter (chapter 20) join the same way. MaxMark and MarkPad do the same.
 - Nothing is formatted: the text is what you type.
 
 The language is kept as written (`js`, `python`...). The code is not colored by language

@@ -235,6 +235,33 @@ test('Backspace', () => {
     check(commands.backspace, 'a **«bold»** d', 'a ¦ d');
 });
 
+test('lines of code, HTML and front matter joined by Delete and Backspace; elsewhere Backspace only moves the caret ' +
+    '(MaxPad\'s CanJoin and BackspaceAtStart, its DeleteTests)', () => {
+    const del = [
+        ['```\nab¦\ncd\n```', '```\nab¦cd\n```'],
+        ['<div>¦\nb</div>', '<div>¦b</div>'],
+        ['---\ntitle: a¦\nb: c\n---', '---\ntitle: a¦b: c\n---'],
+        ['> ```\n> ab¦\n>   cd\n> ```', '> ```\n> ab¦  cd\n> ```'], // (the code's own indentation is kept)
+        ['    a¦\n    b', '    a¦b'],
+        ['```¦\nab\n```', null], // (a fence is joined to nothing)
+        ['```\nab¦\n```', null],
+        ['- a\n- b¦\n\n```\nc\n```', null],
+    ];
+    for (const [before, after] of del) check(commands.deleteForward, before, after);
+    const back = [
+        ['<div>\n¦b</div>', '<div>¦b</div>'],
+        ['```\na\n¦b\n```', '```\na¦b\n```'],
+        ['> ```\n> ab\n> ¦cd\n> ```', '> ```\n> ab¦cd\n> ```'],
+        ['---\ntitle: a\n¦b: c\n---', '---\ntitle: a¦b: c\n---'],
+        // (the caret only goes to the end of the paragraph before: a fence, the first line of code, a rule)
+        ['```\nab\n¦```', '```\nab¦\n```'],
+        ['```\n¦a\n```', '```¦\na\n```'],
+        ['a\n\n¦---', 'a¦\n\n---'],
+        ['a\n\n\n¦```\nx\n```', 'a\n\n¦```\nx\n```'], // (an empty paragraph before it goes)
+    ];
+    for (const [before, after] of back) check(commands.backspace, before, after);
+});
+
 test('Backspace after the spaces in front of a paragraph\'s text takes one, Ctrl+Backspace all (MaxPad\'s ' +
     'IndentationBefore, its DeleteTests)', () => {
     const cases = [
