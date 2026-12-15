@@ -871,8 +871,8 @@ test('Vim keys, part 1: Normal mode\'s motions with their counts, and Insert mod
     equal([vim('3l', 0), vim('h'), vim('20l', 0)], [3, 2, 13], 'l h, never out of the line');
     vim('2', 0);
     equal(editor.vimStatus, '-- NORMAL -- 2', 'a count typed so far');
-    vim('d');
-    equal(editor.vimStatus, 'd: not a command here yet', 'a key of a part to come');
+    vim('v');
+    equal(editor.vimStatus, 'v: not a command here yet', 'a key of a part to come');
     vim('A', 0);
     equal([editor.vimMode, editor.vimStatus], ['insert', '-- INSERT --'], 'A: Insert mode');
     vim('X');
@@ -899,6 +899,83 @@ test('Vim keys, part 1: Normal mode\'s motions with their counts, and Insert mod
     equal([editor.selection.caret, editor.value.startsWith('one')], [4, true], 'a key typed is a command');
     editor.vimKeys = false;
     equal([editor.vimMode, editor.vimStatus], [null, ''], 'off');
+});
+
+test('Vim keys, part 2: the operators with a motion or a text object, the lines, the register, J, r, ~, u, Ctrl+R, . ' +
+    'and R (MaxPad\'s VirtualTextView.Vim.cs)', async () => {
+    const stage = document.getElementById('stage');
+    let editor;
+    const clipboard = { text: '', async writeText(text) { this.text = text; }, async readText() { return this.text; } };
+    const make = (markdown) => {
+        stage.replaceChildren();
+        editor = new MarkdownEditor(stage, { markdown, toolbar: false, vimKeys: true });
+        editor.view.clipboard = clipboard;
+        editor.focus();
+    };
+    const vim = async (keys, from = null) => {
+        if (from !== null) editor.select(from);
+        editor.view._vim.type(keys);
+        await tick();
+        editor.controller._syncFromView();
+        return editor.value;
+    };
+    const escape = async () => {
+        await press(editor, 'Escape');
+        editor.controller._syncFromView();
+        return editor.value;
+    };
+    const line = 'one two three';
+    const cases = [
+        ['dw', 0, 'two three'], ['d2w', 0, 'three'], ['2dw', 4, 'one '], ['x', 0, 'ne two three'], ['3x', 0, ' two three'],
+        ['X', 2, 'oe two three'], ['D', 3, 'one'], ['d$', 4, 'one '], ['d0', 4, 'two three'], ['dfw', 0, 'o three'],
+        ['dtw', 0, 'wo three'], ['de', 0, ' two three'], ['db', 4, 'two three'], ['diw', 5, 'one  three'],
+        ['daw', 5, 'one three'], ['rX', 0, 'Xne two three'], ['3rZ', 0, 'ZZZ two three'], ['~', 0, 'One two three'],
+        ['3~', 4, 'one TWO three'],
+    ];
+    for (const [keys, at, expected] of cases) {
+        make(line);
+        equal(await vim(keys, at), expected, keys);
+    }
+    make('four (five) six "seven" end');
+    equal(await vim('di(', 7), 'four () six "seven" end', 'di(');
+    make('four (five) six "seven" end');
+    equal(await vim('da"', 0), 'four (five) six  end', 'da" the next pair in the line');
+    make(line);
+    await vim('cwNEW', 0);
+    equal([await escape(), editor.vimMode], ['NEW two three', 'normal'], 'cw changes to the end of the word');
+    make(line);
+    await vim('ccall', 4);
+    equal(await escape(), 'all', 'cc the line');
+    make('a\n\nb\n\nc');
+    equal(await vim('dd', 3), 'a\n\nc', 'dd a paragraph');
+    make('a\n\nb\n\nc');
+    equal(await vim('2dd', 0), 'c', '2dd');
+    make('a\n\nb\n\nc');
+    equal(await vim('dj', 0), 'c', 'dj: two lines');
+    make('a\n\nb\n\nc');
+    await vim('yy', 3);
+    equal([clipboard.text, await vim('p')], ['b', 'a\n\nb\n\nb\n\nc'], 'yy onto the clipboard, p a line below');
+    equal(await vim('P', 0), 'b\n\na\n\nb\n\nb\n\nc', 'P a line above');
+    make(line);
+    await vim('yw', 0);
+    equal(await vim('P', 8), 'one two one three', 'a word pasted before the caret');
+    make('one\n\ntwo');
+    equal(await vim('J', 0), 'one two', 'J');
+    make(line);
+    await vim('x', 0);
+    equal(await vim('.'), 'e two three', '. the change again');
+    equal(await vim('u'), 'ne two three', 'u');
+    await press(editor, 'r', { ctrlKey: true });
+    editor.controller._syncFromView();
+    equal(editor.value, 'e two three', 'Ctrl+R');
+    make(line);
+    await vim('Rab', 0);
+    equal([editor.vimStatus, await escape(), editor.vimMode], ['-- REPLACE --', 'abe two three', 'normal'], 'R types over');
+    equal(editor.overwrite, false, 'and overwrite mode is as it was');
+    make(line);
+    await vim('aX', 2);
+    await escape();
+    equal(await vim('.', 7), 'oneX twoX three', '. an insertion again');
 });
 
 test('Obsidian\'s embedded notes: "![[Notes]]" alone on its line the note\'s text in a box under its name, a heading\'s ' +
