@@ -8,17 +8,47 @@ Title: TO-DO
 >
 ---
 
-## Small Differences From MaxMark's Editing Rules
+## [QUESTION] Small Differences From MaxMark's Editing Rules
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
-Each was seen with the commands, against MaxMark's tests or its code; MarkPad was not checked for these:
+Each was seen with the commands, against MaxMark's tests or its code; MarkPad was not checked for these. Done so far (Claude, 2026-12-15), as MaxMark's:
 
-- Leaving a quote with Enter keeps a `>` blank line in the source (`> quote`, `>`, then the new paragraph), where MaxMark writes none. It does not show.
-- Shift+Enter at the end of an unclosed fence closes the block, as Enter does.
-- Backspace at a quote's start takes the `>` off every line of the paragraph, where MaxMark takes the first one's; Backspace on the first item of a list right under a paragraph puts a blank line in, where MaxMark does not. The audit thought the web's way arguably better in both: ask the user before changing these two.
+- Enter in the middle of an opening fence's text breaks the line at the caret (MaxMark's `NewLine`), with the task "A Fence Typed Above a Block of Code".
+- Backspace at the start of the first line of code, just after the fence, moves the caret to the fence's end (`BackspaceAtStart`), with "Lines of Code, HTML and Front Matter Joined".
+- Backspace at the start of a paragraph after a thematic break moves the caret to its end (`CanJoin`), with "No Join Across Quote Depths".
+- Leaving a quote with Enter takes the `>` blank lines the first Enter made (MaxMark's `ExitQuote`): `> quote`, Enter twice, is `> quote`, a blank line, the caret; in the middle of a quote, the quote is split there.
+- Shift+Enter on a fence breaks the line at the caret (MaxMark's `SoftBreak`, its `NewLine`), where at the end of a fence nothing closes it made the block, as Enter does.
 
-Enter in the middle of an opening fence's text, which was on this list (it added a line after the fence instead of breaking the line), breaks the line at the caret since the task "A Fence Typed Above a Block of Code" (Claude, 2026-12-15), as MaxMark's `NewLine`. Backspace at the start of the first line of code, just after the fence, which was on it too (it did nothing), moves the caret to the fence's end since the task "Lines of Code, HTML and Front Matter Joined" (Claude, 2026-12-15), as MaxMark's `BackspaceAtStart`. Backspace at the start of a paragraph after a thematic break, which was on it too (it deleted the break), moves the caret to its end since the task "No Join Across Quote Depths" (Claude, 2026-12-15), as MaxMark's `CanJoin`.
+Left: two rules of Backspace where this editor differs from MaxMark, and where its own way may be better. Each is a question of its own.
+
+**1. Backspace at the start of a quoted paragraph of more than one line.**
+
+```markdown
+> one
+> two
+```
+
+**With the caret before "one", Backspace: this editor takes the whole paragraph out of the quote ("one two", one paragraph). MaxMark takes off only the first line's `>`: "one" leaves the quote, and "two" stays in it, a paragraph of its own. Which should the editor do?**
+
+- **(a) As MaxMark: only the first line leaves the quote, and the paragraph is split in two.**
+- **(b) As now: the whole paragraph leaves the quote, recorded as a difference from MaxMark.**
+
+**Recommended: (b), since MaxMark's way splits a paragraph the user only meant to take out of the quote. Until you answer, (b), as now.**
+
+**2. Backspace at the start of the text of a list's first item, right under a paragraph.**
+
+```markdown
+text
+- item
+```
+
+**With the caret before "item", Backspace: this editor takes the marker off and puts a blank line before "item", which stays a paragraph of its own. MaxMark takes the marker off and nothing else, and Markdown then reads "item" as more of the paragraph above: "text item". Which should the editor do?**
+
+- **(a) As MaxMark: "item" joins the paragraph above.**
+- **(b) As now: "item" stays a paragraph of its own, recorded as a difference from MaxMark.**
+
+**Recommended: (b), since MaxMark's way changes the paragraph above, which the user did not touch. Until you answer, (b), as now.**
 
 ## Two Readings Where the Parser Differs From Markdig
 

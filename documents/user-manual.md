@@ -1044,7 +1044,7 @@ A quote is drawn with a bar on its left, its text in a quieter color.
   >¦
   ```
 
-- **Enter on an empty paragraph of a quote** leaves the quote.
+- **Enter on an empty paragraph of a quote** leaves the quote: at its end, the empty line of the quote that the first Enter made goes too, and the quote is as it was before; in the middle of a quote, the quote is split there. MaxMark and MarkPad do the same.
 - **Backspace at the start of a quote's paragraph** takes one level of quote off its lines.
   It stays a paragraph of its own: right under a line of text, a blank line is put before
   it, since without one it would be more of that text.

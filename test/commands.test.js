@@ -145,7 +145,19 @@ test('Enter in lists', () => {
 test('Enter in quotes', () => {
     check(commands.enter, '> a¦', '> a\n>\n>¦');
     check(commands.enter, '> a¦b', '> a\n>\n> ¦b');
-    check(commands.enter, '> a\n>\n>¦', '> a\n>\n\n¦');
+    // (Enter on that empty paragraph leaves the quote, the `>` lines the first Enter made going with it, as MaxPad's
+    // ExitQuote; in the middle of a quote, the quote is split there)
+    check(commands.enter, '> a\n>\n>¦', '> a\n\n¦');
+    check(commands.enter, '> a\n>\n>¦\n\nafter', '> a\n\n¦\nafter');
+    check(commands.enter, '> one\n>\n>¦\n> two', '> one\n>\n\n¦\n> two');
+});
+
+test('Shift+Enter on a fence or a line of code breaks the line (MaxPad\'s SoftBreakTests)', () => {
+    check(commands.softBreak, '```\nco¦de\n```', '```\nco\n¦de\n```');
+    check(commands.softBreak, '```\n  co¦de\n```', '```\n  co\n  ¦de\n```');
+    check(commands.softBreak, '- ```¦\n  code', '- ```\n  ¦\n  code');
+    check(commands.softBreak, '<div>¦</div>', '<div>\n¦</div>');
+    check(commands.softBreak, '```js¦', '```js\n¦'); // (a fence nothing closes is not closed: it was, as by Enter)
 });
 
 test('Enter in code and tables', () => {

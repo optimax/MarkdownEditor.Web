@@ -488,8 +488,7 @@ export function enter(state, selection, { foldedEnd = null, fenceTyped = false }
 // A new empty paragraph after the block of `p`, the caret in it: one more than there were. (With another block right
 // under it -- a callout's title, and its text -- what is typed in it is set apart from that block then, `insertText`:
 // MaxPad's Enter writes the blank line after it at once, its `NewQuoteParagraph`.)
-function endOfBlock(state, p) {
-    const bp = state.blankPrefix(p.firstLine);
+function endOfBlock(state, p, bp = state.blankPrefix(p.firstLine)) {
     const last = p.lastLine;
     const at = state.lineEnd(last);
     const insert = state.isBlankLineOf(last + 1, bp) ? '\n' + bp : '\n' + bp + '\n' + bp;
@@ -622,11 +621,29 @@ function enterOnBlank(state, p, c) {
     const quotes = marks.filter((mark) => mark.kind === 'quote');
     if (quotes.length) {
         const outer = state.blankPrefix(line, quotes[quotes.length - 1].start);
-        return emptyParagraphAt(state, line, outer);
+        return exitQuote(state, line, quotes[quotes.length - 1].block, outer) ?? emptyParagraphAt(state, line, outer);
     }
     const bp = state.blankPrefix(line);
     const at = state.lineEnd(line);
     return result(state.replaced(at, at, '\n' + bp), at + 1 + bp.length);
+}
+
+/**
+ * Enter on an empty paragraph of a quote: out of the quote (MaxPad's `ExitQuote`, its user's of 2026-09-22: "Enter
+ * twice leaves a quote, as it leaves a list"). The caret's line goes, and at the quote's end the blank lines of the
+ * quote before it go too, the lines the first Enter made: `> quote¦`, Enter twice, is `> quote`, a blank line, `¦`, the
+ * quote as it was (it kept a `>` line). An empty paragraph after what is left takes its place, in the containers round
+ * the quote (`outer`); in the middle of a quote, the quote is split there. Null where nothing of the quote is left.
+ */
+function exitQuote(state, line, quote, outer) {
+    let first = line;
+    if (quote && line >= quote.lastLine) {
+        const bp = state.blankPrefix(line);
+        while (first > 0 && state.isBlankLineOf(first - 1, bp)) first--;
+    }
+    if (first === 0) return null;
+    const left = new MarkdownState(state.replaced(state.lineStart(first) - 1, state.lineEnd(line), ''));
+    return endOfBlock(left, { firstLine: first - 1, lastLine: first - 1 }, outer);
 }
 
 // Line `line` made an empty paragraph of the containers `bp` says (a blank line more before it, where it would else be
@@ -787,7 +804,10 @@ export function softBreak(state, selection) {
         return softBreak(new MarkdownState(deleted.source), { anchor: deleted.caret, caret: deleted.caret }) ?? deleted;
     }
     const p = state.paragraphAt(a);
-    if (['code', 'html', 'fence', 'fence-close', 'definition', 'other'].includes(p.kind)) return enter(state, selection);
+    // (on a fence, the line breaks at the caret, as on a line of code: it made the block, as Enter does at the end of a
+    // fence nothing closes; MaxPad's SoftBreak, its NewLine)
+    if (p.kind === 'fence' || p.kind === 'fence-close') return newLine(state, p, a);
+    if (['code', 'html', 'definition', 'other'].includes(p.kind)) return enter(state, selection);
     if (p.kind !== 'paragraph' || p.isEmpty) return null;
     const lp = state.continuationPrefix(p.firstLine);
     const insert = '\\\n' + lp;
