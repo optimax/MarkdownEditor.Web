@@ -1929,3 +1929,14 @@ Done (Claude, 2026-12-15), as MaxMark's `DateSuggestions` and `NaturalDates` (`s
 
 - Guessed: the formats are MaxMark's defaults (`yyyy-MM-dd`, `HH:mm`), fixed; MaxMark's Options choose others, which nothing here offers. MaxMark's last resort, a date as the computer's language writes it (12/25), is left out, so that nothing depends on the language (`AGENTS.md`, section 6). The list opens once something is typed after the "@" (MaxMark's opens at once, but takes nothing with Enter until then).
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 224 passed; the readings of MaxMark's manual with a fixed date. Tried in Chrome (the browser pane) with real keys: `@next fr`, the list, Enter. Not tried in the raw view by hand, nor in Firefox, Safari or on a phone.
+
+## [DONE] Links by Typing `[[`
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+In MaxMark, `[[` opens a list of documents and their headings, and `[[#` this document's headings; Enter writes a standard link, `[text](Name.md#slug)` (MaxMark's manual, "Links"; MarkdownTools' `OptimaxTools.Documents/LinkSuggestions.cs` and `MaxMark/Services/MarkdownLinkSuggestions.cs`; MarkPad's `MarkPad.LinkSuggestions.pas`). In the editor, `[[#` with this document's headings applies as it is; other documents only through the page: WebMark's open tabs, which would need a way for a page to give the list its documents.
+
+Done (Claude, 2026-12-15), as MaxMark's `LinkSuggestions` where a browser allows (`_openLinks`, `_showLinks`, `_linkItems` and `_takeLink` in `src/MarkdownEditor.js`): "[[" opens a list of the documents a page names (the option `linkDocuments`, `[{ name, headings }]` or a function; WebMark gives its other open tabs), "#" lists the headings of the one named, or "[[#" this document's own (the editor's new `headings` property), "|" gives the link its own text; Enter, Tab or a click writes a standard link (`[Plan](Notes.md#plan)`), one step of Undo; the closing "]]" takes what is named in full and leaves anything else as typed. The option and property `linkSuggestions` (on by default). Recorded in `README.md`, `documents/how-the-editor-works.md`, section 11, and in the user manual, chapters 17.7 and 27.
+
+- Not taken, as a page has no folder: MaxMark's folders (`sub/`, `../`) and its new document for a title no document has. The matching of a name is "contains", those starting so first; guessed, as MaxMark's manual says only "type some of a name".
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 225 passed. Not tried by hand, in the editor or in WebMark; not tried in Firefox, Safari or on a phone.

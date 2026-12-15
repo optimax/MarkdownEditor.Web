@@ -73,12 +73,6 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Links by Typing `[[`
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-In MaxMark, `[[` opens a list of documents and their headings, and `[[#` this document's headings; Enter writes a standard link, `[text](Name.md#slug)` (MaxMark's manual, "Links"; MarkdownTools' `OptimaxTools.Documents/LinkSuggestions.cs` and `MaxMark/Services/MarkdownLinkSuggestions.cs`; MarkPad's `MarkPad.LinkSuggestions.pas`). In the editor, `[[#` with this document's headings applies as it is; other documents only through the page: WebMark's open tabs, which would need a way for a page to give the list its documents.
-
 ## Table of Contents (`[TOC]`)
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

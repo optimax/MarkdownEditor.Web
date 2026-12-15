@@ -805,6 +805,29 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('links by typing "[[": this document\'s headings after "#", a page\'s documents, "|" for the text, the closing ' +
+    '"]]" (MaxPad\'s LinkSuggestions)', async () => {
+    let editor = makeEditor('# Plan\n\n## Next steps\n\n');
+    editor.select(editor.value.length);
+    await type(editor, '[[#ne');
+    ok(editor.suggestions.isOpen, 'the list is open');
+    await press(editor, 'Enter');
+    ok(editor.value.endsWith('[Next steps](#next-steps)'), 'a heading of this document');
+    const documents = [{ name: 'Project Plan.md', headings: ['Goals', 'Risks'] }, { name: 'Notes.md', headings: [] }];
+    const typed = async (text, enter = true) => {
+        editor = editorAt('¦');
+        editor.options.linkDocuments = documents;
+        await type(editor, text);
+        if (enter) await press(editor, 'Enter');
+        return editor.value;
+    };
+    equal(await typed('[[proj'), '[Project Plan](Project%20Plan.md)', 'a document');
+    equal(await typed('[[Project Plan#ris'), '[Risks](Project%20Plan.md#risks)', 'its heading');
+    equal(await typed('[[Notes|my notes'), '[my notes](Notes.md)', 'the link\'s own text');
+    equal(await typed('[[notes]]', false), '[notes](Notes.md)', 'the closing brackets take what is named in full');
+    equal(await typed('[[nothing]]', false), '[[nothing]]', 'and leave anything else as typed');
+});
+
 test('dates said in English, read as MaxPad reads them (its NaturalDates)', () => {
     const now = new Date(2026, 11, 15, 10, 30); // (a Tuesday)
     const said = (phrase) => {

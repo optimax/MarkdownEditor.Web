@@ -14,12 +14,16 @@ import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
 import { linkPreview } from './markdown/linkPreview.js';
-import { textStartOf, wikiParagraph } from './markdown/wikiLinks.js';
+import { textStartOf, wikiParagraph, shownLine, headingSlug } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
 import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
 import { DEFAULT_CORRECTIONS, correctionsOf, correctionOf } from './markdown/autoCorrect.js';
 import { suggestDates, dateText } from './naturalDates.js';
+
+// A document's name as a link's address: spaces, parentheses and percent signs escaped (`Project%20Plan.md`).
+const linkAddress = (name) =>
+    name.replace(/%/g, '%25').replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
 
 const CSS = `
 .mde { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 200px;
@@ -765,6 +769,7 @@ export class MarkdownEditor extends EventTarget {
         this._slash = null; // ({ start }: where the "/" is, in the source, while its list is open)
         this._emoji = null; // ({ start, raw }: where the ":" is, in the source, and in which view, while it is open)
         this._dates = null; // ({ start, raw }: where the "@" is, in the source, and in which view, while it is open)
+        this._links = null; // ({ start, raw }: where the "[[" is, in the source, and in which view, while it is open)
         // (after the controller, which has made the edit: a "/" typed; in the raw view, whose edits are the view's own,
         // once the view has made it)
         this.view.addEventListener('editcommand', (event) => {
@@ -774,6 +779,9 @@ export class MarkdownEditor extends EventTarget {
             else if (event.detail.text === ':') {
                 if (this.raw.isOn) queueMicrotask(() => this._openEmoji());
                 else this._openEmoji();
+            } else if (event.detail.text === '[') {
+                if (this.raw.isOn) queueMicrotask(() => this._openLinks());
+                else this._openLinks();
             } else if (event.detail.text === '@') {
                 if (this.raw.isOn) queueMicrotask(() => this._openDates());
                 else this._openDates();
@@ -783,6 +791,7 @@ export class MarkdownEditor extends EventTarget {
             if (this._slash) this._showSlash();
             if (this._emoji) this._showEmoji();
             if (this._dates) this._showDates();
+            if (this._links) this._showLinks();
         };
         this.controller.addEventListener('change', follow);
         this.controller.addEventListener('selectionchange', follow);
@@ -877,6 +886,7 @@ export class MarkdownEditor extends EventTarget {
         this._slash = null;
         this._emoji = null;
         this._dates = null;
+        this._links = null;
         this.suggestions?.close();
     }
 
@@ -1018,6 +1028,128 @@ export class MarkdownEditor extends EventTarget {
         if (start === undefined || !at) return;
         if (this.raw.isOn) this.view.typeOver(this.positionAt(start), this.positionAt(at.caret), text);
         else this.controller.replace(start, at.caret, text);
+        this.focus();
+    }
+
+    /**
+     * Links by typing "[[" (MaxPad's and MarkPad's, their LinkSuggestions): two opening brackets open a list of the
+     * documents the page names (`linkDocuments`: `[{ name, headings }]`, or a function giving them; WebMark's open
+     * tabs), narrowed by what is typed; after a name, "#" lists its headings, and "[[#" this document's own; after
+     * "|", the link's own text. Enter, Tab or a click writes a standard link, `[Notes](Notes.md)`,
+     * `[Plan](Notes.md#plan)`, `[Plan](#plan)`, one step of Undo; typing the closing "]]" takes what is named in full,
+     * and leaves anything else as typed (an Obsidian link, where the flavor reads one). Not in code. On by default.
+     */
+    get linkSuggestions() {
+        return this.options.linkSuggestions !== false;
+    }
+
+    set linkSuggestions(on) {
+        this.options.linkSuggestions = !!on;
+        if (!on) this._closeSuggestions();
+    }
+
+    /** The texts of the document's headings, in order (what "[[#" lists; a page's list of documents may use it). */
+    get headings() {
+        const state = this.raw.isOn ? new MarkdownState(this.value) : this.controller.state;
+        return state.paragraphs.filter((p) => p.kind === 'heading').map((p) => shownLine(p).trim()).filter(Boolean);
+    }
+
+    // The documents the page offers to "[[" (`linkDocuments`).
+    _linkDocuments() {
+        const given = this.options.linkDocuments;
+        const list = typeof given === 'function' ? given() : given;
+        return Array.isArray(list) ? list.filter((doc) => doc && typeof doc.name === 'string') : [];
+    }
+
+    // A "[" just typed after another: the list opened where a link may be put (not a picture's "![[").
+    _openLinks() {
+        if (!this.linkSuggestions || this.readOnly) return;
+        const at = this._sourceAtCaret();
+        if (!at || at.anchor !== at.caret) return;
+        const { source } = at, start = at.caret - 2;
+        if (start < 0 || source.slice(start, start + 2) !== '[[' || /[!\[\\]/.test(source[start - 1] ?? '')) return;
+        const state = this.raw.isOn ? new MarkdownState(source) : this.controller.state;
+        const p = state.paragraphAt(start);
+        if (!p || !['paragraph', 'heading', 'cell'].includes(p.kind)) return; // (not in code, front matter, HTML...)
+        const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+        if ((source.slice(lineStart, start).match(/`/g) ?? []).length % 2 === 1) return; // (in a code span)
+        this._links = { start, raw: this.raw.isOn };
+        this._showLinks();
+    }
+
+    // The list as what is typed after "[[" narrows it; the closing "]]" takes what is named in full; closed when the
+    // caret leaves.
+    _showLinks() {
+        const { start, raw } = this._links;
+        const at = this._sourceAtCaret();
+        const query = at ? at.source.slice(start + 2, at.caret) : '';
+        const rect = this.view.caret && this.view.getCaretRect(this.view.caret);
+        if (!at || raw !== this.raw.isOn || at.anchor !== at.caret || at.caret < start + 2 ||
+            at.source.slice(start, start + 2) !== '[[' || /[\n[]/.test(query) || !rect) {
+            this._closeSuggestions();
+            return;
+        }
+        const closing = query.endsWith(']]');
+        const typed = closing ? query.slice(0, -2) : query;
+        if (typed.includes(']')) {
+            if (!query.endsWith(']')) this._closeSuggestions();
+            return;
+        }
+        const items = this._linkItems(typed, closing);
+        if (closing) {
+            const exact = items.find((item) => item.exact);
+            if (exact) exact.take();
+            else this._closeSuggestions();
+        } else if (!items.length) {
+            this.suggestions.close();
+        } else {
+            this.suggestions.show(items, rect);
+        }
+    }
+
+    // What "[[" offers for `typed` ("name#heading|text"): the documents whose names have it (those starting so
+    // first), or, after "#", the headings of the document named (none named: this one's). The link's text is the
+    // text after "|", or, typed in full and closed, the title typed, or else the document's name or the heading.
+    _linkItems(typed, closing) {
+        const bar = typed.indexOf('|');
+        const target = bar >= 0 ? typed.slice(0, bar) : typed, own = bar >= 0 ? typed.slice(bar + 1).trim() : '';
+        const fold = (name) => name.trim().toLowerCase().replace(/\.md$/, '');
+        const matching = (names, part) => {
+            const q = part.trim().toLowerCase();
+            const found = names.filter((name) => name.toLowerCase().includes(q));
+            return [...found.filter((name) => name.toLowerCase().startsWith(q)),
+                ...found.filter((name) => !name.toLowerCase().startsWith(q))];
+        };
+        const hash = target.indexOf('#');
+        if (hash >= 0) {
+            const named = target.slice(0, hash), part = target.slice(hash + 1);
+            const doc = named.trim() ? this._linkDocuments().find((each) => fold(each.name) === fold(named)) : null;
+            if (named.trim() && !doc) return [];
+            const headings = doc ? (doc.headings ?? []).map(String) : this.headings;
+            return matching([...new Set(headings)], part).slice(0, 8).map((heading) => ({
+                label: doc ? `${doc.name} \u203a ${heading}` : heading,
+                exact: heading.toLowerCase() === part.trim().toLowerCase(),
+                take: () => this._takeLink(own || heading, (doc ? linkAddress(doc.name) : '') + '#' + headingSlug(heading)),
+            }));
+        }
+        const docs = this._linkDocuments();
+        return matching(docs.map((doc) => doc.name), target).slice(0, 8).map((name) => ({
+            label: name,
+            exact: fold(name) === fold(target),
+            take: () => this._takeLink(own || (closing ? target.trim() : name.replace(/\.md$/i, '')), linkAddress(name)),
+        }));
+    }
+
+    // A link taken: in place of the "[[" and what followed it, one step of Undo.
+    _takeLink(text, address) {
+        const start = this._links?.start;
+        this._links = null;
+        const at = this._sourceAtCaret();
+        if (start === undefined || !at) return;
+        const link = `[${text.replace(/[[\]\\]/g, '\\$&')}](${address})`;
+        if (this.raw.isOn) this.view.typeOver(this.positionAt(start), this.positionAt(at.caret), link);
+        else this.controller.replace(start, at.caret, link);
+        this.suggestions.close();
         this.focus();
     }
 

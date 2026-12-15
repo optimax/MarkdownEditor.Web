@@ -1271,6 +1271,16 @@ The brackets, the `#` and what is not shown appear while the caret is in the lin
 
 **Ctrl+K** in such a link shows its address as itself, `[[Notes#Plan]]`: give it another to make it a standard Markdown link of the text it shows, or none to leave that text. WebMark's **Copy Link Address** copies it as `[[Notes#Plan]]`, and its Links pane lists it as it shows. The editor itself writes standard Markdown links. A copy (chapter 22) has such a link as a link to its note's file, `Notes.md#plan`.
 
+### 17.7 A link by typing `[[`
+
+Type two opening brackets: a list opens at the caret with the documents the page offers (WebMark: the other open tabs). Type some of a name to narrow it, choose with Up and Down, and press Enter or Tab, or click a line: what you typed becomes a standard link to that document, `[Notes](Notes.md)`, one step of Undo. Escape puts the list away and leaves the brackets as typed.
+
+- **A heading:** after a document's name, type `#` for its headings: `[[Notes#Plan` makes `[Plan](Notes.md#plan)`. `[[#` alone lists the headings of the document you are in: `[Plan](#plan)`.
+- **Your own text for the link:** type it after a `|`: `[[Notes|see my notes` makes `[see my notes](Notes.md)`.
+- **Typing the closing `]]`** takes the document or the heading you named in full; anything else stays as you typed it (an Obsidian link, chapter 17.6). The title you typed is the link's text: `[[notes]]` makes `[notes](Notes.md)`.
+
+MaxMark and MarkPad do the same with the documents of the folder, its folders too, and offer to make a new document for a title none has; a page has no folders, and offers what it knows. Not in code. A page can turn it off (`linkSuggestions: false`), and gives the list its documents (`linkDocuments`, chapter 27).
+
 ## 18. Pictures
 
 **Obsidian's pictures**, `![[picture.png]]`, show as pictures too, in MaxMark's flavor: at their own size, at a width (`![[picture.png|300]]`) or at a size (`![[picture.png|300x200]]`), read from where the page reads its pictures (chapter 33). A note embedded, `![[Some note]]`, is shown as it is written. MaxMark and MarkPad show them alike, and find the file in the document's folder.
@@ -1688,6 +1698,8 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `autoCorrections` | MaxMark's 28 | Auto-correct's list: `[typo, correction]` pairs, a typo one word, matched whatever its capitals. Also a property. |
 | `emojiSuggestions` | `true` | A list of emoji when `:` and two letters of a name are typed at the start of a line or after a space (chapter 10.5). Also a property. |
 | `dateSuggestions` | `true` | A list of dates when `@` and a day said in English are typed (chapter 10.6). Also a property. |
+| `linkSuggestions` | `true` | A list of links when `[[` is typed (chapter 17.7). Also a property. |
+| `linkDocuments` | none | The documents `[[` offers: `[{ name, headings }]` (`name` as the link writes it, `Notes.md`), or a function giving them. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |
 | `githubCallouts` | `false` | A callout made here is written as GitHub writes one, `> [!TIP]`, not as Obsidian does, `> [!tip]` (chapter 15.1). Also a property. |

@@ -125,6 +125,9 @@ function createDoc(file) {
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts,
+        // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
+        linkDocuments: () => docs.filter((other) => other.editor !== editor)
+            .map((other) => ({ name: other.name, headings: other.editor.headings })),
     });
     editor.overwrite = overwrite;
     const doc = {
