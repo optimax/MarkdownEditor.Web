@@ -630,6 +630,8 @@ caret (with Backspace) or after it (with Delete) is taken away instead, and so i
 horizontal line before it. Backspace does not join a paragraph into a block of code or a
 table: the caret goes to the end of it.
 
+Spaces in front of a paragraph's text go first, one at a time with Backspace and all at once with Ctrl+Backspace, as the text's own do, and only then does the paragraph join the one before, as in MaxMark and MarkPad. (In a list item they are the item's, and Backspace takes the marker off.)
+
 With nothing but syntax between the caret and the start of the text (`**¦Another**`), Backspace joins, and with nothing but syntax between it and the end (`**sentence.¦**`), Delete does, as MaxMark and MarkPad do: neither takes a `*`. Syntax on the line before, or text after on the next line of the same paragraph, is not that: there they take the character, as MaxMark's do.
 
 Backspace or Delete in an empty paragraph takes that paragraph away, and nothing else: what

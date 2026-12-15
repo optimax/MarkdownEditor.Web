@@ -842,6 +842,13 @@ export function backspace(state, selection, word = false, isFolded = null) {
         return null;
     }
     if (p.kind !== 'paragraph' && p.kind !== 'heading') return null;
+    // (spaces in front of the text -- Markdown's indentation, shown as syntax with the caret on the line -- go one at a
+    // time, as the text's own do, and all at once with Ctrl, before the paragraph joins the one above)
+    const indentation = indentationBefore(state, p, c);
+    if (indentation > 0) {
+        const from = c - (word ? indentation : 1);
+        return result(state.replaced(from, c, ''), from);
+    }
     const at = atText ? blockStart : c;
     if (at === p.contentStart && p.contentStart > p.start) {
         if (p.itemLine) return removeItemMarker(state, p);
@@ -850,6 +857,27 @@ export function backspace(state, selection, word = false, isFolded = null) {
         if (quotes.length && p.kind === 'paragraph') return unquote(state, p);
     }
     return joinWithPrevious(state, index, c, Math.max(at, p.contentStart));
+}
+
+/**
+ * How many spaces and tabs before the caret are the indentation of a paragraph or a heading: the white space Markdown
+ * takes off the front of its line, at the start of the line or after a quote's marker and the space that goes with it
+ * (MaxPad's `IndentationBefore`, its user's of 2026-10-07: Backspace joined the paragraph to the one above, spaces and
+ * all). In a list item what is in front of the text is the item's, and none is counted: Backspace there takes the
+ * marker off, or joins, as before.
+ */
+function indentationBefore(state, p, c) {
+    if (p.kind !== 'paragraph' && p.kind !== 'heading') return 0;
+    const line = state.lineAt(c);
+    if (p.itemLine || state.marks(line).some((mark) => mark.kind === 'item' || mark.kind === 'indent')) return 0;
+    const source = state.source, lineStart = state.lineStart(line);
+    let from = c;
+    while (from > lineStart && (source[from - 1] === ' ' || source[from - 1] === '\t')) from--;
+    if (from > lineStart) {
+        if (source[from - 1] !== '>') return 0;
+        if (from < c && source[from] === ' ') from++;
+    }
+    return c - from;
 }
 
 // [from, to) of a paragraph taken out; a paragraph on a line of its own left blank by it goes with the line ending

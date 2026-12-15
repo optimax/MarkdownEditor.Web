@@ -235,6 +235,23 @@ test('Backspace', () => {
     check(commands.backspace, 'a **«bold»** d', 'a ¦ d');
 });
 
+test('Backspace after the spaces in front of a paragraph\'s text takes one, Ctrl+Backspace all (MaxPad\'s ' +
+    'IndentationBefore, its DeleteTests)', () => {
+    const cases = [
+        ['a\n\n ¦b', 'a\n\n¦b'],
+        ['a\n\n   ¦b', 'a\n\n  ¦b'],
+        ['a\n\n  ¦ b', 'a\n\n ¦ b'],
+        ['a\n\n  ¦# h', 'a\n\n ¦# h'],
+        ['a\n\n  # ¦h', 'a¦h'], // (after the hashes: at the start of the heading's text)
+        ['a\n\n#  ¦h', 'a¦h'],
+        ['> a\n>\n>   ¦b', '> a\n>\n>  ¦b'], // (a quote's marker keeps its space)
+        ['> a\n>\n>  ¦b', '> a\n>\n> ¦b'],
+        ['- a\n\n   ¦b', '- a¦b'], // (in a list item the white space is the item's)
+    ];
+    for (const [before, after] of cases) check(commands.backspace, before, after);
+    check((state, selection) => commands.backspace(state, selection, true), 'a\n\n   ¦b', 'a\n\n¦b');
+});
+
 test('Backspace and Delete at a line ending inside a paragraph take it whole, with what the next line starts with', () => {
     // (Backspace at the start of a line after the first: one press joins the lines, in a quote and an item too, where
     // what the line starts with is hidden)

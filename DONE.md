@@ -1825,3 +1825,13 @@ At the start of a setext heading (`Title` over `===`), Tab types a tab and Shift
 Done (Claude, 2026-12-15), as MaxMark's `ChangeHeadingLevel` (`setextLevel` in `src/markdown/commands.js`): Tab or Shift+Tab at the start of a setext heading of one line of text makes it an ATX heading one level deeper or shallower, its underline gone, in the containers it is in; one of several lines, and past Heading 1 or 6, nothing, and no tab typed. MaxMark's LevelTests cases are in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 11.3.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 213 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Backspace After Leading Spaces Takes One Space
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`a`, a blank line and `   ¦b`: Backspace joins the paragraphs, spaces and all; in a quote, `>   ¦b` loses its `>`. MaxMark takes one space, and Ctrl+Backspace all of them (`IndentationBefore`, `MaxMark.Editing/MarkdownViewController.Delete.cs`; MarkPad's `IndentationBefore`). In the web, `backspace` (`src/markdown/commands.js`).
+
+Done (Claude, 2026-12-15), as MaxMark's `IndentationBefore` (`indentationBefore` in `src/markdown/commands.js`): Backspace at the start of a paragraph's or a heading's text with spaces before it, at the start of its line or after a quote's marker and its space, takes one space, and Ctrl+Backspace all; only then does the paragraph join the one before. In a list item the white space is the item's, as before. MaxMark's DeleteTests cases are in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 10.3.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 214 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

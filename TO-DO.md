@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Backspace After Leading Spaces Takes One Space
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`a`, a blank line and `   ¦b`: Backspace joins the paragraphs, spaces and all; in a quote, `>   ¦b` loses its `>`. MaxMark takes one space, and Ctrl+Backspace all of them (`IndentationBefore`, `MaxMark.Editing/MarkdownViewController.Delete.cs`; MarkPad's `IndentationBefore`). In the web, `backspace` (`src/markdown/commands.js`).
-
 ## Lines of Code, HTML and Front Matter Joined
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
