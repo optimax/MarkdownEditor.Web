@@ -13,7 +13,8 @@
 // `name` (the field's name in a form: the element is a form field whose value is the Markdown), `image-base`,
 // `paragraph-numbers` (each paragraph's number in a gutter), `paragraph-types` (each paragraph's type there),
 // `outline` (headings that can be collapsed: marks beside them that fold what they head), `screen-reader` ("auto",
-// "on" or "off": the editor's screen reader mode).
+// "on" or "off": the editor's screen reader mode), `front-matter` (the YAML between "---" at the top of the document
+// shown: it is hidden without it).
 // Properties: `value`, `editor` (the MarkdownEditor). Events: 'input' and 'change' after each of the user's changes (as a
 // <textarea>'s: not for a value a script sets, a form's reset or a `src` file), 'linkclick', and 'load' or 'error' when
 // the `src` document has been loaded or could not be (as an <img>'s; they do not bubble).
@@ -64,7 +65,7 @@ export class MarkdownEditorElement extends HTMLElement {
     static formAssociated = true;
     static observedAttributes = [
         'readonly', 'theme', 'src', 'image-base', 'paragraph-numbers', 'paragraph-types', 'toolbar', 'outline',
-        'screen-reader', 'copy-markdown',
+        'screen-reader', 'copy-markdown', 'front-matter',
     ];
 
     constructor() {
@@ -94,6 +95,7 @@ export class MarkdownEditorElement extends HTMLElement {
             showOutline: this.hasAttribute('outline'),
             screenReader: this.getAttribute('screen-reader') ?? 'auto',
             copyMarkdown: this.hasAttribute('copy-markdown'),
+            showFrontMatter: this.hasAttribute('front-matter'),
         });
         this.editor.addEventListener('change', () => {
             this._internals?.setFormValue(this.editor.value);
@@ -136,6 +138,7 @@ export class MarkdownEditorElement extends HTMLElement {
         else if (name === 'outline') this.editor.showOutline = value !== null;
         else if (name === 'screen-reader') this.editor.screenReader = value ?? 'auto';
         else if (name === 'copy-markdown') this.editor.copyMarkdown = value !== null;
+        else if (name === 'front-matter') this.editor.showFrontMatter = value !== null;
     }
 
     // The `src` document loaded and made the element's: 'load' when it is (`detail.src`), 'error' when it cannot be

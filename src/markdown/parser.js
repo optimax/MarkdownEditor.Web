@@ -78,9 +78,13 @@ export function parseMarkdown(source, options = {}) {
  * flavor, and is read as the parser reads it (`frontMatter`): the first line that says a flavor in it says it.
  */
 export function flavorOf(source) {
-    const front = frontMatterIn(source);
-    if (!front) return 'maxmark';
-    for (const line of source.slice(front.first, front.closing).split('\n')) {
+    const yaml = frontMatterOf(source);
+    return yaml === null ? 'maxmark' : flavorIn(yaml);
+}
+
+/** The flavor the YAML of a front matter says, as `flavorOf` reads it (MaxPad's MarkdownFlavors.InYaml). */
+export function flavorIn(yaml) {
+    for (const line of yaml.split(/\r\n?|\n/)) {
         const said = FLAVOR_LINE.exec(line);
         if (said) return flavorNamed(said[2]);
     }
@@ -133,16 +137,32 @@ export function withFlavor(yaml, flavor) {
 
 /**
  * The edit that makes the front matter of `source` (lines joined by "\n") say `flavor`, as MaxPad's File > Properties
- * makes it (its aa59676, with its FrontMatterSource.Edit): `{ start, end, text }`, [start, end) of the source replaced by
- * `text`; null where it says that already. The YAML between the fences is changed (`withFlavor`); a front matter left
- * with nothing in it is taken out, with the blank lines after it; a document with none gets one at its top, with a blank
- * line between it and the text.
+ * makes it (its aa59676, with its FrontMatterSource.Edit): its YAML made to say it (`withFlavor`), and written
+ * (`frontMatterEdit`). Null where it says that already.
  */
 export function flavorEdit(source, flavor) {
+    return frontMatterEdit(source, withFlavor(frontMatterOf(source) ?? '', flavor));
+}
+
+/**
+ * The YAML of the front matter `source` starts with (MaxPad's FrontMatterSource.YamlOf): its lines between the fences,
+ * joined by "\n", with no line ending after the last; null where it has none.
+ */
+export function frontMatterOf(source) {
     const front = frontMatterIn(source);
-    const yaml = front ? source.slice(front.first, front.closing) : '';
-    const after = withFlavor(yaml.replace(/\n+$/, ''), flavor);
-    const lines = after.trim() ? after.replace(/\n+$/, '').split('\n') : [];
+    return front ? source.slice(front.first, front.closing).replace(/\n+$/, '') : null;
+}
+
+/**
+ * The edit that makes the front matter of `source` (lines joined by "\n") `yaml` (MaxPad's FrontMatterSource.Edit, its
+ * user's of 2026-09-22, File > Properties): `{ start, end, text }`, [start, end) of the source replaced by `text`; null
+ * where it is that already. `yaml` is lines ended by any line ending; none, or only white space, is no front matter. The
+ * lines between the fences it has are changed; a front matter left with nothing is taken out, with the blank lines after
+ * it; a document with none gets one at its top, with a blank line between it and the text unless the text starts with one.
+ */
+export function frontMatterEdit(source, yaml) {
+    const front = frontMatterIn(source);
+    const lines = yaml && yaml.trim() ? yaml.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n') : [];
     let edit;
     if (front && lines.length === 0) {
         let to = front.end;

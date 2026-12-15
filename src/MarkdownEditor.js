@@ -20,6 +20,7 @@ import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
 import { DEFAULT_CORRECTIONS, correctionsOf, correctionOf } from './markdown/autoCorrect.js';
 import { suggestDates, dateText } from './naturalDates.js';
+import { frontMatterOf, frontMatterEdit } from './markdown/parser.js';
 
 // A document's name as a link's address: spaces, parentheses and percent signs escaped (`Project%20Plan.md`).
 const linkAddress = (name) =>
@@ -230,7 +231,9 @@ export class MarkdownEditor extends EventTarget {
      *   selectionBar (a bar of formats beside a selection made with the mouse: `selectionBar`; true by default),
      *   copyMarkdown (Copy puts the Markdown on the clipboard as its text, not the text as it reads: `copyMarkdown`;
      *   false by default), emojiSuggestions (":" and two letters of a name list emoji: `emojiSuggestions`; true by
-     *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default) }
+     *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default),
+     *   showFrontMatter (the YAML between "---" at the top of the document shown: `showFrontMatter`; false by
+     *   default) }
      */
     constructor(target, options = {}) {
         super();
@@ -249,6 +252,7 @@ export class MarkdownEditor extends EventTarget {
         host.append(this.root);
 
         this.styles = new MarkdownStyleProvider(this.options.theme ?? 'light');
+        this.styles.hideFrontMatter = this.options.showFrontMatter !== true;
         this.view = new VirtualTextView(this.body, {
             styleProvider: this.styles, readOnly: this.options.readOnly, acceptsTab: true,
             showFormattingMarks: this.options.showFormattingMarks, label: this.options.label ?? 'Markdown editor',
@@ -257,6 +261,7 @@ export class MarkdownEditor extends EventTarget {
                 (this.options.showOutline === true ? GutterContent.Outline : GutterContent.None),
             padding: this.options.padding ?? [16, 24, 24, 24],
             typewriterScrolling: this.options.typewriterScrolling === true,
+            foldHiddenParagraphs: true, // (front matter's lines, while they are hidden: `showFrontMatter`)
         });
         if (this.options.imageBase) this.imageBase = this.options.imageBase;
         this.controller = new MarkdownController(this.view, {
@@ -469,6 +474,70 @@ export class MarkdownEditor extends EventTarget {
 
     set typewriterScrolling(on) {
         this.view.typewriterScrolling = !!on;
+    }
+
+    /**
+     * Front matter shown (MaxPad's View > YAML Front Matter, its user's of 2026-09-23; the user's answer (a) of
+     * 2026-12-15): the lines of YAML between `---` at the top of the document, which say things about it (its title, its
+     * author) rather than being its text. Off by default: they are folded away, take no room, and the caret steps over
+     * them; a caret put there goes on to the text after them. On, they show as lines of code. The raw Markdown view shows
+     * them whatever this says. Changes nothing in the document.
+     */
+    get showFrontMatter() {
+        return !this.styles.hideFrontMatter;
+    }
+
+    set showFrontMatter(on) {
+        if (!!on === this.showFrontMatter) return;
+        this.styles.hideFrontMatter = !on;
+        this.view.invalidateStyles();
+    }
+
+    /** Whether the document has front matter (YAML between two lines of `---`, from its first line). */
+    get hasFrontMatter() {
+        return this.frontMatter !== null;
+    }
+
+    /**
+     * The document's front matter: its lines of YAML between the fences, joined by "\n" (null where it has none). Set,
+     * it is what the document's front matter says from then on, one step of Undo (MaxPad's File > Properties, its
+     * FrontMatterSource.Edit): its lines between the fences changed; null, empty or only white space, it is taken out, with
+     * the blank lines after it; a document with none gets it at its top, a blank line between it and the text. The
+     * selection stays on the text it was on. Not in a read-only document, nor in the raw Markdown view.
+     */
+    get frontMatter() {
+        return frontMatterOf(this.controller.state.source);
+    }
+
+    set frontMatter(yaml) {
+        if (!this._canFormat) return;
+        const edit = frontMatterEdit(this.controller.state.source, yaml ?? '');
+        if (!edit) return;
+        const { anchor, caret } = this.controller.selection, delta = edit.text.length - (edit.end - edit.start);
+        const moved = (at) => (at < edit.start ? at : at >= edit.end ? at + delta : Math.min(at, edit.start + edit.text.length));
+        this.controller.replace(edit.start, edit.end, edit.text, moved(caret));
+        this.controller.select(moved(anchor), moved(caret));
+    }
+
+    /**
+     * Paragraph > Front Matter (MaxPad's, its user's of 2026-09-22): the front matter shown (`showFrontMatter`), and the
+     * caret put at the end of its first line; a document with none is given some first, a title line to fill in at its
+     * top (`title: `), the caret at its end, one step of Undo. Not in a read-only document, nor in the raw Markdown view.
+     */
+    editFrontMatter() {
+        if (!this._canFormat) return;
+        this.showFrontMatter = true;
+        const source = this.controller.state.source;
+        const yaml = frontMatterOf(source);
+        if (yaml !== null) {
+            const first = source.indexOf('\n') + 1;
+            const end = source.indexOf('\n', first);
+            this.controller.select(end < 0 ? source.length : end);
+        } else {
+            const edit = frontMatterEdit(source, 'title: ');
+            this.controller.replace(edit.start, edit.end, edit.text, '---\ntitle: '.length);
+        }
+        this.focus();
     }
 
     /** Each paragraph's number in a gutter left of the text (MaxPad's View > Paragraph Numbers). Off by default. */

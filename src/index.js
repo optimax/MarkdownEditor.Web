@@ -11,7 +11,9 @@ export { MarkdownController, lineEndingOf } from './markdown/controller.js';
 export { MarkdownStyleProvider, RawStyleProvider, LIGHT_THEME, DARK_THEME } from './markdown/styleProvider.js';
 export { MARKDOWN_CSS, injectMarkdownStylesheet } from './markdown/stylesheet.js';
 export { RawMode, RawHistory, rawStarts, rawTexts, rawTypes, sourceOfRaw, standInFor } from './markdown/rawView.js';
-export { parseMarkdown, flavorOf, flavorEdit, withFlavor } from './markdown/parser.js';
+export {
+    parseMarkdown, flavorOf, flavorIn, flavorEdit, withFlavor, frontMatterOf, frontMatterEdit,
+} from './markdown/parser.js';
 export { CALLOUT_KINDS, calloutLook, calloutTitle } from './markdown/callouts.js';
 export { headingSlug, textStartOf, wikiAddress, wikiLink, wikiParagraph } from './markdown/wikiLinks.js';
 export { htmlToMarkdown, markdownFromClipboard, markersOf } from './markdown/html.js';

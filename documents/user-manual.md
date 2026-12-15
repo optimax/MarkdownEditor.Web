@@ -1405,8 +1405,7 @@ instead (chapter 11.3). The editor's Enter always leaves a blank line, so a `---
 new paragraph is a line.
 
 **Front matter** is a block of YAML at the very start of a document, between two `---`
-lines, that many tools read for a title, a date or tags. The editor shows it as written, in
-a code font, and keeps it.
+lines, that many tools read for a title, a date or tags. The editor keeps it, and does not show it: its lines take no room, and the caret steps over them, as in MaxMark and MarkPad. A page shows it with the `showFrontMatter` option or property (chapter 29), and WebMark with **View > YAML Front Matter**, which it remembers; shown, it is lines of a code font, which you edit as text. The raw Markdown view shows it always. Find does not look in front matter that is out of sight.
 
 ```markdown
 ---
@@ -1430,7 +1429,7 @@ markdown: gfm
 ---
 ```
 
-WebMark's **File > Properties...** shows it too, as **Written in**: choose another and OK, and the line is written in the front matter, one step of Undo. WebMark's own takes the line out, and the front matter with it where nothing else is left in it; a document with no front matter gets one at its top. MaxMark and MarkPad show it in their Properties as well, beside the front matter's box, which WebMark has not.
+**Making and editing it.** WebMark's **Paragraph > Front Matter** shows the front matter and puts the caret at the end of its first line; a document with none gets some first, a line `title: ` at its top to fill in (one step of Undo). WebMark's **File > Properties...** shows the front matter in a box of its own: what is left there when you click OK is the document's front matter, one step of Undo, and emptied, the document has none. Above the box, **Written in** says the Markdown the document is written in: choose another and its `markdown:` line is written in the box, and a line you type there chooses it. WebMark's own takes the line out. A page does the same with `editFrontMatter()` and the `frontMatter` property (chapter 29). MaxMark and MarkPad have the same.
 
 In such a document, the commands that would write marks its flavor does not have are off, in the toolbar, in the list that `/` opens, and in WebMark's menus and its paragraph type box: in GitHub's, Highlight, Underline, Subscript and Superscript; in CommonMark, Strikethrough, the table and the task list too. What you paste from a web page, Word or a mail program is written with the marks the flavor has, the rest as plain text: in CommonMark, a table becomes a paragraph for each of its rows, its cells between ` | `, and rows copied from a spreadsheet are pasted as the text they are. MaxMark and MarkPad do the same.
 
@@ -1713,6 +1712,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `showOutline` | `false` | Collapsible headings: the triangles beside them (chapter 24). |
 | `screenReader` | `'auto'` | Screen reader mode (chapter 8): `'on'`, `'off'`, or `'auto'`, on with a mouse and off on a touch screen. Also a property. |
 | `typewriterScrolling` | `false` | The caret's line held at the middle as you type (chapter 25). Also a property. |
+| `showFrontMatter` | `false` | Front matter shown: off, its lines are folded away and the caret steps over them (chapter 20). Also a property. |
 | `rawMode` | `false` | Start in the raw Markdown view. |
 | `imageBase` | the page | The URL that relative picture addresses are read from (chapter 33). |
 | `openLinks` | `true` | Ctrl+click opens a web or e-mail link in a new tab. |
@@ -1735,7 +1735,7 @@ const notes = new MarkdownEditor('#notes', {
 
 Most options are properties too, which can be changed at any time: `readOnly`, `theme`,
 `imageBase`, `rawMode`, `showFormattingMarks`, `showParagraphNumbers`,
-`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `toolbarItems` (the toolbar), `zoom` and `overwrite` (overwrite mode, chapter 9.1).
+`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `showFrontMatter`, `toolbarItems` (the toolbar), `zoom` and `overwrite` (overwrite mode, chapter 9.1).
 
 ```js
 editor.readOnly = true;
@@ -1754,6 +1754,7 @@ editor.zoom = 1.25;   // 125%
 | `selection` | `{ anchor, caret }`: where the selection starts and where the caret is, as offsets in the Markdown. |
 | `select(anchor, caret)` | Selects from `anchor` to `caret` (or puts the caret at `anchor`), and scrolls it into view. |
 | `blockType` | The type of the paragraph at the caret (below). |
+| `frontMatter` | The front matter's YAML, its lines between the `---` lines joined by "\n"; `null` for none. Set, it is the document's front matter, one step of Undo: emptied (`''` or `null`), the document has none; a document with none gets it at its top (chapter 20). `hasFrontMatter` says whether there is any. |
 | `paragraphNumber` | The number of the paragraph at the caret, as the paragraph numbers count: for a status bar. |
 | `focus()` | Gives the editor the focus. |
 | `focusToolbar()` | Gives the toolbar the focus, at its button last used (Alt+F10; chapter 8). |
@@ -1807,6 +1808,7 @@ document or in the raw Markdown view.
 | `insertTable(columns, rows)` | A table after the paragraph (3 and 2 if not given). |
 | `insertRule()` | A horizontal line after the paragraph. |
 | `insertToc()` | A table of contents, `[TOC]` (or `[TOC 2]` under a title), after the paragraph (chapter 20). |
+| `editFrontMatter()` | Paragraph > Front Matter: the front matter shown (`showFrontMatter`) and the caret at the end of its first line; a document with none gets a line `title: ` at its top first, the caret at its end, one step of Undo (chapter 20). |
 | `insertCodeBlock(language)` | An empty block of code after the paragraph, with its language; with a selection, the selected paragraphs in a block. |
 | `insertLink(address, title)` | The selection made a link to `address` (with a title, if given); in a link, its address changed instead, and an empty address takes the link away (chapter 17.2). |
 | `insertImage(address, description)` | A picture at the caret. The description is text (a `]` in it is written `\]`), and an address with a space, a parenthesis or an angle bracket is written in angle brackets, as a link's is. |
@@ -2359,6 +2361,7 @@ Or a file, with `src`:
 | `outline` | Collapsible headings on. |
 | `screen-reader` | `auto` (the default), `on` or `off`: screen reader mode (chapter 8). |
 | `copy-markdown` | Copy and Cut put the Markdown on the clipboard as its text (chapter 22). |
+| `front-matter` | The front matter shown (chapter 20); without it, it is hidden. |
 
 Changing an attribute (except `name` and `value`) changes the editor at once:
 
@@ -2690,7 +2693,7 @@ Type `\*` for a star.
 
 ## A. Markdown reference
 
-What the editor reads and writes: CommonMark, and these extensions of MaxPad's and MarkPad's: tables, task lists, front matter, highlight, underline, strikethrough, subscript and superscript.
+What the editor reads and writes: CommonMark, and these extensions of MaxPad's and MarkPad's: tables, task lists, front matter, highlight, underline, strikethrough, subscript and superscript, and addresses written out as links.
 
 | To get | Write |
 | --- | --- |
@@ -2710,7 +2713,7 @@ What the editor reads and writes: CommonMark, and these extensions of MaxPad's a
 | A link | `[text](https://example.com)` |
 | A link with a title | `[text](https://example.com "Title")` |
 | A reference link | `[text][ref]`, and `[ref]: https://example.com` on a line of its own |
-| An address as a link | `<https://example.com>` |
+| An address as a link | `<https://example.com>`, or `https://example.com` written out (not in CommonMark) |
 | A picture | `![description](images/picture.png)` |
 | A bullet | `- item` (or `* item`, `+ item`) |
 | A numbered item | `1. item` (or `1) item`) |
@@ -2721,7 +2724,7 @@ What the editor reads and writes: CommonMark, and these extensions of MaxPad's a
 | A block of code (the other way) | each line indented by four spaces |
 | A horizontal line | `---`, `***` or `___` alone on a line |
 | A table | `\| a \| b \|` rows, with `\| --- \| --- \|` under the first |
-| Front matter | `---` lines around YAML, at the very start |
+| Front matter | `---` lines around YAML, at the very start; hidden until it is asked for |
 | A character that is syntax, as itself | `\` before it: `\*`, `\#`, `\[` |
 | HTML | as in HTML; kept and shown as written |
 

@@ -297,6 +297,8 @@ export class VirtualTextView extends EventTarget {
         this._collapsed = new Set(); // (the collapsed headings: their paragraph objects, which edits move)
         this._collapseStamp = 0;
         this._folded = null; // (which paragraphs are folded away, by index, when any heading is collapsed)
+        this._foldHidden = !!options.foldHiddenParagraphs;
+        this._hiddenStyles = new Map(); // (whether each paragraph style ID hides its paragraph: the provider's `hidden`)
         this._foldedSet = new Set(); // (the paragraphs folded when the heights last followed the folds)
         this._zoom = 1;
         this._applyDocumentStyle();
@@ -690,19 +692,21 @@ export class VirtualTextView extends EventTarget {
     /** The host's stylesheet changed: every style is asked for again, and the document laid out again. */
     invalidateStyles() {
         this._paragraphStyles.clear();
+        this._hiddenStyles.clear();
         this._characterCss.clear();
         this._linkLook = null;
         this._styleVersion++;
         this._elements.clear();
         this._applyDocumentStyle();
         this._invalidateHeights();
+        this._leaveFolded();
     }
 
     // ---- Caret and selection ------------------------------------------------------------------------------------
 
     /** Puts the caret at `position` (clamped), with no selection, and scrolls it into view. */
     setCaret(position, { scroll = true } = {}) {
-        const clamped = this._clamp(position);
+        const clamped = this._skipHidden(this._clamp(position));
         this._revealPosition(clamped);
         this.caret = this.anchor = clamped;
         this.affinity = 'forward';
@@ -711,8 +715,8 @@ export class VirtualTextView extends EventTarget {
 
     /** Selects from `anchor` to `active`, the caret at `active`, and scrolls it into view. */
     select(anchor, active, { scroll = true } = {}) {
-        this.anchor = this._clamp(anchor);
-        this.caret = this._clamp(active);
+        this.anchor = this._skipHidden(this._clamp(anchor));
+        this.caret = this._skipHidden(this._clamp(active));
         this._revealPosition(this.anchor);
         this._revealPosition(this.caret);
         this._caretMoved(scroll);
@@ -1330,7 +1334,28 @@ export class VirtualTextView extends EventTarget {
         return this._collapsed.has(this.paragraphs[index]);
     }
 
-    /** Whether paragraph `index` is folded away: in the part of a collapsed heading (not the heading, which shows). */
+    /**
+     * Whether a paragraph whose style hides it (its `hidden`) is folded away as a collapsed heading's part is (the WPF
+     * control's FoldHiddenParagraphs, for MaxPad's front matter): it takes no room and the caret steps over it; a caret
+     * put into one goes on to the next paragraph that shows. Off, the default, such a paragraph keeps a line too thin to
+     * be seen, which the caret goes through. A table's cell is never folded this way.
+     */
+    get foldHiddenParagraphs() {
+        return this._foldHidden;
+    }
+
+    set foldHiddenParagraphs(value) {
+        if (!!value === this._foldHidden) return;
+        this._foldHidden = !!value;
+        this._collapseStamp++;
+        this._leaveFolded();
+        this._outlineChanged();
+    }
+
+    /**
+     * Whether paragraph `index` is folded away: in the part of a collapsed heading (not the heading, which shows), or
+     * hidden by its style (`foldHiddenParagraphs`).
+     */
     isFolded(index) {
         this._ensureFolds();
         return !!this._folded?.[index];
@@ -1390,15 +1415,21 @@ export class VirtualTextView extends EventTarget {
         this.dispatchEvent(new Event('outlinechange'));
     }
 
-    // Works out which paragraphs are folded, if the document or the collapsed headings changed since it last did; a
-    // collapsed heading no longer in the document is forgotten.
+    // Works out which paragraphs are folded, if the document, the collapsed headings or the styles changed since it last
+    // did; a collapsed heading no longer in the document is forgotten. Null where none is.
     _ensureFolds() {
-        if (this._collapsed.size === 0) {
+        if (this._collapsed.size === 0 && !this._foldHidden) {
             this._folded = null;
             return;
         }
         const n = this.paragraphs.length;
-        if (this._folded?.length === n && this._foldsKey === `${this._version}:${this._collapseStamp}`) return;
+        const key = `${this._version}:${this._collapseStamp}:${this._styleVersion}`;
+        if (this._foldsKey === key && (this._folded === null || this._folded.length === n)) return;
+        this._foldsKey = key;
+        if (this._collapsed.size === 0) {
+            this._folded = this._hiddenFolds(null);
+            return;
+        }
         const folded = new Uint8Array(n);
         const present = new Set();
         let foldLevel = 0; // (the level of the collapsed heading whose part this is; 0 outside any)
@@ -1429,8 +1460,59 @@ export class VirtualTextView extends EventTarget {
             }
         }
         if (present.size !== this._collapsed.size) this._collapsed = present;
-        this._folded = folded;
-        this._foldsKey = `${this._version}:${this._collapseStamp}`;
+        this._folded = this._hiddenFolds(folded);
+    }
+
+    // The paragraphs a style hides added to `folded` (made where it is null and one is), with `foldHiddenParagraphs`;
+    // never a table's cell.
+    _hiddenFolds(folded) {
+        if (!this._foldHidden) return folded;
+        for (let i = 0; i < this.paragraphs.length; i++) {
+            const paragraph = this.paragraphs[i];
+            if (paragraph.cell || !this._styleHides(paragraph.styleId)) continue;
+            (folded ??= new Uint8Array(this.paragraphs.length))[i] = 1;
+        }
+        return folded;
+    }
+
+    // Whether a paragraph style hides its paragraph: its provider's `hidden` (asked once for each style ID, without the
+    // look, which a stylesheet's class would have the view measure).
+    _styleHides(styleId) {
+        const key = styleId ?? '';
+        let hides = this._hiddenStyles.get(key);
+        if (hides === undefined) {
+            hides = !!this._styleProvider?.getParagraphStyle?.(styleId ?? null)?.hidden;
+            this._hiddenStyles.set(key, hides);
+        }
+        return hides;
+    }
+
+    // Whether paragraph `index` is folded because its style hides it (not only because a heading is collapsed).
+    _foldedHidden(index) {
+        const paragraph = this.paragraphs[index];
+        return this._foldHidden && !!paragraph && !paragraph.cell && this._styleHides(paragraph.styleId);
+    }
+
+    // A position in a paragraph a style hides (`foldHiddenParagraphs`) moved on to the start of the next paragraph that
+    // shows, or back to the end of the one before where none after does (the WPF control's SkipFolded); any other as it is.
+    _skipHidden(position) {
+        if (!position || !this._foldedHidden(position.paragraph)) return position;
+        for (const direction of [1, -1]) {
+            for (let i = position.paragraph + direction; i >= 0 && i < this.paragraphs.length; i += direction) {
+                if (!this.isFolded(i)) return pos(i, direction > 0 ? 0 : paragraphLength(this.paragraphs[i]));
+            }
+        }
+        return position;
+    }
+
+    // A caret or a selection's end in a paragraph now folded because its style hides it goes on to one that shows.
+    _leaveFolded() {
+        if (!this._foldHidden || !this.caret) return;
+        const caret = this._skipHidden(this.caret), anchor = this._skipHidden(this.anchor ?? this.caret);
+        if (caret === this.caret && anchor === this.anchor) return;
+        this.caret = caret;
+        this.anchor = anchor;
+        this._selectionChanged();
     }
 
     // The heights follow the folds: a folded paragraph's is 0 (it is measured as that), one that is folded no more is
@@ -1472,13 +1554,16 @@ export class VirtualTextView extends EventTarget {
         if (!position || this._collapsed.size === 0) return;
         let guard = this.paragraphs.length;
         while (this.isFolded(position.paragraph) && guard-- > 0) {
+            let opened = false;
             for (let j = position.paragraph - 1; j >= 0; j--) {
                 if (this._collapsed.has(this.paragraphs[j]) && !this._folded[j]) {
                     this._collapsed.delete(this.paragraphs[j]);
                     this._collapseStamp++;
+                    opened = true;
                     break;
                 }
             }
+            if (!opened) break; // (folded by its style alone: `_skipHidden` took the caret off it)
         }
     }
 
@@ -2990,7 +3075,7 @@ export class VirtualTextView extends EventTarget {
         const selection = this.selection;
         let next;
         if (!extend && selection && direction !== 0) next = direction < 0 ? selection.start : selection.end;
-        else next = this._clamp(target(this.caret));
+        else next = this._skipHidden(this._clamp(target(this.caret)));
         this.affinity = affinity;
         this.caret = next;
         if (!extend) this.anchor = next;

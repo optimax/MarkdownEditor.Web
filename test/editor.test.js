@@ -805,6 +805,49 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('front matter hidden by default, folded away, the caret stepping over it; shown on asking; Paragraph > Front ' +
+    'Matter; a page\'s front matter (MaxPad\'s View > YAML Front Matter and FrontMatter, its user\'s of 2026-09-22 and ' +
+    '23; the user\'s answer (a) of 2026-12-15)', async () => {
+    const source = '---\ntitle: Notes\n---\n\nNotes here\n';
+    const editor = makeEditor(source);
+    const view = editor.view;
+    const folded = () => Array.from({ length: view.paragraphCount }, (_, i) => view.isFolded(i));
+    equal([folded(), editor.showFrontMatter, editor.hasFrontMatter], [[true, true, true, false], false, true],
+        'its lines folded away');
+    editor.select(5);
+    equal(editor.selection.caret, 22, 'a caret put in it goes on to the text after it');
+    await press(editor, 'ArrowUp');
+    await press(editor, 'Home', { ctrlKey: true });
+    equal(editor.selection.caret, 22, 'the keys step over it');
+    await press(editor, 'Backspace');
+    equal(editor.value, source, 'Backspace at the start of the text changes nothing');
+    editor.showFrontMatter = true;
+    equal(folded(), [false, false, false, false], 'shown');
+    editor.select(9);
+    equal(editor.selection.caret, 9, 'the caret goes in it');
+    editor.showFrontMatter = false;
+    await tick();
+    equal(editor.selection.caret, 22, 'hidden again, a caret in it goes on to the text');
+    checkView(editor);
+    editor.editFrontMatter();
+    equal([editor.showFrontMatter, editor.selection.caret], [true, 16],
+        'Paragraph > Front Matter: shown, the caret at the end of its first line');
+    const none = makeEditor('Body');
+    none.editFrontMatter();
+    equal([none.value, none.selection.caret], ['---\ntitle: \n---\n\nBody', 11], 'none: a title line to fill in');
+    none.undo();
+    equal(none.value, 'Body', 'one step of Undo');
+    none.frontMatter = 'title: X\nmarkdown: gfm';
+    equal([none.value, none.flavor, none.frontMatter],
+        ['---\ntitle: X\nmarkdown: gfm\n---\n\nBody', 'gfm', 'title: X\nmarkdown: gfm'], 'a page\'s front matter');
+    none.frontMatter = null;
+    equal([none.value, none.hasFrontMatter], ['Body', false], 'none');
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const shown = new MarkdownEditor(stage, { markdown: '---\na: b\n---\n\nx', toolbar: false, showFrontMatter: true });
+    equal(shown.view.isFolded(1), false, 'the option shows it');
+});
+
 test('a table of contents: "[TOC]" drawn as the list of the headings, which follows their edits, each a link to its ' +
     'heading (MaxPad\'s)', async () => {
     const editor = makeEditor('# Title\n\n## Contents\n\n[TOC 2]\n\n## First\n\n### Detail\n\n## Second\n\nend');

@@ -609,6 +609,13 @@ export class MarkdownController extends EventTarget {
         this._reveal();
         if (this.selection.anchor === this.selection.caret) this.view.setCaret(caret, { scroll });
         else this.view.select(anchor, caret, { scroll });
+        // (a place the view does not show -- a paragraph its style hides, hidden front matter's -- the view moves on to
+        // one it shows, and the source selection goes with it: typing never goes where it cannot be seen)
+        if (this.view.caret.paragraph !== caret.paragraph || this.view.anchor.paragraph !== anchor.paragraph) {
+            this.selection = { anchor: projection.toSource(this.view.anchor), caret: projection.toSource(this.view.caret) };
+            this._showSelection(scroll); // (once more, for the syntax shown there: the view shows that place)
+            return;
+        }
         this._placed = { caret: this.view.caret, anchor: this.view.anchor };
         this.dispatchEvent(new Event('selectionchange'));
     }

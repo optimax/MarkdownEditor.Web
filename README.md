@@ -96,6 +96,7 @@ of one). The options, all optional:
 | `showOutline` | Collapsible headings: triangles beside them fold what they head (off). |
 | `screenReader` | `'auto'` (on with a mouse, off on a touch screen), `'on'` or `'off'`: the text at the caret given to a screen reader. |
 | `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
+| `showFrontMatter` | The YAML between `---` at the top of the document shown (off: it is folded away, as in MaxMark and MarkPad). |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
 | `autoCorrect` | Common typing errors put right as they are typed, "teh" made "the" (on). |
@@ -131,6 +132,8 @@ What a page reads and calls:
 | `makeCallout(kind)`, `calloutKind` | The selection made a callout of a kind (`'note'`, `'tip'`...), or the callout's kind changed; the kind of the one the caret is in. |
 | `insertTable()` | Also `insertRule()`, `insertCodeBlock()`, `insertLink(url)`, |
 | `insertToc()` | A table of contents, `[TOC]`, after the paragraph: shown as the list of the headings, each a link. |
+| `showFrontMatter`, `editFrontMatter()` | Front matter shown or hidden; Paragraph > Front Matter: shown, the caret in it, some made where there is none. |
+| `frontMatter`, `hasFrontMatter` | The front matter's YAML (`null` for none); set, the document's front matter, one step of Undo. |
 | | `insertImage(url, alt)`. |
 | `execute(name)` | Any toolbar command by name (`'h2'`, `'bullet'`, `'link'`...). `MarkdownEditor.isCommand(name)` says whether a name is one. |
 | `toolbarItems` | The toolbar's items: set it to change which buttons show, and their order. |

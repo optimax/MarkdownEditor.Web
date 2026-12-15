@@ -15,7 +15,7 @@
 // `setHighlights` for the matches.
 
 import {
-    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, flavorEdit,
+    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
     CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
@@ -50,6 +50,7 @@ const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
+    frontMatter: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -112,6 +113,7 @@ function applyViewSettings(editor) {
     if (editor.showOutline !== settings.outlineMarks) editor.showOutline = settings.outlineMarks;
     editor.typewriterScrolling = settings.typewriter;
     editor.githubCallouts = settings.githubCallouts;
+    editor.showFrontMatter = settings.frontMatter;
 }
 
 /** Opens a document in a tab of its own, and brings it to the front. */
@@ -124,7 +126,7 @@ function createDoc(file) {
         prompt: (question, value) => ask(question, value),
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
-        githubCallouts: settings.githubCallouts,
+        githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter,
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
             .map((other) => ({ name: other.name, headings: other.editor.headings })),
@@ -548,27 +550,34 @@ async function properties() {
         ['Unsaved changes', isDirty(doc) ? 'Yes' : 'No'],
         ['Read-only', editor.readOnly ? 'Yes' : 'No'],
     ];
-    // Written in: the document's flavor, as its front matter's `markdown:` line says; OK writes the one chosen there,
-    // one step of Undo (MaxMark's, where it is chosen beside the front matter's box, which WebMark has not). Off in a
-    // read-only document and in the raw view, whose text is the source as it is.
+    // The front matter, the YAML between the "---" lines at the top of the document, in a box of its own, and Written
+    // in, the flavor its `markdown:` line says: a flavor chosen rewrites that line in the box, and a line typed there
+    // chooses it (MaxMark's PropertiesDialog, its user's of 2026-09-22, and MarkPad's). OK makes the document's front
+    // matter what the box says, one step of Undo; emptied, the document has none. Off in a read-only document and in
+    // the raw view, whose text is the source as it is.
+    const off = editor.readOnly || editor.rawMode;
+    const yamlBox = el('textarea');
+    yamlBox.value = editor.frontMatter ?? '';
+    yamlBox.spellcheck = false;
+    yamlBox.readOnly = off;
     const flavorBox = el('select');
     for (const [value, label] of FLAVOR_NAMES) flavorBox.append(new Option(label, value));
-    flavorBox.value = editor.flavor;
-    flavorBox.disabled = editor.readOnly || editor.rawMode;
+    flavorBox.value = flavorIn(yamlBox.value);
+    flavorBox.disabled = off;
+    flavorBox.addEventListener('change', () => (yamlBox.value = withFlavor(yamlBox.value, flavorBox.value)));
+    yamlBox.addEventListener('input', () => (flavorBox.value = flavorIn(yamlBox.value)));
     const field = el('label', 'dialog-field');
     field.append(el('span', null, 'Written in'), flavorBox);
+    const yamlField = el('label', 'dialog-field');
+    yamlField.append(el('span', null, 'Front matter (YAML)'), yamlBox);
+    const note = el('p', 'dialog-note', 'Emptied, the document has none.');
     const content = el('div');
-    content.append(tableOf(['Property', 'Value'], rows), field);
+    content.append(tableOf(['Property', 'Value'], rows), field, yamlField, note);
     const answer = await showDialog({
         title: 'Properties', content, buttons: [{ label: 'OK', value: 'ok' }, { label: 'Cancel', value: '' }],
     });
-    if (answer !== 'ok' || flavorBox.disabled || doc.editor !== editor) return;
-    const edit = flavorEdit(editor.controller.state.source, flavorBox.value);
-    if (!edit) return;
-    const { anchor, caret } = editor.selection, delta = edit.text.length - (edit.end - edit.start);
-    const moved = (at) => (at < edit.start ? at : at >= edit.end ? at + delta : Math.min(at, edit.start + edit.text.length));
-    editor.controller.replace(edit.start, edit.end, edit.text, moved(caret));
-    editor.select(moved(anchor), moved(caret));
+    if (answer !== 'ok' || off || doc.editor !== editor) return;
+    editor.frontMatter = yamlBox.value;
 }
 
 // (leaving the page with unsaved changes: the browser asks)
@@ -834,7 +843,10 @@ function search(select) {
     const view = ed().view, term = findText.value, matches = [];
     if (term) {
         const options = { matchCase: settings.matchCase, wholeWord: settings.wholeWord };
+        // (not in front matter that is out of sight, where a match could not be shown: MaxMark's IsHiddenFrontMatter)
+        const hidden = !ed().showFrontMatter && !ed().rawMode;
         for (let p = 0; p < view.paragraphCount; p++) {
+            if (hidden && view.getParagraph(p).styleId?.startsWith('front-matter')) continue;
             const shown = shownOf(view.getParagraph(p));
             if (shown.text.length < term.length) continue;
             for (const match of findIn(shown.text, term, options)) {
@@ -1672,6 +1684,8 @@ const MENUS = [
         switchOf('_Toolbar', 'toolbar'),
         switchOf('_Status bar', 'statusBar'),
         switchOf('Wor_d Count', 'wordCount', { enabled: () => settings.statusBar }),
+        // (MaxMark's View > YAML Front Matter, its user's of 2026-09-23: off, front matter is folded away; remembered)
+        switchOf('YAML F_ront Matter', 'frontMatter', { enabled: () => ed().hasFrontMatter }),
         '-',
         item('Co_llapse All', () => ed().collapseAll(), { enabled: folds }),
         item('Ex_pand All', () => ed().expandAll(), { enabled: folds }),
@@ -1719,6 +1733,12 @@ const MENUS = [
         block('Ordered List', 'number', 'Ctrl+Shift+7'),
         block('Bullet List', 'bullet', 'Ctrl+Shift+8, Ctrl+-'),
         block('Task List', 'task', 'Ctrl+Shift+9'),
+        '-',
+        // (MaxMark's Paragraph > Front Matter: some made in a document with none; shown, and the caret put in it)
+        item('Front Matter', () => {
+            setView({ frontMatter: true });
+            ed().editFrontMatter();
+        }, { enabled: canFormat, checked: () => ed().hasFrontMatter }),
     ] },
     { label: '_Table', items: [
         item('_Insert Table...', insertTable, { enabled: hasMarks('table') }),

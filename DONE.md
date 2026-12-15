@@ -2037,3 +2037,36 @@ The question said e-mail addresses alone would be links too: Markdig's extension
 The other reading, `intro`, a blank line, `- `, stays an empty item, as the CommonMark specification reads it (recorded in `documents/how-the-editor-works.md`, section 15).
 
 Tests: in `test/parser.test.js` (the schemes, `www.`, the punctuation and emphasis at its end, parentheses, the cases of none, GitHub's flavor and CommonMark's), and MaxMark's formatting case `a htt«p://au»to.com b` in `test/commands.test.js`, left out until now. Every suite passed (228), with `?steps=150` and `?minified`. A first version searched the whole rest of a paragraph after each run of text, and the emphasis timing test took 15 s; it searches the run alone now. Seen in Chrome: `http://example.com`, `www.example.org` and `mailto:a@b.cd` in a paragraph drawn as links, with their addresses. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Front Matter Hidden, Made and Edited
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark keeps front matter and does not show it (MaxMark's manual, "Front matter"; MarkPad has the same items):
+
+- View > YAML Front Matter shows it at the top of the document, to edit as text.
+- File > Properties shows it in a box of its own; what is left there is the document's front matter, and emptied, the document has none.
+- Paragraph > Front Matter adds front matter to a document that has none, and goes to it.
+
+The web shows front matter always, in a code font, and has no command to make it; WebMark's Properties shows the document's details and its flavor, but no front matter box. No decision of the user's on showing it is recorded: the editor's default would be MaxMark's (hidden), as an option, which changes what pages that embed the editor show. Ask before changing the default.
+
+Front matter, the lines of YAML between `---` at the top of a document, is shown in this editor, always, in a code font. MaxMark and MarkPad hide it, and show it only with View > YAML Front Matter; they edit it in File > Properties, and Paragraph > Front Matter adds it to a document that has none. Hiding it by default would change what every page that embeds the editor shows. Which should the editor do?
+
+- (a) As MaxMark: hidden by default, with an option to show it; WebMark gets View > YAML Front Matter, a front matter box in its Properties, and Paragraph > Front Matter.
+- (b) Shown by default in the editor, as now, with an option to hide it; WebMark hides it, as MaxMark does, with View > YAML Front Matter to show it, and gets the Properties box and Paragraph > Front Matter.
+- (c) Shown always, as now; only Paragraph > Front Matter and WebMark's Properties box added.
+
+Recommended: (b), since a page that embeds the editor keeps what it shows, and WebMark, which follows MaxMark, behaves as MaxMark does. Until you answer, the editor shows front matter, as now.
+
+A: (a)
+
+Done (Claude, 2026-12-15), at the user's answer (a), as MaxMark's:
+
+- The view folds away paragraphs whose style hides them (`foldHiddenParagraphs`, the WPF control's `FoldHiddenParagraphs`): no room, the caret keys step over them, and a caret put there goes on to the next paragraph that shows (`_skipHidden`, `_leaveFolded`). The controller takes the source selection with the view (`_showSelection`), so that typing never goes into hidden front matter.
+- The style provider hides front matter (`hideFrontMatter`) while the editor's new `showFrontMatter` is off, its default (option, property, and the element's `front-matter` attribute). The raw view shows it always.
+- New editor members: `hasFrontMatter`, `frontMatter` (its YAML; set, the document's, one step of Undo), `editFrontMatter()` (MaxMark's Paragraph > Front Matter). New in `parser.js` and exported: `frontMatterOf`, `frontMatterEdit` (MaxMark's `FrontMatterSource`), `flavorIn`; `flavorEdit` is written on them.
+- WebMark: View > YAML Front Matter (remembered, for every tab; off in a document with none), Paragraph > Front Matter, the front matter box in File > Properties (Written in rewrites its `markdown:` line, and a line typed there chooses it; emptied, none), and Find leaving hidden front matter out.
+
+This changes what every page that embeds the editor shows: front matter is hidden unless the page asks for it (recorded in `documents/how-the-editor-works.md`, section 11, and the manual, chapter 20). Also in this change: the extension lists in `implementation.md`, section 4, and the manual's Markdown reference name the addresses written out as links of the task before.
+
+Tests: `test/parser.test.js` (MaxMark's `FrontMatterSourceTests` cases, `flavorIn`) and `test/editor.test.js` (hidden by default, the caret and the keys stepping over it, shown and hidden again, Paragraph > Front Matter, a page's front matter, the option). Every suite passed (230), with `?steps=150` and `?minified`. Tried in Chrome: the tour in WebMark opens with its front matter hidden; View > YAML Front Matter shows it and hides it; Properties' box with a flavor chosen and a line typed, OK, Ctrl+Z; Paragraph > Front Matter in a new document, the title typed; Find not finding the hidden title; Ctrl+Home, Up and Backspace at the text's start in the editor demo. The fold scan costs 0.13 ms an edit in 10,000 paragraphs. Not tried in Firefox, Safari or on a phone.

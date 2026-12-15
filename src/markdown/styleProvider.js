@@ -115,6 +115,8 @@ export class MarkdownStyleProvider {
     constructor(theme = 'light') {
         injectMarkdownStylesheet();
         this.setTheme(theme);
+        // (front matter's lines hidden, MaxPad's HideFrontMatter: its View > YAML Front Matter off, the user, 2026-09-23)
+        this.hideFrontMatter = false;
     }
 
     /**
@@ -174,6 +176,7 @@ export class MarkdownStyleProvider {
             if (callout.last) classes.push('mde-content-callout-last');
         }
         const style = { name, className: classes.join(' ') };
+        if (this.hideFrontMatter && kind.startsWith('front-matter')) style.hidden = true;
         if (heading) {
             style.nextStyleId = 'p';
             style.outlineLevel = +heading[1]; // (a heading heads what follows it: the view's outline folds it)

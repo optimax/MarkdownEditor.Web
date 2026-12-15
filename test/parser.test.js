@@ -1,5 +1,7 @@
 import { test, equal, ok } from './harness.js';
-import { parseMarkdown, flavorOf, withFlavor, flavorEdit } from '../src/markdown/parser.js';
+import {
+    parseMarkdown, flavorOf, flavorIn, withFlavor, flavorEdit, frontMatterOf, frontMatterEdit,
+} from '../src/markdown/parser.js';
 import { parseInlines } from '../src/markdown/inlines.js';
 
 // The tree in short: each block as "type" or "type(detail)", containers with their children in brackets.
@@ -209,6 +211,29 @@ test('links and images', () => {
     equal(inlines('[a](b'), 'text:[a](b');
     equal(inlines('<http://x.y> <a@b.cd> <span>'), 'autolink:<http://x.y> | text:  | autolink:<a@b.cd> | text:  | html:<span>');
     equal(inlines('[a [b](c)](d)'), 'text:[a  | link:[b](c)[text:b] | text:](d)');
+});
+
+test('front matter: its YAML between the fences, and the edit that makes it what a page wants (MaxPad\'s ' +
+    'FrontMatterSourceTests, its user\'s of 2026-09-22)', () => {
+    equal(frontMatterOf('---\ntitle: x\n---\n\nBody'), 'title: x');
+    equal(frontMatterOf('---\ntitle: x\nauthor: y\n---\n'), 'title: x\nauthor: y');
+    equal(frontMatterOf('---\n\n---\n'), '', 'one empty line');
+    equal([frontMatterOf('Body'), frontMatterOf('---\n---\nBody')], [null, null], 'none; nothing between, a rule');
+    const made = (source, yaml) => {
+        const edit = frontMatterEdit(source, yaml);
+        return edit ? source.slice(0, edit.start) + edit.text + source.slice(edit.end) : null;
+    };
+    equal(made('---\ntitle: x\n---\n\nBody', 'title: y\r\nauthor: me\r\n'), '---\ntitle: y\nauthor: me\n---\n\nBody',
+        'changed between its fences, in the document\'s line endings');
+    equal(made('---\ntitle: x\n---\n\nBody', ''), 'Body', 'emptied: taken out, and the blank line after it');
+    equal(made('---\ntitle: x\n---\n\nBody', '  \n '), 'Body', 'only white space: the same');
+    equal(made('Body', 'title: x'), '---\ntitle: x\n---\n\nBody', 'none: put at the top, a blank line after it');
+    equal(made('\nBody', 'title: x'), '---\ntitle: x\n---\n\nBody', 'the text\'s own blank line the one between');
+    equal(made('', 'title: x'), '---\ntitle: x\n---\n');
+    equal([made('Body', ''), made('Body', null), made('---\ntitle: x\n---\nBody', 'title: x\n')], [null, null, null],
+        'none, and none wanted; what it says already: no edit');
+    equal([flavorIn('title: x\nmarkdown: gfm'), flavorIn('markdown: "CommonMark" # c'), flavorIn('title: x')],
+        ['gfm', 'commonmark', 'maxmark'], 'the flavor its YAML says');
 });
 
 test('an address written out is a link, as Markdig\'s autolinks extension reads it (MarkPad\'s MatchBareAutolink; ' +
