@@ -8,7 +8,7 @@ Title: TO-DO
 >
 ---
 
-## [QUESTION] Small Differences From MaxMark's Editing Rules
+## Small Differences From MaxMark's Editing Rules
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
@@ -36,6 +36,8 @@ Left: two rules of Backspace where this editor differs from MaxMark, and where i
 
 **Recommended: (b), since MaxMark's way splits a paragraph the user only meant to take out of the quote. Until you answer, (b), as now.**
 
+A: (b)
+
 **2. Backspace at the start of the text of a list's first item, right under a paragraph.**
 
 ```markdown
@@ -50,7 +52,9 @@ text
 
 **Recommended: (b), since MaxMark's way changes the paragraph above, which the user did not touch. Until you answer, (b), as now.**
 
-## [QUESTION] Two Readings Where the Parser Differs From Markdig
+A2: (a)
+
+## Two Readings Where the Parser Differs From Markdig
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
@@ -73,7 +77,9 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## [QUESTION] Front Matter Hidden, Made and Edited
+A: (a)
+
+## Front Matter Hidden, Made and Edited
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
@@ -92,6 +98,8 @@ The web shows front matter always, in a code font, and has no command to make it
 - **(c) Shown always, as now; only Paragraph > Front Matter and WebMark's Properties box added.**
 
 **Recommended: (b), since a page that embeds the editor keeps what it shows, and WebMark, which follows MaxMark, behaves as MaxMark does. Until you answer, the editor shows front matter, as now.**
+
+A: (a)
 
 ## Table Column Widths
 
