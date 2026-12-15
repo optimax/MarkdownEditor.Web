@@ -279,6 +279,27 @@ test('Tab on a numbered item: a nested list numbered 1, or the nested list there
     check(back, '1. a\n   1. ¦b', '1. a\n2. ¦b');
 });
 
+test('Tab on an empty item under the text of the item above: a blank line before it, which what is typed into it ' +
+    'takes out (MaxPad\'s IsEmptyUnderText and TypeIntoNestedEmptyItem)', () => {
+    const cases = [
+        ['- a\n- ¦', '- a\n\n  - ¦', '- a\n  - x¦'],
+        ['> - a\n> - ¦', '> - a\n>\n>   - ¦', '> - a\n>   - x¦'],
+        ['1. a\n2. ¦', '1. a\n\n   1. ¦', '1. a\n   1. x¦'],
+    ];
+    for (const [before, tabbed, typed] of cases) {
+        const { source, selection } = parse(before);
+        const tab = commands.tab(new MarkdownState(source), selection);
+        equal(marked(tab), tabbed, before);
+        const at = { anchor: tab.caret, caret: tab.caret };
+        equal(marked(commands.typeIntoNestedEmptyItem(new MarkdownState(tab.source), at, 'x', tab.nested)), typed, before);
+        equal(marked(commands.tab(new MarkdownState(tab.source), at, true, tab.nested)), before, 'Shift+Tab right after');
+    }
+    // (a blank line there already, an item with text, an item above that ends with a list: nothing put in)
+    check(commands.tab, '- a\n\n- ¦', '- a\n\n  - ¦');
+    check(commands.tab, '- a\n- ¦b', '- a\n  - ¦b');
+    check(commands.tab, '- a\n  - b\n- ¦', '- a\n  - b\n  - ¦');
+});
+
 test('typing on an empty paragraph keeps the blank line after it', () => {
     check((state, selection) => commands.insertText(state, selection, 'x'), 'a\n\n¦\nb', 'a\n\nx¦\n\nb');
     const typePipe = (state, selection) => commands.insertText(state, selection, 'x|y');

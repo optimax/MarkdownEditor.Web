@@ -1739,3 +1739,13 @@ From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add t
 `- [x] ¦done`, Enter, gives `- [x] ` and `- [ ] done`: the check stays on the empty item, and the text loses it. MaxMark gives `- [ ] ` and `- [x] done` (MaxMark's EnterTests). In the web, `enterInItem` (`src/markdown/commands.js`). MarkPad was not checked.
 
 Done (Claude, 2026-12-15), by the change of "Syntax at a Paragraph's Edges Counts as Text", in the same commit: Enter in front of an item's text puts a new empty item before it, a task's box unchecked, and the task keeps its check (`- [x] ¦done` gives `- [ ] ` and `- [x] ¦done`, as MaxMark's `EnterInListItem`). Its test is in `test/commands.test.js`; the tests run and what was tried are that task's.
+
+## [DONE] Tab on an Empty Item Under Another Loses It
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`- a`, then `- ¦`: Tab gives `- a` and `  - `, which Markdown reads as a setext heading. `a` becomes a Heading 2, and the item is gone. MaxMark puts a blank line before the nested item and takes it out at the first key typed in it (`IsEmptyUnderText` and `TypeIntoNestedEmptyItem`, `MaxMark.Editing/MarkdownViewController.Levels.cs`; MarkPad's `FEmptyItemNestedAt` and `IsEmptyUnderText`). The web's `tab` (`src/markdown/commands.js`) has no such rule.
+
+Done (Claude, 2026-12-15), as MaxMark's rule: Tab on an empty item whose item above ends with a paragraph, with no blank line between, nests it and puts a blank line before it (`isEmptyUnderText` in `src/markdown/commands.js`), of the containers before its marker (`>` in a quote). The result of `tab` says where (`nested`), and the controller keeps it with the document's version (`_nested`): the first text typed into the item, with the caret at the end of its line and nothing else changed since, takes the blank line out (`typeIntoNestedEmptyItem`), and Shift+Tab right after takes it with the indentation. Recorded in `documents/how-the-editor-works.md`, sections 7.2 and 8, and in the user manual, section 13.3.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 204 passed. Tried in Chrome (the browser pane) with real keys: `- Fruit`, `- `, Tab, then "Apples" typed. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

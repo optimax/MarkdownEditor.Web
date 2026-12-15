@@ -742,6 +742,32 @@ test('Tab on a numbered item nests it, numbered 1', async () => {
     equal(editor.value, '1. a\n2. b', 'and Shift+Tab takes it out again');
 });
 
+test('Tab on an empty item under the text of the item above: a blank line before it, which the first letter typed ' +
+    'into it takes out, and Shift+Tab right after with it (MaxPad\'s IsEmptyUnderText)', async () => {
+    // ("- a", "  - " is a heading: "a" over its underline, and the item was gone)
+    const editor = makeEditor('- a\n- ');
+    editor.select(6);
+    await press(editor, 'Tab');
+    equal(editor.value, '- a\n\n  - ', 'a blank line keeps it an item');
+    checkView(editor);
+    await type(editor, 'xy');
+    equal(editor.value, '- a\n  - xy', 'the first letter takes the blank line out');
+    checkView(editor);
+    editor.value = '- a\n- ';
+    editor.select(6);
+    await press(editor, 'Tab');
+    await press(editor, 'Tab', { shiftKey: true });
+    equal(editor.value, '- a\n- ', 'Shift+Tab right after takes it out with the indentation');
+    checkView(editor);
+    editor.value = '- a\n- ';
+    editor.select(6);
+    await press(editor, 'Tab');
+    await press(editor, 'ArrowUp');
+    await press(editor, 'End');
+    await type(editor, 'b');
+    equal(editor.value, '- ab\n\n  - ', 'typed elsewhere: the blank line stays');
+});
+
 test('a read-only editor undoes and redoes nothing', async () => {
     const editor = makeEditor('abc');
     editor.select(3);

@@ -47,6 +47,10 @@ export class MarkdownController extends EventTarget {
         this._placed = null; // (the view's selection as the controller last put it)
         this._revealed = []; // ({ paragraph object, index }: the view paragraphs whose syntax is shown)
         this._break = null; // (the line breaks that wait at the end of a paragraph: `_waitBreak`)
+        // (where Tab put a blank line before an empty item under the text of the item above, and the version it did it
+        // in: typing into the item, or Shift+Tab on it, before anything else changes takes the blank line out again --
+        // MaxPad's `_emptyItemNestedAt`; `commands.typeIntoNestedEmptyItem`)
+        this._nested = null;
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
         // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
         this.copyMarkdown = this.options.copyMarkdown === true;
@@ -607,7 +611,13 @@ export class MarkdownController extends EventTarget {
         switch (command) {
             case 'insertText': {
                 const breaks = this._takeBreaks();
-                if (!breaks) return this.apply(commands.insertText(state, selection, text, missing), 'typing');
+                if (!breaks) {
+                    // (into the empty item that Tab has just put under the text of the item above it: the blank line
+                    // that kept it an item goes, MaxPad's TypeIntoNestedEmptyItem)
+                    const nested = this._nestedNow();
+                    const typed = nested && commands.typeIntoNestedEmptyItem(state, selection, text, nested);
+                    return this.apply(typed || commands.insertText(state, selection, text, missing), 'typing');
+                }
                 // (after the breaks that wait there: they and the first letter one step)
                 this.history.seal();
                 this.apply(commands.insertText(this.state, this.selection, breaks + text), 'typing');
@@ -685,10 +695,13 @@ export class MarkdownController extends EventTarget {
             case 'deleteWordForward':
                 return this.apply(commands.deleteForward(state, selection, true), 'delete');
             case 'tab':
-            case 'shiftTab':
+            case 'shiftTab': {
                 this.history.seal();
-                this.apply(commands.tab(state, selection, command === 'shiftTab'), 'tab');
+                const edit = commands.tab(state, selection, command === 'shiftTab', this._nestedNow());
+                this.apply(edit, 'tab');
+                this._nested = edit?.nested ? { ...edit.nested, version: this.version } : null;
                 return this.history.seal();
+            }
             case 'cut':
                 this.history.seal();
                 this.apply(commands.deleteSelection(state, selection), 'cut');
@@ -699,6 +712,11 @@ export class MarkdownController extends EventTarget {
             default:
                 return undefined;
         }
+    }
+
+    // Where Tab put a blank line before an empty item (`_nested`), while nothing else has changed since; null otherwise.
+    _nestedNow() {
+        return this._nested && this._nested.version === this.version ? this._nested : null;
     }
 
     // ---- A copy that reads right (MaxPad's 7426d9d, its user's "Copy That Reads Right") ----------------------------

@@ -943,12 +943,12 @@ function firstNonSpace(state, from, to) {
  * Tab and Shift+Tab: at the start of a list item's text the item goes one level in or out; at the start of a heading's
  * text, one level deeper or shallower; in the last cell of a table a row is added; elsewhere a tab character.
  */
-export function tab(state, selection, back = false) {
+export function tab(state, selection, back = false, nested = null) {
     const [a, b] = ordered(selection);
     const p = state.paragraphAt(a);
     if (p.kind === 'cell') return back ? null : addTableRow(state, p, true);
     if (a === b && a <= p.contentStart) {
-        if (p.itemLine) return back ? outdentItem(state, p) : indentItem(state, p);
+        if (p.itemLine) return back ? outdentItem(state, p, nested) : indentItem(state, p);
         if (p.kind === 'heading' && p.block.markerStart !== undefined) return headingLevel(state, p, back ? -1 : 1);
     }
     if (back) {
@@ -990,17 +990,59 @@ function indentItem(state, p) {
     let caret = p.contentStart;
     const edits = inserts.map((at) => ({ at, length: 0, text: ' '.repeat(width) }));
     if (renumber) edits.push({ at: renumber.at, length: renumber.length, text: renumber.text });
+    // (an empty item put straight under the text of the item above, where it starts a list of its own: a blank line goes
+    // before it, after the indentation in the order, so that it goes in front of it)
+    const lineStart = state.lineStart(p.firstLine);
+    const ahead = isEmptyUnderText(state, p, above)
+        ? state.source.slice(lineStart, itemMark(state, p).start).trimEnd() + '\n' : '';
+    if (ahead) edits.push({ at: lineStart, length: 0, text: ahead });
     // (from the end; at the same offset, the number replaced before the indentation goes in front of it)
     edits.sort((x, y) => y.at - x.at || y.length - x.length);
     for (const edit of edits) {
         source = source.slice(0, edit.at) + edit.text + source.slice(edit.at + edit.length);
         if (edit.at < caret) caret += edit.text.length - edit.length;
     }
-    return result(source, caret);
+    if (!ahead) return result(source, caret);
+    return { ...result(source, caret), nested: { blankLine: lineStart, line: lineStart + ahead.length } };
 }
 
-// An item out of the item it is in, with all its lines: the parent's indentation taken off them.
-function outdentItem(state, p) {
+const itemMark = (state, p) => state.marks(p.firstLine).find((each) => each.kind === 'item' && each.block === p.itemLine);
+
+/**
+ * Whether the item of `p` has nothing after its marker, and Tab puts it straight under the text of the item above it
+ * (`above` ends with a paragraph, and no blank line is between them), where it starts a list of its own. CommonMark lets
+ * no empty item interrupt a paragraph: "- a", "  - " reads as a heading, "a" over its underline, and the item is gone.
+ * A blank line between them keeps it an item (MaxPad's `IsEmptyUnderText`, its user's of 2026-09-28): Tab puts one in,
+ * and says where (`nested` of its result: `{ blankLine, line }`), so that what is typed into the item next takes it out
+ * again (`typeIntoNestedEmptyItem`), and Shift+Tab right after takes it with the indentation (`outdentItem`).
+ */
+function isEmptyUnderText(state, p, above) {
+    if (above.children?.[above.children.length - 1]?.type !== 'paragraph') return false;
+    if (/\S/.test(state.source.slice(p.contentStart, state.lineEnd(p.firstLine)))) return false;
+    return p.firstLine > 0 && !state.isBlankLine(p.firstLine - 1);
+}
+
+/**
+ * Text typed into the empty item that Tab has just put under the text of the item above it (`nested`: where the blank
+ * line before it starts, and where the item's line starts; nothing else changed since, which the caller knows), with the
+ * caret at the end of the item's line: the blank line goes, since an item with text may interrupt a paragraph, and the
+ * list is as tight as one whose item was typed first and then put in with Tab. Null if that is not what is happening:
+ * the text is then typed as any is (MaxPad's `TypeIntoNestedEmptyItem`).
+ */
+export function typeIntoNestedEmptyItem(state, selection, text, nested) {
+    const [a, b] = ordered(selection);
+    if (!nested || a !== b || !text || /[\r\n]/.test(text) || nested.line > state.source.length) return null;
+    const line = state.lineAt(nested.line);
+    if (state.lineStart(line) !== nested.line || a !== state.lineEnd(line)) return null;
+    if (/\S/.test(state.source.slice(nested.blankLine, nested.line).replace(/>/g, ''))) return null;
+    const kept = state.source.slice(nested.line, a);
+    const source = state.source.slice(0, nested.blankLine) + kept + text + state.source.slice(a);
+    return result(source, nested.blankLine + kept.length + text.length);
+}
+
+// An item out of the item it is in, with all its lines: the parent's indentation taken off them. Straight after the Tab
+// that put a blank line before it (`nested`, of that Tab's result), the blank line goes too.
+function outdentItem(state, p, nested = null) {
     const item = p.itemLine;
     const parentItem = item.parent.parent;
     if (!parentItem || parentItem.type !== 'item') return null;
@@ -1012,6 +1054,11 @@ function outdentItem(state, p) {
         if (mark) removals.push(mark);
     }
     if (!removals.length) return null;
+    const lineStart = state.lineStart(p.firstLine);
+    if (nested && nested.line === lineStart && nested.blankLine < lineStart &&
+        !/\S/.test(state.source.slice(nested.blankLine, lineStart).replace(/>/g, ''))) {
+        removals.push({ start: nested.blankLine, end: lineStart });
+    }
     if (item.parent.ordered) {
         const mark = state.marks(p.firstLine).find((each) => each.kind === 'item' && each.block === item);
         const digits = mark && /\d+/.exec(state.source.slice(mark.start, mark.end));

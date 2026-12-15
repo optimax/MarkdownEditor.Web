@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Tab on an Empty Item Under Another Loses It
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`- a`, then `- ¦`: Tab gives `- a` and `  - `, which Markdown reads as a setext heading. `a` becomes a Heading 2, and the item is gone. MaxMark puts a blank line before the nested item and takes it out at the first key typed in it (`IsEmptyUnderText` and `TypeIntoNestedEmptyItem`, `MaxMark.Editing/MarkdownViewController.Levels.cs`; MarkPad's `FEmptyItemNestedAt` and `IsEmptyUnderText`). The web's `tab` (`src/markdown/commands.js`) has no such rule.
-
 ## Formats on Nested Formats Write Broken Markdown
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

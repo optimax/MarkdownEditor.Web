@@ -968,6 +968,20 @@ Tab:
    1. ¦Let it rest
 ```
 
+**An empty item put under another's text** gets a blank line before it: Markdown lets no empty item come straight under a line of text, and reads `- Fruit` over `  - ` as a heading, "Fruit" over its underline. The first letter you type into the item takes the blank line out again, and Shift+Tab right after the Tab takes it out with the indentation. MaxMark and MarkPad do the same.
+
+```markdown
+- Fruit
+- ¦
+```
+
+Tab, then "Apples":
+
+```markdown
+- Fruit
+  - Apples¦
+```
+
 An item can hold paragraphs, quotes, code and lists of its own: each line is indented to
 where the item's text starts.
 
