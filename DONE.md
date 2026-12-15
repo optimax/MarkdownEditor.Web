@@ -1805,3 +1805,13 @@ Typing ```` ``` ```` on a line above a block of code, then Enter, opens a block 
 Done (Claude, 2026-12-15), as MaxMark's `_fenceTypedAt`: after each keystroke the controller notes the document's version if the caret is on an opening fence that the typing made, or went on typing, its language (`_noteTypedFence`, with `commands.atOpeningFence`); Enter at the end of that fence, nothing else changed since, makes its block with its own closing fence (`fenceTyped` of `commands.enter`), whatever closes it in the source. With it, Enter on the opening fence of a block elsewhere breaks the line at the caret, as MaxMark's `NewLine`, where it added a line after the fence: one of the items of "Small Differences From MaxMark's Editing Rules", which says so. MaxMark's EnterTests for fences are in `test/commands.test.js`, its typed-fence cases in `test/editor.test.js`. Recorded in `documents/how-the-editor-works.md`, sections 7.2 and 8, and in the user manual, section 16.2.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 211 passed. Tried in Chrome (the browser pane) with real keys: Enter after a paragraph above a block of code, ```` ``` ```` typed, Enter, a line of code typed. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Enter on an Empty Last Item Before a Blank Line Leaves Two Empty Paragraphs
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`- a`, `- ¦`, a blank line and `after`: Enter leaves the list with two empty paragraphs where MaxMark leaves one (`ExitListItem`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; EnterTests 94, 95 and 97; MarkPad's `ExitListItem`).
+
+Done (Claude, 2026-12-15), as MaxMark's `ExitListItem` (`exitItem` in `src/markdown/commands.js`): in a list of more items, the empty item and the line ending before it go, and an empty paragraph after what is left of the list takes its place, one more than the blank lines there; the only item, an empty paragraph where it was, as before. With it, every case of MaxMark's EnterTests of a document before and after (66; those of its line endings and of a fence typed are elsewhere) is in `test/commands.test.js` as it is, and all give MaxMark's result. Recorded in `documents/how-the-editor-works.md`, section 7.2.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 212 passed. Not tried by hand (a change of the command alone, on the path the earlier tries with real keys took); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

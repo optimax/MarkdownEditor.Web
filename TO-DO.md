@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Enter on an Empty Last Item Before a Blank Line Leaves Two Empty Paragraphs
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`- a`, `- ¦`, a blank line and `after`: Enter leaves the list with two empty paragraphs where MaxMark leaves one (`ExitListItem`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; EnterTests 94, 95 and 97; MarkPad's `ExitListItem`).
-
 ## Tab and Shift+Tab at the Start of a Setext Heading
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

@@ -51,6 +51,81 @@ test('Enter in paragraphs', () => {
     check(commands.enter, 'a«b»c', 'a\n\n¦c');
 });
 
+// MaxPad's own cases of Enter, as they are (MarkdownTools' MaxMark.Editing.Tests/EnterTests.cs, its InlineData of a
+// document before and after; those of its line endings and of a fence typed are elsewhere here).
+const ENTER_CASES = [
+    ["abc¦\n", "abc\n\n¦"],
+    ["ab¦cd", "ab\n\n¦cd"],
+    ["¦abc", "\n¦abc"],
+    ["abc¦\n\n\ndef", "abc\n\n¦\n\ndef"],
+    ["ab\n¦cd", "ab\n\n¦cd"],
+    ["first\n\nsecond¦", "first\n\nsecond\n\n¦"],
+    ["# Title¦", "# Title\n\n¦"],
+    ["# Ti¦tle", "# Ti\n\n¦tle"],
+    ["# Title ##¦", "# Title ##\n\n¦"],
+    ["¦**bold** x", "\n¦**bold** x"],
+    ["---¦", "---\n\n¦"],
+    ["intro\n\n---¦\n\noutro", "intro\n\n---\n\n¦\noutro"],
+    ["¦", "\n¦"],
+    ["\n¦", "\n\n¦"],
+    ["- item¦", "- item\n- ¦"],
+    ["* item¦", "* item\n* ¦"],
+    ["+ item¦", "+ item\n+ ¦"],
+    ["1. one¦", "1. one\n2. ¦"],
+    ["9. nine¦", "9. nine\n10. ¦"],
+    ["1) one¦", "1) one\n2) ¦"],
+    ["- [ ] task¦", "- [ ] task\n- [ ] ¦"],
+    ["- [x] done¦", "- [x] done\n- [ ] ¦"],
+    ["- a\n  - b¦", "- a\n  - b\n  - ¦"],
+    ["- a¦\n- b", "- a\n- ¦\n- b"],
+    ["- **bold¦**", "- **bold**\n- ¦"],
+    ["1. a\n¦2. b", "1. a\n2. \n¦2. b"],
+    ["1. one¦\n2. two", "1. one\n2. ¦\n2. two"],
+    ["- a\n\n- b¦", "- a\n\n- b\n- ¦"],
+    ["- ¦", "¦"],
+    ["1. a\n2. ¦", "1. a\n\n¦"],
+    ["- a\n- ¦\n\nafter", "- a\n\n¦\nafter"],
+    ["- ¦\nafter", "¦\nafter"],
+    ["intro\n\n- a\n- ¦\n\nafter", "intro\n\n- a\n\n¦\nafter"],
+    ["intro\n\n- a\n- ¦", "intro\n\n- a\n\n¦"],
+    ["- a\n- b\n- ¦", "- a\n- b\n\n¦"],
+    ["- a\n  - b\n  - ¦", "- a\n  - b\n\n¦"],
+    ["> > qu¦ote", "> > qu\n> >\n> > ¦ote"],
+    ["> > a¦\n> > b", "> > a\n> >\n> > ¦b"],
+    ["> > deep¦", "> > deep\n> >\n> >¦"],
+    ["> ¦text", ">\n> ¦text"],
+    ["> > ¦deep", "> >\n> > ¦deep"],
+    ["```\ncode¦\n```", "```\ncode\n¦\n```"],
+    ["```\nco¦de\n```", "```\nco\n¦de\n```"],
+    ["```¦\ncode\n```", "```\n¦\ncode\n```"],
+    ["    indented¦", "    indented\n    ¦"],
+    ["---\ntitle: x¦\n---\n\nBody", "---\ntitle: x\n¦\n---\n\nBody"],
+    ["---\ntitle: x\n---¦\n\nBody", "---\ntitle: x\n---\n\n¦\nBody"],
+    ["---\ntitle: x\n---¦", "---\ntitle: x\n---\n\n¦"],
+    ["```¦", "```\n¦\n```"],
+    ["````¦", "````\n¦\n````"],
+    ["text\n\n```¦", "text\n\n```\n¦\n```"],
+    ["> ```¦", "> ```\n> ¦\n> ```"],
+    ["- ````¦", "- ````\n  ¦\n  ````"],
+    ["> > ```¦", "> > ```\n> > ¦\n> > ```"],
+    ["1. ```¦", "1. ```\n   ¦\n   ```"],
+    ["- a\n  ```¦", "- a\n  ```\n  ¦\n  ```"],
+    ["text\n\n```¦\n\nmore", "text\n\n```\n¦\n```\n\nmore"],
+    ["```¦\ncode", "```\n¦\n```\ncode"],
+    ["- ```¦\n  code", "- ```\n  ¦\n  ```\n  code"],
+    ["> ```¦\n>\n> more", "> ```\n> ¦\n> ```\n>\n> more"],
+    ["```¦cs", "```\n¦cs"],
+    ["| a | b |\n|---|---|\n| c | d |\n| e¦ | f |", "| a | b |\n|---|---|\n| c | d |\n| e | f |\n| ¦ |  |"],
+    ["| a | x |\n|---|---|\n| b¦ | y |\n\nafter", "| a | x |\n|---|---|\n| b | y |\n| ¦ |  |\n\nafter"],
+    ["| a | b |\n|---|---|\n| c | d¦ |", "| a | b |\n|---|---|\n| c | d |\n\n¦"],
+    ["| a | b |\n|---|---|\n| c | d |\n| ¦ |  |", "| a | b |\n|---|---|\n| c | d |\n\n¦"],
+    ["| a | b |\n|---|---|\n| c | d |\n||¦|", "| a | b |\n|---|---|\n| c | d |\n\n¦"],
+];
+
+test('Enter: MaxPad\'s cases (its EnterTests), as they are', () => {
+    for (const [before, after] of ENTER_CASES) check(commands.enter, before, after);
+});
+
 test('Enter at the end of a callout\'s title: an empty paragraph, and what is typed in it set apart from the text', () => {
     // (MaxPad's CalloutEditingTests, its 3ac9bc3: its Enter writes the blank line after the paragraph at once)
     check(commands.enter, '> [!tip] Save often¦\n> text', '> [!tip] Save often\n>\n>¦\n> text');

@@ -651,7 +651,7 @@ function enterInItem(state, p, c, foldedEnd = null) {
     // (an item folded away under an empty first line is no empty item: what is under it is the item's)
     const folded = foldedEnd !== null && foldedEnd > p.end;
     const hasText = !p.emptyItem && /\S/.test(state.source.slice(p.contentStart, p.end));
-    if (!hasText && !folded) return emptyParagraphAt(state, line, state.blankPrefix(line, mark.start));
+    if (!hasText && !folded) return exitItem(state, line, mark);
     if (c <= p.contentStart && hasText) {
         // (before the item's text -- Home puts the caret before its marker -- a new item goes before it, with the same
         // marker and what the line starts with, a task's box unchecked; the caret stays with the text, and a checked
@@ -673,6 +673,22 @@ function enterInItem(state, p, c, foldedEnd = null) {
     const insert = '\n' + outer + marker;
     if (folded) return newItemAfterFolded(state, p, start, end, insert, foldedEnd);
     return result(state.replaced(start, end, insert), start + insert.length);
+}
+
+/**
+ * Enter in an empty item: out of the list (MaxPad's `ExitListItem`). In a list of more items than this one, the item and
+ * the line ending before it go, and an empty paragraph after what is left of the list takes its place, one more than
+ * the blank lines there (`- a`, `- ¦`, a blank line and `after` is `- a`, a blank line, `¦`, `after`: it made the
+ * item's line an empty paragraph, which left two before `after`). The only item: an empty paragraph where it was.
+ */
+function exitItem(state, line, mark) {
+    const list = mark.block.parent;
+    if (list?.children?.length > 1 && line > 0) {
+        const start = state.lineStart(line) - 1;
+        const left = new MarkdownState(state.replaced(start, state.lineEnd(line), ''));
+        return endOfBlock(left, { firstLine: line - 1, lastLine: line - 1 });
+    }
+    return emptyParagraphAt(state, line, state.blankPrefix(line, mark.start));
 }
 
 /**
