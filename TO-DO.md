@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Tab Into a Nested Ordered List Keeps the Item's Own Number
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`1. a`, `   1. x`, `   2. y`, `2. ¦b`: Tab gives `   2. b`, where MaxMark gives `   3. b`, the next number of the list it joins (MaxMark's LevelTests). In the web, `tab` (`src/markdown/commands.js`). MarkPad was not checked.
-
 ## A Format Waits on an Empty Paragraph
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

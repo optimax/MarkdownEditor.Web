@@ -962,7 +962,7 @@ Tab:
   - ¦Apples
 ```
 
-A numbered item put in another starts a list of its own, numbered 1; Shift+Tab gives it its
+A numbered item put in another starts a list of its own, numbered 1, or goes on from the numbered list that item ends with, as MaxMark and MarkPad number it; Shift+Tab gives it its
 number in the outer list back:
 
 ```markdown

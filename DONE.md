@@ -1865,3 +1865,13 @@ From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add t
 Done (Claude, 2026-12-15), as the first branch of MaxMark's `TryRemoveEmptyItem` (`removeNestedEmptyItem` in `src/markdown/commands.js`): Backspace in an empty item that starts on the line of the item it is in (`- - ¦`) takes only its own marker, to the end of the line, and leaves the outer item, empty (`- ¦`), in a quote and a numbered item too. Its other branch, an empty item of its own leaving the list as Enter does (`ExitListItem`), gives what this editor's marker removal gives already in MaxMark's cases, and was left as it is. Tests in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 217 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Tab Into a Nested Ordered List Keeps the Item's Own Number
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`1. a`, `   1. x`, `   2. y`, `2. ¦b`: Tab gives `   2. b`, where MaxMark gives `   3. b`, the next number of the list it joins (MaxMark's LevelTests). In the web, `tab` (`src/markdown/commands.js`). MarkPad was not checked.
+
+Done (Claude, 2026-12-15), as MaxMark's `ChangeItemLevel` (`indentItem` in `src/markdown/commands.js`): an ordered item put by Tab into the item above is numbered on from the ordered list that item ends with (`3.` after `1.` and `2.`), and 1 when that item ends with anything else. Tests in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 13.3.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 217 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

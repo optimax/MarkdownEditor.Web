@@ -1155,11 +1155,17 @@ function indentItem(state, p) {
         const mark = state.marks(line).find((each) => each.block === item && (each.kind === 'item' || each.kind === 'indent'));
         if (mark) inserts.push(mark.start);
     }
+    // (an ordered item that starts a list of its own is numbered 1; one that joins the ordered list the item above ends
+    // with goes on from it, MaxPad's ChangeItemLevel: it kept its own number there, `2.` after `1.` and `2.`)
     let renumber = null;
-    if (item.parent.ordered && !above.children.some((child) => child.type === 'list')) {
+    if (item.parent.ordered) {
+        const last = above.children?.[above.children.length - 1];
+        const joined = last?.type === 'list' && last.ordered ? (last.start ?? 1) + last.children.length : 1;
         const mark = state.marks(p.firstLine).find((each) => each.kind === 'item' && each.block === item);
         const digits = /\d+/.exec(state.source.slice(mark.start, mark.end));
-        if (digits) renumber = { at: mark.start + digits.index, length: digits[0].length, text: '1' };
+        if (digits && digits[0] !== String(joined)) {
+            renumber = { at: mark.start + digits.index, length: digits[0].length, text: String(joined) };
+        }
     }
     let caret = p.contentStart;
     const edits = inserts.map((at) => ({ at, length: 0, text: ' '.repeat(width) }));

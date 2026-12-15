@@ -480,6 +480,9 @@ test('Tab on a numbered item: a nested list numbered 1, or the nested list there
     check(commands.tab, '9. a\n10. ¦b', '9. a\n   1. ¦b');
     check(commands.tab, '1. a\n2. ¦b\n   c', '1. a\n   1. ¦b\n      c');
     check(commands.tab, '1. a\n   1. x\n2. ¦b', '1. a\n   1. x\n   2. ¦b');
+    // (the number after the last of the list it joins, MaxPad's: it kept its own)
+    check(commands.tab, '1. a\n   1. x\n   2. y\n2. ¦b', '1. a\n   1. x\n   2. y\n   3. ¦b');
+    check(commands.tab, '1. a\n   - x\n2. ¦b', '1. a\n   - x\n   1. ¦b');
     check(commands.tab, '1. a\n2. ¦b\n3. c', '1. a\n   1. ¦b\n3. c');
     check(back, '1. a\n   1. ¦b', '1. a\n2. ¦b');
 });
