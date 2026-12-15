@@ -1918,3 +1918,14 @@ Done (Claude, 2026-12-15), as MaxMark's `AutoCorrections` and the WPF control's 
 
 - Text put in at once (a paste, or the browser pane's type action, which sends a whole string as one input) is not corrected: only a character typed.
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 222 passed. Tried in Chrome (the browser pane) with real keys pressed one at a time: "teh" and Space gave "the ". Not tried in Firefox, Safari or on a phone, nor with an input method.
+
+## [DONE] Dates by Typing `@`
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+In MaxMark, `@` opens a list of dates read from what follows it, "today", "next friday", "in 3 days", "end of month", "nov 9", "tomorrow at 5pm", and Enter writes the date chosen (MarkdownTools' `MaxMark/Services/DateSuggestions.cs` and `NaturalDates.cs`; MarkPad's `MarkPad.NaturalDates.pas` and `MarkPad.MomentFormat.pas`, its manual's dates). The web's lists (`src/suggest.js`, for `/` and `:`) are built as MaxMark's are, and could carry it.
+
+Done (Claude, 2026-12-15), as MaxMark's `DateSuggestions` and `NaturalDates` (`src/naturalDates.js`, a port of its parser and its phrases; `_openDates`, `_showDates` and `_takeDate` in `src/MarkdownEditor.js`, beside the emoji list): an "@" typed where an address's is not opens, once a day is said after it in English, a list of the dates the words could mean, each with its date; Enter, Tab or a click puts the date in place of what was typed, one step of Undo. In either view, not in code. The option and property `dateSuggestions` (on by default), an addition to the editor's API. Recorded in `README.md`, `documents/how-the-editor-works.md`, sections 2 and 11, and in the user manual, chapters 10.6 and 27.
+
+- Guessed: the formats are MaxMark's defaults (`yyyy-MM-dd`, `HH:mm`), fixed; MaxMark's Options choose others, which nothing here offers. MaxMark's last resort, a date as the computer's language writes it (12/25), is left out, so that nothing depends on the language (`AGENTS.md`, section 6). The list opens once something is typed after the "@" (MaxMark's opens at once, but takes nothing with Enter until then).
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 224 passed; the readings of MaxMark's manual with a fixed date. Tried in Chrome (the browser pane) with real keys: `@next fr`, the list, Enter. Not tried in the raw view by hand, nor in Firefox, Safari or on a phone.

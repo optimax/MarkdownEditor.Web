@@ -8,6 +8,7 @@ import { viewRunsOf } from '../src/markdown/projection.js';
 import { symbolOf } from '../src/markdown/symbols.js';
 import { linkPreview, headingSlug } from '../src/markdown/linkPreview.js';
 import { loadEmoji, suggestEmoji, rank, matches, usedEmoji, forgetEmojiUses } from '../src/emojiNames.js';
+import { parseNaturalDate, suggestDates, dateText } from '../src/naturalDates.js';
 
 function makeEditor(markdown) {
     const stage = document.getElementById('stage');
@@ -803,6 +804,42 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(markedValue(editor), '- a¦\n  - b\n');
     equal(editor.view.isCollapsed(0), true);
 });
+
+test('dates said in English, read as MaxPad reads them (its NaturalDates)', () => {
+    const now = new Date(2026, 11, 15, 10, 30); // (a Tuesday)
+    const said = (phrase) => {
+        const date = parseNaturalDate(phrase, now);
+        return date && dateText(date);
+    };
+    const cases = [
+        ['today', '2026-12-15'], ['tomorrow', '2026-12-16'], ['yesterday', '2026-12-14'], ['now', '2026-12-15 10:30'],
+        ['friday', '2026-12-18'], ['fri', '2026-12-18'], ['this monday', '2026-12-14'], ['next friday', '2026-12-25'],
+        ['last friday', '2026-12-11'], ['next week', '2026-12-22'], ['last month', '2026-11-15'],
+        ['in 3 days', '2026-12-18'], ['2 weeks ago', '2026-12-01'], ['in a month', '2027-01-15'],
+        ['in 2 hours', '2026-12-15 12:30'], ['end of month', '2026-12-31'], ['start of week', '2026-12-14'],
+        ['end of next month', '2027-01-31'], ['nov 9', '2026-11-09'], ['25 december', '2026-12-25'],
+        ['march 3rd, 2027', '2027-03-03'], ['2026-12-25', '2026-12-25'], ['tomorrow at 5pm', '2026-12-16 17:00'],
+        ['friday 17:30', '2026-12-18 17:30'], ['today at noon', '2026-12-15 12:00'], ['blah', null], ['feb 30', null],
+    ];
+    for (const [phrase, date] of cases) equal(said(phrase), date, phrase);
+    equal(suggestDates('tom', now).map((each) => each.phrase), ['tomorrow']);
+    equal(suggestDates('3', now).map((each) => each.phrase).slice(0, 2), ['in 3 days', '3 days ago']);
+    equal(suggestDates('nov 9', now).map((each) => each.phrase), ['nov 9'], 'what is typed, where it names a day');
+});
+
+test('a date by typing "@": a list of the dates the words say, Enter putting one in (MaxPad\'s DateSuggestions)',
+    async () => {
+        const editor = editorAt('Due ¦');
+        await type(editor, '@tom');
+        ok(editor.suggestions.isOpen, 'the list is open');
+        await press(editor, 'Enter');
+        equal(editor.value, 'Due ' + dateText(parseNaturalDate('tomorrow')));
+        editor.undo();
+        equal(editor.value, 'Due @tom', 'one step of Undo');
+        const mail = editorAt('name¦');
+        await type(mail, '@tom');
+        equal(mail.suggestions.isOpen, false, 'after a letter, an address\'s "@": no list');
+    });
 
 test('Auto-correct: a typo put right as a space, punctuation, Enter or Tab ends it, in its capitals, one step of ' +
     'Undo; not in code (MaxPad\'s and MarkPad\'s)', async () => {

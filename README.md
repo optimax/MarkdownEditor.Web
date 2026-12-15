@@ -101,6 +101,7 @@ of one). The options, all optional:
 | `autoCorrect` | Common typing errors put right as they are typed, "teh" made "the" (on). |
 | `autoCorrections` | Auto-correct's list, `[typo, correction]` pairs (MaxMark's 28 to begin with). |
 | `emojiSuggestions` | `:` and two letters of a name, at the start of a line or after a space, list the emoji by their names: `:spar` ✨ (on; the names, Unicode's, loaded when first asked for). |
+| `dateSuggestions` | `@` and a day said in English list dates to put in: `@next friday`, `@in 3 days`, `@nov 9`, `@tomorrow at 5pm` (on). |
 | `selectionBar` | A small bar of formats (Bold, Italic, Link, Heading 2, Bullet list) above a selection made with the mouse (on). |
 | `copyMarkdown` | Copy puts the Markdown on the clipboard as its text (off: the text as it reads, its HTML for mail and Word, and its Markdown, which a paste in the editor takes). |
 | `githubCallouts` | A callout made here is written as GitHub writes one, `> [!TIP]` (off: as Obsidian does, `> [!tip]`). |

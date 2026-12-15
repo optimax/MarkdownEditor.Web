@@ -73,12 +73,6 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Dates by Typing `@`
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-In MaxMark, `@` opens a list of dates read from what follows it, "today", "next friday", "in 3 days", "end of month", "nov 9", "tomorrow at 5pm", and Enter writes the date chosen (MarkdownTools' `MaxMark/Services/DateSuggestions.cs` and `NaturalDates.cs`; MarkPad's `MarkPad.NaturalDates.pas` and `MarkPad.MomentFormat.pas`, its manual's dates). The web's lists (`src/suggest.js`, for `/` and `:`) are built as MaxMark's are, and could carry it.
-
 ## Links by Typing `[[`
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

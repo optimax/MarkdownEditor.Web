@@ -19,6 +19,7 @@ import { SelectionBar } from './selectionBar.js';
 import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
 import { DEFAULT_CORRECTIONS, correctionsOf, correctionOf } from './markdown/autoCorrect.js';
+import { suggestDates, dateText } from './naturalDates.js';
 
 const CSS = `
 .mde { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 200px;
@@ -224,7 +225,7 @@ export class MarkdownEditor extends EventTarget {
      *   selectionBar (a bar of formats beside a selection made with the mouse: `selectionBar`; true by default),
      *   copyMarkdown (Copy puts the Markdown on the clipboard as its text, not the text as it reads: `copyMarkdown`;
      *   false by default), emojiSuggestions (":" and two letters of a name list emoji: `emojiSuggestions`; true by
-     *   default) }
+     *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default) }
      */
     constructor(target, options = {}) {
         super();
@@ -763,6 +764,7 @@ export class MarkdownEditor extends EventTarget {
         this.suggestions = new SuggestionList(this.body, (item) => item.take());
         this._slash = null; // ({ start }: where the "/" is, in the source, while its list is open)
         this._emoji = null; // ({ start, raw }: where the ":" is, in the source, and in which view, while it is open)
+        this._dates = null; // ({ start, raw }: where the "@" is, in the source, and in which view, while it is open)
         // (after the controller, which has made the edit: a "/" typed; in the raw view, whose edits are the view's own,
         // once the view has made it)
         this.view.addEventListener('editcommand', (event) => {
@@ -772,11 +774,15 @@ export class MarkdownEditor extends EventTarget {
             else if (event.detail.text === ':') {
                 if (this.raw.isOn) queueMicrotask(() => this._openEmoji());
                 else this._openEmoji();
+            } else if (event.detail.text === '@') {
+                if (this.raw.isOn) queueMicrotask(() => this._openDates());
+                else this._openDates();
             }
         });
         const follow = () => {
             if (this._slash) this._showSlash();
             if (this._emoji) this._showEmoji();
+            if (this._dates) this._showDates();
         };
         this.controller.addEventListener('change', follow);
         this.controller.addEventListener('selectionchange', follow);
@@ -870,6 +876,7 @@ export class MarkdownEditor extends EventTarget {
     _closeSuggestions() {
         this._slash = null;
         this._emoji = null;
+        this._dates = null;
         this.suggestions?.close();
     }
 
@@ -943,6 +950,75 @@ export class MarkdownEditor extends EventTarget {
     set emojiSuggestions(on) {
         this.options.emojiSuggestions = !!on;
         if (!on) this._closeSuggestions();
+    }
+
+    /**
+     * Dates by typing "@" (MaxPad's and MarkPad's, its user's "Insert Dates with @"): an "@" typed where an e-mail
+     * address's is not (not after a letter, a digit or another "@") opens, once a day is said after it in English,
+     * a list of the dates the words could mean (`naturalDates.js`: "tomorrow", "next friday", "in 3 days", "nov 9",
+     * "friday at 5pm"), each with the date it puts in; Enter, Tab or a click puts in the date (`2026-12-25`, a time
+     * after it as `17:00`) in place of the "@" and what followed it, one step of Undo; Escape, typing what no date
+     * is said with, or the caret moved away leaves the text as typed. In the formatted view and the raw one, not in
+     * code. On by default; false turns it off.
+     */
+    get dateSuggestions() {
+        return this.options.dateSuggestions !== false;
+    }
+
+    set dateSuggestions(on) {
+        this.options.dateSuggestions = !!on;
+        if (!on) this._closeSuggestions();
+    }
+
+    // An "@" just typed: its list opened where a date may be put (MaxPad's DateSuggestions' StartsAfter).
+    _openDates() {
+        if (!this.dateSuggestions || this.readOnly) return;
+        const at = this._sourceAtCaret();
+        if (!at || at.anchor !== at.caret) return;
+        const { source } = at, start = at.caret - 1;
+        if (source[start] !== '@' || (start > 0 && /[\p{L}\p{N}@]/u.test(source[start - 1]))) return;
+        const state = this.raw.isOn ? new MarkdownState(source) : this.controller.state;
+        const p = state.paragraphAt(start);
+        if (!p || !['paragraph', 'heading', 'cell'].includes(p.kind)) return; // (not in code, front matter, HTML...)
+        const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+        if ((source.slice(lineStart, start).match(/`/g) ?? []).length % 2 === 1) return; // (in a code span)
+        this._dates = { start, raw: this.raw.isOn };
+        this._showDates();
+    }
+
+    // The list as what is typed after the "@" narrows it, once something is (so that Enter right after an "@" is
+    // Enter); closed when the caret leaves, or what is typed is no part of a date said in words.
+    _showDates() {
+        const { start, raw } = this._dates;
+        const at = this._sourceAtCaret();
+        const query = at ? at.source.slice(start + 1, at.caret) : '';
+        const rect = this.view.caret && this.view.getCaretRect(this.view.caret);
+        if (!at || raw !== this.raw.isOn || at.anchor !== at.caret || at.caret <= start || at.source[start] !== '@' ||
+            !/^[\p{L}\p{N} :,-]*$/u.test(query) || !rect) {
+            this._closeSuggestions();
+            return;
+        }
+        if (!query.trim()) {
+            this.suggestions.close();
+            return;
+        }
+        const items = suggestDates(query).map(({ phrase, date }) => {
+            const text = dateText(date);
+            return { label: `${phrase}  ${text}`, take: () => this._takeDate(text) };
+        });
+        if (!items.length) this.suggestions.close();
+        else this.suggestions.show(items, rect);
+    }
+
+    // A date taken: in place of the "@" and what followed it, one step of Undo.
+    _takeDate(text) {
+        const start = this._dates?.start;
+        this._dates = null;
+        const at = this._sourceAtCaret();
+        if (start === undefined || !at) return;
+        if (this.raw.isOn) this.view.typeOver(this.positionAt(start), this.positionAt(at.caret), text);
+        else this.controller.replace(start, at.caret, text);
+        this.focus();
     }
 
     // The source, and the caret and the anchor in it, in either view (in the raw one, the text it holds now).

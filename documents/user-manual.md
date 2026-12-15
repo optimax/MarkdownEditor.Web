@@ -665,6 +665,20 @@ Type `:` at the start of a line, or after a space, and two letters or more of an
 
 The names are Unicode's, in English, for every emoji of Unicode's version 18.0, flags, skin tones and families too, as MaxMark and MarkPad have them. They are loaded the first time a name is typed after `:` (`src/emoji.js`, about 160 KB), so that a page whose writers never do so never loads them. A page can turn it off (`emojiSuggestions: false`, chapter 27).
 
+### 10.6 A date by typing `@`
+
+Type `@` and say the day in English: a list opens at the caret with the dates your words could mean, each with the date it would put in. Go on typing to narrow it (`@tom` leaves tomorrow), choose with Up and Down, and press Enter or Tab, or click a line: what you typed, the `@` with it, becomes the date, as one step that Undo takes back. Escape puts the list away and leaves what you typed; nothing opens until you have typed something after the `@`, so Enter right after an `@` is still Enter. The list knows:
+
+- `@today`, `@tomorrow`, `@yesterday`, `@now` (the date with the time);
+- a day of the week: `@friday` (the first one from today on), `@this friday`, `@next friday`, `@last friday`, where a week starts on Monday;
+- `@next week`, `@last month`, `@next year`;
+- `@in 3 days`, `@2 weeks ago`, `@in a month`, `@in 2 hours`;
+- `@end of month`, `@start of week`, `@end of next month`;
+- a date written out: `@nov 9`, `@25 december`, `@march 3rd, 2027`, `@2026-12-25`;
+- any of them with a time: `@tomorrow at 5pm`, `@friday 17:30`, `@today at noon`.
+
+The date goes in as `2026-12-25`, and a time after it as `17:00`. An `@` after a letter or a digit, as in an e-mail address, opens no list, nor does one typed in code. It works in the raw Markdown view too. MaxMark and MarkPad do the same, and let their Options choose the formats; here they are fixed. A page can turn it off (`dateSuggestions: false`, chapter 27).
+
 ## 11. Headings
 
 ### 11.1 Making a heading
@@ -1673,6 +1687,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `autoCorrect` | `true` | Common typing errors put right as they are typed (chapter 10.4). Also a property. |
 | `autoCorrections` | MaxMark's 28 | Auto-correct's list: `[typo, correction]` pairs, a typo one word, matched whatever its capitals. Also a property. |
 | `emojiSuggestions` | `true` | A list of emoji when `:` and two letters of a name are typed at the start of a line or after a space (chapter 10.5). Also a property. |
+| `dateSuggestions` | `true` | A list of dates when `@` and a day said in English are typed (chapter 10.6). Also a property. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |
 | `githubCallouts` | `false` | A callout made here is written as GitHub writes one, `> [!TIP]`, not as Obsidian does, `> [!tip]` (chapter 15.1). Also a property. |
