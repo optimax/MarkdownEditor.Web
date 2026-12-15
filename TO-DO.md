@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## A Format Waits on an Empty Paragraph
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-Ctrl+B (or any inline format) on an empty paragraph, item or heading does nothing in the web (`toggleInline`, `src/markdown/formatting.js`). In MaxMark the format waits there and applies to what is typed next (2026-11-12; `MaxMark.Editing/MarkdownViewController.Pending.cs`; MarkPad's `FPending`).
-
 ## Small Differences From MaxMark's Editing Rules
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

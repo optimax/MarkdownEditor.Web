@@ -805,6 +805,8 @@ Ctrl+B, then type `this`:
 Read **this¦**
 ```
 
+**On an empty paragraph, heading, item or cell**, where a pair of delimiters alone would be a horizontal line (`****`), the format waits for what you type next, as in Word, and the toolbar shows it on: the first letters you type there go in with the format round them, and what you type after them is in it too. Several formats can wait at once; asking for one again takes it back, and moving the caret, or anything but typing, drops them. MaxMark and MarkPad do the same.
+
 ### 12.3 Fine points
 
 - **Spaces stay outside.** A selection that ends in a space gets its delimiters inside the

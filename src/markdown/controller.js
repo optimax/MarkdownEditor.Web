@@ -18,7 +18,11 @@ import { MarkdownState } from './state.js';
 import { viewRunsOf, gapsOf } from './projection.js';
 import { EditHistory, difference } from './history.js';
 import * as commands from './commands.js';
-import { toggleInline, isInline } from './formatting.js';
+import { toggleInline, isInline, delimitersOf } from './formatting.js';
+
+// Where the formats that wait go round what is typed (`_withPending`), the outermost first: a code span is innermost,
+// since nothing is a format inside it (MaxPad's `PendingOrder`).
+const PENDING_ORDER = ['strike', 'highlight', 'underline', 'strong', 'em', 'sup', 'sub', 'code'];
 import * as blocks from './blocks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
 import { readableText, readableHtml } from './readable.js';
@@ -52,6 +56,7 @@ export class MarkdownController extends EventTarget {
         // MaxPad's `_emptyItemNestedAt`; `commands.typeIntoNestedEmptyItem`)
         this._nested = null;
         this._fenceTypedAt = -1; // (the version in which typing made the opening fence the caret is on: `_noteTypedFence`)
+        this._pending = null; // (formats waiting for the text typed next on a line of no text: `_togglePending`)
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
         // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
         this.copyMarkdown = this.options.copyMarkdown === true;
@@ -239,13 +244,82 @@ export class MarkdownController extends EventTarget {
     toggleInline(format) {
         this._syncFromView();
         if (this._missingCell()) return; // (a cell its row does not have: no text to format, nor a place to put a pair)
-        this._run(() => toggleInline(this.state, this.selection, format), 'format');
+        const result = toggleInline(this.state, this.selection, format);
+        if (!result && this._togglePending(format)) {
+            this.dispatchEvent(new Event('selectionchange'));
+            return;
+        }
+        this._run(() => result, 'format');
     }
 
-    /** Whether the selection (or the caret) is in an inline format. */
+    /** Whether the selection (or the caret) is in an inline format, or the format waits at the caret. */
     isInline(format) {
         this._syncFromView();
-        return isInline(this.state, this.selection, format);
+        return isInline(this.state, this.selection, format) || !!this._pendingNow()?.formats.has(format);
+    }
+
+    // ---- Formats that wait for the text typed next (MaxPad's Pending.cs, its user's "A Format Pending for the Text Typed
+    // Next", 2026-11-12) ---------------------------------------------------------------------------------------------
+
+    // A format asked for with a caret on a line of no text (an empty paragraph, heading, item or cell), where a pair of
+    // delimiters alone would be a rule (`****`) or a fence (`~~~~`), and the toggle found nothing to do: it waits for the
+    // text typed next, or, waiting already, is taken back. Several can wait; strikethrough and subscript, both tildes,
+    // take each other's place. False anywhere else, and nothing waits.
+    _togglePending(format) {
+        const { anchor, caret } = this.selection;
+        if (anchor !== caret || !this._lineHasNoText(caret)) return false;
+        let pending = this._pendingNow();
+        if (!pending) pending = this._pending = { formats: new Set(), at: caret, version: this.version };
+        if (pending.formats.has(format)) {
+            pending.formats.delete(format);
+        } else {
+            if (format === 'strike') pending.formats.delete('sub');
+            if (format === 'sub') pending.formats.delete('strike');
+            pending.formats.add(format);
+        }
+        return true;
+    }
+
+    // Whether the caret's line has no text of its own: nothing but what a quote, a list item and its box or a heading
+    // puts in front of it (MaxPad's `LineHasNoText`).
+    _lineHasNoText(at) {
+        const state = this.state, p = state.paragraphAt(at);
+        if (!p || !['blank', 'paragraph', 'heading', 'cell'].includes(p.kind)) return false;
+        if (p.kind === 'cell') return !/\S/.test(state.source.slice(p.start, p.end));
+        const line = state.lineAt(at);
+        const from = Math.max(state.lineStart(line), state.marksEnd(line), p.kind === 'blank' ? 0 : p.contentStart);
+        return !/\S/.test(state.source.slice(from, state.lineEnd(line)));
+    }
+
+    // The formats that wait, while the caret is where they wait and nothing has changed since; null otherwise. Moving the
+    // caret, or any edit but typing there, drops them.
+    _pendingNow() {
+        const pending = this._pending, { anchor, caret } = this.selection;
+        if (!pending || pending.version !== this.version || anchor !== pending.at || caret !== pending.at) return null;
+        return pending.formats.size ? pending : null;
+    }
+
+    // What is typed where formats wait (`{ text, caretBack, keep }`): the text with their delimiters round it, outside the
+    // white space at its ends, the caret `caretBack` before its end, before the closing ones, so that what is typed after
+    // it is in the formats too. White space alone goes in as it is, and the formats wait after it (`keep`); so does text of
+    // nothing but the delimiters' own characters, which with them would be a rule or a fence, and then nothing waits.
+    _withPending(text) {
+        const pending = this._pendingNow();
+        this._pending = null;
+        if (!pending || /[\r\n]/.test(text)) return { text, caretBack: 0, keep: null };
+        const core = text.trim();
+        if (!core) return { text, caretBack: 0, keep: pending.formats };
+        let open = '', close = '';
+        for (const format of PENDING_ORDER) {
+            if (!pending.formats.has(format)) continue;
+            const [opening, closing] = delimitersOf(format, core);
+            open += opening;
+            close = closing + close;
+        }
+        if ([...core].every((ch) => open.includes(ch))) return { text, caretBack: 0, keep: null };
+        const lead = text.length - text.trimStart().length, trail = text.length - text.trimEnd().length;
+        const wrapped = text.slice(0, lead) + open + core + close + text.slice(text.length - trail);
+        return { text: wrapped, caretBack: close.length + trail, keep: null };
     }
 
     /** Makes the paragraphs of the selection a type ('paragraph', 'h1'...'h6', 'quote', 'bullet', 'number', 'task', 'code'). */
@@ -641,8 +715,15 @@ export class MarkdownController extends EventTarget {
                     // (into the empty item that Tab has just put under the text of the item above it: the blank line
                     // that kept it an item goes, MaxPad's TypeIntoNestedEmptyItem)
                     const nested = this._nestedNow();
-                    const typed = nested && commands.typeIntoNestedEmptyItem(state, selection, text, nested);
-                    this.apply(typed || commands.insertText(state, selection, text, missing), 'typing');
+                    // (where formats wait, in them: `_withPending`)
+                    const waiting = this._withPending(text);
+                    const typed = nested && commands.typeIntoNestedEmptyItem(state, selection, waiting.text, nested);
+                    const edit = typed || commands.insertText(state, selection, waiting.text, missing);
+                    if (edit && waiting.caretBack) edit.caret = edit.anchor = edit.caret - waiting.caretBack;
+                    this.apply(edit, 'typing');
+                    if (waiting.keep) {
+                        this._pending = { formats: waiting.keep, at: this.selection.caret, version: this.version };
+                    }
                 } else {
                     // (after the breaks that wait there: they and the first letter one step)
                     this.history.seal();

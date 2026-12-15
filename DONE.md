@@ -1875,3 +1875,13 @@ From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add t
 Done (Claude, 2026-12-15), as MaxMark's `ChangeItemLevel` (`indentItem` in `src/markdown/commands.js`): an ordered item put by Tab into the item above is numbered on from the ordered list that item ends with (`3.` after `1.` and `2.`), and 1 when that item ends with anything else. Tests in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 13.3.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 217 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] A Format Waits on an Empty Paragraph
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+Ctrl+B (or any inline format) on an empty paragraph, item or heading does nothing in the web (`toggleInline`, `src/markdown/formatting.js`). In MaxMark the format waits there and applies to what is typed next (2026-11-12; `MaxMark.Editing/MarkdownViewController.Pending.cs`; MarkPad's `FPending`).
+
+Done (Claude, 2026-12-15), as MaxMark's `Pending.cs` (`_togglePending`, `_pendingNow`, `_withPending` in `src/markdown/controller.js`): a format asked for with the caret on a line of no text (an empty paragraph, heading, item or cell), where the toggle finds nothing to do, waits, and the toolbar shows it on; asked for again, it is taken back; strikethrough and subscript take each other's place. Text typed there goes in with the delimiters round it, the outermost first, the caret before the closing ones; white space alone goes in as it is, the formats waiting after it; the delimiters' own characters alone go in as they are. Moving the caret, or any edit but typing, drops them (the controller keeps them with the caret's place and the document's version). `formatting.js` exports `delimitersOf` for it. Tests in `test/editor.test.js`. Recorded in `documents/how-the-editor-works.md`, sections 7.3 and 8, and in the user manual, section 12.2.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 218 passed. Tried in Chrome (the browser pane) with real keys: Ctrl+B on an empty paragraph (Bold shown pressed), then "Bold text" typed. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

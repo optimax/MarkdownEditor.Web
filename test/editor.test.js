@@ -804,6 +804,53 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('a format asked for on a line of no text waits for what is typed next (MaxPad\'s Pending.cs)', async () => {
+    let editor = editorAt('a\n\n¦');
+    await press(editor, 'b', { ctrlKey: true });
+    equal([editor.value, editor.isInline('strong')], ['a\n\n', true], 'nothing written; it shows as on');
+    await type(editor, 'xy');
+    equal(markedValue(editor), 'a\n\n**xy¦**', 'what is typed is in it, and what follows too');
+    checkView(editor);
+    // (asked for twice: taken back)
+    editor = editorAt('a\n\n¦');
+    await press(editor, 'b', { ctrlKey: true });
+    await press(editor, 'b', { ctrlKey: true });
+    await type(editor, 'x');
+    equal(markedValue(editor), 'a\n\nx¦');
+    // (several, the outermost first)
+    editor = editorAt('a\n\n¦');
+    await press(editor, 'i', { ctrlKey: true });
+    await press(editor, 'b', { ctrlKey: true });
+    await type(editor, 'x');
+    equal(markedValue(editor), 'a\n\n***x¦***');
+    // (strikethrough and subscript take each other's place)
+    editor = editorAt('a\n\n¦');
+    editor.toggleInline('strike');
+    editor.toggleInline('sub');
+    await type(editor, 'x');
+    equal(markedValue(editor), 'a\n\n~x¦~');
+    // (an empty heading and an empty item; white space typed first, the formats waiting after it)
+    editor = editorAt('# ¦');
+    await press(editor, 'b', { ctrlKey: true });
+    await type(editor, 'x');
+    equal(markedValue(editor), '# **x¦**');
+    editor = editorAt('- ¦');
+    await press(editor, 'i', { ctrlKey: true });
+    await type(editor, ' x');
+    equal(markedValue(editor), '-  *x¦*');
+    // (only the delimiters' own characters: typed as they are, and nothing waits)
+    editor = editorAt('a\n\n¦');
+    await press(editor, 'i', { ctrlKey: true });
+    await type(editor, '*');
+    equal(markedValue(editor), 'a\n\n*¦');
+    // (the caret moved first: nothing waits)
+    editor = editorAt('a\n\n¦');
+    await press(editor, 'b', { ctrlKey: true });
+    await press(editor, 'ArrowUp');
+    await type(editor, 'z');
+    equal(editor.value, 'za\n\n');
+});
+
 test('a fence typed above a block of code: Enter right after makes its own block, its language typed too (MaxPad\'s ' +
     '_fenceTypedAt, its EnterTests)', async () => {
     const cases = [

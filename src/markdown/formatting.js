@@ -63,7 +63,7 @@ function delimiterLength(node, source) {
  * run of them in it, and a space on each side if what is in it starts or ends with a backtick, or has a space at both
  * ends (which the reader would take off).
  */
-function delimitersOf(format, content) {
+export function delimitersOf(format, content) {
     if (format !== 'code') return [DELIMITERS[format], DELIMITERS[format]];
     let length = 1;
     while (hasBacktickRun(content, length)) length++;
