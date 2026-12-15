@@ -1940,3 +1940,14 @@ Done (Claude, 2026-12-15), as MaxMark's `LinkSuggestions` where a browser allows
 
 - Not taken, as a page has no folder: MaxMark's folders (`sub/`, `../`) and its new document for a title no document has. The matching of a name is "contains", those starting so first; guessed, as MaxMark's manual says only "type some of a name".
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 225 passed. Not tried by hand, in the editor or in WebMark; not tried in Firefox, Safari or on a phone.
+
+## [DONE] Table of Contents (`[TOC]`)
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's Insert > Table of Contents puts `[TOC]` on a line of its own (typing it does the same), shown as the list of the document's headings, each a link to its heading, which cannot be typed in (MaxMark's manual, "Table of contents"; `MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas` and `MarkPad.Main.pas`). It is one of the blocks of MaxMark's `/` list, which the web's lacks; the web has no table of contents at all.
+
+Done (Claude, 2026-12-15), as MaxMark's table of contents where it applies: `[TOC]`, `[TOC n]` or `[TOC n-m]` alone on a line at the top level is drawn as the list of the document's headings of those levels, each on a line of its own, set in by its level, in the links' color; Ctrl+click on a line goes to its heading; the list follows edits of the headings; a heading just above it, with only empty paragraphs between, is its own title and is not listed; with the caret on its line `[TOC]` shows, to edit. The projection marks the paragraph (`textBlock`, `toc`), the controller draws the list as a `before` of its first run and draws it again when the headings change (`_tocLines`, `_refreshTocs`), and the view draws it (`_tocElement`) and does not collapse its paragraph. Insert: `insertToc()` (`[TOC 2]` under a title, as MaxMark), the `/` list and WebMark's Insert > Table of Contents. Recorded in `README.md`, `documents/how-the-editor-works.md`, section 11, and in the user manual, chapters 20 and 29.
+
+- Not taken: MaxMark's paragraph type "Table of Contents" in the type box, its stylesheet's `tableOfContents`, keys that walk the list a line at a time, Copy of its lines, and the list in an export. Guessed: the empty list says "Table of contents: no headings".
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 226 passed. Tried in Chrome (the browser pane): the list drawn and in the links' color, an edit of a heading followed, a Ctrl+click on a line (a mouse event made by a script; a real Ctrl+click at the line's place was not followed then, before the link took its present form, and was not tried again). Not tried in Firefox, Safari or on a phone.

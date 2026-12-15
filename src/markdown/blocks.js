@@ -646,6 +646,18 @@ export function insertRule(state, selection) {
     return { ...placed, anchor: placed.caret };
 }
 
+/**
+ * Insert > Table of Contents (MaxPad's): `[TOC]` on a line of its own after the block at the caret, the caret after
+ * it; `[TOC 2]`, Heading 1 left out, where the document's first heading is its only Heading 1, as a title usually is.
+ */
+export function insertToc(state, selection) {
+    const headings = state.paragraphs.filter((p) => p.kind === 'heading');
+    const title = headings[0]?.block.level === 1 && headings.filter((p) => p.block.level === 1).length === 1;
+    const marker = title ? '[TOC 2]' : '[TOC]';
+    const placed = insertAfterBlock(state, order(selection)[1], [marker, ''], { line: 1, column: 0 });
+    return { ...placed, anchor: placed.caret };
+}
+
 /** A table of `columns` columns and `rows` empty rows after the block at the caret, the caret in its first cell. */
 export function insertTable(state, selection, columns = 3, rows = 2) {
     const header = '|' + Array.from({ length: columns }, (_, k) => ` Column ${k + 1} |`).join('');

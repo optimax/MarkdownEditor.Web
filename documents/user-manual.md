@@ -1386,6 +1386,8 @@ There are no commands yet to add or delete columns, delete rows, or set an align
 
 ## 20. Lines, front matter, HTML and the rest
 
+**A table of contents.** Insert > Table of Contents in WebMark, Table of Contents in the `/` list, or `[TOC]` typed on a line of its own, at the top level, puts in a table of contents: the editor shows it as the list of the document's headings, each on a line of its own, set in by its level, in the links' color; Ctrl+click on a line goes to its heading. The list follows your edits of the headings. The Markdown keeps only `[TOC]`, as Typora writes it; with the caret on its line, `[TOC]` shows, to edit or delete. `[TOC 2]` lists the headings of the second level and deeper, `[TOC 2-4]` those of the second to the fourth; Insert puts `[TOC 2]` in a document whose first heading is its only Heading 1, a title. A heading just above it, with nothing but empty lines between, is its own title, and is not listed. In a quote or a list, or with other text on its line, it is just text. MaxMark and MarkPad do the same; their stylesheets' `tableOfContents`, and an export's list, are not here.
+
 **A horizontal line**: Ctrl+Shift+L, or the toolbar's button, puts one after the paragraph at
 the caret; or type `---` (or `***`, or `___`) alone in a paragraph. With the caret in a block
 of code or in a table, the line goes after the whole block or table, as a new table or a new
@@ -1805,6 +1807,7 @@ document or in the raw Markdown view.
 | `stepHeadingLevel(by)` | One level deeper (`1`) or higher (`-1`). |
 | `insertTable(columns, rows)` | A table after the paragraph (3 and 2 if not given). |
 | `insertRule()` | A horizontal line after the paragraph. |
+| `insertToc()` | A table of contents, `[TOC]` (or `[TOC 2]` under a title), after the paragraph (chapter 20). |
 | `insertCodeBlock(language)` | An empty block of code after the paragraph, with its language; with a selection, the selected paragraphs in a block. |
 | `insertLink(address, title)` | The selection made a link to `address` (with a title, if given); in a link, its address changed instead, and an empty address takes the link away (chapter 17.2). |
 | `insertImage(address, description)` | A picture at the caret. The description is text (a `]` in it is written `\]`), and an address with a space, a parenthesis or an angle bracket is written in angle brackets, as a link's is. |

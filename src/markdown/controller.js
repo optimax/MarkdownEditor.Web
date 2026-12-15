@@ -28,6 +28,7 @@ const CLEARED_FORMATS = ['strong', 'em', 'underline', 'highlight', 'strike', 'su
 // since nothing is a format inside it (MaxPad's `PendingOrder`).
 const PENDING_ORDER = ['strike', 'highlight', 'underline', 'strong', 'em', 'sup', 'sub', 'code'];
 import * as blocks from './blocks.js';
+import { shownLine, headingSlug } from './wikiLinks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
 import { readableText, readableHtml } from './readable.js';
 import { SOFT_BREAK } from '../view/model.js';
@@ -132,7 +133,9 @@ export class MarkdownController extends EventTarget {
         this.history.clear();
         this._revealed = [];
         this._break = null;
+        this._tocKey = null;
         this.view.setParagraphs(this.state.paragraphs.map((p) => this._viewParagraph(p)));
+        this._tocKey = this._headingsKey();
         this.selection = { anchor: 0, caret: 0 };
         this._showSelection(false);
         this._changed();
@@ -421,6 +424,11 @@ export class MarkdownController extends EventTarget {
         this._run(() => blocks.insertRule(this.state, this.selection), 'block');
     }
 
+    /** Insert > Table of Contents: `[TOC]` after the block at the caret (`blocks.insertToc`). */
+    insertToc() {
+        this._run(() => blocks.insertToc(this.state, this.selection), 'block');
+    }
+
     insertTable(columns = 3, rows = 2) {
         this._run(() => blocks.insertTable(this.state, this.selection, columns, rows), 'block');
     }
@@ -506,9 +514,48 @@ export class MarkdownController extends EventTarget {
                     .map((p) => this._viewParagraph(p));
                 this.view.replaceParagraphs(update.first, update.removeCount, inserted, { scrollCaretIntoView: true });
             }
+            this._refreshTocs();
             this._showSelection(true);
         });
         this._changed();
+    }
+
+    // ---- A table of contents (MaxPad's `[TOC]`) ------------------------------------------------------------------
+
+    // The lines of a table of contents' list (`p.toc`: the levels): the headings of the document of those levels, each
+    // a link to its heading, set in by its level; not a heading just above it, with nothing but empty paragraphs
+    // between, which is its own title.
+    _tocLines(p) {
+        const paragraphs = this.state.paragraphs, index = paragraphs.indexOf(p);
+        let title = index - 1;
+        while (title >= 0 && paragraphs[title].kind === 'blank') title--;
+        const lines = [];
+        paragraphs.forEach((heading, i) => {
+            if (heading.kind !== 'heading' || i === title) return;
+            const level = heading.block.level, text = shownLine(heading).trim();
+            if (level < p.toc.from || level > p.toc.to || !text) return;
+            lines.push({ text, depth: level - p.toc.from, target: '#' + headingSlug(text) });
+        });
+        return lines;
+    }
+
+    // What the tables of contents list depends on: the headings, their levels and texts (null where there is none).
+    _headingsKey() {
+        const paragraphs = this.state.paragraphs;
+        if (!paragraphs.some((p) => p.toc)) return null;
+        const said = (p, i) => (p.kind === 'heading' ? [i, p.block.level, shownLine(p)] : p.toc ? i : 0);
+        return JSON.stringify(paragraphs.map(said));
+    }
+
+    // The tables of contents drawn again where the headings changed ("The list follows your edits": an edit of a
+    // heading leaves the paragraph of `[TOC]` as it was, which the view keeps).
+    _refreshTocs() {
+        const key = this._headingsKey();
+        if (key === this._tocKey) return;
+        this._tocKey = key;
+        this.state.paragraphs.forEach((p, i) => {
+            if (p.toc) this.view.replaceParagraphs(i, 1, [this._viewParagraph(p)], { scrollCaretIntoView: false });
+        });
     }
 
     _select(anchor, caret) {
@@ -530,6 +577,11 @@ export class MarkdownController extends EventTarget {
     _viewParagraph(p, caret = null) {
         const { runs, listMarker, markerTextLength } = viewRunsOf(p, caret, this.state.doc, this.options);
         const paragraph = { runs, styleId: p.styleId, listMarker, markerTextLength };
+        // (a table of contents: its list drawn before its text, which is hidden until the caret is on it)
+        if (p.toc && runs.length) {
+            runs[0] = { ...runs[0], before: { text: '', toc: this._tocLines(p), bold: false, italic: false, hidden: false,
+                styleId: null, link: null, image: null } };
+        }
         if (p.foldsNext) {
             Object.assign(paragraph, { foldsNext: p.foldsNext, startsCollapsed: !!p.startsCollapsed });
             if (p.foldMark) paragraph.foldMark = p.foldMark;

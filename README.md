@@ -130,6 +130,7 @@ What a page reads and calls:
 | `insertFootnote()` | A reference to a new footnote at the caret, its note at the end of the document, the caret there. |
 | `makeCallout(kind)`, `calloutKind` | The selection made a callout of a kind (`'note'`, `'tip'`...), or the callout's kind changed; the kind of the one the caret is in. |
 | `insertTable()` | Also `insertRule()`, `insertCodeBlock()`, `insertLink(url)`, |
+| `insertToc()` | A table of contents, `[TOC]`, after the paragraph: shown as the list of the headings, each a link. |
 | | `insertImage(url, alt)`. |
 | `execute(name)` | Any toolbar command by name (`'h2'`, `'bullet'`, `'link'`...). `MarkdownEditor.isCommand(name)` says whether a name is one. |
 | `toolbarItems` | The toolbar's items: set it to change which buttons show, and their order. |

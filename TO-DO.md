@@ -73,12 +73,6 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Table of Contents (`[TOC]`)
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Insert > Table of Contents puts `[TOC]` on a line of its own (typing it does the same), shown as the list of the document's headings, each a link to its heading, which cannot be typed in (MaxMark's manual, "Table of contents"; `MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas` and `MarkPad.Main.pas`). It is one of the blocks of MaxMark's `/` list, which the web's lacks; the web has no table of contents at all.
-
 ## Front Matter Hidden, Made and Edited
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

@@ -1684,6 +1684,7 @@ const MENUS = [
         item('_Image...', () => ed().promptImage(), { enabled: canFormat }),
         item('_Checkbox', () => ed().setBlockType('task'), { enabled: hasMarks('task') }),
         item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat }),
+        item('Table of C_ontents', () => ed().insertToc(), { enabled: canFormat }),
         item('_Table...', insertTable, { enabled: hasMarks('table') }),
         '-',
         item('_Date and Time', insertDateTime, { key: 'Alt+Shift+D', enabled: canEdit }), // (Word's key, as MaxPad's)

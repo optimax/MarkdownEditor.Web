@@ -97,6 +97,9 @@ const CSS = `
 .vtv-caret { position: absolute; width: 2px; margin-left: -1px; }
 .vtv-caret.vtv-blink { animation: vtv-blink 1.06s steps(1) infinite; }
 .vtv-caret.vtv-overwrite { margin-left: 0; opacity: .45; }
+.vtv-toc { display: block; user-select: none; }
+.vtv-toc-line { display: block; text-decoration: none; color: var(--mde-accent, inherit); }
+.vtv-toc-empty { opacity: .6; }
 @keyframes vtv-blink { 50% { visibility: hidden; } }
 .vtv-composition { position: absolute; white-space: pre; text-decoration: underline; background: inherit; }
 .vtv-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1737,7 +1740,9 @@ export class VirtualTextView extends EventTarget {
     _fillBox(box, paragraph, style) {
         const length = paragraphLength(paragraph);
         const hasImage = paragraph.runs.some((run) => run.image);
-        const collapsed = length > 0 && !hasImage && paragraph.runs.every((run) => run.hidden || run.text.length === 0);
+        // (a host's table of contents, drawn before hidden text, is no collapsed paragraph: `_tocElement`)
+        const collapsed = length > 0 && !hasImage && !paragraph.runs.some((run) => run.before?.toc) &&
+            paragraph.runs.every((run) => run.hidden || run.text.length === 0);
         if (collapsed) box.classList.add('vtv-collapsed');
         if (style.hidden) box.classList.add('vtv-collapsed');
         box._runs = [];
@@ -1759,7 +1764,7 @@ export class VirtualTextView extends EventTarget {
         box._hangs = null;
         let at = 0, lineStart = true;
         for (const run of paragraph.runs) {
-            if (run.before?.text) box.append(this._beforeElement(run.before));
+            if (run.before?.text || run.before?.toc) box.append(this._beforeElement(run.before));
             const { css, className } = this._runLook(run);
             const pieces = run.hidden || !run.text.includes(SOFT_BREAK) ? [run.text] : run.text.split(BREAKS);
             // (a run that hangs, at the start of a line: the paragraph's, or one after a break in it -- not in a cell)
@@ -1857,6 +1862,7 @@ export class VirtualTextView extends EventTarget {
     // note's name and its heading: MaxPad's, its 13c3af3), in its own look: `{ text, bold, italic, styleId, link }`. The
     // caret never goes into it; a click on it is a click beside it.
     _beforeElement(before) {
+        if (before.toc) return this._tocElement(before.toc);
         const { css, className } = this._runLook(before);
         const span = el('span', 'vtv-before' + (className ? ' ' + className : ''));
         if (before.link) {
@@ -1867,6 +1873,27 @@ export class VirtualTextView extends EventTarget {
         span.textContent = before.text;
         span._run = before; // (its link, for the pointer resting on it)
         return span;
+    }
+
+    // A table of contents' list, drawn before its paragraph's text (a host's: `before.toc`, `[{ text, depth, target }]`):
+    // a line for each, set in by its depth, a link to its target that Ctrl+click follows, as a link's (MaxPad's).
+    _tocElement(lines) {
+        const list = el('span', 'vtv-toc');
+        for (const { text, depth, target } of lines) {
+            const line = el('span', 'vtv-before vtv-link vtv-toc-line');
+            line.style.paddingLeft = `${depth * 1.5}em`;
+            line.textContent = text;
+            line.title = target;
+            // (as an Obsidian link of the document to its heading, which the editor follows: `[[#Heading]]`'s)
+            line._run = { link: { target, title: null, wiki: { note: '', headings: [text], block: null }, headings: [text] } };
+            list.append(line);
+        }
+        if (!lines.length) {
+            const empty = el('span', 'vtv-toc-line vtv-toc-empty');
+            empty.textContent = 'Table of contents: no headings';
+            list.append(empty);
+        }
+        return list;
     }
 
     // A host's note drawn after a run, its number raised (a footnote's reference: MaxPad's, its d18836f), saying its

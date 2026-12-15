@@ -805,6 +805,23 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('a table of contents: "[TOC]" drawn as the list of the headings, which follows their edits, each a link to its ' +
+    'heading (MaxPad\'s)', async () => {
+    const editor = makeEditor('# Title\n\n## Contents\n\n[TOC 2]\n\n## First\n\n### Detail\n\n## Second\n\nend');
+    const lines = () => [...editor.view.content.querySelectorAll('.vtv-toc-line')].map((line) => line.textContent);
+    equal(lines(), ['First', 'Detail', 'Second'], 'Heading 1 left out by "2", and its own title above it');
+    checkView(editor);
+    const at = editor.value.indexOf('First') + 5;
+    editor.controller.replace(at, at, 'ly');
+    equal(lines(), ['Firstly', 'Detail', 'Second'], 'it follows an edit of a heading');
+    const plain = makeEditor('> [TOC]\n\nx [TOC]');
+    equal(plain.view.content.querySelectorAll('.vtv-toc').length, 0, 'in a quote, or with text, it is text');
+    const inserted = makeEditor('# Title\n\n## A\n\ntext');
+    inserted.select(inserted.value.length);
+    inserted.insertToc();
+    ok(inserted.value.includes('\n[TOC 2]'), 'Insert > Table of Contents: [TOC 2] under a title');
+});
+
 test('links by typing "[[": this document\'s headings after "#", a page\'s documents, "|" for the text, the closing ' +
     '"]]" (MaxPad\'s LinkSuggestions)', async () => {
     let editor = makeEditor('# Plan\n\n## Next steps\n\n');

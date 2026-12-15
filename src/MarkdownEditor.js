@@ -147,6 +147,7 @@ const SLASH_COMMANDS = [
     { label: 'Quote', also: 'blockquote', detail: 'Ctrl+Shift+Q', run: (editor) => editor.setBlockType('quote') },
     { label: 'Code Block', also: 'fences', detail: 'Ctrl+Shift+C', run: (editor) => editor.setBlockType('code') },
     { label: 'Horizontal Line', also: 'rule divider', detail: 'Ctrl+Shift+L', run: (editor) => editor.insertRule() },
+    { label: 'Table of Contents', also: 'toc contents', run: (editor) => editor.insertToc() },
     { label: 'Table', marks: 'table', run: (editor) => editor.insertTable() },
     { label: 'Picture', also: 'image', run: (editor) => editor.promptImage(), later: true },
     { label: 'Bold', also: 'strong', detail: 'Ctrl+B', run: (editor) => editor.toggleInline('strong') },
@@ -1346,6 +1347,11 @@ export class MarkdownEditor extends EventTarget {
      */
     insertFootnote() {
         if (this._canFormat && this.hasMarks('footnote')) this.controller.insertFootnote();
+    }
+
+    /** Insert > Table of Contents (MaxPad's): `[TOC]` after the block at the caret, shown as the list of the headings. */
+    insertToc() {
+        if (this._canFormat) this.controller.insertToc();
     }
 
     insertRule() {
