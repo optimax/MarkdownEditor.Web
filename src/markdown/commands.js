@@ -435,8 +435,11 @@ const backslashesBefore = (source, at) => {
 
 // ---- Enter ---------------------------------------------------------------------------------------------------------
 
-/** Enter: the paragraph or line operation for the block the caret is in. */
-export function enter(state, selection) {
+/**
+ * Enter: the paragraph or line operation for the block the caret is in. `foldedEnd`, for a caret in a list item that is
+ * folded in the view (which only the view knows), is where what is folded under it ends in the source.
+ */
+export function enter(state, selection, foldedEnd = null) {
     const [a, b] = ordered(selection);
     if (a !== b) {
         const deleted = deleteSelection(state, selection);
@@ -468,7 +471,7 @@ export function enter(state, selection) {
         default:
             break;
     }
-    if (p.itemLine) return enterInItem(state, p, c);
+    if (p.itemLine) return enterInItem(state, p, c, foldedEnd);
     if (p.kind === 'heading' && p.isEmpty) return endOfBlock(state, p);
     // (at the end of the text -- nothing after the caret but syntax or white space: a closing delimiter, what a heading
     // writes after its text, its closing #s, its underline -- or at its start, nothing but syntax before the caret: an
@@ -625,22 +628,25 @@ function emptyParagraphAt(state, line, bp) {
 
 // Enter in a list item: a new item after the caret (a number one more, a task unchecked), or after the item's text when
 // nothing but syntax is after the caret; in front of the text, a new empty item before the item (MaxPad's
-// `EnterInListItem`); in an empty item it leaves the list, an empty paragraph where the item was.
-function enterInItem(state, p, c) {
+// `EnterInListItem`); in an empty item it leaves the list, an empty paragraph where the item was. In an item folded in
+// the view (`foldedEnd`: where what is folded under it ends) the new item goes after what is folded (`newItemAfterFolded`).
+function enterInItem(state, p, c, foldedEnd = null) {
     const item = p.itemLine;
     const line = p.firstLine;
     const mark = state.marks(line).find((each) => each.kind === 'item' && each.block === item);
     if (!mark) return split(state, p, c);
-    if (p.emptyItem || !/\S/.test(state.source.slice(p.contentStart, p.end))) {
-        return emptyParagraphAt(state, line, state.blankPrefix(line, mark.start));
-    }
-    if (c <= p.contentStart) {
+    // (an item folded away under an empty first line is no empty item: what is under it is the item's)
+    const folded = foldedEnd !== null && foldedEnd > p.end;
+    const hasText = !p.emptyItem && /\S/.test(state.source.slice(p.contentStart, p.end));
+    if (!hasText && !folded) return emptyParagraphAt(state, line, state.blankPrefix(line, mark.start));
+    if (c <= p.contentStart && hasText) {
         // (before the item's text -- Home puts the caret before its marker -- a new item goes before it, with the same
         // marker and what the line starts with, a task's box unchecked; the caret stays with the text, and a checked
         // task keeps its check. It made "- - item", an item in an item, and gave a task's check to the empty item.)
         const lineStart = state.lineStart(line);
         const ahead = state.source.slice(lineStart, mark.end) + (p.task ? '[ ] ' : '') + '\n';
-        return result(state.replaced(lineStart, lineStart, ahead), c + ahead.length);
+        const made = result(state.replaced(lineStart, lineStart, ahead), c + ahead.length);
+        return folded ? { ...made, fold: [p.start, p.start + ahead.length] } : made;
     }
     if (onlySyntaxAfter(p, c, p.end, true)) c = p.end;
     const outer = state.continuationPrefix(line, mark.start);
@@ -652,7 +658,24 @@ function enterInItem(state, p, c) {
     if (p.task) marker += '[ ] ';
     const { start, end } = breakRange(state, p, c);
     const insert = '\n' + outer + marker;
+    if (folded) return newItemAfterFolded(state, p, start, end, insert, foldedEnd);
     return result(state.replaced(start, end, insert), start + insert.length);
+}
+
+/**
+ * Enter in the first line of a list item that is folded in the view (MaxPad's `NewItemAfterFolded`, its user's "Lists
+ * Folded", as Obsidian's): the new item goes after what is folded, where it is seen just under the item, and the text
+ * after the caret ([end, p.end)) goes with it; the item keeps the rest of its line ([.., start)), and what is under it.
+ * The result says which item to keep folded (`fold`: where it starts in the source before the edit and after it), for
+ * the controller, which folds it again after the edit and after Undo and Redo. (The new item took over what was folded,
+ * which then was its own.)
+ */
+function newItemAfterFolded(state, p, start, end, insert, foldedEnd) {
+    const source = state.source;
+    const partEnd = state.lineEnd(state.lineAt(foldedEnd));
+    const tail = source.slice(end, p.end);
+    const after = source.slice(0, start) + source.slice(p.end, partEnd) + insert + tail + source.slice(partEnd);
+    return { ...result(after, start + (partEnd - p.end) + insert.length), fold: [p.start, p.start] };
 }
 
 /**
@@ -749,8 +772,11 @@ export function softBreak(state, selection) {
 
 // ---- Backspace and Delete -------------------------------------------------------------------------------------------
 
-/** Backspace (Ctrl+Backspace with `word`). */
-export function backspace(state, selection, word = false) {
+/**
+ * Backspace (Ctrl+Backspace with `word`). `isFolded(index)`, which only the view can say, is whether paragraph `index`
+ * is folded away (in the part of a collapsed heading, callout or list item).
+ */
+export function backspace(state, selection, word = false, isFolded = null) {
     const [a, b] = ordered(selection);
     if (a !== b) return deleteSelection(state, selection);
     const c = a;
@@ -778,7 +804,7 @@ export function backspace(state, selection, word = false) {
         return takeOut(state, p, from, c);
     }
     if (p.kind === 'cell') return null;
-    if (p.kind === 'blank') return removeBlank(state, index, c);
+    if (p.kind === 'blank') return removeBlank(state, index, c, isFolded);
     if (p.kind === 'code') {
         const previous = state.paragraphs[index - 1];
         if (previous?.kind === 'code' && previous.block === p.block) {
@@ -827,11 +853,14 @@ function takeOutLine(state, p, bp) {
     return result(state.replaced(start, state.lineEnd(line), bp), start + bp.length);
 }
 
-// Backspace on an empty paragraph: the paragraph goes, the caret to the end of the one before.
-function removeBlank(state, index, c) {
+// Backspace on an empty paragraph: the paragraph goes, the caret to the end of the one before that is seen, not into a
+// part folded away there, which it would open (MaxPad's `SeenBefore`, its user's "Lists Folded").
+function removeBlank(state, index, c, isFolded = null) {
     const p = state.paragraphs[index];
     if (index === 0) return null;
-    const previous = state.paragraphs[index - 1];
+    let seen = index - 1;
+    while (isFolded && seen > 0 && isFolded(seen)) seen--;
+    const previous = state.paragraphs[seen];
     const start = state.lineStart(p.firstLine) - 1;
     const source = state.replaced(start, state.lineEnd(p.firstLine), '');
     return result(source, Math.min(previous.end, start));

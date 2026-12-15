@@ -742,6 +742,68 @@ test('Tab on a numbered item nests it, numbered 1', async () => {
     equal(editor.value, '1. a\n2. b', 'and Shift+Tab takes it out again');
 });
 
+// A document written with ¦ for the caret, as the command tests write theirs, in an editor, the caret there.
+function editorAt(marked) {
+    const at = marked.indexOf('¦');
+    const editor = makeEditor(marked.replace('¦', ''));
+    editor.select(at);
+    return editor;
+}
+
+const markedValue = (editor) => {
+    const { caret } = editor.selection;
+    return editor.value.slice(0, caret) + '¦' + editor.value.slice(caret);
+};
+
+test('Enter on a folded list item: the new item after what is folded, the item still folded, Undo and Redo too ' +
+    '(MaxPad\'s NewItemAfterFolded, its ListFoldTests)', async () => {
+    const cases = [
+        ['- a¦\n  - b\n  - c\n- d', '- a\n  - b\n  - c\n- ¦\n- d'],
+        ['1. a¦\n   1. b\n2. d', '1. a\n   1. b\n2. ¦\n2. d'],
+        ['- a¦\n\n  more\n- d', '- a\n\n  more\n- ¦\n- d'],
+        ['- [ ] a¦\n  - b', '- [ ] a\n  - b\n- [ ] ¦'],
+        ['> - a¦\n>   - b', '> - a\n>   - b\n> - ¦'],
+        // (in the middle of the item's line: the rest of it is the new item's)
+        ['- a¦bc\n  - b\n- d', '- a\n  - b\n- ¦bc\n- d'],
+    ];
+    for (const [before, after] of cases) {
+        const editor = editorAt(before);
+        editor.view.setCollapsed(0, true);
+        await press(editor, 'Enter');
+        equal(markedValue(editor), after, JSON.stringify(before));
+        equal(editor.view.isCollapsed(0), true, `${JSON.stringify(before)}: still folded`);
+        checkView(editor);
+        editor.undo();
+        equal(markedValue(editor), before, `${JSON.stringify(before)}: undone`);
+        equal(editor.view.isCollapsed(0), true, `${JSON.stringify(before)}: undone, still folded`);
+        editor.redo();
+        equal(markedValue(editor), after, `${JSON.stringify(before)}: redone`);
+        equal(editor.view.isCollapsed(0), true, `${JSON.stringify(before)}: redone, still folded`);
+    }
+    // (before the item's text: an empty item before it, the item still folded)
+    let editor = editorAt('- ¦a\n  - b\n- d');
+    editor.view.setCollapsed(0, true);
+    await press(editor, 'Enter');
+    equal(markedValue(editor), '- \n- ¦a\n  - b\n- d');
+    equal([editor.view.isCollapsed(1), editor.view.isFolded(2)], [true, true], 'the item is still folded');
+    // (an item folded under an empty first line is no empty item: the next one, after what is folded)
+    editor = editorAt('- x\n- ¦\n  - b');
+    editor.view.setCollapsed(1, true);
+    await press(editor, 'Enter');
+    equal(markedValue(editor), '- x\n- \n  - b\n- ¦');
+    equal(editor.view.isCollapsed(1), true);
+    // (an open item: as before, the new item before what was under it)
+    editor = editorAt('- a¦\n  - b\n- d');
+    await press(editor, 'Enter');
+    equal(markedValue(editor), '- a\n- ¦\n  - b\n- d');
+    // (Backspace on an empty paragraph after a folded item: to the end of the item's line, which is what is seen)
+    editor = editorAt('- a\n  - b\n\n¦');
+    editor.view.setCollapsed(0, true);
+    await press(editor, 'Backspace');
+    equal(markedValue(editor), '- a¦\n  - b\n');
+    equal(editor.view.isCollapsed(0), true);
+});
+
 test('Enter in the last cell of a table leaves it, one step of Undo (MaxPad\'s EnterInCell)', async () => {
     const editor = makeEditor('| a | b |\n|---|---|\n| c | d |');
     editor.select(27);

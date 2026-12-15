@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Enter on a Folded List Item Takes Its Children
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-Enter at the end of a folded item `- a` (with `  - b` folded under it) gives `- a`, `- ¦` and `  - b`: the new item takes over the folded children, which now belong to it. MaxMark puts the new item after the folded part (`NewItemAfterFolded`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; ListFoldTests; MarkPad's `NewItemAfterFolded`). Reproduced with real keys. `src/markdown/commands.js` knows nothing of folding, and Backspace does not step over what is folded either (MaxMark's `SeenBefore`).
-
 ## A Fence Typed Above a Block of Code
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

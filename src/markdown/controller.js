@@ -196,6 +196,7 @@ export class MarkdownController extends EventTarget {
         const before = source.slice(0, step.start) + step.removed + source.slice(step.start + step.inserted.length);
         this._setSource(before, step.before.caret, step.before.anchor,
             { start: step.start, removed: step.inserted.length, inserted: step.removed.length });
+        if (step.fold) this._keepFolded(step.fold[0]);
     }
 
     redo() {
@@ -208,6 +209,27 @@ export class MarkdownController extends EventTarget {
         const after = source.slice(0, step.start) + step.inserted + source.slice(step.start + step.removed.length);
         this._setSource(after, step.after.caret, step.after.anchor,
             { start: step.start, removed: step.removed.length, inserted: step.inserted.length });
+        if (step.fold) this._keepFolded(step.fold[1]);
+    }
+
+    // A list item that an edit left in place, folded in the view, kept folded (`fold` of a command's result, kept with
+    // its step for Undo and Redo: `commands.enter` on a folded item, MaxPad's `NewItemAfterFolded`). The view keeps a
+    // fold across a replacement only where the item's text is as it was, and Enter in its line takes some of it away.
+    _keepFolded(offset) {
+        const index = this.state.paragraphIndexAt(offset);
+        if (this.state.paragraphs[index]?.foldsNext > 0 && !this.view.isCollapsed(index)) {
+            this.view.setCollapsed(index, true);
+        }
+    }
+
+    // Where what is folded under the caret's list item ends in the source, when the item is folded in the view; null
+    // otherwise (for `commands.enter`).
+    _foldedEnd(selection) {
+        if (selection.anchor !== selection.caret) return null;
+        const index = this.state.paragraphIndexAt(selection.caret);
+        const p = this.state.paragraphs[index];
+        if (!p?.itemLine || !(p.foldsNext > 0) || !this.view.isCollapsed(index)) return null;
+        return this.state.paragraphs[index + p.foldsNext]?.end ?? null;
     }
 
     // ---- Commands a page calls -------------------------------------------------------------------------------------
@@ -357,9 +379,11 @@ export class MarkdownController extends EventTarget {
         const change = difference(before, result.source, hint);
         this.history.record({
             ...change, kind, before: { caret: this.selection.caret, anchor: this.selection.anchor }, after: { caret, anchor },
+            ...(result.fold ? { fold: result.fold } : {}),
         });
         this._setSource(result.source, caret, anchor,
             { start: change.start, removed: change.removed.length, inserted: change.inserted.length });
+        if (result.fold) this._keepFolded(result.fold[1]);
     }
 
     // The source changed (`change`: where, and how many characters went and came; read again only where it can have
@@ -664,7 +688,7 @@ export class MarkdownController extends EventTarget {
             }
             case 'enter':
                 this.history.seal();
-                this.apply(commands.enter(state, selection), 'enter');
+                this.apply(commands.enter(state, selection, this._foldedEnd(selection)), 'enter');
                 return this.history.seal();
             case 'softBreak': {
                 let waiting = commands.waitingBreak(state, selection);
@@ -686,10 +710,11 @@ export class MarkdownController extends EventTarget {
             }
             case 'backspace':
                 if (missing) return undefined; // (nothing in it to take: not the end of the cell before it)
-                return this.apply(commands.backspace(state, selection), collapsed ? 'backspace' : 'delete-selection');
+                return this.apply(commands.backspace(state, selection, false, (i) => this.view.isFolded(i)),
+                    collapsed ? 'backspace' : 'delete-selection');
             case 'deleteWordBack':
                 if (missing) return undefined;
-                return this.apply(commands.backspace(state, selection, true), 'backspace');
+                return this.apply(commands.backspace(state, selection, true, (i) => this.view.isFolded(i)), 'backspace');
             case 'delete':
                 return this.apply(commands.deleteForward(state, selection), collapsed ? 'delete' : 'delete-selection');
             case 'deleteWordForward':

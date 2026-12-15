@@ -944,6 +944,8 @@ paragraph after the list.
 
 **A list item folds**, as a heading's part does: an item with something under it (items of its own, more paragraphs) has a chevron after its first line while the pointer is over that line, or while it is folded; a click on it folds the rest of the item away or shows it again, without changing the file. With the outline marks on (chapter 24), it has the triangle in the gutter too, and Collapse All and Expand All fold and open the items with the headings. A document opens with its lists open. MaxMark and MarkPad do the same, as Obsidian does.
 
+**Enter on a folded item** makes the new item after what is folded, where you see it just under the item, and the item stays folded; Enter in the middle of its line takes the rest of the line to the new item. Undo and Redo leave the item folded too. Backspace on an empty paragraph right after a folded item takes the caret to the end of the item's line, not into what is folded. MaxMark and MarkPad do the same, as Obsidian does.
+
 **Tab at the start of an item's text** moves the item into the item above it, one level
 deeper, with all its lines. **Shift+Tab** there moves it back out.
 
