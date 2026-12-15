@@ -18,6 +18,7 @@ import { textStartOf, wikiParagraph } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
 import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
 import { symbolOf } from './markdown/symbols.js';
+import { DEFAULT_CORRECTIONS, correctionsOf, correctionOf } from './markdown/autoCorrect.js';
 
 const CSS = `
 .mde { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 200px;
@@ -258,6 +259,7 @@ export class MarkdownEditor extends EventTarget {
             // (where a copy's HTML reads relative pictures and links from: the pictures' own base, made whole)
             copyBase: () => (this._imageBase ? new URL(this._imageBase, location.href).href : null),
         });
+        this._applyAutoCorrect();
         this.raw = new RawMode(this.view, this.controller, new RawStyleProvider(this.styles));
         // (screen reader mode, 'auto': on while the main pointer is a fine one, a mouse's, and so as that changes)
         this._finePointer = typeof matchMedia === 'function' ? matchMedia('(pointer: fine)') : null;
@@ -811,6 +813,40 @@ export class MarkdownEditor extends EventTarget {
 
     set symbolReplacements(on) {
         this.options.symbolReplacements = !!on;
+    }
+
+    /**
+     * Auto-correct (MaxPad's and MarkPad's): common typing errors put right as they are typed, "teh" made "the" as soon
+     * as a space, punctuation, Enter or Tab follows it, in the writer's capitals ("Teh" is "The"); not in code, a code
+     * span or the raw view. With the character, one step: Ctrl+Z right after takes the correction back with it. On by
+     * default; false turns it off.
+     */
+    get autoCorrect() {
+        return this.options.autoCorrect !== false;
+    }
+
+    set autoCorrect(on) {
+        this.options.autoCorrect = !!on;
+        this._applyAutoCorrect();
+    }
+
+    /**
+     * Auto-correct's list: `[typo, correction]` pairs, a typo one word matched whatever its capitals (MaxPad's 28 to begin
+     * with, `DEFAULT_CORRECTIONS`). A page may set its own.
+     */
+    get autoCorrections() {
+        return (this.options.autoCorrections ?? DEFAULT_CORRECTIONS).map(([typo, correction]) => [typo, correction]);
+    }
+
+    set autoCorrections(pairs) {
+        this.options.autoCorrections = [...(pairs ?? [])].map(([typo, correction]) => [typo, correction]);
+        this._applyAutoCorrect();
+    }
+
+    // The controller given what corrects a word: the list's, while Auto-correct is on.
+    _applyAutoCorrect() {
+        const corrections = correctionsOf(this.options.autoCorrections ?? DEFAULT_CORRECTIONS);
+        this.controller.autoCorrect = this.autoCorrect ? (word) => correctionOf(corrections, word) : null;
     }
 
     // A space just typed: the sequence before it made its symbol, where one may be.

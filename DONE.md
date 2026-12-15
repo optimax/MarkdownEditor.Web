@@ -1907,3 +1907,14 @@ Done (Claude, 2026-12-15), as MaxMark's and MarkPad's overwrite mode (the WPF co
 
 - Undo takes back a character typed over at a time (each is a step that removes a character, which the history does not join to the next).
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 221 passed. Tried in Chrome (the browser pane) with real keys: Insert, "THAT" typed over "this", Insert again; the block caret over a character and at the paragraph's end. Not tried in Firefox, Safari or on a phone, nor with an input method, nor WebMark's status bar by hand.
+
+## [DONE] Auto-correct of Typos
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark corrects 28 common typos as you type ("teh" to "the"), in the writer's capitals, when a space, punctuation, Enter or Tab follows, with a list in Options that the user can change (MarkdownTools' `OptimaxTools.Documents/AutoCorrections.cs`; `MaxMark/Services/DocumentPage.cs`; MarkPad's `MarkPad.AutoCorrections.pas` and `MarkPad.Pages.pas`). The web has the symbols as you type (`src/markdown/symbols.js`), the same list as theirs, but no Auto-correct: an option of the editor's, with MaxMark's default, and WebMark's Options to change the list.
+
+Done (Claude, 2026-12-15), as MaxMark's `AutoCorrections` and the WPF control's `AutoCorrect` (`src/markdown/autoCorrect.js`, MaxMark's 28 corrections and its rules of capitals; `_autoCorrection` in `src/markdown/controller.js`): a typo is put right as a character that ends a word is typed after it (white space, punctuation but an apostrophe), in the writer's capitals, in the text of a paragraph, a heading or a cell and not in code or a code span; with the character, one step, which Ctrl+Z takes back whole, as MaxMark's manual says. Enter, Shift+Enter and Tab put it right first, a step of its own. The editor's options and properties `autoCorrect` (on by default, as MaxMark's) and `autoCorrections` (the list, a page's own), additions to its API. Guessed: WebMark has no Options dialog where MaxMark changes the list, and uses the default; a page can set its own. Recorded in `README.md`, `documents/how-the-editor-works.md`, sections 2 and 11, and in the user manual, chapters 10.4 and 27.
+
+- Text put in at once (a paste, or the browser pane's type action, which sends a whole string as one input) is not corrected: only a character typed.
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 222 passed. Tried in Chrome (the browser pane) with real keys pressed one at a time: "teh" and Space gave "the ". Not tried in Firefox, Safari or on a phone, nor with an input method.

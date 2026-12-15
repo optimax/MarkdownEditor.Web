@@ -73,12 +73,6 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Auto-correct of Typos
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark corrects 28 common typos as you type ("teh" to "the"), in the writer's capitals, when a space, punctuation, Enter or Tab follows, with a list in Options that the user can change (MarkdownTools' `OptimaxTools.Documents/AutoCorrections.cs`; `MaxMark/Services/DocumentPage.cs`; MarkPad's `MarkPad.AutoCorrections.pas` and `MarkPad.Pages.pas`). The web has the symbols as you type (`src/markdown/symbols.js`), the same list as theirs, but no Auto-correct: an option of the editor's, with MaxMark's default, and WebMark's Options to change the list.
-
 ## Dates by Typing `@`
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

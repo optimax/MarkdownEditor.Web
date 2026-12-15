@@ -657,6 +657,8 @@ The smileys with a nose too (`:-)`). After a word, the end of it is replaced: `W
 Ctrl+Z right after puts back what you typed. A page can turn it off
 (`symbolReplacements: false`, chapter 27).
 
+**Auto-correct** puts common typing errors right as you type: "teh" becomes "the" as soon as a space, punctuation, Enter or Tab follows it, in your capitals ("Teh" becomes "The", "TEH" "THE"). Code is left as it is, and so is the raw Markdown. Ctrl+Z right after it takes the correction back, with the space or the punctuation that made it. The list is MaxMark's and MarkPad's: teh, hte, adn, taht, thier, wich, becuase, untill, recieve, beleive, seperate, occured, definately, accomodate, acheive, goverment, enviroment, neccessary, occassion, tommorow, truely, wierd, alot, dont, doesnt, didnt, isnt and wasnt. A page can turn it off (`autoCorrect: false`) or give its own list (`autoCorrections`, chapter 27).
+
 ### 10.5 An emoji by its name
 
 Type `:` at the start of a line, or after a space, and two letters or more of an emoji's name: a list opens of the emoji whose names have a word starting so (`:spar` lists 💖 sparkling heart, 🎇 sparkler, ✨ sparkles and ❇️ sparkle; `:thumbs_up`, an underscore for a space, 👍 and its skin tones), the ones you have taken most on the page first, then the one of that very name, then those whose names start so. Choose with Up and Down, and press Enter or Tab, or click a line: the emoji itself takes the place of what you typed, so the document has the character, which every program shows; Ctrl+Z puts back what you typed. Escape, typing on past what matches, or moving the caret away leaves what you typed as it is; after a letter or a digit (`10:30`, `http://`) no list opens. It works in the formatted view and the raw one, not in code.
@@ -1668,6 +1670,8 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `toolbar` | `true` | `true` for the whole toolbar, `false` for none, or a list of items and your own buttons (chapter 31). |
 | `slashCommands` | `true` | A list of commands when `/` is typed at the start of a line or after a space (chapter 8.1). Also a property. |
 | `symbolReplacements` | `true` | `->` made → and the other symbols as a space is typed after them (chapter 10.4). Also a property. |
+| `autoCorrect` | `true` | Common typing errors put right as they are typed (chapter 10.4). Also a property. |
+| `autoCorrections` | MaxMark's 28 | Auto-correct's list: `[typo, correction]` pairs, a typo one word, matched whatever its capitals. Also a property. |
 | `emojiSuggestions` | `true` | A list of emoji when `:` and two letters of a name are typed at the start of a line or after a space (chapter 10.5). Also a property. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |

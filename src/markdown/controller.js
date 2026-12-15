@@ -19,6 +19,7 @@ import { viewRunsOf, gapsOf } from './projection.js';
 import { EditHistory, difference } from './history.js';
 import * as commands from './commands.js';
 import { toggleInline, isInline, delimitersOf, takeOffInline } from './formatting.js';
+import { endsAWord, isWordCharacter } from './autoCorrect.js';
 
 // The formats Clear Formatting takes off: how text looks, not what it is (code and links stay; MaxPad's ClearedFormats).
 const CLEARED_FORMATS = ['strong', 'em', 'underline', 'highlight', 'strike', 'sub', 'sup'];
@@ -60,6 +61,8 @@ export class MarkdownController extends EventTarget {
         this._nested = null;
         this._fenceTypedAt = -1; // (the version in which typing made the opening fence the caret is on: `_noteTypedFence`)
         this._pending = null; // (formats waiting for the text typed next on a line of no text: `_togglePending`)
+        // (Auto-correct: what a word typed becomes, or null -- the editor's, from its list; null, none: `_autoCorrection`)
+        this.autoCorrect = null;
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
         // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
         this.copyMarkdown = this.options.copyMarkdown === true;
@@ -729,6 +732,22 @@ export class MarkdownController extends EventTarget {
             this.view.batch(() => this._showSelection(true));
             if (command === 'backspace' || command === 'deleteWordBack') return undefined;
         }
+        // (Auto-correct: the word a character ends put right with it, one step, which Undo takes back whole; before
+        // Enter, Shift+Enter and Tab, a step of its own)
+        if (command === 'insertText') {
+            const corrected = this._autoCorrection(text);
+            if (corrected) {
+                this.history.seal();
+                this.apply(corrected, 'typing');
+                return this.history.seal();
+            }
+        } else if (command === 'enter' || command === 'softBreak' || command === 'tab') {
+            const corrected = this._autoCorrection('');
+            if (corrected) {
+                this.history.seal();
+                this.apply(corrected, 'autocorrect');
+            }
+        }
         const state = this.state, selection = this.selection;
         const collapsed = selection.anchor === selection.caret;
         const missing = this._missingCell();
@@ -858,6 +877,31 @@ export class MarkdownController extends EventTarget {
     _noteTypedFence(wasAtFence, versionBefore) {
         const atFence = commands.atOpeningFence(this.state, this.selection);
         this._fenceTypedAt = atFence && (!wasAtFence || this._fenceTypedAt === versionBefore) ? this.version : -1;
+    }
+
+    // Auto-correct (MaxPad's, the WPF control's `AutoCorrect`): where `text` -- a character typed, or '' for Enter, Shift+
+    // Enter or Tab -- ends a word just before the caret, in the text of a paragraph, a heading or a cell and not in a code
+    // span, and `autoCorrect` has a correction for it, the edit that writes the correction with `text` after it; null
+    // otherwise. A word is letters and digits with apostrophes inside it; white space and punctuation but an apostrophe
+    // end one (a pipe in a cell is the cell's).
+    _autoCorrection(text) {
+        if (!this.autoCorrect || this._break) return null;
+        if (text && ([...text].length !== 1 || !endsAWord(text) || text === '|')) return null;
+        const { anchor, caret } = this.selection;
+        if (anchor !== caret) return null;
+        const state = this.state, source = state.source, p = state.paragraphAt(caret);
+        if (!p || !['paragraph', 'heading', 'cell'].includes(p.kind)) return null;
+        const from = p.kind === 'cell' ? p.start : p.contentStart;
+        let start = caret;
+        while (start > from && isWordCharacter(source[start - 1])) start--;
+        while (start < caret && (source[start] === "'" || source[start] === '\u2019')) start++; // (a quote's)
+        if (start === caret) return null;
+        const lineStart = state.lineStart(state.lineAt(caret));
+        if ((source.slice(lineStart, start).match(/`/g) ?? []).length % 2 === 1) return null; // (in a code span)
+        const correction = this.autoCorrect(source.slice(start, caret));
+        if (!correction) return null;
+        const end = start + correction.length + text.length;
+        return { source: state.replaced(start, caret, correction + text), caret: end, anchor: end };
     }
 
     // Where Tab put a blank line before an empty item (`_nested`), while nothing else has changed since; null otherwise.

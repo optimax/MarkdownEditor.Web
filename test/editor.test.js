@@ -804,6 +804,35 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('Auto-correct: a typo put right as a space, punctuation, Enter or Tab ends it, in its capitals, one step of ' +
+    'Undo; not in code (MaxPad\'s and MarkPad\'s)', async () => {
+    let editor = editorAt('¦');
+    await type(editor, 'teh ');
+    equal(editor.value, 'the ');
+    editor.undo();
+    equal(editor.value, 'teh', 'Undo takes the correction back with the space');
+    editor = editorAt('¦');
+    await type(editor, 'Teh adn TEH, dont.');
+    equal(editor.value, "The and THE, don't.");
+    editor = editorAt('wich¦');
+    await press(editor, 'Enter');
+    ok(editor.value.startsWith('which\n'), 'Enter ends a word too');
+    editor = editorAt('`teh¦');
+    await type(editor, ' ');
+    equal(editor.value, '`teh ', 'not in a code span');
+    editor = editorAt('```\nteh¦\n```');
+    await type(editor, ' ');
+    equal(editor.value, '```\nteh \n```', 'nor in a block of code');
+    editor = editorAt('¦');
+    editor.autoCorrect = false;
+    await type(editor, 'teh ');
+    equal(editor.value, 'teh ', 'off');
+    editor = editorAt('¦');
+    editor.autoCorrections = [['mkae', 'make']];
+    await type(editor, 'mkae teh ');
+    equal(editor.value, 'make teh ', 'a list of the page\'s own');
+});
+
 test('overwrite mode: Insert switches it, and what is typed takes the place of what follows the caret, in its ' +
     'paragraph (MaxPad\'s and MarkPad\'s)', async () => {
     const editor = makeEditor('abcd\n\nef');
