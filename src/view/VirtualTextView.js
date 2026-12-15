@@ -2773,7 +2773,9 @@ export class VirtualTextView extends EventTarget {
         toPage(this._rectsOfRanges(this._highlights.map((h) => ({ start: h.start, end: h.end }))),
             this.documentStyle.highlightColor, this._highlightPool, 'vtv-highlight');
         const selection = this.selection;
-        toPage(selection ? this._rectsOfRanges([selection], true) : [], this.documentStyle.selectionColor,
+        // (or Vim's block, its part of each line: drawn as a selection is, though nothing is the selection)
+        const block = !selection ? this._vim?.blockRanges() ?? [] : [];
+        toPage(selection ? this._rectsOfRanges([selection], true) : this._rectsOfRanges(block), this.documentStyle.selectionColor,
             this._selectionPool, 'vtv-selection');
         // (the band behind the caret's line, where the document's style has one: the raw Markdown view's)
         const band = this.documentStyle.currentLineColor;

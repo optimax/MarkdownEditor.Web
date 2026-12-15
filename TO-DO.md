@@ -18,10 +18,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "Vim Keys, Part 1: Modes and Motions" to "Vim Keys, Part 5: Search and the Command Line" (Part 3 of the four first defined split in two, its blocks Part 4, 2026-12-15).
 
-## Vim Keys, Part 4: Blocks
-
-From "Vim Keys" (Claude, 2026-12-15). Ctrl+V or Ctrl+Q, a block: the same columns of several lines, drawn by the view; d y c, I and A typed on every line, r ~ u U, o and O for the other corners, $ to the lines' ends (MaxMark's `VirtualTextView.VimBlock.cs`).
-
 ## Vim Keys, Part 5: Search and the Command Line
 
 From "Vim Keys" (Claude, 2026-12-15). / and ? with n N, * and # (WebMark's Find), the ":" line (:w :q :wq :x :wa :qa :e :tabnew :tabn :tabp :noh :help, a number, :q! asking about unsaved changes), :s with Vim's patterns and its flags and ranges (MaxMark's `VimSubstitute.cs`), ZZ ZQ gt gT.

@@ -1035,6 +1035,41 @@ test('Vim keys, part 3: v and V, the motions moving what is selected, o, the ope
     equal(editor.vimMode, 'insert', 'and type');
 });
 
+test('Vim keys, part 4: a block (Ctrl+V, Ctrl+Q), its columns of several lines: d, y, c, I and A typed on every line, ' +
+    'r, ~, U, $ (MaxPad\'s VirtualTextView.VimBlock.cs)', async () => {
+    const stage = document.getElementById('stage');
+    let editor;
+    const clipboard = { text: '', async writeText(text) { this.text = text; }, async readText() { return this.text; } };
+    const source = 'abcd\n\nefgh\n\nijkl';
+    const block = async (keys, after = '') => {
+        stage.replaceChildren();
+        editor = new MarkdownEditor(stage, { markdown: source, toolbar: false, vimKeys: true });
+        editor.view.clipboard = clipboard;
+        editor.focus();
+        editor.select(1);
+        await press(editor, 'q', { ctrlKey: true });
+        editor.view._vim.type(keys);
+        if (after) {
+            editor.view._vim.type(after);
+            await press(editor, 'Escape');
+        }
+        await tick();
+        editor.controller._syncFromView();
+        return editor.value;
+    };
+    await block('jjl');
+    equal([editor.vimStatus, editor.view._vim.blockRanges().length], ['-- VISUAL BLOCK --', 3], 'three lines of it drawn');
+    equal(await block('jjld'), 'ad\n\neh\n\nil', 'd its columns of each line');
+    await block('jjly');
+    equal(clipboard.text, 'bc\nfg\njk', 'y as a block');
+    equal(await block('jjI', 'X'), 'aXbcd\n\neXfgh\n\niXjkl', 'I typed before it on every line');
+    equal(await block('jj$A', '!'), 'abcd!\n\nefgh!\n\nijkl!', '$ A after every line');
+    equal(await block('jlr*'), 'a**d\n\ne**h\n\nijkl', 'r');
+    equal(await block('jjlU'), 'aBCd\n\neFGh\n\niJKl', 'U');
+    equal(await block('jlc', 'Z'), 'aZd\n\neZh\n\nijkl', 'c typed in its place on every line');
+    equal(editor.vimMode, 'normal', 'Normal mode after');
+});
+
 test('Obsidian\'s embedded notes: "![[Notes]]" alone on its line the note\'s text in a box under its name, a heading\'s ' +
     'part, a block; a link where the page gives no such note (MaxPad\'s, its "Obsidian\'s Links and Pictures, Part 3")',
 async () => {

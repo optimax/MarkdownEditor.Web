@@ -2151,3 +2151,13 @@ Done (Claude, 2026-12-15), as MaxMark's (its `VimToNormal`, `VimMoveInVisual`, `
 The task's first form held the block (Ctrl+V) too: the block needs a selection the view does not draw yet, and was made a part of its own, "Vim Keys, Part 4: Blocks", search and the ":" line becoming Part 5 (`documents/how-the-editor-works.md`, section 15, "Vim keys, in parts").
 
 Tests: `test/editor.test.js` (v and its status, w, o, d; viw y; Escape; V d, Vjd; viw p; VjJ; vw c). Every suite passed (238), with `?steps=150` and `?minified`. Tried in WebMark with real keys: V, j, d (two lines on the screen), u. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Vim Keys, Part 4: Blocks
+
+From "Vim Keys" (Claude, 2026-12-15). Ctrl+V or Ctrl+Q, a block: the same columns of several lines, drawn by the view; d y c, I and A typed on every line, r ~ u U, o and O for the other corners, $ to the lines' ends (MaxMark's `VirtualTextView.VimBlock.cs`).
+
+Done (Claude, 2026-12-15), as MaxMark's (its `VirtualTextView.VimBlock.cs`), in `src/view/vim.js`: Ctrl+V, or Ctrl+Q where the page's Ctrl+V pastes, selects a block, the same columns of several lines of the text, which the view draws in the selection's color (`blockRanges`, in its overlay); the motions move its cursor (j and k by the lines, the column kept; $ to the lines' ends); d x y c s (D C to the ends, X Y S whole lines) take its part of each line, yanked as a block; c, I and A type at the column of the first line, and Escape types the same in the others (a line too short for A filled out with spaces); r ~ u U change its characters; o and O go to its other corners.
+
+Differences from MaxMark: a block yanked is pasted as its lines, not as a block; a block's change is one step of Undo for each line (MaxMark groups them). Not tried with real keys in WebMark (only by the tests), nor in Firefox, Safari or on a phone.
+
+Tests: `test/editor.test.js` (the block drawn and its status; d, y, I, $A, r, U, c). Every suite passed (239), with `?steps=150` and `?minified`.
