@@ -1040,12 +1040,29 @@ export function tab(state, selection, back = false, nested = null) {
     if (a === b && a <= p.contentStart) {
         if (p.itemLine) return back ? outdentItem(state, p, nested) : indentItem(state, p);
         if (p.kind === 'heading' && p.block.markerStart !== undefined) return headingLevel(state, p, back ? -1 : 1);
+        if (p.kind === 'heading' && p.block.setext) return setextLevel(state, p, back ? -1 : 1);
     }
     if (back) {
         if (a === b && state.source[a - 1] === '\t') return result(state.replaced(a - 1, a, ''), a - 1);
         return null;
     }
     return insertText(state, selection, '\t');
+}
+
+/**
+ * Tab or Shift+Tab at the start of a setext heading (`Title` over `=====`) of one line of text: an ATX heading one level
+ * deeper or shallower, the underline gone (MaxPad's `ChangeHeadingLevel`); nothing for one of several lines, which the
+ * paragraph types join, nor past Heading 1 or 6. (Tab typed a tab there, and Shift+Tab did nothing.)
+ */
+function setextLevel(state, p, change) {
+    const block = p.block;
+    const level = Math.min(6, Math.max(1, block.level + change));
+    if (level === block.level || block.lines?.length !== 1) return null;
+    const line = block.lines[0].line;
+    const textStart = Math.max(p.contentStart, state.marksEnd(line));
+    const hashes = '#'.repeat(level) + ' ';
+    const text = state.source.slice(textStart, state.lineEnd(line));
+    return result(state.replaced(textStart, state.lineEnd(p.lastLine), hashes + text), textStart + hashes.length);
 }
 
 function headingLevel(state, p, change) {

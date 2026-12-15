@@ -1815,3 +1815,13 @@ From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add t
 Done (Claude, 2026-12-15), as MaxMark's `ExitListItem` (`exitItem` in `src/markdown/commands.js`): in a list of more items, the empty item and the line ending before it go, and an empty paragraph after what is left of the list takes its place, one more than the blank lines there; the only item, an empty paragraph where it was, as before. With it, every case of MaxMark's EnterTests of a document before and after (66; those of its line endings and of a fence typed are elsewhere) is in `test/commands.test.js` as it is, and all give MaxMark's result. Recorded in `documents/how-the-editor-works.md`, section 7.2.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 212 passed. Not tried by hand (a change of the command alone, on the path the earlier tries with real keys took); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Tab and Shift+Tab at the Start of a Setext Heading
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+At the start of a setext heading (`Title` over `===`), Tab types a tab and Shift+Tab does nothing. MaxMark makes it an ATX heading one level deeper, or shallower (`MaxMark.Editing/MarkdownViewController.Levels.cs`). The web's `tab` (`src/markdown/commands.js`) asks for a marker's start, which a setext heading has not. MarkPad was not checked.
+
+Done (Claude, 2026-12-15), as MaxMark's `ChangeHeadingLevel` (`setextLevel` in `src/markdown/commands.js`): Tab or Shift+Tab at the start of a setext heading of one line of text makes it an ATX heading one level deeper or shallower, its underline gone, in the containers it is in; one of several lines, and past Heading 1 or 6, nothing, and no tab typed. MaxMark's LevelTests cases are in `test/commands.test.js`. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, section 11.3.
+
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 213 passed. Not tried by hand (a change of the command alone); not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.

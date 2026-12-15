@@ -718,7 +718,7 @@ A section
 ```
 
 The editor reads them, shows them as headings and keeps them as they are. Changing the
-level of one writes it again with `#` marks.
+level of one writes it again with `#` marks: also Tab and Shift+Tab at the start of its text, as MaxMark and MarkPad do (`A section` over `---` with Tab is `### A section`).
 
 The line under the text stays with its heading whatever is done at the end of the text: a
 paragraph joined to the heading (Delete at the end of the heading, or Backspace at the start

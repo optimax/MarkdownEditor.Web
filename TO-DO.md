@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Tab and Shift+Tab at the Start of a Setext Heading
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-At the start of a setext heading (`Title` over `===`), Tab types a tab and Shift+Tab does nothing. MaxMark makes it an ATX heading one level deeper, or shallower (`MaxMark.Editing/MarkdownViewController.Levels.cs`). The web's `tab` (`src/markdown/commands.js`) asks for a marker's start, which a setext heading has not. MarkPad was not checked.
-
 ## Backspace After Leading Spaces Takes One Space
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

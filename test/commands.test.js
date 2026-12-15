@@ -398,6 +398,18 @@ test('Tab', () => {
     check(commands.tab, '¦- a', null);
 });
 
+test('Tab and Shift+Tab at the start of a setext heading: an ATX heading one level deeper or shallower (MaxPad\'s ' +
+    'LevelTests)', () => {
+    const shiftTab = (state, selection) => commands.tab(state, selection, true);
+    check(commands.tab, '¦Title\n=====', '## ¦Title');
+    check(commands.tab, '¦Title\n=====\n\nbody', '## ¦Title\n\nbody');
+    check(shiftTab, '¦Title\n-----', '# ¦Title');
+    check(shiftTab, '> ¦Title\n> ---', '> # ¦Title');
+    check(shiftTab, '¦Title\n=====', null); // (Heading 1 is as far as it goes)
+    check(commands.tab, '¦Two\nlines\n===', null); // (one of several lines is left to the paragraph types)
+    check(commands.tab, 'Ti¦tle\n===', 'Ti\t¦tle\n===');
+});
+
 test('Tab on a numbered item: a nested list numbered 1, or the nested list there gone on', () => {
     const back = (state, selection) => commands.tab(state, selection, true);
     check(commands.tab, '1. a\n2. ¦b', '1. a\n   1. ¦b');
