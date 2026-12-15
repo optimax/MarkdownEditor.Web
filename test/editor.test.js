@@ -871,8 +871,8 @@ test('Vim keys, part 1: Normal mode\'s motions with their counts, and Insert mod
     equal([vim('3l', 0), vim('h'), vim('20l', 0)], [3, 2, 13], 'l h, never out of the line');
     vim('2', 0);
     equal(editor.vimStatus, '-- NORMAL -- 2', 'a count typed so far');
-    vim('v');
-    equal(editor.vimStatus, 'v: not a command here yet', 'a key of a part to come');
+    vim('/');
+    equal(editor.vimStatus, '/: not a command here yet', 'a key of a part to come');
     vim('A', 0);
     equal([editor.vimMode, editor.vimStatus], ['insert', '-- INSERT --'], 'A: Insert mode');
     vim('X');
@@ -976,6 +976,63 @@ test('Vim keys, part 2: the operators with a motion or a text object, the lines,
     await vim('aX', 2);
     await escape();
     equal(await vim('.', 7), 'oneX twoX three', '. an insertion again');
+});
+
+test('Vim keys, part 3: v and V, the motions moving what is selected, o, the operators, p, J and the text objects on ' +
+    'it (MaxPad\'s VirtualTextView.Vim.cs)', async () => {
+    const stage = document.getElementById('stage');
+    let editor;
+    const clipboard = { text: '', async writeText(text) { this.text = text; }, async readText() { return this.text; } };
+    const make = (markdown) => {
+        stage.replaceChildren();
+        editor = new MarkdownEditor(stage, { markdown, toolbar: false, vimKeys: true });
+        editor.view.clipboard = clipboard;
+        editor.focus();
+    };
+    const vim = async (keys, from = null) => {
+        if (from !== null) editor.select(from);
+        editor.view._vim.type(keys);
+        await tick();
+        editor.controller._syncFromView();
+        return editor.value;
+    };
+    const selected = () => {
+        const { anchor, caret } = editor.selection;
+        return editor.value.slice(Math.min(anchor, caret), Math.max(anchor, caret));
+    };
+    make('one two three');
+    await vim('v', 0);
+    equal([editor.vimStatus, selected()], ['-- VISUAL --', 'o'], 'v: the character at the caret');
+    await vim('w');
+    equal(selected(), 'one ', 'w moves its end');
+    await vim('o');
+    equal(editor.selection.caret, 0, 'o: the other end');
+    equal(await vim('d'), 'two three', 'd what is selected');
+    equal([editor.vimMode, editor.selection.anchor === editor.selection.caret], ['normal', true], 'Normal mode again');
+    make('one two three');
+    await vim('viw', 5);
+    equal(selected(), 'two', 'iw selected');
+    await vim('y');
+    equal([clipboard.text, editor.vimMode], ['two', 'normal'], 'y');
+    make('one two three');
+    await vim('ve', 0);
+    await press(editor, 'Escape');
+    equal([editor.vimMode, editor.selection.anchor === editor.selection.caret], ['normal', true], 'Escape');
+    make('a\n\nb\n\nc');
+    await vim('V', 3);
+    equal([editor.vimStatus, selected()], ['-- VISUAL LINE --', 'b'], 'V: the line');
+    equal(await vim('d'), 'a\n\nc', 'd the line');
+    make('a\n\nb\n\nc');
+    equal(await vim('Vjd', 0), 'c', 'Vj two lines');
+    make('a\n\nb\n\nc');
+    await vim('yy', 0);
+    equal(await vim('viwp', 6), 'a\n\nb\n\na', 'p in place of what is selected');
+    make('one\n\ntwo\n\nthree');
+    equal(await vim('VjJ', 0), 'one two\n\nthree', 'J the lines selected');
+    make('one two three');
+    await vim('vw', 0);
+    equal(await vim('c'), 'two three', 'c what is selected');
+    equal(editor.vimMode, 'insert', 'and type');
 });
 
 test('Obsidian\'s embedded notes: "![[Notes]]" alone on its line the note\'s text in a box under its name, a heading\'s ' +

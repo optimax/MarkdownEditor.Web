@@ -2141,3 +2141,13 @@ Done (Claude, 2026-12-15), as MaxMark's (`VimOperator`, `VimOperateOnSelection`,
 The clipboard is the one register, as MaxMark's: what is yanked or deleted goes onto it as the text reads (its Markdown kept as the page's last copy, which a paste of the same text takes back), and p pastes what it has. A browser may ask once before a page reads the clipboard; where it cannot, p pastes what Vim yanked or deleted last, in any tab of the page (a difference forced by the browser, in `documents/user-manual.md`, chapter 26). The paste is done once the clipboard has been read, a moment after the key.
 
 Tests: `test/editor.test.js` (MaxMark's commands on a line of words, the text objects, cw and cc with typing, dd 2dd dj, yy p P, yw P, J, x . u Ctrl+R, R, an insertion again by .), with a clipboard of the test's own. Every suite passed (237), with `?steps=150` and `?minified`. Tried in WebMark with real keys: dd (a line on the screen), u, yy j p. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Vim Keys, Part 3: Characters and Lines Selected
+
+From "Vim Keys" (Claude, 2026-12-15). v and V (characters and whole lines), the motions moving the selection's end (in V, the cursor, the lines selected whole), o for the other end, the operators, p, J and the text objects on what is selected, Escape back to Normal mode.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `VimToNormal`, `VimMoveInVisual`, `VimAfterVisualMove`, `VimVisualRange` and the Visual cases of `VimRun` and `VimSimple`), in `src/view/vim.js`: v selects the character at the caret and the motions move the selection's end; V selects whole lines (on the screen) from where it was pressed to a cursor the motions move; one from the other the same stretch the other way, the same again back to Normal mode. On what is selected (and on a selection the mouse made in Normal mode): d x X D, y Y, c s S C (V's and D X S C Y's whole lines), o the other end, p and P what the clipboard has in its place, J the lines joined, a text object selected (ip and ap going to V). Escape leaves it, the caret on the last character selected, or on V's cursor; the arrows, Home and End move as the motions do.
+
+The task's first form held the block (Ctrl+V) too: the block needs a selection the view does not draw yet, and was made a part of its own, "Vim Keys, Part 4: Blocks", search and the ":" line becoming Part 5 (`documents/how-the-editor-works.md`, section 15, "Vim keys, in parts").
+
+Tests: `test/editor.test.js` (v and its status, w, o, d; viw y; Escape; V d, Vjd; viw p; VjJ; vw c). Every suite passed (238), with `?steps=150` and `?minified`. Tried in WebMark with real keys: V, j, d (two lines on the screen), u. Not tried in Firefox, Safari or on a phone.

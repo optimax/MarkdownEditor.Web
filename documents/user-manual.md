@@ -1714,8 +1714,9 @@ is on Ctrl and Alt with any key, so that none is in the way of a character on an
 | `u`, Ctrl+R | Undo, redo (the document's own). |
 | `.` | The last change again (with a count, that many times). |
 | `R` | Type over the text (Replace mode), until Escape. |
+| `v` `V` | Select characters, or whole lines (Visual modes): the motions move what is selected; then `d`, `c`, `y`, `p` (in place of it), `J`, a text object (`iw`, `ip`...), or `o` for the other end. Escape, or the same key again, leaves it. |
 
-A line is a line on the screen: a long paragraph wrapped into several lines is that many, for `0`, `^`, `$`, `f` and `t`, `dd`, `cc`, `yy`, `D`, `I` and `A`, and `j` and `k` move by them; `o` and `O`, and whole lines pasted, go after or before the paragraph's own line, as a line opened in the middle of a wrapped paragraph would split it, and `J` joins those lines. **The clipboard is the one register**: what you yank or delete is on the clipboard (as the text reads; its Markdown comes back with it when it is pasted here), and `p` pastes what the clipboard has. The browser may ask once whether the page may read the clipboard; where it may not, `p` pastes what you yanked or deleted last, in any tab. There are no named registers. These are MaxMark's and MarkPad's keys, which have more: the Visual modes (`v`, `V`, Ctrl+V), search and the `:` line are to come here (chapter 38); such a key is named in the status bar as no command yet.
+A line is a line on the screen: a long paragraph wrapped into several lines is that many, for `0`, `^`, `$`, `f` and `t`, `dd`, `cc`, `yy`, `D`, `I` and `A`, and `j` and `k` move by them; `o` and `O`, and whole lines pasted, go after or before the paragraph's own line, as a line opened in the middle of a wrapped paragraph would split it, and `J` joins those lines. **The clipboard is the one register**: what you yank or delete is on the clipboard (as the text reads; its Markdown comes back with it when it is pasted here), and `p` pastes what the clipboard has. The browser may ask once whether the page may read the clipboard; where it may not, `p` pastes what you yanked or deleted last, in any tab. There are no named registers. These are MaxMark's and MarkPad's keys, which have more: a block (Ctrl+V), search and the `:` line are to come here (chapter 38); such a key is named in the status bar as no command yet.
 
 ------
 
@@ -2672,7 +2673,7 @@ WebMark does so. Each file of `dist` has a source map, which shows a browser's d
 - **Tables:** no commands to add or delete columns, delete rows or set alignment; use the
   raw Markdown view.
 - **Code is not colored** by its language.
-- **Vim keys** (chapter 26) have Normal mode's motions and changes, and Insert and Replace mode, so far; their Visual modes, search and `:` line are to come, as MaxMark's and MarkPad's.
+- **Vim keys** (chapter 26) have Normal mode's motions and changes, Insert and Replace mode, and `v` and `V`, so far; a block (Ctrl+V), search and the `:` line are to come, as MaxMark's and MarkPad's.
 - **Pictures** cannot be pasted or dropped in; text cannot be dragged and dropped. A file
   dropped on the editor is refused, so that the browser does not open it in place of the
   page. A page that takes drops on the editor itself (to upload a picture, say) listens for

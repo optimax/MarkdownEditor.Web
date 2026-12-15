@@ -2,8 +2,9 @@
 // In Normal mode the keys are commands: they move the caret, with a count before them, and change the text; a command
 // that asks to type (i, a, I, A, o, O, c, s, S, C) goes to Insert mode, where the keys type as ever, and Escape (or
 // Ctrl+[) comes back; R types over the text (Replace mode). The caret is a block on the character a command works on.
-// These are Parts 1 and 2 of the four `documents/how-the-editor-works.md`, section 15, defines, "Modes and Motions" and
-// "Operators and Changes": the Visual modes, search and the ":" line are the others', and a key of theirs is named in the
+// v and V select characters and whole lines (Visual modes) for a command to work on. These are Parts 1 to 3 of those
+// `documents/how-the-editor-works.md`, section 15, defines, "Modes and Motions", "Operators and Changes" and
+// "Characters and Lines Selected": blocks, search and the ":" line are the others', and a key of theirs is named in the
 // status as no command here yet.
 //
 // A line of Vim's is a line on the screen (MaxPad's `VimScreenLines`, its Options' "a line is a line on the screen",
@@ -26,7 +27,7 @@ const MOTIONS = 'hljkwbeWBE0^$G{}%;,HML+-_ ';
 const LINEWISE = ['j', 'k', 'G', 'gg', '+', '-', '_', 'gj', 'gk'];
 
 // The keys of the commands of the parts to come, named as no command here.
-const LATER = 'vV/?nN*#:&ZQ';
+const LATER = '/?nN*#:&ZQ';
 
 // What Vim yanked or deleted last, in any view of the page: its text, and whether it is whole lines (MaxPad's
 // `_vimLinewiseText`), for p where the clipboard cannot be read, or has the same text.
@@ -47,6 +48,9 @@ export class VimKeys {
         this.recording = null; // (the keys of the change being made, while what is typed after them is remembered)
         this.inserted = '';
         this.overwriteBefore = false; // (overwrite mode as it was before R)
+        // (V's: where it was pressed, and the cursor, which the motions move; the lines between them are selected)
+        this.visualStart = null;
+        this.visualCursor = null;
     }
 
     /**
@@ -55,7 +59,9 @@ export class VimKeys {
      */
     get status() {
         if (this.message) return this.message;
-        const mode = { insert: '-- INSERT --', replace: '-- REPLACE --' }[this.mode] ?? '-- NORMAL --';
+        const mode = {
+            insert: '-- INSERT --', replace: '-- REPLACE --', visual: '-- VISUAL --', 'visual-line': '-- VISUAL LINE --',
+        }[this.mode] ?? '-- NORMAL --';
         return this.pending ? `${mode} ${this.pending}` : mode;
     }
 
@@ -66,6 +72,10 @@ export class VimKeys {
 
     get _typing() {
         return this.mode === 'insert' || this.mode === 'replace';
+    }
+
+    get _visual() {
+        return this.mode === 'visual' || this.mode === 'visual-line';
     }
 
     _changed() {
@@ -99,11 +109,8 @@ export class VimKeys {
             return false;
         }
         if (escape) {
-            const something = !!this.pending || !!this.message || !!view.selection;
-            this.pending = '';
-            this.message = null;
-            if (view.selection) view.setCaret(view.caret, { scroll: false });
-            this._changed();
+            const something = !!this.pending || !!this.message || !!view.selection || this._visual;
+            this._toNormal();
             return something; // (an Escape with nothing to leave is the page's: its find bar's, say)
         }
         if (control && !e.altKey) {
@@ -127,11 +134,14 @@ export class VimKeys {
             case 'Tab':
                 return !view.paragraphs[view.caret.paragraph]?.cell; // (no tab typed; a table's cell goes on)
             case 'ArrowLeft': case 'ArrowRight': case 'ArrowUp': case 'ArrowDown':
-            case 'Home': case 'End': case 'PageUp': case 'PageDown':
+            case 'Home': case 'End': case 'PageUp': case 'PageDown': {
                 this.pending = '';
                 this.message = null;
+                const motion = { ArrowLeft: 'h', ArrowRight: 'l', ArrowUp: 'k', ArrowDown: 'j', Home: '0', End: '$' }[e.key];
+                if (this._visual && motion && !e.shiftKey) return this._do(() => this._moveInVisual(motion, null));
                 this._changed();
                 return false; // (the arrows move as ever)
+            }
             default:
                 return false;
         }
@@ -221,6 +231,85 @@ export class VimKeys {
         const caret = this.view.caret;
         if (caret && caret.index > this._lineStart(caret)) this.view.setCaret(pos(caret.paragraph, caret.index - 1));
         this._changed();
+    }
+
+    // Normal mode, from a Visual mode or a command typed so far: nothing selected, the caret on the character it was on
+    // (the last selected, where it was the selection's end), or on V's cursor (MaxPad's `VimToNormal`).
+    _toNormal() {
+        const view = this.view;
+        this.pending = '';
+        this.message = null;
+        const lines = this.mode === 'visual-line';
+        this.mode = 'normal';
+        if (lines && this.visualCursor) view.setCaret(this._clamp(this.visualCursor), { scroll: false });
+        else if (view.selection) {
+            const { start, end } = view.selection, caret = view.caret;
+            const atEnd = caret.paragraph === end.paragraph && caret.index === end.index;
+            view.setCaret(atEnd ? this._before(end) : caret, { scroll: false });
+        }
+        this._changed();
+    }
+
+    // v and V (MaxPad's): characters selected, the one the caret is on to begin with, or whole lines, from where V was
+    // pressed to the cursor; pressed again, Normal mode; one from the other, the same stretch selected the other way.
+    _toVisual(lines) {
+        const view = this.view, caret = view.caret, selection = view.selection;
+        if (this.mode === (lines ? 'visual-line' : 'visual')) {
+            this._toNormal();
+            return;
+        }
+        if (lines) {
+            const anchor = selection ? view.anchor : caret;
+            const cursor = selection && view.caret.paragraph === selection.end.paragraph &&
+                view.caret.index === selection.end.index ? this._before(selection.end) : caret;
+            [this.visualStart, this.visualCursor] = [anchor, cursor];
+            this.mode = 'visual-line';
+            this._selectLines();
+            return;
+        }
+        const fromLines = this.mode === 'visual-line';
+        this.mode = 'visual';
+        if (fromLines) { // (the characters from where V was pressed to the cursor, the cursor's too)
+            const [from, to] = [this.visualStart, this.visualCursor];
+            if (this._compare(to, from) >= 0) view.select(from, this._inLine(to, 1), { scroll: false });
+            else view.select(this._inLine(from, 1), to, { scroll: false });
+        } else if (!selection) {
+            view.select(caret, this._inLine(caret, 1), { scroll: false });
+        }
+    }
+
+    _compare(a, b) {
+        return a.paragraph - b.paragraph || a.index - b.index;
+    }
+
+    _clamp(at) {
+        const last = this.view.paragraphs.length - 1, paragraph = Math.max(0, Math.min(at.paragraph, last));
+        return pos(paragraph, Math.max(0, Math.min(at.index, this._text(paragraph).length)));
+    }
+
+    // In Visual Line mode the lines from where V was pressed to the cursor are selected, whole (MaxPad's
+    // `VimAfterVisualMove`).
+    _selectLines() {
+        const view = this.view, cursor = this._clamp(this.visualCursor), from = this._clamp(this.visualStart);
+        if (this._compare(cursor, from) >= 0) {
+            view.select(pos(from.paragraph, this._lineStart(from)), pos(cursor.paragraph, this._lineEnd(cursor)));
+        } else {
+            view.select(pos(from.paragraph, this._lineEnd(from)), pos(cursor.paragraph, this._lineStart(cursor)));
+        }
+    }
+
+    // A motion in a Visual mode (MaxPad's `VimMoveInVisual`): in Visual mode it moves the selection's end; in Visual
+    // Line mode the cursor, from where it was, and the lines from where V was pressed to it are selected after.
+    _moveInVisual(motion, count) {
+        const view = this.view;
+        if (this.mode === 'visual-line') {
+            view.setCaret(this._clamp(this.visualCursor), { scroll: false });
+            this._move(motion, count);
+            this.visualCursor = view.caret;
+            this._selectLines();
+        } else {
+            this._move(motion, count, true);
+        }
     }
 
     // ---- Lines and characters ---------------------------------------------------------------------------------------
@@ -368,18 +457,44 @@ export class VimKeys {
         const key = keys[at];
         const times = count ?? 1;
         // (an operator: with a motion or an object, or doubled for lines; and the synonyms, as what they stand for)
+        const visual = this._visual || (!!this.view.selection && this.mode === 'normal');
+        if ('dcyxXDCsSY'.includes(key) && visual) { // (on what is selected: MaxPad's)
+            if (at + 1 < keys.length) return 'invalid';
+            const op = 'dxXD'.includes(key) ? 'd' : 'yY'.includes(key) ? 'y' : 'c';
+            const lines = this.mode === 'visual-line' || 'DXSCY'.includes(key);
+            const selection = this.view.selection;
+            const range = selection ?? (this.mode === 'visual-line'
+                ? [this._clamp(this.visualStart), this._clamp(this.visualCursor)].sort((a, b) => this._compare(a, b))
+                : null);
+            const [from, to] = Array.isArray(range) ? range : range ? [range.start, range.end] : [this.view.caret, this.view.caret];
+            this._operate(op, lines, op === 'y' ? null : keys, from, to);
+            if (!this._typing) this._afterVisual();
+            return 'done';
+        }
         if ('dcyxXDCsSY'.includes(key)) {
             const synonyms = { x: 'dl', X: 'dh', D: 'd$', C: 'c$', s: 'cl', S: 'cc', Y: 'yy' };
             const full = synonyms[key] ?? key + keys.slice(at + 1);
             if (synonyms[key] && at + 1 < keys.length) return 'invalid'; // (a synonym takes no more keys)
             return this._operator(full, times, keys);
         }
-        const [motion, read] = this._readMotion(keys, at, false);
+        const [motion, read] = this._readMotion(keys, at, this._visual);
         if (read === 'incomplete') return 'incomplete';
         if (read === 'done') {
             if (at + motion.length !== keys.length) return 'invalid';
+            if (motion.length === 2 && (motion[0] === 'i' || motion[0] === 'a')) { // (a text object, selected)
+                const object = this._object(motion);
+                if (!object) return 'invalid';
+                this.view.select(object.from, object.to, { scroll: false });
+                if (object.lines) {
+                    [this.mode, this.visualStart, this.visualCursor] = ['visual-line', object.from, this._before(object.to)];
+                } else if (this.mode === 'visual-line') {
+                    this.mode = 'visual';
+                }
+                return 'done';
+            }
             if ('fFtT'.includes(motion[0]) && motion.length === 2) this.lastFind = { kind: motion[0], target: motion[1] };
-            this._move(motion, count); // (nowhere to go: nothing done, as MaxPad's)
+            if (this._visual) this._moveInVisual(motion, count);
+            else this._move(motion, count); // (nowhere to go: nothing done, as MaxPad's)
             return 'done';
         }
         return this._simple(key, keys, at + 1, times, count);
@@ -388,7 +503,45 @@ export class VimKeys {
     // The commands that are neither an operator nor a motion.
     _simple(key, keys, at, times, count) {
         const view = this.view, caret = view.caret, whole = at === keys.length;
+        if (this._visual || (view.selection && this.mode === 'normal')) {
+            switch (key) {
+                case 'v': case 'V':
+                    if (!whole) return 'invalid';
+                    this._toVisual(key === 'V');
+                    return 'done';
+                case 'o': // (the other end of the selection)
+                    if (!whole) return 'invalid';
+                    if (this.mode === 'visual-line') {
+                        [this.visualStart, this.visualCursor] = [this.visualCursor, this.visualStart];
+                        this._selectLines();
+                    } else if (view.selection) {
+                        view.select(view.caret, view.anchor, { scroll: false });
+                    }
+                    return 'done';
+                case 'p': case 'P': // (what is selected, replaced by what the clipboard has)
+                    if (!whole) return 'invalid';
+                    this._paste(true, 1, true);
+                    this._afterVisual();
+                    return 'done';
+                case 'J': {
+                    if (!whole) return 'invalid';
+                    const { start, end } = view.selection ?? { start: caret, end: caret };
+                    let lines = 0;
+                    for (let line = start; line && this._compare(line, end) < 0; line = this._nextTextLine(line)) lines++;
+                    view.setCaret(start, { scroll: false });
+                    this._times(Math.max(1, lines - 1), () => this._join());
+                    this._afterVisual();
+                    return 'done';
+                }
+                default:
+                    break;
+            }
+        }
         switch (key) {
+            case 'v': case 'V':
+                if (!whole) return 'invalid';
+                this._toVisual(key === 'V');
+                return 'done';
             case 'i':
                 if (!whole) return 'invalid';
                 this._insert(keys);
@@ -478,6 +631,12 @@ export class VimKeys {
                 else if ('mq@"\'`><=!KU'.includes(key)) this.message = `${key}: not supported`;
                 return 'invalid';
         }
+    }
+
+    // After a command on what was selected: Normal mode, nothing selected.
+    _afterVisual() {
+        this.mode = 'normal';
+        this.visualStart = this.visualCursor = null;
     }
 
     // O: a paragraph opened before the line of the text, the caret in it.
@@ -665,7 +824,7 @@ export class VimKeys {
     // p and P (MaxPad's `VimPaste`): what the clipboard has, after the caret or before it; whole lines (what Vim yanked
     // as lines) below the line of the text or above it. The clipboard is read as a page reads it, which a browser may
     // ask about once; where it cannot be read, `register` is pasted.
-    async _paste(after, times) {
+    async _paste(after, times, over = false) {
         const view = this.view;
         let text = null;
         try {
@@ -676,6 +835,11 @@ export class VimKeys {
         }
         if (!text) text = register?.text ?? null;
         if (!text || !view.caret || view.readOnly) return;
+        if (over) { // (in a Visual mode: in place of what is selected)
+            view._command('paste', text, { html: null, markdown: null, plain: false });
+            this._changed();
+            return;
+        }
         const lines = !!register?.lines && sameText(text, register.text);
         for (let i = 0; i < times; i++) {
             const caret = view.caret;
