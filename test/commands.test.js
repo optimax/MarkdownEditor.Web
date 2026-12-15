@@ -80,6 +80,31 @@ test('Enter in code and tables', () => {
     check(commands.enter, '| a | b |\n|---|---|\n| 1¦ | 2 |', '| a | b |\n|---|---|\n| 1 | 2 |\n| ¦ |  |');
 });
 
+test('Enter on an opening fence: the block made at the end of one that nothing closes, or that was just typed; ' +
+    'elsewhere the line broken at the caret (MaxPad\'s EnterTests)', () => {
+    const cases = [
+        ['```¦', '```\n¦\n```'],
+        ['```cs¦', '```cs\n¦\n```'],
+        ['~~~~¦', '~~~~\n¦\n~~~~'],
+        ['text\n\n```¦', 'text\n\n```\n¦\n```'],
+        ['> ```¦', '> ```\n> ¦\n> ```'],
+        ['- ```¦', '- ```\n  ¦\n  ```'],
+        ['1. ```¦', '1. ```\n   ¦\n   ```'],
+        ['- a\n  ```¦', '- a\n  ```\n  ¦\n  ```'],
+        ['text\n\n```¦\n\nmore', 'text\n\n```\n¦\n```\n\nmore'],
+        ['```¦\ncode', '```\n¦\n```\ncode'],
+        // (a block's own fence: a line of code; in the middle of the fence, the line broken there, as in any code)
+        ['```¦\ncode\n```', '```\n¦\ncode\n```'],
+        ['``¦`', '``\n¦`'],
+        ['```¦cs', '```\n¦cs'],
+    ];
+    for (const [before, after] of cases) check(commands.enter, before, after);
+    // (a fence just typed above a block of code, which that block's fence closes: its own block all the same)
+    check((state, selection) => commands.enter(state, selection, { fenceTyped: true }),
+        'intro\n\n```¦\n\nlater\n\n```js\ncode\n```', 'intro\n\n```\n¦\n```\n\nlater\n\n```js\ncode\n```');
+    check(commands.enter, 'intro\n\n```¦\n\nlater\n\n```js\ncode\n```', 'intro\n\n```\n¦\n\nlater\n\n```js\ncode\n```');
+});
+
 test('Enter in a table: a row under the caret\'s, but in the last cell of the last row, or in a blank last row, out of ' +
     'the table (MaxPad\'s EnterInCell, its EnterTests)', () => {
     const cases = [

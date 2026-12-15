@@ -436,10 +436,11 @@ const backslashesBefore = (source, at) => {
 // ---- Enter ---------------------------------------------------------------------------------------------------------
 
 /**
- * Enter: the paragraph or line operation for the block the caret is in. `foldedEnd`, for a caret in a list item that is
- * folded in the view (which only the view knows), is where what is folded under it ends in the source.
+ * Enter: the paragraph or line operation for the block the caret is in. What only the editor knows: `foldedEnd`, for a
+ * caret in a list item that is folded in the view, where what is folded under it ends in the source; `fenceTyped`,
+ * whether typing has just made the opening fence the caret is on (or went on typing it), with nothing else changed since.
  */
-export function enter(state, selection, foldedEnd = null) {
+export function enter(state, selection, { foldedEnd = null, fenceTyped = false } = {}) {
     const [a, b] = ordered(selection);
     if (a !== b) {
         const deleted = deleteSelection(state, selection);
@@ -458,7 +459,7 @@ export function enter(state, selection, foldedEnd = null) {
         case 'other':
             return newLine(state, p, c);
         case 'fence':
-            return enterOnOpeningFence(state, p, c);
+            return enterOnOpeningFence(state, p, c, fenceTyped);
         case 'fence-close':
             if (c >= state.lineEnd(p.firstLine)) return endOfBlock(state, p);
             return newCodeLineBefore(state, p);
@@ -581,25 +582,37 @@ function newCodeLineBefore(state, p) {
     return result(state.replaced(at, at, prefix + '\n'), at + prefix.length);
 }
 
-// Enter on a code fence's opening line: at its end, with nothing to close it, the block is made -- a line for the code,
-// the caret in it, and the closing fence -- so that what follows is out of the code again. Else a new first line of code.
-function enterOnOpeningFence(state, p, c) {
+// Enter on a code fence's opening line: at its end, with nothing to close it, or just typed (`fenceTyped`), the block is
+// made -- a line for the code, the caret in it, and the closing fence -- so that what follows is out of the code again: a
+// fence typed above a block of code is closed by that block's opening fence, which took all between into its code (MaxPad's
+// `_fenceTypedAt`, its user's of 2026-09-27: "The closing fence is not being inserted"). Else the line breaks at the caret,
+// as a line of code does (MaxPad's `NewLine`: in the middle of the fence's text it put a line after the fence).
+function enterOnOpeningFence(state, p, c, fenceTyped = false) {
     const block = p.block;
-    if (block.type === 'front_matter') return newLineAfter(state, p, '');
+    if (block.type === 'front_matter') return newLineAt(state, c, '');
     const line = p.firstLine;
     const prefix = state.continuationPrefix(line) + ' '.repeat(block.fenceOffset ?? 0);
     const at = state.lineEnd(line);
-    if (block.closeLine === undefined && c >= at) {
+    if ((block.closeLine === undefined || fenceTyped) && c >= at) {
         const fence = block.fenceChar.repeat(block.fenceLength);
         const source = state.replaced(at, at, '\n' + prefix + '\n' + prefix + fence);
         return result(source, at + 1 + prefix.length);
     }
-    return newLineAfter(state, p, prefix);
+    return newLineAt(state, c, prefix);
 }
 
-function newLineAfter(state, p, prefix) {
-    const at = state.lineEnd(p.firstLine);
-    return result(state.replaced(at, at, '\n' + prefix), at + 1 + prefix.length);
+function newLineAt(state, c, prefix) {
+    return result(state.replaced(c, c, '\n' + prefix), c + 1 + prefix.length);
+}
+
+/**
+ * Whether the caret is on the opening fence of a block of code: what the editor asks before and after typing, to know
+ * whether the typing made the fence (`fenceTyped` of `enter`; MaxPad's `IsAtOpeningFence`).
+ */
+export function atOpeningFence(state, selection) {
+    const [a, b] = ordered(selection);
+    const p = a === b ? state.paragraphAt(a) : null;
+    return p?.kind === 'fence' && p.block?.type !== 'front_matter';
 }
 
 // Enter on an empty paragraph: in a quote it leaves the quote; anywhere else it makes one more.

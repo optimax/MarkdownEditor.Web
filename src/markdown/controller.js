@@ -51,6 +51,7 @@ export class MarkdownController extends EventTarget {
         // in: typing into the item, or Shift+Tab on it, before anything else changes takes the blank line out again --
         // MaxPad's `_emptyItemNestedAt`; `commands.typeIntoNestedEmptyItem`)
         this._nested = null;
+        this._fenceTypedAt = -1; // (the version in which typing made the opening fence the caret is on: `_noteTypedFence`)
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
         // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
         this.copyMarkdown = this.options.copyMarkdown === true;
@@ -634,18 +635,22 @@ export class MarkdownController extends EventTarget {
         const missing = this._missingCell();
         switch (command) {
             case 'insertText': {
+                const atFence = commands.atOpeningFence(state, selection), versionBefore = this.version;
                 const breaks = this._takeBreaks();
                 if (!breaks) {
                     // (into the empty item that Tab has just put under the text of the item above it: the blank line
                     // that kept it an item goes, MaxPad's TypeIntoNestedEmptyItem)
                     const nested = this._nestedNow();
                     const typed = nested && commands.typeIntoNestedEmptyItem(state, selection, text, nested);
-                    return this.apply(typed || commands.insertText(state, selection, text, missing), 'typing');
+                    this.apply(typed || commands.insertText(state, selection, text, missing), 'typing');
+                } else {
+                    // (after the breaks that wait there: they and the first letter one step)
+                    this.history.seal();
+                    this.apply(commands.insertText(this.state, this.selection, breaks + text), 'typing');
+                    this.history.seal();
                 }
-                // (after the breaks that wait there: they and the first letter one step)
-                this.history.seal();
-                this.apply(commands.insertText(this.state, this.selection, breaks + text), 'typing');
-                return this.history.seal();
+                this._noteTypedFence(atFence, versionBefore);
+                return undefined;
             }
             case 'paste': {
                 // (a copy of an editor's own: its Markdown, before anything else -- MaxPad's MarkdownClipboard.GetText)
@@ -688,7 +693,9 @@ export class MarkdownController extends EventTarget {
             }
             case 'enter':
                 this.history.seal();
-                this.apply(commands.enter(state, selection, this._foldedEnd(selection)), 'enter');
+                this.apply(commands.enter(state, selection, {
+                    foldedEnd: this._foldedEnd(selection), fenceTyped: this._fenceTypedAt === this.version,
+                }), 'enter');
                 return this.history.seal();
             case 'softBreak': {
                 let waiting = commands.waitingBreak(state, selection);
@@ -737,6 +744,14 @@ export class MarkdownController extends EventTarget {
             default:
                 return undefined;
         }
+    }
+
+    // After typing: the version of the document if the caret is on an opening fence that the typing made (it was on no
+    // fence before) or went on typing (its language), and -1 otherwise; Enter at its end makes its block whatever closes
+    // it (MaxPad's `NoteTypedFence` and `_fenceTypedAt`; `commands.enter`'s `fenceTyped`).
+    _noteTypedFence(wasAtFence, versionBefore) {
+        const atFence = commands.atOpeningFence(this.state, this.selection);
+        this._fenceTypedAt = atFence && (!wasAtFence || this._fenceTypedAt === versionBefore) ? this.version : -1;
     }
 
     // Where Tab put a blank line before an empty item (`_nested`), while nothing else has changed since; null otherwise.

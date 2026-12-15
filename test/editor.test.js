@@ -804,6 +804,28 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('a fence typed above a block of code: Enter right after makes its own block, its language typed too (MaxPad\'s ' +
+    '_fenceTypedAt, its EnterTests)', async () => {
+    const cases = [
+        ['intro¦\n\nlater\n\n```js\ncode\n```', '```', 'intro\n\n```\n¦\n```\n\nlater\n\n```js\ncode\n```'],
+        ['intro¦\n\nlater\n\n```\ncode\n```\n\nend', '```', 'intro\n\n```\n¦\n```\n\nlater\n\n```\ncode\n```\n\nend'],
+        ['intro¦\n\n~~~\ncode\n~~~', '~~~py', 'intro\n\n~~~py\n¦\n~~~\n\n~~~\ncode\n~~~'],
+    ];
+    for (const [before, typed, after] of cases) {
+        const editor = editorAt(before);
+        await press(editor, 'Enter');
+        await type(editor, typed);
+        await press(editor, 'Enter');
+        equal(markedValue(editor), after, JSON.stringify(before));
+        checkView(editor);
+    }
+    // (the fence of a block that was there is the block's own: its language typed, then Enter, a line of code)
+    const editor = editorAt('```¦\ncode\n```');
+    await type(editor, 'js');
+    await press(editor, 'Enter');
+    equal(markedValue(editor), '```js\n¦\ncode\n```');
+});
+
 test('Enter in the last cell of a table leaves it, one step of Undo (MaxPad\'s EnterInCell)', async () => {
     const editor = makeEditor('| a | b |\n|---|---|\n| c | d |');
     editor.select(27);

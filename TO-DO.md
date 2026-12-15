@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## A Fence Typed Above a Block of Code
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-Typing ```` ``` ```` on a line above a block of code, then Enter, opens a block that the next block's opening fence closes: the text between turns into code. MaxMark's Enter closes the fence just typed (`_fenceTypedAt`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; MarkPad's `FFenceTypedAt`). Nothing in `src/` does it.
-
 ## Enter on an Empty Last Item Before a Blank Line Leaves Two Empty Paragraphs
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
@@ -71,9 +65,10 @@ Each was seen with the commands, against MaxMark's tests or its code; MarkPad wa
 - Leaving a quote with Enter keeps a `>` blank line in the source (`> quote`, `>`, then the new paragraph), where MaxMark writes none. It does not show.
 - Backspace at the start of a paragraph after a thematic break deletes the break; MaxMark moves the caret to its end.
 - Backspace at the start of the first line of code, just after the fence, does nothing; MaxMark moves the caret to the fence's end.
-- Enter in the middle of an opening fence's text (```` ```ja¦va ````) adds a line after the fence instead of breaking the line.
 - Shift+Enter at the end of an unclosed fence closes the block, as Enter does.
 - Backspace at a quote's start takes the `>` off every line of the paragraph, where MaxMark takes the first one's; Backspace on the first item of a list right under a paragraph puts a blank line in, where MaxMark does not. The audit thought the web's way arguably better in both: ask the user before changing these two.
+
+Enter in the middle of an opening fence's text, which was on this list (it added a line after the fence instead of breaking the line), breaks the line at the caret since the task "A Fence Typed Above a Block of Code" (Claude, 2026-12-15), as MaxMark's `NewLine`.
 
 ## Two Readings Where the Parser Differs From Markdig
 

@@ -1118,6 +1118,8 @@ Enter:
 ```
 ````
 
+It does so even where a block of code comes later in the document: Markdown would take that block's opening fence for the one that closes yours, and everything between for your code, but Enter right after you typed the fence (and its language) writes your own closing fence first, as MaxMark and MarkPad do. On the opening fence of a block that was there before, Enter adds a line of code; in the middle of a fence's text it breaks the line, as in any code.
+
 A block of code is drawn in a frame, in the code font. The fences are hidden; with the caret
 on either of them, both show, so that you can change the language or the fence itself.
 
