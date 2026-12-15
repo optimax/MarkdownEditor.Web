@@ -138,6 +138,7 @@ What a page reads and calls:
 | `collapseAll()`, `expandAll()` | Fold every heading, or open them all. |
 | `paragraphNumber` | The caret's paragraph's number, as the gutter shows it: for a status bar. |
 | `theme`, `zoom` | Change the look, or the scale, at any time. |
+| `overwrite` | Overwrite mode (Insert): what is typed takes the place of what follows the caret. |
 | `zoomIn()`, `zoomOut()` | 10% larger or smaller (the toolbar's + and -); `resetZoom()`: 100%. |
 | `readOnly`, `focus()` | As their names say. |
 | `focusToolbar()` | The focus to the toolbar (Alt+F10), its button last used. |
@@ -146,7 +147,7 @@ What a page reads and calls:
 
 Events (`addEventListener`): `change` after each change of the Markdown, `selectionchange`,
 `modechange` (the raw view on or off), `toolbarclick` (one of your buttons; `detail.name`),
-`zoomchange`, `linkclick` (`detail.href`, and for an Obsidian link to another note,
+`zoomchange`, `overwritechange` (Insert, or `overwrite` set), `linkclick` (`detail.href`, and for an Obsidian link to another note,
 `[[Notes#Plan]]`, `detail.wiki`: `{ note, heading, block }`; call `preventDefault()` to
 handle it yourself), and `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not
 use the clipboard: nothing was cut or pasted).
@@ -213,6 +214,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline (`++text++`) |
 | Ctrl+Shift+H | Highlight (`==text==`) |
 | Ctrl+\`, Ctrl+Shift+X | Inline code, strikethrough |
+| Insert | Overwrite mode on or off: what is typed takes the place of what follows the caret |
 | Ctrl+Space | Clear Formatting: every format of how the selected text looks taken off (code and links stay) |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6; an ordinary paragraph, whatever it was |

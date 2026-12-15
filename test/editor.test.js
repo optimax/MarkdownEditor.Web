@@ -804,6 +804,31 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('overwrite mode: Insert switches it, and what is typed takes the place of what follows the caret, in its ' +
+    'paragraph (MaxPad\'s and MarkPad\'s)', async () => {
+    const editor = makeEditor('abcd\n\nef');
+    let changes = 0;
+    editor.addEventListener('overwritechange', () => changes++);
+    editor.select(1);
+    await press(editor, 'Insert');
+    equal([editor.overwrite, changes], [true, 1], 'Insert switches it on');
+    await type(editor, 'XY');
+    equal(markedValue(editor), 'aXY¦d\n\nef');
+    await type(editor, 'Z12');
+    equal(markedValue(editor), 'aXYZ12¦\n\nef', 'at the paragraph\'s end, put in as ever');
+    checkView(editor);
+    editor.select(0, 2);
+    await type(editor, 'q');
+    equal(markedValue(editor), 'q¦YZ12\n\nef', 'a selection replaced as ever');
+    await press(editor, 'Insert', { shiftKey: true });
+    equal(editor.overwrite, true, 'Shift+Insert is the browser\'s paste: no switch');
+    await press(editor, 'Insert');
+    equal([editor.overwrite, changes], [false, 2], 'and Insert switches it off');
+    editor.select(1);
+    await type(editor, 'k');
+    equal(markedValue(editor), 'qk¦YZ12\n\nef');
+});
+
 test('Clear Formatting, Ctrl+Space: every format of how the selected text looks taken off, code and links kept, one ' +
     'step of Undo (MaxPad\'s ClearInline)', async () => {
     const before = 'a **b *c* ~~d~~** `e` [f](g) ==h== ++i++ ~j~ ^k^';

@@ -102,6 +102,9 @@ function applyTheme() {
 }
 darkQuery.addEventListener('change', applyTheme);
 
+// (overwrite mode, Insert: the same for every tab, as MaxMark's; the status bar says "Overwrite" while it is on)
+let overwrite = false;
+
 function applyViewSettings(editor) {
     editor.showFormattingMarks = settings.marks;
     editor.showParagraphNumbers = settings.numbers;
@@ -123,6 +126,7 @@ function createDoc(file) {
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts,
     });
+    editor.overwrite = overwrite;
     const doc = {
         name, handle, encoding, source, editor, host, ending: null, savedEnding: null, savedVersion: editor.version,
     };
@@ -143,6 +147,12 @@ function createDoc(file) {
         refresh();
         later();
     }));
+    // (overwrite mode holds for every tab until Insert is pressed again, as MaxMark's and MarkPad's)
+    editor.addEventListener('overwritechange', () => {
+        overwrite = editor.overwrite;
+        for (const other of docs) other.editor.overwrite = overwrite;
+        $('status-overwrite').textContent = overwrite ? 'Overwrite' : '';
+    });
     editor.addEventListener('zoomchange', mine(() => {
         keep({ zoom: editor.zoom });
         refresh();

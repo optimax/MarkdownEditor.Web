@@ -96,6 +96,7 @@ const CSS = `
 .vtv-selection, .vtv-highlight { position: absolute; }
 .vtv-caret { position: absolute; width: 2px; margin-left: -1px; }
 .vtv-caret.vtv-blink { animation: vtv-blink 1.06s steps(1) infinite; }
+.vtv-caret.vtv-overwrite { margin-left: 0; opacity: .45; }
 @keyframes vtv-blink { 50% { visibility: hidden; } }
 .vtv-composition { position: absolute; white-space: pre; text-decoration: underline; background: inherit; }
 .vtv-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -278,6 +279,7 @@ export class VirtualTextView extends EventTarget {
         this._styleProvider = options.styleProvider ?? null;
         this.editRecorder = options.editRecorder ?? null;
         this._readOnly = !!options.readOnly;
+        this._overwrite = false; // (overwrite mode: Insert turns it on and off, `overwrite`)
         this._typewriter = !!options.typewriterScrolling;
         this.acceptsTab = !!options.acceptsTab;
         this._padding = sides(options.padding ?? [12, 16, 12, 16]);
@@ -370,6 +372,51 @@ export class VirtualTextView extends EventTarget {
         this._readOnly = !!value;
         this.input.readOnly = this._readOnly;
         this._drawOverlay();
+    }
+
+    /**
+     * Overwrite mode (the WPF control's `Overwrite`, MaxPad's and MarkPad's; its user's of 2026-10-02): what is typed takes
+     * the place of the characters after the caret, in its paragraph and short of a line break, instead of being put in
+     * before them; at a paragraph's end, or before a line break, it is put in as ever, and a selection is replaced as
+     * ever. Pasting, Enter and Tab are as they are. The caret is a block over the character it would replace, seen
+     * through. Insert turns it on and off; off to begin with. Raises 'overwritechange'.
+     */
+    get overwrite() {
+        return this._overwrite;
+    }
+
+    set overwrite(value) {
+        if (!!value === this._overwrite) return;
+        this._overwrite = !!value;
+        this._drawOverlay();
+        this.dispatchEvent(new Event('overwritechange'));
+    }
+
+    // In overwrite mode, the characters typing `text` takes the place of selected, from the caret: as many as are typed
+    // (a character of two halves taken whole), within the caret's paragraph and short of a line break in it (the WPF
+    // control's `OverwrittenEnd`). Nothing where nothing is taken: not in overwrite mode, a selection, the paragraph's end.
+    _selectOverwritten(text) {
+        if (!this._overwrite || this.selection || !this.caret) return;
+        const { paragraph, index } = this.caret;
+        const shown = paragraphText(this.paragraphs[paragraph]);
+        let end = index;
+        for (let typed = [...text].length; typed > 0; typed--) {
+            if (end >= shown.length || shown[end] === SOFT_BREAK) break;
+            end += /[\uD800-\uDBFF]/.test(shown[end]) && end + 1 < shown.length ? 2 : 1;
+        }
+        if (end > index) this.select(pos(paragraph, index), pos(paragraph, end), { scroll: false });
+    }
+
+    // How wide the overwrite caret is: over the character typing would replace; at a paragraph's end, or before a line
+    // break, half as wide as the line is tall.
+    _overwriteWidth(rect) {
+        const { paragraph, index } = this.caret;
+        const shown = paragraphText(this.paragraphs[paragraph]);
+        if (index < shown.length && shown[index] !== SOFT_BREAK) {
+            const next = this._caretRect(pos(paragraph, index + (/[\uD800-\uDBFF]/.test(shown[index]) ? 2 : 1)));
+            if (next && Math.abs(next.top - rect.top) < 1 && next.left > rect.left) return next.left - rect.left;
+        }
+        return Math.max(2, rect.height / 2);
     }
 
     /**
@@ -2355,6 +2402,8 @@ export class VirtualTextView extends EventTarget {
             this.caretElement.style.left = rect.left + 'px';
             this.caretElement.style.top = rect.top + 'px';
             this.caretElement.style.height = rect.height + 'px';
+            this.caretElement.style.width = this._overwrite && !selection ? this._overwriteWidth(rect) + 'px' : '';
+            this.caretElement.classList.toggle('vtv-overwrite', this._overwrite && !selection);
             this.caretElement.classList.remove('vtv-blink');
             void this.caretElement.offsetWidth; // (the blink starts again at a move)
             this.caretElement.classList.add('vtv-blink');
@@ -2552,6 +2601,12 @@ export class VirtualTextView extends EventTarget {
         const mac = this.mac && e.metaKey && !e.ctrlKey;
         const handled = () => e.preventDefault();
         switch (e.key) {
+            case 'Insert':
+                // (Insert alone: overwrite mode on or off; Ctrl+Insert and Shift+Insert are the browser's copy and paste)
+                if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return undefined;
+                handled();
+                this.overwrite = !this.overwrite;
+                return undefined;
             case 'ArrowLeft':
                 handled();
                 if (mac) return this._move((p) => this._lineEdge(p, -1), shift, 0);
@@ -2630,7 +2685,10 @@ export class VirtualTextView extends EventTarget {
         if (type === 'insertText' || type === 'insertReplacementText') {
             e.preventDefault();
             const text = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
-            if (text) this._command('insertText', text.replace(/\r\n?/g, '\n'));
+            if (text) {
+                if (type === 'insertText') this._selectOverwritten(text);
+                this._command('insertText', text.replace(/\r\n?/g, '\n'));
+            }
         } else if (commands[type]) {
             e.preventDefault();
             this._command(commands[type]);
@@ -2672,8 +2730,12 @@ export class VirtualTextView extends EventTarget {
         this.composition.style.display = 'none';
         this.composition.textContent = '';
         this.input.value = '';
-        if (e.data) this._command('insertText', e.data);
-        else this._drawOverlay();
+        if (e.data) {
+            this._selectOverwritten(e.data);
+            this._command('insertText', e.data);
+        } else {
+            this._drawOverlay();
+        }
         this._syncInput(); // (what the text area holds again: in screen reader mode, the text round the caret)
     }
 

@@ -1896,3 +1896,14 @@ Done (Claude, 2026-12-15), as MaxMark's `ClearInline` (`clearInline` in `src/mar
 
 - Ctrl+Space switches the input method on some keyboards (Chinese, Japanese, Korean ones on Windows), which then keeps the key, as in MaxMark: the menu item does the same there.
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 220 passed. Tried in Chrome (the browser pane) with real keys: Ctrl+Space on a selection with bold, italic and code; WebMark's Format menu shows the item. Not tried in Firefox, Safari or on a phone, nor with an input method.
+
+## [DONE] Overwrite Mode (Insert)
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+In MaxMark, the Insert key switches overwrite on and off: what is typed replaces the character after the caret (MaxMark's manual, "Writing"; MarkdownTools' `OptimaxTools.RichText/VirtualTextView.Overwrite.cs` and `VirtualTextView.Input.cs`; MarkPad's `MarkPad.Main.pas`). Nothing of it is in the web.
+
+Done (Claude, 2026-12-15), as MaxMark's and MarkPad's overwrite mode (the WPF control's `Overwrite`, `OverwrittenEnd`): Insert alone turns it on and off, in the view (`overwrite`, 'overwritechange'; Ctrl+Insert and Shift+Insert left to the browser). Text typed with no selection first selects as many characters after the caret as it has, in its paragraph and short of a line break, and goes in over them, through the controller as any typing over a selection; at a paragraph's end, or before a line break, it goes in as ever, and a selection is replaced as ever. The caret is a block over the character it would replace, seen through. The editor has `overwrite` and 'overwritechange' (additions to its API); WebMark keeps one mode for all its tabs and says "Overwrite" in its status bar, as MaxMark does. Recorded in `README.md`, `documents/how-the-editor-works.md`, sections 4.7 and 11, and in the user manual, chapters 9.1, 26, 27 and 30.
+
+- Undo takes back a character typed over at a time (each is a step that removes a character, which the history does not join to the next).
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 221 passed. Tried in Chrome (the browser pane) with real keys: Insert, "THAT" typed over "this", Insert again; the block caret over a character and at the paragraph's end. Not tried in Firefox, Safari or on a phone, nor with an input method, nor WebMark's status bar by hand.

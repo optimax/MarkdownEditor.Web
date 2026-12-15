@@ -73,12 +73,6 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Overwrite Mode (Insert)
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-In MaxMark, the Insert key switches overwrite on and off: what is typed replaces the character after the caret (MaxMark's manual, "Writing"; MarkdownTools' `OptimaxTools.RichText/VirtualTextView.Overwrite.cs` and `VirtualTextView.Input.cs`; MarkPad's `MarkPad.Main.pas`). Nothing of it is in the web.
-
 ## Auto-correct of Typos
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

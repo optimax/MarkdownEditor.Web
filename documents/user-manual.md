@@ -479,6 +479,8 @@ and Escape drops the selection, leaving the caret where it was.
 What Backspace and Delete do at the edge of a paragraph, a list item, a quote or a heading is
 in the chapters on them: they take the syntax off rather than leave it half there.
 
+**Insert** switches overwrite mode on and off. While it is on, what you type takes the place of the characters after the caret instead of pushing them along, and the caret is a block over the character it will replace. At the end of a paragraph, or before a line break, what you type is added as usual, and selected text is replaced as usual; where the caret shows a Markdown mark (the `**` of bold text), what you type replaces the mark. MaxMark and MarkPad do the same. (Ctrl+Insert and Shift+Insert are copy and paste, as ever.) A page can set `overwrite` and listen for `overwritechange`; WebMark keeps one mode for all its tabs and says "Overwrite" in its status bar, as MaxMark does.
+
 ### 9.2 The mouse
 
 | Mouse | Does |
@@ -1579,6 +1581,7 @@ on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
 | Ctrl+Shift+X | Strikethrough |
 | Ctrl+\` | Inline code |
 | Ctrl+Space | Clear Formatting |
+| Insert | Overwrite mode on or off |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6 | Heading 1 to 6 |
 | Ctrl+0 | An ordinary paragraph, whatever the paragraph is (a heading, an item, a quote, code) |
@@ -1700,7 +1703,7 @@ const notes = new MarkdownEditor('#notes', {
 
 Most options are properties too, which can be changed at any time: `readOnly`, `theme`,
 `imageBase`, `rawMode`, `showFormattingMarks`, `showParagraphNumbers`,
-`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `toolbarItems` (the toolbar) and `zoom`.
+`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `toolbarItems` (the toolbar), `zoom` and `overwrite` (overwrite mode, chapter 9.1).
 
 ```js
 editor.readOnly = true;
@@ -1830,6 +1833,7 @@ The editor is an `EventTarget`: `editor.addEventListener(name, listener)`.
 | `selectionchange` | after the caret or the selection moves | |
 | `modechange` | after the raw Markdown view is switched on or off | |
 | `zoomchange` | after the zoom changes | |
+| `overwritechange` | after overwrite mode is switched on or off (Insert, or `overwrite` set) | |
 | `toolbarclick` | after a click on a button of the page's own in the toolbar | `name`, `item` |
 | `linkclick` | on a Ctrl+click on a link; cancelable | `href`, `title`, and `wiki` for an Obsidian link to another note (chapter 33) |
 | `clipboardunavailable` | when Shift+Delete or Ctrl+Shift+V could not use the clipboard (the browser did not allow the page to write or read it): nothing was cut or pasted | |

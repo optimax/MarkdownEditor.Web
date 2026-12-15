@@ -294,6 +294,7 @@ export class MarkdownEditor extends EventTarget {
         this.view.addEventListener('undo', () => this.raw.isOn && this.undo());
         this.view.addEventListener('redo', () => this.raw.isOn && this.redo());
         this.view.addEventListener('hyperlinkclick', (event) => this._onLinkClick(event));
+        this.view.addEventListener('overwritechange', () => this.dispatchEvent(new Event('overwritechange')));
         // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f)
         this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target,
             link.wiki ? { ...link.wiki, headings: link.headings } : null));
@@ -531,6 +532,19 @@ export class MarkdownEditor extends EventTarget {
     set showFormattingMarks(value) {
         this.view.showFormattingMarks = value;
         this._refreshToolbar();
+    }
+
+    /**
+     * Overwrite mode (Insert, as MaxPad's and MarkPad's): what is typed takes the place of the characters after the
+     * caret instead of being put in before them, the caret a block over the character it would replace (the view's
+     * `overwrite`). 'overwritechange' after it changes, by Insert or by a page.
+     */
+    get overwrite() {
+        return this.view.overwrite;
+    }
+
+    set overwrite(value) {
+        this.view.overwrite = value;
     }
 
     /** The scale the document is shown at (1 is 100%; 0.25 to 5). 'zoomchange' after it changes. */
