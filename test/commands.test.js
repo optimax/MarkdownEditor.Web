@@ -158,6 +158,37 @@ test('Delete', () => {
     check(commands.deleteForward, '> a¦\n> b', '> a¦b');
 });
 
+test('a caret with nothing but syntax before or after it is at the start or the end of the text (MaxPad\'s ' +
+    'OnlySyntaxBefore and OnlySyntaxAfter)', () => {
+    // (a click at the end of "Some bold" puts the caret before the closing delimiter: Enter made "Some **bold", "**")
+    check(commands.enter, 'Some **bold¦**\n\nNext line', 'Some **bold**\n\n¦\nNext line');
+    check(commands.enter, 'Some **bold¦**', 'Some **bold**\n\n¦');
+    check(commands.enter, '# **Title¦**', '# **Title**\n\n¦');
+    check(commands.enter, 'Some *bold¦*  ', 'Some *bold*  \n\n¦');
+    check(commands.enter, '**¦bold** text', '\n**¦bold** text');
+    check(commands.enter, '- **bold¦**\n- two', '- **bold**\n- ¦\n- two');
+    // (Delete joins the next paragraph, Backspace joins the paragraph before; they took a "*")
+    check(commands.deleteForward, 'one **two¦**\n\nthree', 'one **two¦**three');
+    check(commands.backspace, 'one\n\n**¦two**', 'one¦**two**');
+    check(commands.backspace, '- a\n- **¦b**', '- a\n\n¦**b**');
+    check(commands.backspace, '**¦two**', null);
+    // (text before the caret on the line above, or after it on the line below, is text: as MaxPad's)
+    check(commands.deleteForward, 'one **two¦**\nthree', 'one **two¦*\nthree');
+    check(commands.backspace, 'one\n**¦two**', 'one\n*¦two**');
+});
+
+test('Enter in front of an item\'s text: a new empty item before it, the caret and a task\'s check staying with the ' +
+    'text (MaxPad\'s EnterInListItem)', () => {
+    // (Home puts the caret before the marker: Enter made "- - item", an item in an item)
+    check(commands.enter, '¦- item\n- two', '- \n¦- item\n- two');
+    check(commands.enter, '- ¦item', '- \n- ¦item');
+    check(commands.enter, '1. a\n¦2. b', '1. a\n2. \n¦2. b');
+    check(commands.enter, '> - ¦item', '> - \n> - ¦item');
+    check(commands.enter, '- a\n  - ¦b', '- a\n  - \n  - ¦b');
+    // (the check went to the empty item)
+    check(commands.enter, '- [x] ¦done', '- [ ] \n- [x] ¦done');
+});
+
 test('Delete on an empty paragraph takes its line out, and what follows comes up as it is (MaxPad\'s)', () => {
     check(commands.deleteForward, 'a\n\n¦\n# b', 'a\n\n# ¦b'); // (the heading keeps its hashes)
     check(commands.deleteForward, 'a\n\n¦\n- b', 'a\n\n- ¦b'); // (the item its marker)

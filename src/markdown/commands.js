@@ -29,6 +29,30 @@ function textEnd(state, p) {
 }
 
 /**
+ * Whether the view of paragraph `p` has nothing but syntax in [from, to) of the source: what a run's owner says is syntax,
+ * shown at the caret or hidden (a marker, a heading's hashes, an inline construct's delimiters), and white space too with
+ * `spaces`; a picture and a footnote's number are text. A caret with nothing but syntax before it is at the start of the
+ * paragraph's text, and with nothing but syntax after it at its end, for Enter, Backspace and Delete: MaxPad's
+ * `OnlySyntaxBefore` and `OnlySyntaxAfter`. (A click at the end of "Some **bold**" puts the caret before the closing
+ * delimiter, which Enter took for text: "Some **bold", a blank line, "**".)
+ */
+function onlySyntax(p, from, to, spaces = false) {
+    const a = from - p.start, b = to - p.start; // (the view's index: a paragraph's runs are its source from its start)
+    for (const run of p.runs ?? []) {
+        if (run.start + run.text.length <= a || run.start >= b) continue;
+        if (run.image || run.note) return false;
+        if (run.owner !== null) continue;
+        const text = run.text.slice(Math.max(0, a - run.start), b - run.start);
+        if (spaces ? /\S/.test(text) : text.length > 0) return false;
+    }
+    return true;
+}
+
+const onlySyntaxBefore = (p, c) => onlySyntax(p, p.start, c);
+
+const onlySyntaxAfter = (p, c, end = p.end, spaces = false) => onlySyntax(p, c, end, spaces);
+
+/**
  * Two paragraphs of text made one: the text of `second`, from `from`, goes to the end of the text of `first`, the caret
  * between them. What the block of `first` writes after its text stays after it -- a setext heading's underline under all
  * of it, an ATX heading's closing #s on the heading's own line, after the first line that joins it -- and what the block
@@ -446,10 +470,14 @@ export function enter(state, selection) {
     }
     if (p.itemLine) return enterInItem(state, p, c);
     if (p.kind === 'heading' && p.isEmpty) return endOfBlock(state, p);
-    // (at the end of the text, or in what a heading writes after it: its closing #s, its underline)
+    // (at the end of the text -- nothing after the caret but syntax or white space: a closing delimiter, what a heading
+    // writes after its text, its closing #s, its underline -- or at its start, nothing but syntax before the caret: an
+    // opening delimiter too; MaxPad's OnlySyntaxAfter and OnlySyntaxBefore)
     const end = textEnd(state, p);
-    if (c >= end || !/\S/.test(state.source.slice(c, end))) return endOfBlock(state, p);
-    if (c <= p.contentStart) return emptyParagraphBefore(state, p, c);
+    if (c >= end || !/\S/.test(state.source.slice(c, end)) || (!p.isEmpty && onlySyntaxAfter(p, c, end, true))) {
+        return endOfBlock(state, p);
+    }
+    if (c <= p.contentStart || (!p.isEmpty && onlySyntaxBefore(p, c))) return emptyParagraphBefore(state, p, c);
     return split(state, p, c);
 }
 
@@ -595,8 +623,9 @@ function emptyParagraphAt(state, line, bp) {
     return result(source, start + text.length);
 }
 
-// Enter in a list item: a new item after the caret (a number one more, a task unchecked); in an empty item it leaves
-// the list, an empty paragraph where the item was.
+// Enter in a list item: a new item after the caret (a number one more, a task unchecked), or after the item's text when
+// nothing but syntax is after the caret; in front of the text, a new empty item before the item (MaxPad's
+// `EnterInListItem`); in an empty item it leaves the list, an empty paragraph where the item was.
 function enterInItem(state, p, c) {
     const item = p.itemLine;
     const line = p.firstLine;
@@ -605,6 +634,15 @@ function enterInItem(state, p, c) {
     if (p.emptyItem || !/\S/.test(state.source.slice(p.contentStart, p.end))) {
         return emptyParagraphAt(state, line, state.blankPrefix(line, mark.start));
     }
+    if (c <= p.contentStart) {
+        // (before the item's text -- Home puts the caret before its marker -- a new item goes before it, with the same
+        // marker and what the line starts with, a task's box unchecked; the caret stays with the text, and a checked
+        // task keeps its check. It made "- - item", an item in an item, and gave a task's check to the empty item.)
+        const lineStart = state.lineStart(line);
+        const ahead = state.source.slice(lineStart, mark.end) + (p.task ? '[ ] ' : '') + '\n';
+        return result(state.replaced(lineStart, lineStart, ahead), c + ahead.length);
+    }
+    if (onlySyntaxAfter(p, c, p.end, true)) c = p.end;
     const outer = state.continuationPrefix(line, mark.start);
     let marker = state.source.slice(mark.start, mark.end);
     if (item.parent.ordered) {
@@ -688,7 +726,11 @@ export function backspace(state, selection, word = false) {
     const p = state.paragraphs[index];
     if (c < p.start) return null;
     const blockStart = p.kind === 'cell' ? p.start : p.contentStart;
-    if (c > blockStart || (c > p.start && c < blockStart)) {
+    // (nothing but syntax between the start of the text and the caret -- a delimiter that opens the text, hidden or shown:
+    // the caret is at the start of the text, as MaxPad's OnlySyntaxBefore takes it, and Backspace does what it does there.
+    // At "**¦two**" it took a "*".)
+    const atText = isTextKind(p) && c > blockStart && !p.isEmpty && onlySyntaxBefore(p, c);
+    if (!atText && (c > blockStart || (c > p.start && c < blockStart))) {
         // (at the start of a line after the paragraph's first, what is before the caret is the line ending: it goes
         // with what the line starts with -- a quote's marker, an item's indentation, which the view hides and Backspace
         // took a character at a time, nothing seen to happen -- and a hard break with its backslash or its spaces, as
@@ -713,13 +755,14 @@ export function backspace(state, selection, word = false) {
         return null;
     }
     if (p.kind !== 'paragraph' && p.kind !== 'heading') return null;
-    if (c === p.contentStart && p.contentStart > p.start) {
+    const at = atText ? blockStart : c;
+    if (at === p.contentStart && p.contentStart > p.start) {
         if (p.itemLine) return removeItemMarker(state, p);
         if (p.kind === 'heading' && p.isEmpty) return takeOutLine(state, p, state.blankPrefix(p.firstLine));
         const quotes = state.marks(p.firstLine).filter((mark) => mark.kind === 'quote');
         if (quotes.length && p.kind === 'paragraph') return unquote(state, p);
     }
-    return joinWithPrevious(state, index, c);
+    return joinWithPrevious(state, index, c, Math.max(at, p.contentStart));
 }
 
 // [from, to) of a paragraph taken out; a paragraph on a line of its own left blank by it goes with the line ending
@@ -805,11 +848,12 @@ function unquote(state, p) {
 
 // Backspace at the very start of a paragraph: it joins the one before it, what its block puts in front of its text
 // going; an empty paragraph before it goes instead; a rule before it goes; code, a table or a fence is not joined.
-function joinWithPrevious(state, index, c) {
+// `from` is where its text is taken from: the start of its text, or the caret after it.
+function joinWithPrevious(state, index, c, from = Math.max(c, state.paragraphs[index].contentStart)) {
     const p = state.paragraphs[index];
     const previous = state.paragraphs[index - 1];
     if (!previous) {
-        if (p.contentStart > p.start && isTextKind(p) && c <= p.contentStart) {
+        if (p.contentStart > p.start && isTextKind(p) && from <= p.contentStart) {
             // (a first heading made a paragraph: its hashes go, and its closing #s with them)
             const text = state.source.slice(p.contentStart, textEnd(state, p));
             return result(state.source.slice(0, p.start) + text + state.source.slice(p.end), p.start);
@@ -826,7 +870,7 @@ function joinWithPrevious(state, index, c) {
         return result(state.replaced(start, state.lineStart(p.firstLine), ''), start + (c - state.lineStart(p.firstLine)));
     }
     if (!isTextKind(previous) || previous.kind === 'cell') return result(state.source, previous.end);
-    return joinParagraphs(state, previous, p, Math.max(c, p.contentStart));
+    return joinParagraphs(state, previous, p, from);
 }
 
 /** Delete (Ctrl+Delete with `word`). */
@@ -839,7 +883,11 @@ export function deleteForward(state, selection, word = false) {
     // (the end of a heading's text is the end of its paragraph here: Delete there, or in the closing #s or the
     // underline after it, joins the next paragraph, and takes nothing of them)
     const end = textEnd(state, p);
-    if (c < end) {
+    // (nothing but syntax between the caret and the end of the text -- a delimiter that closes it, hidden or shown: the
+    // caret is at the end of the text, as MaxPad's OnlySyntaxAfter takes it, and the next paragraph joins it, the caret
+    // staying where it was. At "**two¦**" it took a "*".)
+    const atEnd = isTextKind(p) && c < end && !p.isEmpty && onlySyntaxAfter(p, c, end);
+    if (c < end && !atEnd) {
         // (at the end of a line of the paragraph, what is after the caret is the line ending: it goes with the spaces
         // before it, a hard break's backslash, and what the next line starts with)
         if (isTextKind(p)) {
@@ -864,7 +912,8 @@ export function deleteForward(state, selection, word = false) {
         return result(state.replaced(state.lineStart(next.firstLine) - 1, state.lineEnd(next.firstLine), ''), c);
     }
     if (!isTextKind(p) || !isTextKind(next)) return null;
-    return joinParagraphs(state, p, next);
+    const joined = joinParagraphs(state, p, next);
+    return atEnd ? result(joined.source, c) : joined;
 }
 
 // Delete on an empty paragraph: its line goes, and what follows comes up to the caret as it is -- a heading with its

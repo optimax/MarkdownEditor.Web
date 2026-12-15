@@ -1713,3 +1713,29 @@ The user, 2026-12-12: "Do (b)".
 Done (Claude, 2026-12-12). In a list item, the white space a line starts with after a line ending that is no line break (a soft break, or one inside a code span) never shows, the caret on the line or not (`gapsOf` in `projection.js`, used by `viewRunsOf`), and the caret never rests in it (the controller's `_outOfGaps`): a click, a key or a command that puts it there takes it to the end, before the line's text, where typing goes after the indentation; a step left from there goes on before the space that the line ending is. Backspace before the text and Delete before the space already took the line ending and the indentation together. A quote's marker on such a line shows as before. Recorded in `documents/how-the-editor-works.md`, sections 6.4 and 8, and in the user manual, section 7.2, whose known limit in chapter 38 is taken off.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 200 passed. Tried in Chrome (the browser pane): the line keeps its place with the caret on it; Left, Right and Shift+Left beside the hidden indentation; a click before the line's text and a letter typed; Backspace, Delete and Undo. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad, which by their rules show this indentation.
+
+## [DONE] Syntax at a Paragraph's Edges Counts as Text
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "verify that all relevant and applicable MarkdownTools nd Delphi\Markdown features are ported", then "Add them all").
+
+MaxMark takes a caret with only syntax before it, or after it, as at the start or the end of the paragraph (`OnlySyntaxBefore` and `OnlySyntaxAfter`, in MarkdownTools' `MaxMark.Editing/MarkdownViewController.Enter.cs` and `.Delete.cs`; MarkPad has them in `MarkPad/Source/MarkPad.Editing.Controller.pas`). The web's `enter` skips only white space, and `textEnd` knows headings alone (`src/markdown/commands.js`), so the syntax counts as text and the document is damaged:
+
+- A click at the end of `Some **bold**` puts the caret at `**bold¦**`. Enter gives `Some **bold`, an empty line and `**`, and what follows turns italic. The same in a list item.
+- Home, then Enter on `- item` (`¦- item`) gives an empty line and `- - item`, a nested item, where MaxMark gives an empty item above. `1. a` and `2. b` break the same way.
+- Delete at `**two¦**` deletes a `*` instead of joining the next paragraph, and Backspace at `**¦two**` deletes a `*` where MaxMark joins.
+
+The first two were reproduced with real keys in `demo/editor.html`, the third with the commands. MaxMark's own cases are in `MaxMark.Editing.Tests` (EnterTests, DeleteTests).
+
+Done (Claude, 2026-12-15). A caret with nothing but syntax before it is at the start of the paragraph's text, and one with nothing but syntax after it (or white space, for Enter) at its end, for Enter, Backspace and Delete (`onlySyntax` in `src/markdown/commands.js`: MaxMark's `OnlySyntaxBefore` and `OnlySyntaxAfter`, as they are). Enter at `Some **bold¦**` makes an empty paragraph after it, and in an item the new item goes after the text; Delete at `**two¦**` joins the next paragraph, the caret staying where it was; Backspace at `**¦two**` joins the paragraph before, or takes an item's marker off as at the start of its text. Enter in front of an item's text, or before its marker, where Home puts the caret, puts a new empty item before it, with the same marker and a task's box unchecked, the caret staying with the text (MaxMark's `EnterInListItem`): this settles "Enter at the Start of a Checked Task's Text Moves the Check" too. Recorded in `documents/how-the-editor-works.md`, section 7.2, and in the user manual, sections 10.1, 10.3, 13.2 and 14.
+
+- As MaxMark's, by its source: text before the caret on the line above, or after it on the next line of the same paragraph, is text, and Backspace and Delete take the character there (`one` over `**¦two**`, one paragraph, loses a `*`).
+- Not changed: inside an item's marker shown at the caret (`-¦ item`), Backspace still takes a character of the marker, as before; by its source MaxMark takes the marker off there (its `OnlySyntaxBefore` holds inside the marker too). No task asks for it.
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 202 passed. Tried in Chrome (the browser pane), with real clicks and keys: a click at the end of "Some bold", then Enter; a click in an item, Home, then Enter. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Enter at the Start of a Checked Task's Text Moves the Check
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`- [x] ¦done`, Enter, gives `- [x] ` and `- [ ] done`: the check stays on the empty item, and the text loses it. MaxMark gives `- [ ] ` and `- [x] done` (MaxMark's EnterTests). In the web, `enterInItem` (`src/markdown/commands.js`). MarkPad was not checked.
+
+Done (Claude, 2026-12-15), by the change of "Syntax at a Paragraph's Edges Counts as Text", in the same commit: Enter in front of an item's text puts a new empty item before it, a task's box unchecked, and the task keeps its check (`- [x] ¦done` gives `- [ ] ` and `- [x] ¦done`, as MaxMark's `EnterInListItem`). Its test is in `test/commands.test.js`; the tests run and what was tried are that task's.

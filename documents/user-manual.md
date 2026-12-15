@@ -580,6 +580,8 @@ At the start of a paragraph, an empty paragraph before it; on an empty paragraph
 empty paragraph. In a list, a quote, a table or a block of code, Enter does what each of them
 needs: see their chapters.
 
+The start and the end are where the text starts and ends, whatever syntax is there: with the caret between the last word and the `**` that closes it, as a click at the end of the paragraph puts it, the caret is at the end, and Enter makes an empty paragraph after it, as MaxMark and MarkPad do. Backspace and Delete take the same places for the start and the end (10.3).
+
 Text typed in an empty paragraph is a paragraph of its own: the blank lines around it stay,
 so it does not join the paragraph before or after it.
 
@@ -627,6 +629,8 @@ Delete at the end of a paragraph joins the next one to it. An empty paragraph be
 caret (with Backspace) or after it (with Delete) is taken away instead, and so is a
 horizontal line before it. Backspace does not join a paragraph into a block of code or a
 table: the caret goes to the end of it.
+
+With nothing but syntax between the caret and the start of the text (`**¦Another**`), Backspace joins, and with nothing but syntax between it and the end (`**sentence.¦**`), Delete does, as MaxMark and MarkPad do: neither takes a `*`. Syntax on the line before, or text after on the next line of the same paragraph, is not that: there they take the character, as MaxMark's do.
 
 Backspace or Delete in an empty paragraph takes that paragraph away, and nothing else: what
 follows it stays what it is, a heading a heading and a list item an item. After Delete the
@@ -888,7 +892,18 @@ number:
 2. ¦
 ```
 
-**Enter in the middle of an item** splits it into two items.
+**Enter in the middle of an item** splits it into two items. With nothing but syntax after the caret (`- **Milk¦**`), it is at the end of the item: the next item comes after it.
+
+**Enter in front of an item's text**, or before its marker, where Home puts the caret, puts a new empty item before it, with the same marker, and the caret stays with the text, as MaxMark and MarkPad do:
+
+```markdown
+- ¦Eggs
+```
+
+```markdown
+- 
+- ¦Eggs
+```
 
 **Enter on an empty item** ends the list: the item becomes an empty paragraph after it.
 
@@ -976,7 +991,7 @@ A task is a list item with a box: Ctrl+Shift+9, or the toolbar's task button, or
 
 - **Click the box** to check or uncheck it; the caret stays where it was. In a read-only
   document the box cannot be changed.
-- **Enter** after a task starts another one, unchecked, even after a checked one.
+- **Enter** after a task starts another one, unchecked, even after a checked one. In front of a task's text, the new task goes before it, unchecked, and a checked task keeps its check.
 - A bullet made a task gets an unchecked box: `- Milk` becomes `- [ ] Milk`.
 
 ## 15. Quotes

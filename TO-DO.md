@@ -8,18 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Syntax at a Paragraph's Edges Counts as Text
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "verify that all relevant and applicable MarkdownTools nd Delphi\Markdown features are ported", then "Add them all").
-
-MaxMark takes a caret with only syntax before it, or after it, as at the start or the end of the paragraph (`OnlySyntaxBefore` and `OnlySyntaxAfter`, in MarkdownTools' `MaxMark.Editing/MarkdownViewController.Enter.cs` and `.Delete.cs`; MarkPad has them in `MarkPad/Source/MarkPad.Editing.Controller.pas`). The web's `enter` skips only white space, and `textEnd` knows headings alone (`src/markdown/commands.js`), so the syntax counts as text and the document is damaged:
-
-- A click at the end of `Some **bold**` puts the caret at `**bold¦**`. Enter gives `Some **bold`, an empty line and `**`, and what follows turns italic. The same in a list item.
-- Home, then Enter on `- item` (`¦- item`) gives an empty line and `- - item`, a nested item, where MaxMark gives an empty item above. `1. a` and `2. b` break the same way.
-- Delete at `**two¦**` deletes a `*` instead of joining the next paragraph, and Backspace at `**¦two**` deletes a `*` where MaxMark joins.
-
-The first two were reproduced with real keys in `demo/editor.html`, the third with the commands. MaxMark's own cases are in `MaxMark.Editing.Tests` (EnterTests, DeleteTests).
-
 ## Tab on an Empty Item Under Another Loses It
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
@@ -63,12 +51,6 @@ Enter at the end of a folded item `- a` (with `  - b` folded under it) gives `- 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 Typing ```` ``` ```` on a line above a block of code, then Enter, opens a block that the next block's opening fence closes: the text between turns into code. MaxMark's Enter closes the fence just typed (`_fenceTypedAt`, `MaxMark.Editing/MarkdownViewController.Enter.cs`; MarkPad's `FFenceTypedAt`). Nothing in `src/` does it.
-
-## Enter at the Start of a Checked Task's Text Moves the Check
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`- [x] ¦done`, Enter, gives `- [x] ` and `- [ ] done`: the check stays on the empty item, and the text loses it. MaxMark gives `- [ ] ` and `- [x] done` (MaxMark's EnterTests). In the web, `enterInItem` (`src/markdown/commands.js`). MarkPad was not checked.
 
 ## Enter on an Empty Last Item Before a Blank Line Leaves Two Empty Paragraphs
 
