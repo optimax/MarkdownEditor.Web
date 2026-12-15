@@ -2109,3 +2109,15 @@ MaxMark's View > Focus Mode, Ctrl+Shift+D, makes the paragraph being written sta
 Done (Claude, 2026-12-15), as MaxMark's (the WPF control's `FocusMode`): the view's `focusMode` fades every paragraph but the caret's, or those the selection touches, to 0.3 (`vtv-faded`), a table's row as its cells all are, applied as the overlay is drawn, so that a caret moved lays nothing out again. The editor's `focusMode` (option and property, off by default); WebMark's View > Focus Mode on MaxMark's Ctrl+Shift+D, remembered (Chrome lets a page take that key, its Bookmark All Tabs).
 
 Tests: `test/editor.test.js` (off by default, the caret's paragraph, a selection's, a table's row, off again). Every suite passed (234), with `?steps=150` and `?minified`. Tried in WebMark with the real keys: Ctrl+Shift+D faded all but the caret's paragraph, and again took it away. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Obsidian's Embedded Notes (`![[Note]]`)
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark shows a note embedded alone on its line, `![[Notes]]`, as the note's text in a box under its name; `![[Notes#Plan]]` shows the part under that heading, and `![[Notes#^summary]]` the paragraph that ends with `^summary` (MaxMark's manual, "Links", Obsidian's embedded notes; MarkPad has the same). The web reads Obsidian's links and pictures (`src/markdown/wikiLinks.js`), but not an embedded note. In a browser only through the page, which knows the other documents: WebMark's open tabs.
+
+Done (Claude, 2026-12-15), as MaxMark's: `![[Notes]]`, `![[Notes#Plan]]` and `![[Notes#^summary]]` alone on their line, at the top level, in MaxMark's flavor, show the note's text, the heading's part or the block in a box under the note's name, which Ctrl+click follows; front matter and comments left out, the first 50 paragraphs and how many more. A page gives the notes by name (`readNote`, a new option and property; `refreshEmbeds()` draws them again); WebMark gives its other open tabs, and draws a tab's embeds again as it comes to the front. With no such note, the box is its name alone.
+
+Differences from MaxMark, for what a page cannot do or where the view draws the box as a picture of the note: the caret does not go through the box's lines and Copy does not copy them; a note embedded in the note shows as its `![[...]]` (MaxMark's four deep); printing and the exports are other tasks. In passing: the table of contents' list stayed drawn only while the caret was off its line; both now go through one place (`_viewRuns`), and stay.
+
+Tests: `test/editor.test.js` (a heading's part, all of a note, a block, a note not given, the cases that are no embed, drawn again after the note changed, Ctrl+click relayed with the note and the heading). Every suite passed (235), with `?steps=150` and `?minified`. Tried in WebMark: `![[tour#Text]]` typed in a new tab showed the tour's Text part in a box; Ctrl+click on its name went to the tour's tab, at the heading. Not tried in Firefox, Safari or on a phone.

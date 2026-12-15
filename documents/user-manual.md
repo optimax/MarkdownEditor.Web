@@ -1270,6 +1270,16 @@ The brackets, the `#` and what is not shown appear while the caret is in the lin
 
 **Ctrl+K** in such a link shows its address as itself, `[[Notes#Plan]]`: give it another to make it a standard Markdown link of the text it shows, or none to leave that text. WebMark's **Copy Link Address** copies it as `[[Notes#Plan]]`, and its Links pane lists it as it shows. The editor itself writes standard Markdown links. A copy (chapter 22) has such a link as a link to its note's file, `Notes.md#plan`.
 
+**Obsidian's embedded notes.** A note embedded alone on its line, with a `!` before the brackets, shows the note's text in a box under its name, as Obsidian, MaxMark and MarkPad show it:
+
+```text
+![[Notes]]              all of Notes
+![[Notes#Plan]]         the part of Notes under its heading Plan
+![[Notes#^summary]]     the paragraph of Notes that ends with ^summary
+```
+
+A browser page has no folder of notes: the page gives the editor its notes by their names (`readNote`, chapter 27), and WebMark gives it its other open tabs, by their names. The box shows the note's text as the editor shows any text, to read: its front matter and its comments left out, and of a long note its first 50 paragraphs and how many more there are. The name at the top of the box is a link: **Ctrl+click** it to go to the note (WebMark: to its tab, at the heading). Nothing in the box is edited: the note is edited in its own document. The embed's own line, `![[Notes#Plan]]`, shows while the caret is on it, to change what the box shows. The box shows the note as it was when the line was last changed or the page drew the embeds again (`refreshEmbeds()`; WebMark, as a tab comes to the front). An embed in a line of text, in a quote, a list or a table, of the document itself, or in a document in GitHub's or CommonMark's Markdown, is the link it is; of a note the page does not give, the box is its name alone. Unlike MaxMark's and MarkPad's, the caret does not go through the box's lines and Copy does not copy them, a note embedded in the note shows as its `![[...]]`, and Word count and Find already leave the box out.
+
 ### 17.7 A link by typing `[[`
 
 Type two opening brackets: a list opens at the caret with the documents the page offers (WebMark: the other open tabs). Type some of a name to narrow it, choose with Up and Down, and press Enter or Tab, or click a line: what you typed becomes a standard link to that document, `[Notes](Notes.md)`, one step of Undo. Escape puts the list away and leaves the brackets as typed.
@@ -1708,6 +1718,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `emojiSuggestions` | `true` | A list of emoji when `:` and two letters of a name are typed at the start of a line or after a space (chapter 10.5). Also a property. |
 | `dateSuggestions` | `true` | A list of dates when `@` and a day said in English are typed (chapter 10.6). Also a property. |
 | `linkSuggestions` | `true` | A list of links when `[[` is typed (chapter 17.7). Also a property. |
+| `readNote` | none | `(name) => markdown`: the Markdown of a note by its name, or null, for Obsidian's embedded notes, `![[Notes]]` (chapter 17.6). Also a property. |
 | `linkDocuments` | none | The documents `[[` offers: `[{ name, headings }]` (`name` as the link writes it, `Notes.md`), or a function giving them. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
 | `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |
@@ -1818,6 +1829,7 @@ document or in the raw Markdown view.
 | `insertTable(columns, rows)` | A table after the paragraph (3 and 2 if not given). |
 | `insertRule()` | A horizontal line after the paragraph. |
 | `insertToc()` | A table of contents, `[TOC]` (or `[TOC 2]` under a title), after the paragraph (chapter 20). |
+| `refreshEmbeds()` | The embedded notes drawn again as `readNote` gives them now (chapter 17.6): after a note changed. |
 | `editFrontMatter()` | Paragraph > Front Matter: the front matter shown (`showFrontMatter`) and the caret at the end of its first line; a document with none gets a line `title: ` at its top first, the caret at its end, one step of Undo (chapter 20). |
 | `insertCodeBlock(language)` | An empty block of code after the paragraph, with its language; with a selection, the selected paragraphs in a block. |
 | `insertLink(address, title)` | The selection made a link to `address` (with a title, if given); in a link, its address changed instead, and an empty address takes the link away (chapter 17.2). |

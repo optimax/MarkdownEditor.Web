@@ -233,7 +233,8 @@ export class MarkdownEditor extends EventTarget {
      *   false by default), emojiSuggestions (":" and two letters of a name list emoji: `emojiSuggestions`; true by
      *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default),
      *   showFrontMatter (the YAML between "---" at the top of the document shown: `showFrontMatter`; false by
-     *   default), focusMode (every paragraph but the one being written faded: `focusMode`; false by default) }
+     *   default), focusMode (every paragraph but the one being written faded: `focusMode`; false by default),
+     *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]`: `readNote`) }
      */
     constructor(target, options = {}) {
         super();
@@ -271,6 +272,8 @@ export class MarkdownEditor extends EventTarget {
             revealUnfocused: this.options.revealUnfocused === true, copyMarkdown: this.options.copyMarkdown === true,
             // (where a copy's HTML reads relative pictures and links from: the pictures' own base, made whole)
             copyBase: () => (this._imageBase ? new URL(this._imageBase, location.href).href : null),
+            // (an Obsidian note embedded, `![[Note]]`: its Markdown, as the page gives it)
+            readNote: (name) => (typeof this.options.readNote === 'function' ? this.options.readNote(name) : null),
         });
         this._applyAutoCorrect();
         this.raw = new RawMode(this.view, this.controller, new RawStyleProvider(this.styles));
@@ -554,6 +557,27 @@ export class MarkdownEditor extends EventTarget {
             this.controller.replace(edit.start, edit.end, edit.text, '---\ntitle: '.length);
         }
         this.focus();
+    }
+
+    /**
+     * Obsidian's embedded notes (MaxPad's, its user's "Obsidian's Links and Pictures, Part 3"): a function `(name) =>
+     * markdown` giving the Markdown of a note by its name, or null where there is none. A line `![[Notes]]` alone at the
+     * top level (in MaxPad's flavor) then shows the note's text in a box under its name, `![[Notes#Plan]]` the part under
+     * its heading Plan, and `![[Notes#^summary]]` the paragraph that ends with `^summary`; with none, a link to it. A
+     * browser page has no folder of notes to look in: the page knows them (WebMark: its open tabs).
+     */
+    get readNote() {
+        return this.options.readNote ?? null;
+    }
+
+    set readNote(reader) {
+        this.options.readNote = reader;
+        this.refreshEmbeds();
+    }
+
+    /** The embedded notes drawn again as `readNote` gives them now: after a note changed. Not in the raw view. */
+    refreshEmbeds() {
+        if (!this.raw.isOn) this.controller.refreshEmbeds();
     }
 
     /** Each paragraph's number in a gutter left of the text (MaxPad's View > Paragraph Numbers). Off by default. */

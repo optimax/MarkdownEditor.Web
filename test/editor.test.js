@@ -848,6 +848,52 @@ test('front matter hidden by default, folded away, the caret stepping over it; s
     equal(shown.view.isFolded(1), false, 'the option shows it');
 });
 
+test('Obsidian\'s embedded notes: "![[Notes]]" alone on its line the note\'s text in a box under its name, a heading\'s ' +
+    'part, a block; a link where the page gives no such note (MaxPad\'s, its "Obsidian\'s Links and Pictures, Part 3")',
+async () => {
+    const notes = {
+        Notes: '---\ntitle: x\n---\n\n# Notes\n\nIntro.\n\n## Plan\n\nStep one.\n\n### Detail\n\nMore.\n\n## Other\n\n' +
+            'Else. ^summary\n\n%%\nhidden\n%%',
+    };
+    const stage = document.getElementById('stage');
+    const embedded = (markdown) => {
+        stage.replaceChildren();
+        const editor = new MarkdownEditor(stage, {
+            markdown, toolbar: false, revealUnfocused: true, readNote: (name) => notes[name] ?? null,
+        });
+        const box = editor.view.content.querySelector('.vtv-embed');
+        const texts = box ? [...box.querySelectorAll('.vtv-embed-box')]
+            .map((inner) => inner._paragraph.runs.filter((run) => !run.hidden).map((run) => run.text).join('')) : null;
+        return { editor, box, title: box?.querySelector('.vtv-embed-title').textContent ?? null, texts };
+    };
+    let shown = embedded('Before\n\n![[Notes#Plan]]\n\nAfter');
+    equal([shown.title, shown.texts], ['Notes > Plan', ['Plan', 'Step one.', 'Detail', 'More.']], 'a heading\'s part');
+    equal(embedded('![[Notes]]').texts, ['Notes', 'Intro.', 'Plan', 'Step one.', 'Detail', 'More.', 'Other', 'Else. ^summary'],
+        'all of it, no front matter or comment');
+    equal(embedded('![[Notes#^summary]]').texts, ['Else. ^summary'], 'a block');
+    shown = embedded('![[Nothing]]');
+    equal([shown.title, shown.texts, shown.box.querySelector('.vtv-embed-missing') !== null], ['Nothing', [], true],
+        'a note the page does not give: its link');
+    for (const text of ['> ![[Notes]]', 'x ![[Notes]]', '- ![[Notes]]', '![[#Heading]]']) {
+        equal(embedded(text).box, null, text);
+    }
+    equal(new MarkdownState('![[cat.png]]').paragraphs[0].embed, undefined, 'a picture is the parser\'s');
+    equal(new MarkdownState('---\nmarkdown: gfm\n---\n\n![[Notes]]').paragraphs.at(-1).embed, undefined,
+        'not in GitHub\'s flavor');
+    shown = embedded('![[Notes#Other]]');
+    notes.Notes = notes.Notes.replace('Else.', 'Changed.');
+    shown.editor.refreshEmbeds();
+    equal(embedded('![[Notes#Other]]').texts, ['Other', 'Changed. ^summary'], 'drawn again as the note is now');
+    let clicked = null;
+    shown = embedded('![[Notes#Plan]]');
+    shown.editor.addEventListener('linkclick', (event) => (clicked = event.detail));
+    shown.box.querySelector('.vtv-embed-title').dispatchEvent(new MouseEvent('mousedown', {
+        bubbles: true, cancelable: true, ctrlKey: true, button: 0, clientX: 1, clientY: 1,
+    }));
+    equal([clicked?.wiki?.note, clicked?.wiki?.heading], ['Notes', 'Plan'], 'Ctrl+click on its name: the page told');
+    checkView(shown.editor);
+});
+
 test('focus mode: every paragraph but the caret\'s, or those the selection touches, faded; a table\'s row as its cells ' +
     'all are; off by default (MaxPad\'s View > Focus Mode)', async () => {
     const source = 'one\n\ntwo\n\nthree\n\n| a | b |\n|---|---|\n| 1 | 2 |';

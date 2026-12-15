@@ -15,7 +15,7 @@
 //   the same text, so nothing is edited or recorded); the caret on either fence of a block of code shows both.
 
 import { MarkdownState } from './state.js';
-import { viewRunsOf, gapsOf } from './projection.js';
+import { viewRunsOf, gapsOf, parseStyleId } from './projection.js';
 import { EditHistory, difference } from './history.js';
 import * as commands from './commands.js';
 import { toggleInline, isInline, delimitersOf, takeOffInline } from './formatting.js';
@@ -26,9 +26,12 @@ const CLEARED_FORMATS = ['strong', 'em', 'underline', 'highlight', 'strike', 'su
 
 // Where the formats that wait go round what is typed (`_withPending`), the outermost first: a code span is innermost,
 // since nothing is a format inside it (MaxPad's `PendingOrder`).
+// The most paragraphs of a note an embed shows (MaxPad's `MostEmbeddedParagraphs`): the rest are counted.
+const EMBED_LIMIT = 50;
+
 const PENDING_ORDER = ['strike', 'highlight', 'underline', 'strong', 'em', 'sup', 'sub', 'code'];
 import * as blocks from './blocks.js';
-import { shownLine, headingSlug } from './wikiLinks.js';
+import { shownLine, headingSlug, wikiLink, wikiShownText, headingIndex, blockParagraphs } from './wikiLinks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
 import { readableText, readableHtml } from './readable.js';
 import { SOFT_BREAK } from '../view/model.js';
@@ -54,6 +57,7 @@ export class MarkdownController extends EventTarget {
         this.version = 0;
         this.selection = { anchor: 0, caret: 0 };
         this._placed = null; // (the view's selection as the controller last put it)
+        this._embeds = new Map(); // (each embedded note's part, by its address and the note's text: `_embedOf`)
         this._revealed = []; // ({ paragraph object, index }: the view paragraphs whose syntax is shown)
         this._break = null; // (the line breaks that wait at the end of a paragraph: `_waitBreak`)
         // (where Tab put a blank line before an empty item under the text of the item above, and the version it did it
@@ -574,6 +578,80 @@ export class MarkdownController extends EventTarget {
         });
     }
 
+    // ---- Obsidian's embedded notes (MaxPad's `![[Note]]`) ------------------------------------------------------------
+
+    /**
+     * An embedded note's box (MaxPad's, its user's "Obsidian's Links and Pictures, Part 3"): `title`, what its address
+     * says ("Notes > Plan"), and `link`, to the note, which Ctrl+click follows; `paragraphs`, the view's paragraphs of the
+     * note's part -- all of it, the part under a heading, or a block -- its front matter and its comments left out, the
+     * first 50 (`more`, how many more), or null where the page gives no note of that name (`readNote`), or the part is
+     * not in it: the box is then its link alone. Worked out once for each address and text of the note.
+     */
+    _embedOf({ note, headings, block, address }) {
+        const link = wikiLink(address);
+        const title = wikiShownText(address);
+        let markdown = null;
+        try {
+            markdown = typeof this.options.readNote === 'function' ? this.options.readNote(note) : null;
+        } catch {
+            markdown = null; // (a page's reader that fails: the note is not there)
+        }
+        if (typeof markdown !== 'string') return { title, link, paragraphs: null, more: 0 };
+        const key = address + '\n' + markdown;
+        let part = this._embeds.get(key);
+        if (!part) {
+            if (this._embeds.size > 50) this._embeds.clear();
+            part = this._notePart(markdown, headings, block);
+            this._embeds.set(key, part);
+        }
+        return { title, link, ...part };
+    }
+
+    // The view's paragraphs of a note's part (MaxPad's `NoteParts`): from the heading named to the next of its level or a
+    // higher one, the block named, or the whole note; no front matter and no comment; an embed in it by its address.
+    _notePart(markdown, headings, block) {
+        const state = new MarkdownState(markdown);
+        const all = state.paragraphs;
+        let [from, to] = [0, all.length];
+        const level = (p) => Number(/^h([1-6])$/.exec(parseStyleId(p.styleId).kind)?.[1] ?? 0);
+        if (block) {
+            const found = blockParagraphs(state, block);
+            if (!found) return { paragraphs: null, more: 0 };
+            [from, to] = found;
+        } else if (headings.length) {
+            const at = headingIndex(all, headings);
+            if (at === null) return { paragraphs: null, more: 0 };
+            from = at;
+            to = at + 1;
+            while (to < all.length && !(level(all[to]) > 0 && level(all[to]) <= level(all[at]))) to++;
+        }
+        const shown = all.slice(from, to).filter((p) => !/^(front-matter|comment)/.test(parseStyleId(p.styleId).kind));
+        const paragraphs = shown.slice(0, EMBED_LIMIT).map((p) => {
+            const { runs, listMarker, markerTextLength } = viewRunsOf(p, null, state.doc, this.options);
+            const paragraph = {
+                runs: p.embed ? [{ text: `![[${p.embed.address}]]` }] : runs, styleId: p.styleId, listMarker,
+                markerTextLength,
+            };
+            if (p.cell) {
+                const { table, row, column, align, header } = p.cell;
+                paragraph.cell = { table, row, column, align, header };
+            }
+            return paragraph;
+        });
+        return { paragraphs, more: Math.max(0, shown.length - EMBED_LIMIT) };
+    }
+
+    /**
+     * The embedded notes drawn again as the page's notes are now (`readNote`): what a page calls after another note
+     * changed (WebMark, as a tab comes to the front; MaxPad, as a document is read again).
+     */
+    refreshEmbeds() {
+        this._embeds.clear();
+        this.state.paragraphs.forEach((p, i) => {
+            if (p.embed) this.view.replaceParagraphs(i, 1, [this._viewParagraph(p)], { scrollCaretIntoView: false });
+        });
+    }
+
     _select(anchor, caret) {
         this._dropBreak();
         this.selection = { anchor, caret };
@@ -590,14 +668,23 @@ export class MarkdownController extends EventTarget {
 
     // ---- The view --------------------------------------------------------------------------------------------------
 
-    _viewParagraph(p, caret = null) {
-        const { runs, listMarker, markerTextLength } = viewRunsOf(p, caret, this.state.doc, this.options);
-        const paragraph = { runs, styleId: p.styleId, listMarker, markerTextLength };
+    // A paragraph's runs as the view draws them (`viewRunsOf`, the syntax at `caret` shown), with what the controller
+    // draws before its text: a table of contents' list, an embedded note's box -- with the caret on its line too.
+    _viewRuns(p, caret = null) {
+        const result = viewRunsOf(p, caret, this.state.doc, this.options);
+        const runs = result.runs;
+        const drawn = (more) => ({ text: '', bold: false, italic: false, hidden: false, styleId: null, link: null,
+            image: null, ...more });
         // (a table of contents: its list drawn before its text, which is hidden until the caret is on it)
-        if (p.toc && runs.length) {
-            runs[0] = { ...runs[0], before: { text: '', toc: this._tocLines(p), bold: false, italic: false, hidden: false,
-                styleId: null, link: null, image: null } };
-        }
+        if (p.toc && runs.length) runs[0] = { ...runs[0], before: drawn({ toc: this._tocLines(p) }) };
+        // (an Obsidian note embedded: its box drawn before its text, which is hidden until the caret is on it)
+        if (p.embed && runs.length) runs[0] = { ...runs[0], before: drawn({ embed: this._embedOf(p.embed) }) };
+        return result;
+    }
+
+    _viewParagraph(p, caret = null) {
+        const { runs, listMarker, markerTextLength } = this._viewRuns(p, caret);
+        const paragraph = { runs, styleId: p.styleId, listMarker, markerTextLength };
         if (p.foldsNext) {
             Object.assign(paragraph, { foldsNext: p.foldsNext, startsCollapsed: !!p.startsCollapsed });
             if (p.foldMark) paragraph.foldMark = p.foldMark;
@@ -727,12 +814,12 @@ export class MarkdownController extends EventTarget {
                 continue;
             }
             const p = paragraphs[index];
-            const { runs, listMarker, markerTextLength } = viewRunsOf(p, null, this.state.doc, this.options);
+            const { runs, listMarker, markerTextLength } = this._viewRuns(p);
             this.view.restyleParagraph(index, runs, listMarker, markerTextLength);
         }
         this._revealed = keep;
         for (const { index, caret: at } of wanted) {
-            const { runs, listMarker, markerTextLength } = viewRunsOf(paragraphs[index], at, this.state.doc, this.options);
+            const { runs, listMarker, markerTextLength } = this._viewRuns(paragraphs[index], at);
             this.view.restyleParagraph(index, runs, listMarker, markerTextLength);
             if (!this._revealed.some((shown) => shown.index === index)) {
                 this._revealed.push({ paragraph: this.view.paragraphs[index], index });
@@ -777,7 +864,7 @@ export class MarkdownController extends EventTarget {
             const newIndex = update && shown.index >= update.first + update.removeCount
                 ? shown.index + update.insertCount - update.removeCount : shown.index;
             const p = paragraphs[newIndex];
-            const { runs, listMarker, markerTextLength } = viewRunsOf(p, null, this.state.doc, this.options);
+            const { runs, listMarker, markerTextLength } = this._viewRuns(p);
             if (runs.map((run) => run.text).join('') === shown.paragraph.runs.map((run) => run.text).join('')) {
                 this.view.restyleParagraph(shown.index, runs, listMarker, markerTextLength);
             }

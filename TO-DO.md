@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Obsidian's Embedded Notes (`![[Note]]`)
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark shows a note embedded alone on its line, `![[Notes]]`, as the note's text in a box under its name; `![[Notes#Plan]]` shows the part under that heading, and `![[Notes#^summary]]` the paragraph that ends with `^summary` (MaxMark's manual, "Links", Obsidian's embedded notes; MarkPad has the same). The web reads Obsidian's links and pictures (`src/markdown/wikiLinks.js`), but not an embedded note. In a browser only through the page, which knows the other documents: WebMark's open tabs.
-
 ## Vim Keys
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

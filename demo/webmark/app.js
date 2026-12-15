@@ -131,6 +131,9 @@ function createDoc(file) {
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
             .map((other) => ({ name: other.name, headings: other.editor.headings })),
+        // ("![[Note]]" shows the open tab of that name, as MaxMark's the note's file: MaxMark's embedded notes)
+        readNote: (name) => docs.find((other) => other.editor !== editor && noteName(other.name) === noteName(name))
+            ?.editor.value ?? null,
     });
     editor.overwrite = overwrite;
     const doc = {
@@ -194,6 +197,7 @@ function activate(doc) {
     active = doc;
     if (!doc.host.isConnected) $('documents').append(doc.host);
     doc.editor.connect();
+    doc.editor.refreshEmbeds(); // (the notes it embeds as their tabs are now)
     doc.editor.zoom = settings.zoom;
     doc.editor.focus();
     refresh();
@@ -657,9 +661,11 @@ const linkAddressAtCaret = () => {
  * to the tab of that name, ".md" or not, in capitals or not, and in it to the heading or the block, as MaxMark and
  * MarkPad go to a note's file (a page opens no file by itself: WebMark goes to the tabs it has open).
  */
+// A note's name as a tab's is matched to it: the last part of a path, with no ".md", in capitals or not.
+const noteName = (name) => name.split(/[\\/]/).pop().replace(/\.(md|markdown|txt|text)$/i, '').trim().toLowerCase();
+
 function followNote(wiki) {
-    const nameOf = (name) => name.split(/[\\/]/).pop().replace(/\.(md|markdown|txt|text)$/i, '').trim().toLowerCase();
-    const doc = docs.find((each) => nameOf(each.name) === nameOf(wiki.note));
+    const doc = docs.find((each) => noteName(each.name) === noteName(wiki.note));
     if (!doc) {
         tell('No such note', `There is no tab called "${wiki.note}". A link to a note goes to the tab of that name, ` +
             'where one is open.');

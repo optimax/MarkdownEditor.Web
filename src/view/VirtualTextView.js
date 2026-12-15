@@ -107,6 +107,13 @@ const CSS = `
 .vtv-toc { display: block; user-select: none; }
 .vtv-toc-line { display: block; text-decoration: none; color: var(--mde-accent, inherit); }
 .vtv-toc-empty { opacity: .6; }
+.vtv-embed { display: block; user-select: none; margin: 0.25em 0; padding: 0.4em 0.9em 0.5em; border-left: 3px solid
+  var(--mde-quote-bar-color, #c8cdd4); background: color-mix(in srgb, currentColor 5%, transparent); border-radius: 3px; }
+.vtv-embed-title { display: block; margin-bottom: 0.3em; font-weight: 600; text-decoration: none;
+  color: var(--mde-accent, inherit); }
+.vtv-embed-title.vtv-embed-missing { font-weight: 400; }
+.vtv-embed-box { position: relative; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 4; box-sizing: border-box; }
+.vtv-embed-more { display: block; margin-top: 0.3em; opacity: .6; font-size: 0.9em; }
 @keyframes vtv-blink { 50% { visibility: hidden; } }
 .vtv-composition { position: absolute; white-space: pre; text-decoration: underline; background: inherit; }
 .vtv-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1905,7 +1912,7 @@ export class VirtualTextView extends EventTarget {
         const length = paragraphLength(paragraph);
         const hasImage = paragraph.runs.some((run) => run.image);
         // (a host's table of contents, drawn before hidden text, is no collapsed paragraph: `_tocElement`)
-        const collapsed = length > 0 && !hasImage && !paragraph.runs.some((run) => run.before?.toc) &&
+        const collapsed = length > 0 && !hasImage && !paragraph.runs.some((run) => run.before?.toc || run.before?.embed) &&
             paragraph.runs.every((run) => run.hidden || run.text.length === 0);
         if (collapsed) box.classList.add('vtv-collapsed');
         if (style.hidden) box.classList.add('vtv-collapsed');
@@ -1928,7 +1935,7 @@ export class VirtualTextView extends EventTarget {
         box._hangs = null;
         let at = 0, lineStart = true;
         for (const run of paragraph.runs) {
-            if (run.before?.text || run.before?.toc) box.append(this._beforeElement(run.before));
+            if (run.before?.text || run.before?.toc || run.before?.embed) box.append(this._beforeElement(run.before));
             const { css, className } = this._runLook(run);
             const pieces = run.hidden || !run.text.includes(SOFT_BREAK) ? [run.text] : run.text.split(BREAKS);
             // (a run that hangs, at the start of a line: the paragraph's, or one after a break in it -- not in a cell)
@@ -2027,6 +2034,7 @@ export class VirtualTextView extends EventTarget {
     // caret never goes into it; a click on it is a click beside it.
     _beforeElement(before) {
         if (before.toc) return this._tocElement(before.toc);
+        if (before.embed) return this._embedElement(before.embed);
         const { css, className } = this._runLook(before);
         const span = el('span', 'vtv-before' + (className ? ' ' + className : ''));
         if (before.link) {
@@ -2058,6 +2066,53 @@ export class VirtualTextView extends EventTarget {
             list.append(empty);
         }
         return list;
+    }
+
+    // An embedded note, drawn before its paragraph's text (a host's: `before.embed`, `{ title, link, paragraphs, more }`;
+    // MaxPad's Obsidian embeds): a box with the note's name at its top, a link that Ctrl+click follows, and its paragraphs
+    // drawn as the view draws any (a table's cells as a table), to read: nothing in it is edited or reached by the caret.
+    // With no paragraphs (the note not found), the link alone.
+    _embedElement({ title, link, paragraphs, more = 0 }) {
+        const box = el('div', 'vtv-embed');
+        const name = el('span', paragraphs ? 'vtv-before vtv-link vtv-embed-title' : 'vtv-before vtv-link vtv-embed-title vtv-embed-missing');
+        name.textContent = title;
+        name.title = link?.target ?? '';
+        name._run = { link };
+        box.append(name);
+        let table = null, tableObject = null, row = null, rowIndex = -1;
+        for (const paragraph of paragraphs ?? []) {
+            const style = this._paragraphStyle(paragraph.styleId);
+            const inner = el('div', style.className ? 'vtv-embed-box ' + style.className : 'vtv-embed-box');
+            if (style.boxCss) inner.style.cssText = style.boxCss;
+            this._fillBox(inner, paragraph, style);
+            if (!paragraph.cell) {
+                table = null;
+                box.append(inner);
+                continue;
+            }
+            if (paragraph.cell.table !== tableObject) {
+                tableObject = paragraph.cell.table;
+                const tableStyle = this._styleProvider?.getTableStyle?.(tableObject) ?? {};
+                table = el('table', tableStyle.className ? 'vtv-table ' + tableStyle.className : 'vtv-table');
+                table._cellClass = tableStyle.cellClassName ?? '';
+                box.append(table);
+                rowIndex = -1;
+            }
+            if (paragraph.cell.row !== rowIndex) {
+                row = el('tr', '');
+                table.append(row);
+                rowIndex = paragraph.cell.row;
+            }
+            const td = el('td', table._cellClass);
+            td.append(inner);
+            row.append(td);
+        }
+        if (more > 0) {
+            const rest = el('span', 'vtv-embed-more');
+            rest.textContent = `${more} more paragraph${more === 1 ? '' : 's'}`;
+            box.append(rest);
+        }
+        return box;
     }
 
     // A host's note drawn after a run, its number raised (a footnote's reference: MaxPad's, its d18836f), saying its
@@ -3147,7 +3202,9 @@ export class VirtualTextView extends EventTarget {
             ? e.target.closest('.vtv-image') : null;
         this._chosen = picture ? { paragraph: hit.position.paragraph, after: picture._after } : null;
         // (text of the host's drawn before a run, an Obsidian link's " > ", is its link's too, though no character is)
-        const link = hit.link ?? (e.target instanceof Element ? e.target.closest('.vtv-before')?._run?.link : null) ?? null;
+        // (and a link of an embedded note's text, which is no character of the document either)
+        const link = hit.link ?? (e.target instanceof Element
+            ? e.target.closest('.vtv-before, .vtv-embed .vtv-link')?._run?.link : null) ?? null;
         if (link && (e.ctrlKey || e.metaKey)) {
             const detail = { link, position: hit.position, event: e };
             this.dispatchEvent(new CustomEvent('hyperlinkclick', { detail }));

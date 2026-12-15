@@ -16,7 +16,7 @@
 import { isEmphasis } from './inlines.js';
 import { htmlImage } from './htmlImage.js';
 import { calloutLook, calloutTitle } from './callouts.js';
-import { wikiLink, wikiShownText } from './wikiLinks.js';
+import { wikiLink, wikiShownText, wikiAddress } from './wikiLinks.js';
 
 export const SOFT_BREAK = '\u2028';
 
@@ -399,6 +399,14 @@ class Projector {
         const toc = kind === 'p' && !item && !note && !quotes.length && !lists.length && first === last
             ? /^\[TOC(?: ([1-6])(?:-([1-6]))?)?\]$/.exec(this.source.slice(start, end)) : null;
         if (toc) builder.syntax(start, end, this.lineOwner(first));
+        // (an Obsidian note embedded, MaxPad's: `![[Notes]]`, `![[Notes#Plan]]`, `![[Notes#^summary]]` alone on its line,
+        // at the top level, in MaxPad's flavor, of another note -- a picture is the parser's -- its line syntax, shown
+        // with the caret on it; the note's text is the controller's to draw, which a page gives it: `embed`, the address)
+        const embedded = !toc && kind === 'p' && !item && !note && !quotes.length && !lists.length && first === last &&
+            (this.doc.flavor ?? 'maxmark') === 'maxmark' && !(leaf.inlines ?? []).some((node) => node.type === 'image')
+            ? /^!\[\[([^\]|\n]+?)(?:\|[^\]\n]*)?\]\]$/.exec(this.source.slice(start, end)) : null;
+        const embed = embedded ? wikiAddress(embedded[1]) : null;
+        if (embed?.note) builder.syntax(start, end, this.lineOwner(first));
         // (a footnote's note: its paragraphs as a list item's text, its first after its number, as its marker -- none
         // where no reference cites it; its "[^label]: " syntax of the line -- MaxPad's `ProjectFootnote`, its d18836f)
         if (note && !item && styleKind === 'p') {
@@ -416,6 +424,10 @@ class Projector {
         if (!paragraph.runs.some((run) => run.owner === null || run.image)) paragraph.keepsLine = true;
         if (toc) {
             paragraph.toc = { from: Number(toc[1] ?? 1), to: Number(toc[2] ?? (toc[1] ? 6 : 6)) };
+            paragraph.keepsLine = false;
+        }
+        if (embed?.note) {
+            paragraph.embed = { ...embed, address: embedded[1].trim() };
             paragraph.keepsLine = false;
         }
         return this.add(paragraph);
