@@ -166,6 +166,15 @@ ${calloutKinds()}
   -webkit-mask: var(--mde-callout-icon) center / 1.05em no-repeat; mask: var(--mde-callout-icon) center / 1.05em no-repeat; }
 .mde-content-raw { font-family: var(--mde-code-font-family); font-size: 0.94em; line-height: 1.5; margin: 0;
   color: var(--mde-color); }
+/* The raw view's lines of each kind (mde-content-raw-<kind>): as MaxPad's built-in dark raw stylesheet draws them, its
+   headings bold (the first two larger, the first in a sans serif font), code, fences and front matter in colors of their
+   own; in the light theme as any other line, as MaxPad's. */
+.mde-dark .mde-content-raw-heading { font-weight: 700; }
+.mde-dark .mde-content-raw-h1 { font-family: Arial, var(--mde-font-family); font-size: 1.5em; } /* (24 of 15) */
+.mde-dark .mde-content-raw-h2 { font-size: 1.13em; } /* (18 of 15) */
+.mde-dark .mde-content-raw-code-block { color: #bbabff; }
+.mde-dark .mde-content-raw-code-fence { color: #ffaf00; }
+.mde-dark .mde-content-raw-front-matter { color: #f47c00; }
 
 /* Tables: the table and its cells' frames (the cells' text is a paragraph of its own, above). */
 .mde-content-table { margin: 0.625em 0 0.875em; min-width: 30%; }

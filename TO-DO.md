@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## The Raw View's Marks Colored
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's raw Markdown view colors the syntax, by its stylesheet (MaxMark's manual, "WYSIWYG and raw Markdown"; MarkPad has the same). The web's raw view shows the source with nothing hidden or styled (`documents/how-the-editor-works.md`, sections 9 and 10). `handoff.md`, next steps, names it too.
-
 ## Focus Mode (Ctrl+Shift+D)
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

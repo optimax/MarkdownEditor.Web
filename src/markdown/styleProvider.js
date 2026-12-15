@@ -194,7 +194,11 @@ export class MarkdownStyleProvider {
  * The look of the raw Markdown view (MaxPad's RawStyleProvider): the code font, no margins, nothing hidden -- what the file
  * holds is what is drawn -- and a light band behind the caret's line (`--mde-current-line-color`). The width and the
  * centering are the formatted view's (`document`, a MarkdownStyleProvider), so that switching views does not move the
- * text sideways. Its paragraphs are `mde-content-raw`.
+ * text sideways. Its paragraphs are `mde-content-raw`, and each line of a kind (its style ID, `rawStyleOf`) the raw
+ * classes of its kind too: the formatted kind's classes with `raw-` after `mde-content-` (`mde-content-raw-h1` and
+ * `mde-content-raw-heading`, `mde-content-raw-code-block`, `mde-content-raw-code-fence`...), which the stylesheet gives
+ * a look in the dark theme, as MaxPad's built-in dark one does, and a page's may restyle (MaxPad's raw stylesheet, its
+ * user's of 2026-09-29: "each raw paragraph style should be settable").
  */
 export class RawStyleProvider {
     constructor(document) {
@@ -209,8 +213,12 @@ export class RawStyleProvider {
         return { ...this.document.getDocumentStyle(), currentLineColor: 'var(--mde-current-line-color)' };
     }
 
-    getParagraphStyle() {
-        return { name: 'Markdown', className: 'mde-content-raw' };
+    getParagraphStyle(styleId) {
+        const kind = styleId && styleId !== 'raw' ? parseStyleId(styleId).kind : null;
+        const heading = kind && /^h[1-6]$/.test(kind);
+        const own = heading ? `mde-content-heading mde-content-${kind}` : kind ? KINDS[kind]?.[1] : null;
+        const raw = own ? own.split(' ').map((name) => name.replace(/^mde-content-/, 'mde-content-raw-')).join(' ') : '';
+        return { name: 'Markdown', className: raw ? 'mde-content-raw ' + raw : 'mde-content-raw' };
     }
 
     getCharacterStyle() {

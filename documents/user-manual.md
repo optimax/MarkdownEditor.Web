@@ -1539,6 +1539,7 @@ back to the formatted view.
   the formatted view brings back the document as it was before you opened the raw view.
 - **The formats are off there**: the toolbar's formatting buttons and keys do nothing.
 - The caret's line has a light band behind it.
+- **Each line looks like the kind of block it begins**: in the dark theme, as in MaxMark's and MarkPad's, headings are bold (the first two larger), and a block of code, its fences and the front matter each have a color of their own; in the light theme every line looks the same. A page restyles them by their classes (`.mde-content-raw-h1`, `.mde-content-raw-code-block`...: appendix B). What you type changes a line's look a moment after you stop.
 - With the paragraph numbers or types on (chapter 24), each line is numbered and named as the
   paragraph it begins is in the formatted view.
 
@@ -2807,7 +2808,7 @@ properties; `.mde-content-page` is the document's column, its width and its plac
 | `.mde-content-table-header` | a cell of a table's heading row |
 | `.mde-content-table-cell` | a cell of a table's other rows |
 | `.mde-content-other` | anything else |
-| `.mde-content-raw` | a paragraph of the raw Markdown view |
+| `.mde-content-raw` | a paragraph of the raw Markdown view; with `.mde-content-raw-` and its kind, as the formatted view's classes name it (`-raw-heading` and `-raw-h1`, `-raw-code-block`, `-raw-code-fence`, `-raw-front-matter`, `-raw-bullet`...): a line of that kind |
 
 In quotes and lists, a paragraph also has:
 

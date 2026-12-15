@@ -2084,3 +2084,18 @@ Done (Claude, 2026-12-15), as MaxMark's:
 - Unlike MaxMark's, a delimiter row with no pipe before its first cell is resized too: the cells are found by their places in the parse, not by the pipes.
 
 Tests: MaxMark's `ResizeColumns_GivesEachCellItsShare` cases in `test/commands.test.js`, with a row in a quote and the caret after it; the columns drawn and a `tablecolumnsresize` written, and undone, in `test/editor.test.js`. Every suite passed (232), with `?steps=150` and `?minified`. Tried in Chrome with a real mouse: the double arrow over the line, a drag writing `|-------|---|-----|`, the columns following, Ctrl+Z. The magenta snap was not seen in a screenshot (a drag cannot be paused there), only worked out as MaxMark's is. Not tried in Firefox, Safari or on a phone, nor by touch.
+
+## [DONE] The Raw View's Marks Colored
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's raw Markdown view colors the syntax, by its stylesheet (MaxMark's manual, "WYSIWYG and raw Markdown"; MarkPad has the same). The web's raw view shows the source with nothing hidden or styled (`documents/how-the-editor-works.md`, sections 9 and 10). `handoff.md`, next steps, names it too.
+
+Done (Claude, 2026-12-15), as MaxMark's: MaxMark's raw view draws each line in the look of the kind of block it begins (its `RawView.Kinds`, `RawView.StyleOf` and `RawModeService.Restyle`), which its raw stylesheet sets; its built-in dark raw look makes the headings bold (Heading 1 in Arial at 24 of 15, Heading 2 at 18), a block of code #BBABFF, its fences #FFAF00 and front matter #F47C00, and its light one sets nothing, so that every line looks the same there. The same here:
+
+- Each raw paragraph's style ID is its kind (`rawKinds`, `rawStyleOf` in `src/markdown/rawView.js`), read on entering the view and again 150 ms after the text last changes (`restyle`: MaxMark reads it at once; here a burst of typing reads the document once), set with no step of Undo and no change of the editor's `version`.
+- The raw look (`RawStyleProvider`) gives each line its kind's classes with `raw-` (`mde-content-raw-h1`, `mde-content-raw-code-block`...), and the stylesheet the dark theme's looks above; a page restyles them.
+
+The task's text said the raw view colors the syntax: what MaxMark colors is each line by its kind, not the marks inside a line (its `RawView` says "nothing is styled"), and that is what was ported.
+
+Tests: `test/raw.test.js` (each line's kind, the classes, code's color in the dark theme, a line's look following what is typed with no step of Undo and no change of `version`, back with Undo). Every suite passed (233), with `?steps=150` and `?minified`. Seen in WebMark's dark theme: the tour's front matter orange, its headings bold and larger. Not tried in Firefox, Safari or on a phone.

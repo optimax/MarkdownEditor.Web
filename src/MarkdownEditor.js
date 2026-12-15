@@ -297,7 +297,9 @@ export class MarkdownEditor extends EventTarget {
         this.controller.addEventListener('selectionchange', moved);
         // (in the raw view the edits and the moves are the view's own)
         this.view.addEventListener('documentchange', () => {
-            if (!this.raw.isOn || this.view.version === this.raw.session.loadedVersion) return;
+            // (not the lines given the looks of their kinds again, which changes no text: `RawMode.restyle`)
+            if (!this.raw.isOn || this.view.version === this.raw.session.loadedVersion ||
+                this.view.version === this.raw.session.styledVersion) return;
             this._rawChanges++;
             changed();
         });

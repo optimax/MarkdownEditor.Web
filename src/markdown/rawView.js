@@ -15,6 +15,7 @@
 
 import { SOFT_BREAK } from '../view/text.js';
 import { MarkdownState } from './state.js';
+import { parseStyleId } from './projection.js';
 
 /** Where each paragraph of the raw view starts: the start of the line each projected paragraph begins on (the first 0). */
 export function rawStarts(state) {
@@ -74,30 +75,48 @@ export function sourceOfRaw(texts, standIn = null) {
 }
 
 /**
- * The type of each paragraph of the raw view, as the gutter's names show it (MaxPad's RawView.Kinds): the name
- * (`nameOf(styleId)`) of the block of the formatted view its first line is in -- of a table's row, its first cell's --
- * and '' for a line in no block (the blank line between two). A table's delimiter row on a line of its own is its header's.
+ * The kind of each paragraph of the raw view (MaxPad's RawView.Kinds): the style ID of the block of the formatted view
+ * its first line is in -- of a table's row, its first cell's -- and null for a line in no block (the blank line between
+ * two). A table's delimiter row on a line of its own is its header's.
  */
-export function rawTypes(texts, nameOf) {
+export function rawKinds(texts) {
     const lines = texts.map((text) => text.split(SOFT_BREAK).join('\n').replace(/\r\n?/g, '\n'));
     const state = new MarkdownState(lines.join('\n'));
     const blocks = state.paragraphs;
-    const types = new Array(texts.length);
+    const kinds = new Array(texts.length);
     let start = 0, next = 0;
     for (let i = 0; i < texts.length; i++) {
         const line = state.lineAt(start);
         while (next < blocks.length && blocks[next].lastLine < line) next++;
         const block = blocks[next];
-        if (block && block.firstLine <= line) types[i] = nameOf(block.styleId);
+        if (block && block.firstLine <= line) kinds[i] = block.styleId;
         else if (block?.cell && blocks[next - 1]?.cell?.table === block.cell.table) {
-            types[i] = nameOf(blocks[next - 1].styleId); // (a delimiter row on its own: its header's)
+            kinds[i] = blocks[next - 1].styleId; // (a delimiter row on its own: its header's)
         } else {
-            types[i] = '';
+            kinds[i] = null;
         }
         start += lines[i].length + 1;
     }
-    return types;
+    return kinds;
 }
+
+/**
+ * The type of each paragraph of the raw view, as the gutter's names show it: the name (`nameOf(styleId)`) of its kind
+ * (`rawKinds`), and '' for a line in no block.
+ */
+export function rawTypes(texts, nameOf) {
+    return rawKinds(texts).map((styleId) => (styleId === null ? '' : nameOf(styleId)));
+}
+
+/**
+ * The style of a paragraph of the raw view of a kind (MaxPad's RawView.StyleOf): the kind of its block, which the raw
+ * look gives a look of its own (`RawStyleProvider`); 'raw' for none.
+ */
+export const rawStyleOf = (styleId) => (styleId ? parseStyleId(styleId).kind : 'raw');
+
+// How long the raw view waits after its text last changed before its lines take the looks of their kinds again: a burst
+// of typing reads the document once.
+const RESTYLE_DELAY = 150;
 
 /** Where a place in the source the raw view's paragraphs say is in the view (the way back of `rawToSource`). */
 export function rawFromSource(offset, texts) {
@@ -168,6 +187,8 @@ export class RawMode {
         this.controller = controller;
         this.styles = styles; // (the raw view's look: a RawStyleProvider)
         this.session = null;
+        // (each line in the look of its kind: again after the text changes, `restyle`)
+        view.addEventListener('documentchange', () => this._textChanged());
         // (what is copied or cut in the view: a break character of the document's own as itself, not as its stand-in)
         view.addEventListener('editcommand', (event) => {
             const standIn = this.session?.standIn;
@@ -224,17 +245,73 @@ export class RawMode {
         const standIn = standInFor(state.source);
         const texts = rawTexts(state.source, starts, standIn);
         const history = new RawHistory();
+        const kinds = rawKinds(texts);
         controller.suspend();
-        this.session = { texts, history, styles: view.styleProvider, standIn };
+        this.session = { texts, history, styles: view.styleProvider, standIn, restyleTimer: 0 };
         view.batch(() => {
             view.styleProvider = this.styles;
             view.editRecorder = history;
-            view.setParagraphs(texts.map((text) => ({ runs: [{ text }], styleId: 'raw' })));
+            // (each line in the look of its kind: MaxPad's, its user's of 2026-09-29)
+            view.setParagraphs(texts.map((text, i) => ({ runs: [{ text }], styleId: rawStyleOf(kinds[i]) })));
             if (anchor === caret) view.setCaret(toRaw(caret, starts, texts), { scroll: false });
             else view.select(toRaw(anchor, starts, texts), toRaw(caret, starts, texts), { scroll: false });
             view.paragraphLabels = (index) => this.typeOf(index);
         });
-        this.session.loadedVersion = view.version;
+        this.session.loadedVersion = this.session.styledVersion = view.version;
+        this.session.kinds = kinds;
+        this.session.kindsVersion = view.version;
+    }
+
+    // The kinds of the view's paragraphs as its text is now (`rawKinds`), read once for each version of it.
+    _kindsNow() {
+        const session = this.session;
+        if (session.kindsVersion !== this.view.version) {
+            session.kinds = rawKinds(this.texts());
+            session.kindsVersion = this.view.version;
+        }
+        return session.kinds;
+    }
+
+    // The text changed: the lines take the looks of their kinds again a moment after it last does (`restyle`).
+    _textChanged() {
+        const session = this.session;
+        if (!session || session.styledVersion === this.view.version) return;
+        clearTimeout(session.restyleTimer);
+        session.restyleTimer = setTimeout(() => this.restyle(), RESTYLE_DELAY);
+    }
+
+    /**
+     * Each paragraph of the raw view in the look of its kind as the text is now (MaxPad's RawModeService.Restyle): those
+     * whose kind the text changed get the style of their new one, each stretch of one kind in one go, and not as an edit
+     * of the text (nothing for Undo: the kinds follow the text back). Done by itself a moment after the text changes.
+     */
+    restyle() {
+        const session = this.session;
+        if (!session) return;
+        clearTimeout(session.restyleTimer);
+        if (session.styledVersion === this.view.version) return;
+        const view = this.view, kinds = this._kindsNow(), recorder = view.editRecorder;
+        const count = Math.min(kinds.length, view.paragraphCount);
+        view.editRecorder = null;
+        try {
+            view.batch(() => {
+                for (let i = 0; i < count;) {
+                    const style = rawStyleOf(kinds[i]);
+                    if (view.getParagraph(i).styleId === style) {
+                        i++;
+                        continue;
+                    }
+                    let last = i;
+                    while (last + 1 < count && rawStyleOf(kinds[last + 1]) === style &&
+                        view.getParagraph(last + 1).styleId !== style) last++;
+                    view.setParagraphStyles(i, last, style);
+                    i = last + 1;
+                }
+            });
+        } finally {
+            view.editRecorder = recorder;
+        }
+        session.styledVersion = session.kindsVersion = view.version;
     }
 
     /**
@@ -246,7 +323,8 @@ export class RawMode {
         if (!session) return null;
         if (session.typesVersion !== this.view.version) {
             const styles = session.styles;
-            session.types = rawTypes(this.texts(), (styleId) => styles?.getParagraphStyle?.(styleId)?.name ?? styleId);
+            session.types = this._kindsNow().map((styleId) => (styleId === null ? ''
+                : styles?.getParagraphStyle?.(styleId)?.name ?? styleId));
             session.typesVersion = this.view.version;
         }
         return session.types[index] ?? null;
@@ -257,6 +335,7 @@ export class RawMode {
     exit() {
         const session = this.session;
         if (!session) return;
+        clearTimeout(session.restyleTimer);
         const view = this.view;
         const texts = this.texts();
         const caret = rawToSource(view.caret ?? { paragraph: 0, index: 0 }, texts);
@@ -291,6 +370,7 @@ export class RawMode {
     abandon() {
         const session = this.session;
         if (!session) return;
+        clearTimeout(session.restyleTimer);
         this.session = null;
         this.view.paragraphLabels = null;
         this.view.editRecorder = null;

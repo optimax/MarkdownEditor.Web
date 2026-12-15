@@ -1,7 +1,7 @@
-// src\markdown\stylesheet.js minified by tools\minify.bat with esbuild 0.28.2 (SHA-256 of its text, LF line endings: 68850327788d575cfbe7d0dcc2dc7d3c6d9f1fc6c7b72cc8473be8125c6f230a). Do not edit: make it again.
+// src\markdown\stylesheet.js minified by tools\minify.bat with esbuild 0.28.2 (SHA-256 of its text, LF line endings: 2fde8529c5ec9a56d3b4f6c6616058ebf594eb20120a331c8af6d1f3aae56268). Do not edit: make it again.
 import{CALLOUT_KINDS as i}from"./callouts.js";const o=e=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>${e}</svg>`)+'")',t="<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='none' stroke='black' stroke-width='1.4'/>",a="<path d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='2'/>",m=9,s="fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'",f=()=>i.map(({name:e,color:n,icon:d})=>`.mde-content-callout-${e} { --mde-callout-color: ${n}; --mde-callout-icon: ${o(`<g ${s}>${d}</g>`)}; }`).join(`
 `),c=(e,n)=>Array.from({length:m},(d,r)=>`.mde-content-${e}${r+1} { ${n}: ${r+1}; }`).join(`
-`),b=`
+`),h=`
 @layer mde {
 .mde-content {
   --mde-font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
@@ -138,6 +138,15 @@ ${f()}
   -webkit-mask: var(--mde-callout-icon) center / 1.05em no-repeat; mask: var(--mde-callout-icon) center / 1.05em no-repeat; }
 .mde-content-raw { font-family: var(--mde-code-font-family); font-size: 0.94em; line-height: 1.5; margin: 0;
   color: var(--mde-color); }
+/* The raw view's lines of each kind (mde-content-raw-<kind>): as MaxPad's built-in dark raw stylesheet draws them, its
+   headings bold (the first two larger, the first in a sans serif font), code, fences and front matter in colors of their
+   own; in the light theme as any other line, as MaxPad's. */
+.mde-dark .mde-content-raw-heading { font-weight: 700; }
+.mde-dark .mde-content-raw-h1 { font-family: Arial, var(--mde-font-family); font-size: 1.5em; } /* (24 of 15) */
+.mde-dark .mde-content-raw-h2 { font-size: 1.13em; } /* (18 of 15) */
+.mde-dark .mde-content-raw-code-block { color: #bbabff; }
+.mde-dark .mde-content-raw-code-fence { color: #ffaf00; }
+.mde-dark .mde-content-raw-front-matter { color: #f47c00; }
 
 /* Tables: the table and its cells' frames (the cells' text is a paragraph of its own, above). */
 .mde-content-table { margin: 0.625em 0 0.875em; min-width: 30%; }
@@ -167,5 +176,5 @@ ${f()}
 .mde-content-task-done { background-color: var(--mde-link-color); -webkit-mask-image: ${o(t+a)};
   mask-image: ${o(t+a)}; }
 }
-`,h=m;let l=!1;function u(){if(l||typeof document>"u")return;const e=document.createElement("style");e.dataset.mde="default",e.textContent=b,document.head.prepend(e),l=!0}export{b as MARKDOWN_CSS,h as STYLE_DEPTH_LIMIT,u as injectMarkdownStylesheet};
+`,g=m;let l=!1;function u(){if(l||typeof document>"u")return;const e=document.createElement("style");e.dataset.mde="default",e.textContent=h,document.head.prepend(e),l=!0}export{h as MARKDOWN_CSS,g as STYLE_DEPTH_LIMIT,u as injectMarkdownStylesheet};
 //# sourceMappingURL=stylesheet.js.map

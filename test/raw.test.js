@@ -37,6 +37,8 @@ function makeEditor(markdown, options = {}) {
     return new MarkdownEditor(stage, { markdown, toolbar: false, ...options });
 }
 
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 const typeInto = (editor, text) => editor.view.input.dispatchEvent(
     new InputEvent('beforeinput', { inputType: 'insertText', data: text, cancelable: true }));
 
@@ -184,6 +186,34 @@ test('the paragraph types of the two views agree, and follow the source', () => 
     equal(editor.view.getStyleName(0), 'Heading 2', 'a line\'s type follows its text');
     editor.rawMode = false;
     equal(editor.view.paragraphLabels, null, 'the formatted view names its paragraphs by their styles');
+});
+
+test('the raw view\'s lines in the looks of their kinds, which follow the text and make no step of Undo (MaxPad\'s ' +
+    'RawView.Kinds and Restyle, its built-in dark raw look)', async () => {
+    const source = '---\na: b\n---\n\n# T\n\n```\nx\n```\n\ntext';
+    const editor = makeEditor(source, { theme: 'dark' });
+    editor.rawMode = true;
+    const view = editor.view;
+    const styles = () => Array.from({ length: view.paragraphCount }, (_, i) => view.getParagraph(i).styleId);
+    equal(styles(), ['front-matter-fence', 'front-matter', 'front-matter-fence', 'h1', 'code-fence', 'code',
+        'code-fence-close', 'p'], 'each line the kind of the block it begins');
+    equal(view.styleProvider.getParagraphStyle('h1').className, 'mde-content-raw mde-content-raw-heading mde-content-raw-h1');
+    equal(view.styleProvider.getParagraphStyle('raw').className, 'mde-content-raw', 'a line of no kind');
+    const code = view.content.querySelector('.mde-content-raw-code-block');
+    equal(getComputedStyle(code).color, 'rgb(187, 171, 255)', 'code in the dark theme\'s color, as MaxPad\'s');
+    editor.select(source.length - 4);
+    typeInto(editor, '#');
+    typeInto(editor, ' ');
+    await tick();
+    const version = editor.version;
+    editor.raw.restyle();
+    await tick();
+    equal(styles()[7], 'h1', 'a line\'s look follows its text');
+    equal(editor.version, version, 'restyling changes no text');
+    editor.undo();
+    editor.undo();
+    editor.raw.restyle();
+    equal([editor.raw.source(), styles()[7]], [source, 'p'], 'Undo takes the typing back, and the look follows');
 });
 
 test('formatting does nothing in the source; setting the value leaves it', () => {
