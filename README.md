@@ -115,6 +115,7 @@ What a page reads and calls:
 | `offsetAt(position)`, `positionAt(offset)` | A position of the text view, `{ paragraph, index }`, as an offset in the Markdown, and back. |
 | `toggleInline(f)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'highlight'`, `'code'`, `'sub'`, `'sup'`. |
 | `isInline(f)` | Whether the selection is in that format. |
+| `clearInline()` | Clear Formatting (Ctrl+Space): bold, italic, underline, highlight, strikethrough, subscript and superscript taken off the selection; code and links stay. False if there was nothing to take off. |
 | `setBlockType(t)` | `'paragraph'`, `'h1'`...`'h6'`, `'quote'`, `'bullet'`, `'number'`, |
 | | `'task'` or `'code'`; again on the same type makes paragraphs again. |
 | `blockType` | The type of the paragraph at the caret. |
@@ -212,6 +213,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, italic, underline (`++text++`) |
 | Ctrl+Shift+H | Highlight (`==text==`) |
 | Ctrl+\`, Ctrl+Shift+X | Inline code, strikethrough |
+| Ctrl+Space | Clear Formatting: every format of how the selected text looks taken off (code and links stay) |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6, Ctrl+0 | Heading 1 to 6; an ordinary paragraph, whatever it was |
 | Ctrl+Shift+=, Ctrl+Shift+- | One heading level deeper (a paragraph becomes Heading 1), shallower |

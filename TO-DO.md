@@ -73,12 +73,6 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Clear Formatting (Ctrl+Space)
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Format > Clear Formatting, Ctrl+Space, takes every inline format off the selection (`MaxMark/MaxMarkCommands.cs`; `ClearInline`, `MaxMark.Editing/MarkdownViewController.Formatting.cs`; MarkPad's `MarkPad.Commands.pas` and `ClearInline`). The web has no such command or key, in the editor or WebMark. Ctrl+Space switches the input method in some languages' keyboards: check what a browser lets a page take.
-
 ## Overwrite Mode (Insert)
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

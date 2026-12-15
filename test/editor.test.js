@@ -804,6 +804,24 @@ test('Enter on a folded list item: the new item after what is folded, the item s
     equal(editor.view.isCollapsed(0), true);
 });
 
+test('Clear Formatting, Ctrl+Space: every format of how the selected text looks taken off, code and links kept, one ' +
+    'step of Undo (MaxPad\'s ClearInline)', async () => {
+    const before = 'a **b *c* ~~d~~** `e` [f](g) ==h== ++i++ ~j~ ^k^';
+    const editor = makeEditor(before);
+    editor.select(0, before.length);
+    await press(editor, ' ', { ctrlKey: true });
+    equal(editor.value, 'a b c d `e` [f](g) h i j k');
+    equal(editor.selection, { anchor: 0, caret: editor.value.length }, 'the selection on the same text');
+    checkView(editor);
+    editor.undo();
+    equal(editor.value, before, 'one step');
+    const plain = makeEditor('plain `code`');
+    plain.select(0, 12);
+    equal(plain.clearInline(), false, 'nothing to take off');
+    plain.select(2);
+    equal(plain.clearInline(), false, 'no selection');
+});
+
 test('a format asked for on a line of no text waits for what is typed next (MaxPad\'s Pending.cs)', async () => {
     let editor = editorAt('a\n\n¦');
     await press(editor, 'b', { ctrlKey: true });

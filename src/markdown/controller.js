@@ -18,7 +18,10 @@ import { MarkdownState } from './state.js';
 import { viewRunsOf, gapsOf } from './projection.js';
 import { EditHistory, difference } from './history.js';
 import * as commands from './commands.js';
-import { toggleInline, isInline, delimitersOf } from './formatting.js';
+import { toggleInline, isInline, delimitersOf, takeOffInline } from './formatting.js';
+
+// The formats Clear Formatting takes off: how text looks, not what it is (code and links stay; MaxPad's ClearedFormats).
+const CLEARED_FORMATS = ['strong', 'em', 'underline', 'highlight', 'strike', 'sub', 'sup'];
 
 // Where the formats that wait go round what is typed (`_withPending`), the outermost first: a code span is innermost,
 // since nothing is a format inside it (MaxPad's `PendingOrder`).
@@ -250,6 +253,28 @@ export class MarkdownController extends EventTarget {
             return;
         }
         this._run(() => result, 'format');
+    }
+
+    /**
+     * Clear Formatting (MaxPad's `ClearInline`, Ctrl+Space; its user's of 2026-09-27): every format of how text looks
+     * taken off the text of the selection where it has one -- bold, italic, underline, highlight, strikethrough,
+     * subscript, superscript -- one step of Undo, the selection on the same text. Code spans and links stay: they are
+     * what the text is. False with no selection, or nothing to take off.
+     */
+    clearInline() {
+        this._syncFromView();
+        if (this.selection.anchor === this.selection.caret) return false;
+        let state = this.state, selection = this.selection, last = null;
+        for (const format of CLEARED_FORMATS) {
+            const result = takeOffInline(state, selection, format);
+            if (!result) continue;
+            last = result;
+            state = new MarkdownState(result.source);
+            selection = { anchor: result.anchor, caret: result.caret };
+        }
+        if (!last) return false;
+        this._run(() => last, 'format');
+        return true;
     }
 
     /** Whether the selection (or the caret) is in an inline format, or the format waits at the caret. */

@@ -1719,6 +1719,9 @@ const MENUS = [
         '-',
         format('Subscr_ipt', 'sub'),
         format('Su_perscript', 'sup'),
+        '-',
+        // (MaxMark's and MarkPad's Format > Clear Formatting)
+        item('Clear _Formatting', () => ed().clearInline(), { shown: 'Ctrl+Space', enabled: canFormat }),
     ] },
     { label: 'Te_xt', items: [
         { label: '_Convert Case to', items: [

@@ -742,6 +742,8 @@ starts a paragraph after the line. The same holds for a heading written with clo
 | Subscript | | `H~2~O` | H₂O |
 | Superscript | | `x^2^` | x² |
 
+**Clear Formatting** (Ctrl+Space) takes every format off the selected text, where it has one: bold, italic, underline, highlight, strikethrough, subscript and superscript, in one step of Undo. Inline code and links stay as they are: they are what the text is, not how it looks. MaxMark and MarkPad do the same. (Ctrl+Space switches the input method on some keyboards, which then keeps the key.)
+
 Highlight, underline, strikethrough, subscript and superscript are extensions of Markdown (MaxPad's and MarkPad's), not CommonMark: another Markdown tool may show them as written. Highlight and underline are written as Obsidian, Typora and Markdig read them, `==highlight==` and `++underline++`.
 
 **A document written before 2026-12-05** has its underlines as `==underline==`, which this editor now shows highlighted. To make them underlines again, replace `==` with `++` in the raw Markdown view (chapter 23): a page with a Replace, as WebMark's, does it there all at once. The editor does not do it by itself, since a `==` written in Obsidian or Typora is a highlight. (MaxMark's and MarkPad's own change, of 2026-12-03: their manuals say the same.)
@@ -1576,6 +1578,7 @@ on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
 | Ctrl+Shift+H | Highlight |
 | Ctrl+Shift+X | Strikethrough |
 | Ctrl+\` | Inline code |
+| Ctrl+Space | Clear Formatting |
 | Ctrl+K | A link |
 | Ctrl+1 to Ctrl+6 | Heading 1 to 6 |
 | Ctrl+0 | An ordinary paragraph, whatever the paragraph is (a heading, an item, a quote, code) |
@@ -1758,6 +1761,7 @@ document or in the raw Markdown view.
 | Method | What it does |
 | --- | --- |
 | `toggleInline(format)` | `'strong'`, `'em'`, `'underline'`, `'strike'`, `'highlight'`, `'code'`, `'sub'` or `'sup'`, on or off (chapter 12). |
+| `clearInline()` | Clear Formatting (Ctrl+Space): every format of how the selected text looks taken off, one step of Undo; code and links stay (chapter 12). False if there was nothing to take off. |
 | `isInline(format)` | Whether the selection (or the caret) is in that format. |
 | `setBlockType(type)` | The paragraphs the selection touches made `'paragraph'`, `'h1'` to `'h6'`, `'quote'`, `'bullet'`, `'number'`, `'task'` or `'code'`; the same type again makes them paragraphs. |
 | `setHeadingLevel(level)` | Headings of `level` 1 to 6, or paragraphs for 0 (headings alone). Not a switch. |

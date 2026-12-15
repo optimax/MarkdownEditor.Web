@@ -1007,6 +1007,15 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * Clear Formatting (Ctrl+Space, MaxPad's and MarkPad's): every format of how text looks taken off the selected text
+     * -- bold, italic, underline, highlight, strikethrough, subscript, superscript -- one step of Undo. Code and links
+     * stay. False with no selection, or nothing to take off.
+     */
+    clearInline() {
+        return !!this._canFormat && this.controller.clearInline();
+    }
+
+    /**
      * 'paragraph', 'h1' to 'h6', 'quote', 'bullet', 'number', 'task' or 'code' (a toggle, as the toolbar's buttons);
      * 'callout' a note, where the caret is in no callout (`makeCallout`).
      */
@@ -1171,6 +1180,7 @@ export class MarkdownEditor extends EventTarget {
         keys.set('Ctrl+Shift+X', run(() => this.toggleInline('strike')));
         keys.set('Ctrl+Shift+H', run(() => this.toggleInline('highlight'))); // (MaxPad's, Typora's)
         keys.set('Ctrl+`', run(() => this.toggleInline('code')));
+        keys.set('Ctrl+Space', run(() => this.clearInline())); // (MaxPad's and MarkPad's Clear Formatting)
         keys.set('Ctrl+K', run(() => this.promptLink()));
         for (let level = 1; level <= 6; level++) keys.set(`Ctrl+${level}`, run(() => this.setHeadingLevel(level)));
         keys.set('Ctrl+0', run(() => this.makeParagraph()));
