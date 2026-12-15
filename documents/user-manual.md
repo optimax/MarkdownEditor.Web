@@ -1230,8 +1230,7 @@ click without Ctrl puts the caret in the link, to edit it.
 | `<team@example.com>` | An e-mail address that is its own link. |
 | `[text][spec]` and, on a line of its own, `[spec]: https://spec.commonmark.org` | A reference link: the address is defined once, elsewhere in the document. The definition shows as written. |
 
-An address written without `<` and `>`, `https://example.com` or `www.example.com`, is text,
-not a link, as in CommonMark.
+An address written out, without `<` and `>`, is a link too, as in MaxMark and MarkPad and on GitHub: one that starts with `http://`, `https://`, `ftp://`, `mailto:`, `tel:` or `www.`, after a space, the start of a line or a `(`, up to the next space. A full stop, a comma or other punctuation at its end is not part of it, nor a `)` that closes no `(` inside it: `(see https://example.com/a_(b)).` links `https://example.com/a_(b)`. `www.example.com` goes to `http://www.example.com`. An e-mail address alone, `team@example.com`, is text: write `mailto:team@example.com`, or `<team@example.com>`. A format put on part of the address goes round all of it. In a CommonMark document (chapter 20) such an address is text, as CommonMark reads it.
 
 ### 17.5 Footnotes
 

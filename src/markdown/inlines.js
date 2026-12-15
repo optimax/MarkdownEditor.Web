@@ -4,7 +4,8 @@
 // until its user's answer (b) of 2026-12-03 in its TO-DO, "`==text==`: Underline or Highlight": "as the others".) Every node is [start, end) of the text it was given, its syntax included:
 //
 //   text, entity (as text), code { contentStart, contentEnd }, escape (the backslash and its character), html,
-//   autolink { contentStart, contentEnd, destination }, softbreak (the line ending), hardbreak (the backslash or the
+//   autolink { contentStart, contentEnd, destination, bare (an address written out, with no angle brackets: its
+//   content is all of it) }, softbreak (the line ending), hardbreak (the backslash or the
 //   spaces before the line ending, and the line ending), em / strong / highlight / underline / strike / sub / sup {
 //   delimiter,
 //   children }, link / image { textStart, textEnd, destination, title, children }, and in MaxPad's flavor Obsidian's
@@ -191,6 +192,9 @@ class InlineParser {
         this.extras = EXTRAS[flavor] ?? EXTRAS.maxmark;
         this.strikeOnly = flavor === 'gfm'; // (GitHub's tilde: two of them, strikethrough; one, text)
         this.comments = flavor === 'maxmark'; // (Obsidian's "%%...%%", MaxPad's flavor's)
+        // (an address written out a link, as Markdig's autolinks extension reads it: MaxPad's flavor's and GitHub's, not
+        // CommonMark's, which takes no extension; the user's answer (a) of 2026-12-15)
+        this.bare = flavor !== 'commonmark';
     }
 
     parse() {
@@ -300,8 +304,11 @@ class InlineParser {
                 return;
             }
             default: {
+                if (this.bare && this.parseBareAutolink()) return;
                 const match = text.slice(start).match(reText);
-                this.pos += match ? match[0].length : 1;
+                let length = match ? match[0].length : 1;
+                if (this.bare) length = bareStart(text, start, length);
+                this.pos += length;
                 this.text_(start, this.pos);
             }
         }
@@ -378,6 +385,57 @@ class InlineParser {
         }
         this.pos = afterOpen;
         this.text_(start, afterOpen);
+    }
+
+    // An address written out (Markdig's AutoLinkParser, as MarkPad's MatchBareAutolink ports it): "http://", "https://",
+    // "ftp://", "mailto:", "tel:" or "www.", after white space, the start of the text or one of "*_~(", not inside a
+    // bracket that may yet be a link's nor after an HTML <a> that is open, up to white space, a "<", a character
+    // reference, a parenthesis that closes none, or punctuation at its end; a closing emphasis character at its end is
+    // not of it. What follows its scheme is a domain (`validDomain`), but a telephone number's. False for none.
+    parseBareAutolink() {
+        const text = this.text, start = this.pos, c = text[start];
+        const previous = text[start - 1];
+        if (previous !== undefined && !/[ \t\n\v\f\r]/.test(previous) && !'*_~('.includes(previous)) return false;
+        let domain = barePrefix(text, start);
+        if (domain < 0) return false;
+        const pending = this.bareContext();
+        if (pending === null) return false;
+        let end = bareEnd(text, start);
+        if (end < 0) return false;
+        while (end > start && pending.includes(text[end - 1])) end--;
+        const link = text.slice(start, end), lower = link.toLowerCase();
+        if (lower === 'http://' || lower === 'https://' || lower === 'ftp://' || lower === 'tel') return false;
+        if (c === 'm') {
+            const at = link.indexOf('@');
+            if (at === -1 || at === 7) return false; // (no one the mail is to)
+            domain = at + 1;
+        }
+        if (c !== 't' && !validDomain(link, domain)) return false;
+        const node = this.add('autolink', start, end);
+        node.contentStart = start;
+        node.contentEnd = end;
+        node.destination = c === 'w' ? 'http://' + link : link;
+        node.bare = true;
+        this.pos = end;
+        return true;
+    }
+
+    // Where an address may be written out (Markdig's IsAutoLinkValidInCurrentContext): null inside an HTML <a> that is
+    // open, or inside a bracket that may yet be a link's; otherwise the characters of the emphasis that is open, which
+    // end the address where they end it.
+    bareContext() {
+        for (let node = this.root.lastChild; node; node = node.prev) {
+            if (node.type !== 'html') continue;
+            const html = this.text.slice(node.start, node.end).toLowerCase();
+            if (html.startsWith('</a')) break;
+            if (html.startsWith('<a')) return null;
+        }
+        for (let bracket = this.brackets; bracket; bracket = bracket.previous) if (bracket.active) return null;
+        let pending = '';
+        for (let delimiter = this.delimiters; delimiter; delimiter = delimiter.previous) {
+            if (delimiter.canOpen && !pending.includes(delimiter.ch)) pending += delimiter.ch;
+        }
+        return pending;
     }
 
     parseAngle() {
@@ -635,6 +693,76 @@ function typeOf(ch, used) {
         default: return used === 2 ? 'strong' : 'em';
     }
 }
+
+// How long a run of text is before an address written out may start in it, after white space or a "(" (the text before
+// "*", "_" and "~" ends at them anyway): `length` where none may.
+function bareStart(text, start, length) {
+    const run = text.slice(start, start + length);
+    reBareCandidate.lastIndex = 0;
+    for (let match; (match = reBareCandidate.exec(run));) {
+        if (barePrefix(text, start + match.index + 1) >= 0) return match.index + 1;
+        reBareCandidate.lastIndex = match.index + 1;
+    }
+    return length;
+}
+const reBareCandidate = /[ \t\v\f(][hfmtw]/g;
+
+// Where the domain starts after the scheme an address written out starts with at `i` (Markdig's: its first letter
+// small, the rest in any case): -1 for none; 0 for "mailto:", whose domain is after its "@".
+function barePrefix(text, i) {
+    const has = (prefix) => text.substr(i + 1, prefix.length - 1).toLowerCase() === prefix.slice(1);
+    switch (text[i]) {
+        case 'h': return has('http://') ? 7 : has('https://') ? 8 : -1;
+        case 'f': return has('ftp://') ? 6 : -1;
+        case 'm': return has('mailto:') ? 0 : -1;
+        case 't': return has('tel:') ? 4 : -1;
+        case 'w': return has('www.') ? 4 : -1;
+        default: return -1;
+    }
+}
+
+// The end of an address written out from `start` (Markdig's TryParseUrl, for an autolink): before white space, a
+// control character or a "<", a character reference, a ")" that closes no "(" before it, or one of "?!.,:*_~" with
+// nothing of the address after it; -1 where a "(" is left open.
+function bareEnd(text, start) {
+    let i = start, open = 0;
+    for (; i < text.length; i++) {
+        const c = text[i];
+        if (c === '(') open++;
+        if (c === ')' && --open < 0) break;
+        if (c === ' ' || c === '\t' || c === '<' || /[\x00-\x1f\x7f-\x9f]/.test(c)) break;
+        if (c === '&' && reEntity.test(text.slice(i, i + 40))) break;
+        const next = text[i + 1];
+        if ('?!.,:*_~'.includes(c) &&
+            (next === undefined || next === ' ' || next === '\t' || next === '<' || /[\x00-\x1f\x7f-\x9f]/.test(next))) break;
+    }
+    return open > 0 ? -1 : i;
+}
+
+// Whether what follows an address's scheme is a domain (Markdig's IsValidDomain): letters, digits, hyphens and
+// underscores in segments between periods, two segments at least, none empty, and no underscore in the last two; it
+// ends at a "/", "?", "#" or ":". ASCII's punctuation and white space, and Unicode's spaces and punctuation, are not of
+// it (its symbols are).
+function validDomain(link, from) {
+    let segments = 1, filled = false, underscore = -1;
+    for (let i = from; i < link.length; i++) {
+        const c = link[i];
+        if (c === '.') {
+            if (!filled) return false;
+            segments++;
+            filled = false;
+            continue;
+        }
+        if (!/[A-Za-z0-9]/.test(c)) {
+            if (c === '/' || c === '?' || c === '#' || c === ':') break;
+            if (c === '_') underscore = segments;
+            else if (c !== '-' && reNotOfDomain.test(c)) return false;
+        }
+        filled = true;
+    }
+    return segments !== 1 && filled && segments - underscore >= 2;
+}
+const reNotOfDomain = /[\x00-\x20!-\/:-@[-`{-~\p{Zs}\p{Pc}\p{Pd}\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Po}]/u;
 
 function skipSpace(text, i) {
     while (text[i] === ' ' || text[i] === '\t') i++;

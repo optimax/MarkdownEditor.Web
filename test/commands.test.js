@@ -834,9 +834,7 @@ const INLINE_TOGGLES = [
     ["«![alt](p.png)»", "strong", "**«![alt](p.png)»**"],
     ["a ![al«t](p.p»ng) b", "strong", "a **![al«t](p.p»ng)** b"],
     ["a «<http://auto>» b", "strong", "a **«<http://auto>»** b"],
-    // (MaxPad's `a htt«p://au»to.com b` is left out: its parser reads a bare address as a link, as Markdig's
-    // autolinks extension does, which this editor's parser has not; the task "Two Readings Where the Parser
-    // Differs From Markdig")
+    ["a htt«p://au»to.com b", "strong", "a **htt«p://au»to.com** b"],
     ["a [li«nk](http://x)» b", "strong", "a [li**«nk»**](http://x) b"],
     ["«a **b** c»", "em", "*«a **b** c»*"],
     ["«a *b* c»", "strong", "**«a *b* c»**"],

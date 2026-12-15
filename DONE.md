@@ -2004,3 +2004,36 @@ Done (Claude, 2026-12-15), at the user's answers:
 - 2, Backspace at the start of a list's first item right under a paragraph: (a), as MaxMark's `TryRemoveListMarker`: the first item of a list in no item loses its marker and nothing else, and joins the paragraph above; after another item, or first in a list in an item, the blank line goes before it as before (`removeItemMarker` in `src/markdown/commands.js`).
 
 Tests: a test of its own in `test/commands.test.js` (under a paragraph, in a quote, after a blank line, after another item, first in an item). Every suite passed (227), with `?steps=150` and `?minified`. Tried in Chrome with a real Backspace: `text`, `- ¦item` became `text`, `¦item`. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Two Readings Where the Parser Differs From Markdig
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+Markdig's reading is the reference (`implementation.md`, section 4); the web's parser follows commonmark.js, and here the two differ:
+
+- `intro`, a blank line and `- ¦`, then Enter: MaxMark keeps `- ` as text, as Markdig reads it (its test `AnEmptyItemAfterAParagraph_IsText_AsMarkdigReadsIt`); the web reads an empty item, as commonmark.js does. Checked (Claude, 2026-12-15): the CommonMark specification reads it as an empty list item ("A list may start or end with an empty list item", its example of `*` alone, and `-` alone between two items). The specification is the authority there (`implementation.md`, section 4), and the web keeps its reading; recorded as a difference from MaxMark and MarkPad in `documents/how-the-editor-works.md`, section 15.
+- A bare address: the question below.
+
+A web address written without angle brackets, as in this line:
+
+```markdown
+See http://example.com for more.
+```
+
+is plain text in this editor, as CommonMark reads it. MaxMark and MarkPad read it as a link, as GitHub does (GitHub's "autolinks" extension, which Markdig has): it is drawn as a link, Ctrl+click follows it, and a format put on part of it goes round all of it. The extensions this editor takes (`implementation.md`, section 4) do not include it. Should the editor read bare addresses as links?
+
+- (a) Yes, in every document, as MaxMark does: `http://`, `https://` and `www.` addresses, and e-mail addresses, are links.
+- (b) Only in a document written as GitHub's (`markdown: gfm` in its front matter), as GitHub reads them; elsewhere text, as now.
+- (c) No: they stay text everywhere, recorded as a difference from MaxMark.
+
+Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.
+
+A: (a)
+
+Done (Claude, 2026-12-15), at the user's answer (a): an address written out is a link, as Markdig's autolinks extension reads it, in MaxMark's flavor and GitHub's; not in CommonMark's, which takes no extension, as MaxMark's `MarkdigMapper` builds its pipelines (`parseBareAutolink`, `bareContext`, `barePrefix`, `bareEnd`, `validDomain` and `bareStart` in `src/markdown/inlines.js`, ported from MarkPad's `MatchBareAutolink`, its port of Markdig's `AutoLinkParser`). It is an `autolink` node, `bare`, its content all of it; the projection, the formatting (an address kept whole), `linkAt` and Ctrl+click take it as they take `<...>`.
+
+The question said e-mail addresses alone would be links too: Markdig's extension reads only those written with `mailto:`, and `team@example.com` stays text, as in MaxMark and MarkPad.
+
+The other reading, `intro`, a blank line, `- `, stays an empty item, as the CommonMark specification reads it (recorded in `documents/how-the-editor-works.md`, section 15).
+
+Tests: in `test/parser.test.js` (the schemes, `www.`, the punctuation and emphasis at its end, parentheses, the cases of none, GitHub's flavor and CommonMark's), and MaxMark's formatting case `a htt«p://au»to.com b` in `test/commands.test.js`, left out until now. Every suite passed (228), with `?steps=150` and `?minified`. A first version searched the whole rest of a paragraph after each run of text, and the emphasis timing test took 15 s; it searches the run alone now. Seen in Chrome: `http://example.com`, `www.example.org` and `mailto:a@b.cd` in a paragraph drawn as links, with their addresses. Not tried in Firefox, Safari or on a phone.

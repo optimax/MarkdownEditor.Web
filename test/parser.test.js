@@ -211,6 +211,34 @@ test('links and images', () => {
     equal(inlines('[a [b](c)](d)'), 'text:[a  | link:[b](c)[text:b] | text:](d)');
 });
 
+test('an address written out is a link, as Markdig\'s autolinks extension reads it (MarkPad\'s MatchBareAutolink; ' +
+    'the user\'s answer (a) of 2026-12-15), but in CommonMark', () => {
+    const all = (nodes) => nodes.flatMap((node) => [node, ...all(node.children ?? [])]);
+    const links = (text, flavor) => all(parseInlines(text, null, flavor)).filter((node) => node.type === 'autolink')
+        .map((node) => [text.slice(node.start, node.end), node.destination, node.contentStart === node.start]);
+    equal(links('See http://example.com for more.'), [['http://example.com', 'http://example.com', true]]);
+    equal(links('https://a.b/c?d=1#e, then'), [['https://a.b/c?d=1#e', 'https://a.b/c?d=1#e', true]]);
+    equal(links('www.example.com.'), [['www.example.com', 'http://www.example.com', true]], 'www., its full stop left');
+    equal(links('ftp://x.y mailto:a@b.cd tel:+123'), [['ftp://x.y', 'ftp://x.y', true],
+        ['mailto:a@b.cd', 'mailto:a@b.cd', true], ['tel:+123', 'tel:+123', true]]);
+    equal(links('HTTP://x.y hTTP://x.y'), [['hTTP://x.y', 'hTTP://x.y', true]], 'its first letter small');
+    equal(links('(see http://x.y/a_(b))'), [['http://x.y/a_(b)', 'http://x.y/a_(b)', true]], 'parentheses balanced');
+    equal(links('http://x.y/(a'), [], 'a parenthesis left open');
+    equal(links('*http://x.y*'), [['http://x.y', 'http://x.y', true]], 'in emphasis');
+    equal(links('**http://x.y**.'), [['http://x.y', 'http://x.y', true]], 'the emphasis ending it not of it');
+    equal(links('http://x.y&amp;z http://x.y<b>'), [['http://x.y', 'http://x.y', true], ['http://x.y', 'http://x.y', true]]);
+    // (none: after a letter, inside a link's text, after an <a>, no domain, an underscore in its last two segments,
+    // nothing after the scheme, no one the mail is to, a bare e-mail address)
+    for (const text of ['xhttp://x.y', '[http://x.y](z)', '<a href="q">http://x.y</a>', 'http://x', 'http://a.b_c',
+        'http://a_b.c', 'http://', 'mailto:@b.cd', 'a@b.cd', 'www.x', 'tel:']) {
+        equal(links(text), [], text);
+    }
+    equal(links('http://a_b.c.d'), [['http://a_b.c.d', 'http://a_b.c.d', true]], 'an underscore before the last two');
+    equal(links('See http://example.com', 'gfm').length, 1, 'GitHub\'s');
+    equal(links('See http://example.com', 'commonmark'), [], 'CommonMark\'s none');
+    equal(inlines('a http://x.y b'), 'text:a  | autolink:http://x.y | text: b');
+});
+
 test('character references in a link\'s address and its title are read as their characters', () => {
     const link = (text) => {
         const [node] = parseInlines(text);
