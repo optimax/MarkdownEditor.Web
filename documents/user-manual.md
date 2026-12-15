@@ -1601,6 +1601,8 @@ the caret's line stays there, the last line of the document too. A click or the 
 scrolls as usual, and the next key brings the line back. It is off unless the page turns it
 on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
 
+**Focus mode** makes the paragraph you are writing stand out and fades the rest of the document: with text selected, the paragraphs it touches stand out, and in a table the row you are in. It works in both views. It is off unless the page turns it on (`focusMode`, chapter 27); WebMark has it in its View menu, **Focus Mode** (Ctrl+Shift+D), and remembers it. MaxMark and MarkPad have the same, on the same key.
+
 ## 26. Keyboard reference
 
 **Formats and paragraphs**
@@ -1719,6 +1721,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `showOutline` | `false` | Collapsible headings: the triangles beside them (chapter 24). |
 | `screenReader` | `'auto'` | Screen reader mode (chapter 8): `'on'`, `'off'`, or `'auto'`, on with a mouse and off on a touch screen. Also a property. |
 | `typewriterScrolling` | `false` | The caret's line held at the middle as you type (chapter 25). Also a property. |
+| `focusMode` | `false` | Every paragraph but the one being written faded (chapter 25). Also a property. |
 | `showFrontMatter` | `false` | Front matter shown: off, its lines are folded away and the caret steps over them (chapter 20). Also a property. |
 | `rawMode` | `false` | Start in the raw Markdown view. |
 | `imageBase` | the page | The URL that relative picture addresses are read from (chapter 33). |
@@ -1742,7 +1745,7 @@ const notes = new MarkdownEditor('#notes', {
 
 Most options are properties too, which can be changed at any time: `readOnly`, `theme`,
 `imageBase`, `rawMode`, `showFormattingMarks`, `showParagraphNumbers`,
-`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `showFrontMatter`, `toolbarItems` (the toolbar), `zoom` and `overwrite` (overwrite mode, chapter 9.1).
+`showParagraphTypes`, `showOutline`, `typewriterScrolling`, `focusMode`, `showFrontMatter`, `toolbarItems` (the toolbar), `zoom` and `overwrite` (overwrite mode, chapter 9.1).
 
 ```js
 editor.readOnly = true;

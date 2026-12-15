@@ -97,6 +97,7 @@ of one). The options, all optional:
 | `screenReader` | `'auto'` (on with a mouse, off on a touch screen), `'on'` or `'off'`: the text at the caret given to a screen reader. |
 | `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
 | `showFrontMatter` | The YAML between `---` at the top of the document shown (off: it is folded away, as in MaxMark and MarkPad). |
+| `focusMode` | Every paragraph but the one being written faded, as MaxMark's and MarkPad's View > Focus Mode (off). |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
 | `autoCorrect` | Common typing errors put right as they are typed, "teh" made "the" (on). |
@@ -143,6 +144,7 @@ What a page reads and calls:
 | `showParagraphTypes` | The gutter's paragraph types on or off (the toolbar's button beside #). |
 | `showOutline` | Collapsible headings on or off (yours to offer: the default toolbar has no button). |
 | `typewriterScrolling` | Typewriter scrolling on or off. |
+| `focusMode` | Focus mode on or off: the paragraph being written stands out. |
 | `copyMarkdown` | Copy as the Markdown, or as the text reads (the default). |
 | `collapseAll()`, `expandAll()` | Fold every heading, or open them all. |
 | `paragraphNumber` | The caret's paragraph's number, as the gutter shows it: for a status bar. |

@@ -233,7 +233,7 @@ export class MarkdownEditor extends EventTarget {
      *   false by default), emojiSuggestions (":" and two letters of a name list emoji: `emojiSuggestions`; true by
      *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default),
      *   showFrontMatter (the YAML between "---" at the top of the document shown: `showFrontMatter`; false by
-     *   default) }
+     *   default), focusMode (every paragraph but the one being written faded: `focusMode`; false by default) }
      */
     constructor(target, options = {}) {
         super();
@@ -261,6 +261,7 @@ export class MarkdownEditor extends EventTarget {
                 (this.options.showOutline === true ? GutterContent.Outline : GutterContent.None),
             padding: this.options.padding ?? [16, 24, 24, 24],
             typewriterScrolling: this.options.typewriterScrolling === true,
+            focusMode: this.options.focusMode === true,
             foldHiddenParagraphs: true, // (front matter's lines, while they are hidden: `showFrontMatter`)
             columnResizing: true, // (a table's columns dragged wider or narrower: the controller writes the dashes)
         });
@@ -477,6 +478,18 @@ export class MarkdownEditor extends EventTarget {
 
     set typewriterScrolling(on) {
         this.view.typewriterScrolling = !!on;
+    }
+
+    /**
+     * Focus mode (MaxPad's View > Focus Mode, Ctrl+Shift+D there): the paragraph being written -- the caret's, or those
+     * the selection touches -- stands out, and every other is faded. In both views. Off by default; a page offers it.
+     */
+    get focusMode() {
+        return this.view.focusMode;
+    }
+
+    set focusMode(on) {
+        this.view.focusMode = !!on;
     }
 
     /**

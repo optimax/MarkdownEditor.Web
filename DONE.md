@@ -2099,3 +2099,13 @@ Done (Claude, 2026-12-15), as MaxMark's: MaxMark's raw view draws each line in t
 The task's text said the raw view colors the syntax: what MaxMark colors is each line by its kind, not the marks inside a line (its `RawView` says "nothing is styled"), and that is what was ported.
 
 Tests: `test/raw.test.js` (each line's kind, the classes, code's color in the dark theme, a line's look following what is typed with no step of Undo and no change of `version`, back with Undo). Every suite passed (233), with `?steps=150` and `?minified`. Seen in WebMark's dark theme: the tour's front matter orange, its headings bold and larger. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Focus Mode (Ctrl+Shift+D)
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's View > Focus Mode, Ctrl+Shift+D, makes the paragraph being written stand out and fades the rest (MaxMark's manual, "Zoom, width and the window"; `MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas`). The web has none. Chrome's Ctrl+Shift+D (bookmark all tabs) is not one it keeps from a page.
+
+Done (Claude, 2026-12-15), as MaxMark's (the WPF control's `FocusMode`): the view's `focusMode` fades every paragraph but the caret's, or those the selection touches, to 0.3 (`vtv-faded`), a table's row as its cells all are, applied as the overlay is drawn, so that a caret moved lays nothing out again. The editor's `focusMode` (option and property, off by default); WebMark's View > Focus Mode on MaxMark's Ctrl+Shift+D, remembered (Chrome lets a page take that key, its Bookmark All Tabs).
+
+Tests: `test/editor.test.js` (off by default, the caret's paragraph, a selection's, a table's row, off again). Every suite passed (234), with `?steps=150` and `?minified`. Tried in WebMark with the real keys: Ctrl+Shift+D faded all but the caret's paragraph, and again took it away. Not tried in Firefox, Safari or on a phone.

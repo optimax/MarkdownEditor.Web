@@ -50,7 +50,7 @@ const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
-    frontMatter: false,
+    frontMatter: false, focus: false,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -114,6 +114,7 @@ function applyViewSettings(editor) {
     editor.typewriterScrolling = settings.typewriter;
     editor.githubCallouts = settings.githubCallouts;
     editor.showFrontMatter = settings.frontMatter;
+    editor.focusMode = settings.focus;
 }
 
 /** Opens a document in a tab of its own, and brings it to the front. */
@@ -126,7 +127,7 @@ function createDoc(file) {
         prompt: (question, value) => ask(question, value),
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
-        githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter,
+        githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
             .map((other) => ({ name: other.name, headings: other.editor.headings })),
@@ -1660,6 +1661,8 @@ const MENUS = [
             keep({ centered: !settings.centered });
             applyTheme();
         }, { checked: () => settings.centered }),
+        // (MaxMark's View > Focus Mode, its Ctrl+Shift+D: the paragraph being written stands out; remembered)
+        switchOf('Focus Mo_de', 'focus', { key: 'Ctrl+Shift+D' }),
         switchOf('Type_writer Scrolling', 'typewriter'),
         '-',
         // (and Shift+F12, MaxMark's F12, which the browser keeps for its developer tools: the user, 2026-12-06)

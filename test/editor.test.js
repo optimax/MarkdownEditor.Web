@@ -848,6 +848,29 @@ test('front matter hidden by default, folded away, the caret stepping over it; s
     equal(shown.view.isFolded(1), false, 'the option shows it');
 });
 
+test('focus mode: every paragraph but the caret\'s, or those the selection touches, faded; a table\'s row as its cells ' +
+    'all are; off by default (MaxPad\'s View > Focus Mode)', async () => {
+    const source = 'one\n\ntwo\n\nthree\n\n| a | b |\n|---|---|\n| 1 | 2 |';
+    const editor = makeEditor(source);
+    const view = editor.view;
+    const faded = () => [...view.content.children].filter((element) => !element._boxes)
+        .map((element) => element.classList.contains('vtv-faded'));
+    const rows = () => [...view.content.querySelectorAll('.vtv-table tr')].map((row) => row.classList.contains('vtv-faded'));
+    equal([editor.focusMode, faded()], [false, [false, false, false]], 'off by default');
+    editor.focusMode = true;
+    editor.select(source.indexOf('two'));
+    await tick();
+    equal([faded(), rows()], [[true, false, true], [true, true]], 'the caret\'s paragraph stands out');
+    editor.select(source.indexOf('one'), source.indexOf('two'));
+    await tick();
+    equal(faded(), [false, false, true], 'those the selection touches');
+    editor.select(source.indexOf('2'));
+    await tick();
+    equal([faded(), rows()], [[true, true, true], [true, false]], 'a table\'s row in focus with its cell');
+    editor.focusMode = false;
+    equal([faded(), rows()], [[false, false, false], [false, false]], 'off: nothing faded');
+});
+
 test('a table\'s columns drawn in proportion to its delimiter row, and a drag of the line between two written there, ' +
     'one step of Undo (MaxPad\'s Proportions and ResizeColumns)', async () => {
     const source = '| a | b | c |\n|---|-----|-|\n| 1 | 2 | 3 |\n\nafter';

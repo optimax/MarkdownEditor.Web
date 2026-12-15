@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Focus Mode (Ctrl+Shift+D)
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's View > Focus Mode, Ctrl+Shift+D, makes the paragraph being written stand out and fades the rest (MaxMark's manual, "Zoom, width and the window"; `MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas`). The web has none. Chrome's Ctrl+Shift+D (bookmark all tabs) is not one it keeps from a page.
-
 ## Obsidian's Embedded Notes (`![[Note]]`)
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

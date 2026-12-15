@@ -62,6 +62,7 @@ const CSS = `
 .vtv-table { border-collapse: collapse; }
 .vtv-table td { vertical-align: top; padding: 0; }
 .vtv-table-shares { width: 100%; table-layout: fixed; }
+.vtv-faded { opacity: 0.3; }
 .vtv-table-shares .vtv-box { overflow-wrap: anywhere; }
 .vtv-on-column-line, .vtv-on-column-line * { cursor: col-resize !important; }
 .vtv-column-guide { position: absolute; width: 2px; margin-left: -1px; background: rgba(51, 120, 214, 0.75);
@@ -296,6 +297,7 @@ export class VirtualTextView extends EventTarget {
         this._columnResizing = !!options.columnResizing;
         this._overwrite = false; // (overwrite mode: Insert turns it on and off, `overwrite`)
         this._typewriter = !!options.typewriterScrolling;
+        this._focusMode = !!options.focusMode;
         this.acceptsTab = !!options.acceptsTab;
         this._padding = sides(options.padding ?? [12, 16, 12, 16]);
         this._wordWrap = options.wordWrap !== false;
@@ -461,6 +463,55 @@ export class VirtualTextView extends EventTarget {
      */
     get typewriterScrolling() {
         return this._typewriter;
+    }
+
+    /**
+     * Focus mode (the WPF control's `FocusMode`; MaxPad's View > Focus Mode, its user's of 2026-10-02: "the paragraph
+     * being written stands out, the rest is dimmed"): every paragraph but the caret's -- or but those from the selection's
+     * start to its end -- is drawn faded (`vtv-faded`, 0.3 opaque: its text, its marker, its background and its pictures),
+     * and a table's row fades as its cells all do. Only the drawing changes: a caret moved to another paragraph lays
+     * nothing out again. Off by default.
+     */
+    get focusMode() {
+        return this._focusMode;
+    }
+
+    set focusMode(value) {
+        if (!!value === this._focusMode) return;
+        this._focusMode = !!value;
+        if (!this._focusMode) {
+            // (nothing faded any more: the elements kept off the screen too)
+            for (const element of [...this.content.children, ...this._elements.values()]) {
+                element.classList?.remove('vtv-faded');
+                for (const row of element.querySelectorAll?.('.vtv-faded') ?? []) row.classList.remove('vtv-faded');
+            }
+        }
+        this._drawOverlay();
+    }
+
+    /** The paragraphs in focus, `[first, last]`: from the selection's start to its end, or the caret's alone; null while
+     * focus mode is off or there is no caret (nothing is faded then). */
+    get focusedParagraphs() {
+        if (!this._focusMode || !this.caret) return null;
+        const anchor = (this.anchor ?? this.caret).paragraph;
+        return [Math.min(anchor, this.caret.paragraph), Math.max(anchor, this.caret.paragraph)];
+    }
+
+    // The paragraphs on screen faded or not, as focus mode says: what every drawing of the overlay does, as a caret moved
+    // to another paragraph changes nothing else.
+    _applyFocus() {
+        const focus = this.focusedParagraphs;
+        const out = (index) => !!focus && (index < focus[0] || index > focus[1]);
+        for (const element of this.content.children) {
+            if (element._boxes) {
+                for (const row of element.querySelectorAll('tr')) {
+                    const boxes = [...row.querySelectorAll('.vtv-box')];
+                    row.classList.toggle('vtv-faded', boxes.length > 0 && boxes.every((box) => out(box._index)));
+                }
+            } else if (element._index !== undefined) {
+                element.classList.toggle('vtv-faded', out(element._index));
+            }
+        }
     }
 
     set typewriterScrolling(value) {
@@ -2611,6 +2662,7 @@ export class VirtualTextView extends EventTarget {
 
     _drawOverlay() {
         if (!this._rendered) return;
+        if (this._focusMode) this._applyFocus();
         const page = this._pageRect();
         const chosen = this._chosenElement();
         const shown = chosen?.getBoundingClientRect();
