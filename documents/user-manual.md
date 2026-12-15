@@ -1383,6 +1383,12 @@ A column's alignment is written in the `---` row: `:---` to the left, `:---:` ce
 There are no commands yet to add or delete columns, delete rows, or set an alignment
 (chapter 38). Do these in the raw Markdown view: the table is plain text there, a row a line.
 
+### 19.4 Column widths
+
+A table spans the width of the text, and its columns share it as the cells of its `---` row are long: `|---|-----|-|` makes the second column five times as wide as the third, and the first three times as wide. Colons count too, so `| :---: | -: |` is five to two. A table with `---` in every column has its columns equal.
+
+To make a column wider or narrower, drag the line between it and the next one with the mouse: over the line the pointer becomes a double arrow, and a blue line shows where it will go. Near where the two columns would be 1:1, 2:1, 3:1 or 4:1 (either way about), the line snaps there and turns magenta; Escape drops it. The editor then writes the `---` row again, its dashes shared as the columns are now drawn, in lowest terms with three dashes at least: columns of 1:2 are `| --- | ------ |`. Undo takes it back. Not in a read-only document. MaxMark and MarkPad do the same.
+
 ## 20. Lines, front matter, HTML and the rest
 
 **A table of contents.** Insert > Table of Contents in WebMark, Table of Contents in the `/` list, or `[TOC]` typed on a line of its own, at the top level, puts in a table of contents: the editor shows it as the list of the document's headings, each on a line of its own, set in by its level, in the links' color; Ctrl+click on a line goes to its heading. The list follows your edits of the headings. The Markdown keeps only `[TOC]`, as Typora writes it; with the caret on its line, `[TOC]` shows, to edit or delete. `[TOC 2]` lists the headings of the second level and deeper, `[TOC 2-4]` those of the second to the fourth; Insert puts `[TOC 2]` in a document whose first heading is its only Heading 1, a title. A heading just above it, with nothing but empty lines between, is its own title, and is not listed. In a quote or a list, or with other text on its line, it is just text. MaxMark and MarkPad do the same; their stylesheets' `tableOfContents`, and an export's list, are not here.

@@ -6,7 +6,8 @@ import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
-    insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote,
+    insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
+    reducedLengths,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -1064,6 +1065,28 @@ test('an empty paragraph made a heading, an item, a task or a quote has its mark
     check(set('number'), 'a\n\n¦', 'a\n\n1. ¦');
     check(level(1), '> a\n>\n>¦', '> a\n>\n> # ¦', 'in a quote');
     check(set('paragraph'), 'a\n\n¦', null);
+});
+
+test('a table\'s columns resized: each cell of its delimiter row its share, three dashes at least, in lowest terms, ' +
+    'its colons and spacing as they were (MaxPad\'s ResizeColumns_GivesEachCellItsShare)', () => {
+    const resized = (source, widths, selection = { anchor: 0, caret: 0 }) => {
+        const state = new MarkdownState(source);
+        return resizeColumns(state, state.paragraphs.findIndex((p) => p.cell), widths, selection);
+    };
+    const cases = [
+        ['| a | b |\n| --- | --- |', [2, 1], '| a | b |\n| ------ | --- |'],
+        ['| a | b |\n| --- | --- |', [1, 2], '| a | b |\n| --- | ------ |'],
+        ['| a | b |\n| :-: | --: |', [1, 3], '| a | b |\n| :---: | --------------: |'],
+        ['|a|b|\n|---|---|', [1, 99], '|a|b|\n|---|' + '-'.repeat(59) + '|'],
+        ['| a | b |\n| --- | --- |', [23, 37], `| a | b |\n| ${'-'.repeat(23)} | ${'-'.repeat(37)} |`], // (no lower)
+        ['> a | b\n> -- | ---\n> 1 | 2', [1, 2], '> a | b\n> --- | ------\n> 1 | 2'], // (in a quote, no outer pipes)
+    ];
+    for (const [source, widths, expected] of cases) equal(resized(source, widths)?.source, expected, source);
+    equal(resized('| a | b |\n| --- | --- |', [1]), null, 'not one for each column');
+    equal(resized('| a | b |\n| --- | --- |', [5, 5]), null, 'as it is: nothing');
+    const moved = resized('| a | b |\n| --- | --- |\n| 1 | 2 |', [2, 1], { anchor: 2, caret: 25 });
+    equal([moved.anchor, moved.caret], [2, 28], 'the caret after the row moved with it');
+    equal([reducedLengths([20, 40], [3, 3]), reducedLengths([15, 45], [5, 4])], [[3, 6], [5, 15]]);
 });
 
 test('a picture given a width, as a drag of its handles gives it: written as an img element (MaxPad\'s cases)', () => {

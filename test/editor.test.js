@@ -848,6 +848,26 @@ test('front matter hidden by default, folded away, the caret stepping over it; s
     equal(shown.view.isFolded(1), false, 'the option shows it');
 });
 
+test('a table\'s columns drawn in proportion to its delimiter row, and a drag of the line between two written there, ' +
+    'one step of Undo (MaxPad\'s Proportions and ResizeColumns)', async () => {
+    const source = '| a | b | c |\n|---|-----|-|\n| 1 | 2 | 3 |\n\nafter';
+    const editor = makeEditor(source);
+    const shares = () => [...editor.view.content.querySelectorAll('.vtv-table col')]
+        .map((col) => Math.round(parseFloat(col.style.width) * 9 / 100));
+    equal(shares(), [3, 5, 1], 'three, five and one');
+    ok(editor.view.content.querySelector('.vtv-table').classList.contains('vtv-table-shares'), 'across the text');
+    editor.select(source.length);
+    editor.view.dispatchEvent(new CustomEvent('tablecolumnsresize', {
+        detail: { position: { paragraph: 0, index: 0 }, column: 0, widths: [100, 100, 200] },
+    }));
+    equal(editor.value, '| a | b | c |\n|---|---|------|\n| 1 | 2 | 3 |\n\nafter');
+    equal(editor.selection.caret, editor.value.length, 'the caret moved with the text after it');
+    equal(shares(), [2, 2, 5], 'drawn so');
+    editor.undo();
+    equal(editor.value, source, 'one step of Undo');
+    ok(editor.view.columnResizing, 'the editor lets the lines be dragged');
+});
+
 test('a table of contents: "[TOC]" drawn as the list of the headings, which follows their edits, each a link to its ' +
     'heading (MaxPad\'s)', async () => {
     const editor = makeEditor('# Title\n\n## Contents\n\n[TOC 2]\n\n## First\n\n### Detail\n\n## Second\n\nend');

@@ -906,6 +906,9 @@ const blockStarts = [
             const left = cell.startsWith(':'), right = cell.endsWith(':');
             return left && right ? 'center' : right ? 'right' : left ? 'left' : null;
         });
+        // (how long each cell of the delimiter row is, colons and all, without the white space round it: how wide its
+        // column is drawn, MaxPad's DelimiterWidths, "| :---: | -: |" 5 and 2)
+        container.delimiterWidths = delimiter.cells.map(({ start, end }) => parser.source.slice(start, end).trim().length);
         container.rows = [header, delimiter];
         container.columns = header.cells.length;
         container.lastLine = parser.lineIndex;

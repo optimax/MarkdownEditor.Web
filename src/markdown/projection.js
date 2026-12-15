@@ -593,7 +593,10 @@ class Projector {
 
     table(leaf) {
         const { quotes, lists } = this.placeOf(leaf);
-        const table = { id: ++this.tables, columns: leaf.columns, alignments: leaf.alignments, block: leaf };
+        const table = {
+            id: ++this.tables, columns: leaf.columns, alignments: leaf.alignments, block: leaf,
+            proportions: columnProportions(leaf),
+        };
         let rowIndex = 0;
         for (const row of leaf.rows) {
             if (row.delimiter) continue;
@@ -996,12 +999,24 @@ export class ProjectedParagraph {
     get key() {
         return this._key ??= JSON.stringify([this.styleId, this.listMarker, this.keepsLine, this.foldsNext ?? 0, this.foldMark,
             !!this.startsCollapsed, this.cell ? [this.cell.row,
-            this.cell.column, this.cell.align, this.cell.table.columns] : null, this.runs.map((run) => [run.text,
+            this.cell.column, this.cell.align, this.cell.table.columns, this.cell.table.proportions ?? null] : null, this.runs.map((run) => [run.text,
             run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.note?.number ?? null, run.note?.text ?? null,
             run.before?.text ?? null,
             run.image?.src ?? null, run.image?.width ?? null,
             run.image?.height ?? null])]);
     }
+}
+
+/**
+ * How a table's columns share its width (MaxPad's Proportions, its user's of 2026-09-29: "|---|-----|-|" is 3, 5 and 1,
+ * as WPF's star sizing has it): as long as the cells of its delimiter row are; a column the row has no cell for has as
+ * much as the others have on average.
+ */
+function columnProportions(leaf) {
+    const widths = leaf.delimiterWidths ?? [];
+    const given = widths.filter((width) => width > 0);
+    const usual = given.length ? given.reduce((a, b) => a + b, 0) / given.length : 1;
+    return Array.from({ length: leaf.columns }, (_, c) => (widths[c] > 0 ? widths[c] : usual));
 }
 
 /** The projected document: its paragraphs, and the map between view positions and source offsets. */

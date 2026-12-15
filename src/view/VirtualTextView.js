@@ -61,6 +61,12 @@ const CSS = `
 .vtv-table-wrap { display: flow-root; }
 .vtv-table { border-collapse: collapse; }
 .vtv-table td { vertical-align: top; padding: 0; }
+.vtv-table-shares { width: 100%; table-layout: fixed; }
+.vtv-table-shares .vtv-box { overflow-wrap: anywhere; }
+.vtv-on-column-line, .vtv-on-column-line * { cursor: col-resize !important; }
+.vtv-column-guide { position: absolute; width: 2px; margin-left: -1px; background: rgba(51, 120, 214, 0.75);
+  pointer-events: none; z-index: 4; }
+.vtv-column-guide.vtv-snapped { background: #e000e0; }
 .vtv-overlay, .vtv-underlay { position: absolute; inset: 0; pointer-events: none; }
 .vtv-frame { position: absolute; display: none; border: 1px solid #2f7de1; box-sizing: border-box; pointer-events: none; }
 .vtv-handle { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; box-sizing: border-box;
@@ -200,6 +206,11 @@ const OUTLINE_WIDTH = 16; // (the outline marks' column, nearest the text: the c
 const OUTLINE_GAP = 4; // (between it and the numbers or the names: OutlineGap)
 const OUTLINE_MARK_SHARE = 0.8; // (a mark's side: four fifths of the height of the heading's small letters)
 const MIN_OUTLINE_MARK = 5;
+// (the line between two columns: how near it the pointer takes it, either side; the narrowest a column is dragged to; and
+// where the two columns beside it are 1:1, 2:1, 3:1 or 4:1, either way about, how near the line snaps there: the WPF
+// control's ColumnLineReach, NarrowestColumn, ColumnSnapReach and ColumnSnapRatios)
+const COLUMN_LINE_REACH = 3, NARROWEST_COLUMN = 16, COLUMN_SNAP_REACH = 6;
+const COLUMN_SNAP_RATIOS = [[1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [1, 3], [1, 4]];
 
 /** The text a run shows: a line break inside the paragraph is a line break, unless the run is hidden. */
 const shownText = (text, hidden) => (text.includes(SOFT_BREAK) ? text.replaceAll(SOFT_BREAK, hidden ? ' ' : '\n') : text);
@@ -282,6 +293,7 @@ export class VirtualTextView extends EventTarget {
         this._styleProvider = options.styleProvider ?? null;
         this.editRecorder = options.editRecorder ?? null;
         this._readOnly = !!options.readOnly;
+        this._columnResizing = !!options.columnResizing;
         this._overwrite = false; // (overwrite mode: Insert turns it on and off, `overwrite`)
         this._typewriter = !!options.typewriterScrolling;
         this.acceptsTab = !!options.acceptsTab;
@@ -366,6 +378,22 @@ export class VirtualTextView extends EventTarget {
     set styleProvider(provider) {
         this._styleProvider = provider;
         this.invalidateStyles();
+    }
+
+    /**
+     * Whether the line between two columns of a table can be dragged (the WPF control's TableColumnsResized; MaxPad's,
+     * its user's of 2026-09-29): over it the pointer is a double arrow, and pressed there, a line follows it across the
+     * table, snapping where the two columns beside it would be 1:1 to 4:1 (magenta there); let go, the view raises
+     * 'tablecolumnsresize' (`detail.position`, the first cell's; `detail.column`, the column on the line's left;
+     * `detail.widths`, every column's width as it is to be, in pixels) for the host to write in its document. The view
+     * changes no table itself. Off by default; nothing to drag in a read-only document.
+     */
+    get columnResizing() {
+        return this._columnResizing;
+    }
+
+    set columnResizing(value) {
+        this._columnResizing = !!value;
     }
 
     /** A document the user may look at and not change: typing and the edit commands do nothing (Copy still works). */
@@ -2082,6 +2110,103 @@ export class VirtualTextView extends EventTarget {
         window.addEventListener('mouseup', up, true);
     }
 
+    // The line between two columns of a table that the pointer of `e` is on (`columnResizing`): the table, the column on
+    // its right, and the cells of the row there. Null where nothing may be dragged.
+    _columnLineAt(e) {
+        if (!this._columnResizing || this._readOnly || !(e.target instanceof Element)) return null;
+        const row = e.target.closest('.vtv-table tr');
+        if (!row || !this.content.contains(row)) return null;
+        const cells = [...row.children].filter((cell) => cell.tagName === 'TD');
+        for (let c = 1; c < cells.length; c++) {
+            if (Math.abs(e.clientX - cells[c].getBoundingClientRect().left) <= COLUMN_LINE_REACH) {
+                return { table: row.closest('table'), column: c, cells };
+            }
+        }
+        return null;
+    }
+
+    // Over a line between two columns, the pointer is a double arrow.
+    _onColumnHover(e) {
+        if (this._columnDrag || e.buttons) return;
+        const on = !!this._columnLineAt(e);
+        if (on !== !!this._onColumnLine) {
+            this._onColumnLine = on;
+            this.host.classList.toggle('vtv-on-column-line', on);
+        }
+    }
+
+    // A press on a line between two columns takes it (`columnResizing`): a line follows the pointer across the table, as
+    // far as the two columns beside it can give, snapping near a ratio of them; let go a pixel or more from where it was,
+    // 'tablecolumnsresize' is raised. Escape drops it. True if there was a line there.
+    _beginColumnDrag(e) {
+        const line = this._columnLineAt(e);
+        if (!line) return false;
+        e.preventDefault();
+        e.stopPropagation();
+        this.focus();
+        const { table, column, cells } = line;
+        const widths = cells.map((cell) => cell.getBoundingClientRect().width);
+        const first = table.closest('.vtv-table-wrap')?._index;
+        const narrowest = NARROWEST_COLUMN * this._zoom;
+        const least = narrowest - widths[column - 1], most = widths[column] - narrowest;
+        const guide = el('div', 'vtv-column-guide');
+        this.host.append(guide);
+        const drag = { moved: 0, snapped: false };
+        this._columnDrag = drag;
+        const place = () => {
+            const host = this.host.getBoundingClientRect(), box = table.getBoundingClientRect();
+            const view = this.scroller.getBoundingClientRect();
+            const top = Math.max(box.top, view.top), bottom = Math.min(box.bottom, view.bottom);
+            Object.assign(guide.style, {
+                left: cells[column].getBoundingClientRect().left + drag.moved - host.left + 'px',
+                top: top - host.top + 'px', height: Math.max(0, bottom - top) + 'px',
+            });
+            guide.classList.toggle('vtv-snapped', drag.snapped);
+        };
+        const move = (event) => {
+            const moved = least > most ? 0 : Math.min(most, Math.max(least, event.clientX - e.clientX));
+            const left = widths[column - 1], pair = left + widths[column];
+            let snap = null;
+            for (const [leftShare, rightShare] of COLUMN_SNAP_RATIOS) {
+                const at = pair * leftShare / (leftShare + rightShare) - left;
+                if (at >= least && at <= most && Math.abs(moved - at) <= COLUMN_SNAP_REACH &&
+                    (snap === null || Math.abs(moved - at) < Math.abs(moved - snap))) snap = at;
+            }
+            drag.moved = snap ?? moved;
+            drag.snapped = snap !== null;
+            place();
+        };
+        const end = () => {
+            window.removeEventListener('mousemove', move, true);
+            window.removeEventListener('mouseup', up, true);
+            window.removeEventListener('keydown', key, true);
+            guide.remove();
+            this._columnDrag = null;
+        };
+        const up = (event) => {
+            move(event);
+            end();
+            if (Math.abs(drag.moved) < 1 || first === undefined) return;
+            const resized = [...widths];
+            resized[column - 1] += drag.moved;
+            resized[column] -= drag.moved;
+            this.dispatchEvent(new CustomEvent('tablecolumnsresize', {
+                detail: { position: pos(first, 0), column: column - 1, widths: resized },
+            }));
+        };
+        const key = (event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            end();
+        };
+        place();
+        window.addEventListener('mousemove', move, true);
+        window.addEventListener('mouseup', up, true);
+        window.addEventListener('keydown', key, true);
+        return true;
+    }
+
     /** A function from a picture's address to the URL it is loaded from (relative addresses, say). */
     set imageResolver(fn) {
         this._resolveImage = fn;
@@ -2117,6 +2242,19 @@ export class VirtualTextView extends EventTarget {
                 wrap.style.cssText = `padding:${margin.join(' ')};`;
             }
             if (tableStyle.css) Object.assign(element.style, tableStyle.css);
+            // (the columns sharing the width as the host says, `proportions`: the table across the text, each column
+            // its share of it -- MaxPad's star sizing; else as the browser lays the table out)
+            const shares = table.proportions;
+            if (Array.isArray(shares) && shares.length === table.columns && shares.every((share) => share > 0)) {
+                const total = shares.reduce((a, b) => a + b, 0), columns = el('colgroup', '');
+                for (const share of shares) {
+                    const col = el('col', '');
+                    col.style.width = 100 * share / total + '%';
+                    columns.append(col);
+                }
+                element.append(columns);
+                element.classList.add('vtv-table-shares');
+            }
             let row = null, rowIndex = -1;
             wrap._boxes = [];
             for (const paragraph of cells) {
@@ -2589,6 +2727,7 @@ export class VirtualTextView extends EventTarget {
             }),
             on(this.scroller, 'mousedown', (e) => this._onMouseDown(e)),
             on(this.scroller, 'mousemove', (e) => this._onLinkHover(e)),
+            on(this.scroller, 'mousemove', (e) => this._onColumnHover(e)),
             on(this.scroller, 'mouseleave', () => this._hideLinkTip()),
             // (Ctrl pressed or let go over a link: asked again)
             on(window, 'keydown', (e) => this._hover && this._onLinkHover({ ...this._hover, ctrlKey: e.ctrlKey,
@@ -2932,6 +3071,7 @@ export class VirtualTextView extends EventTarget {
             this.setCollapsed(folding, !this.isCollapsed(folding));
             return;
         }
+        if (e.button === 0 && this._beginColumnDrag(e)) return;
         if (e.button === 2 && !this._onScrollBar(e)) {
             e.preventDefault(); // (the focus stays in the text area: the menu that follows is its, `_onContextMenu`)
             this.focus();

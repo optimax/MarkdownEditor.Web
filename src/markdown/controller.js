@@ -73,6 +73,8 @@ export class MarkdownController extends EventTarget {
         listen('editcommand', (event) => this._onEditCommand(event));
         listen('selectionchange', () => this._onViewSelection());
         listen('runclick', (event) => this._onRunClick(event));
+        // (the line between two columns of a table dragged: the delimiter row written again, as MaxPad's)
+        listen('tablecolumnsresize', (event) => this.resizeColumns(event.detail.position, event.detail.widths));
         // (a picture's handle dragged: its width written, as MaxPad's)
         listen('pictureresize', (event) => {
             event.preventDefault();
@@ -372,6 +374,20 @@ export class MarkdownController extends EventTarget {
     resizePicture(position, width) {
         this._syncFromView();
         this._run(() => blocks.resizePicture(this.state, this.state.projection.toSource(position), width), 'block');
+    }
+
+    /**
+     * A table's columns made to share its width as `widths` do (MaxPad's ResizeColumns): its delimiter row written again
+     * (`blocks.resizeColumns`), one step of Undo, the text staying where it is on the screen, however far the caret is
+     * (MaxPad's user, 2026-09-30: "Resizing a table column jumps the scroll position"). `position` is a view position of
+     * one of its cells.
+     */
+    resizeColumns(position, widths) {
+        if (this.view.readOnly) return;
+        this._syncFromView();
+        const top = this.view.scroller.scrollTop;
+        this._run(() => blocks.resizeColumns(this.state, position.paragraph, widths, this.selection), 'block');
+        this.view.scroller.scrollTop = top;
     }
 
     /** What the caret is in made an ordinary paragraph, whatever its type (MaxPad's Ctrl+0). */

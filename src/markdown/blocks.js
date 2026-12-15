@@ -659,6 +659,58 @@ export function insertToc(state, selection) {
 }
 
 /** A table of `columns` columns and `rows` empty rows after the block at the caret, the caret in its first cell. */
+// About how many characters a table's delimiter row has across it, its cells together, once its columns are resized
+// (MaxPad's DelimiterSpan): enough for a column to be made a little wider, and a line that still reads.
+const DELIMITER_SPAN = 60;
+
+/**
+ * A table's columns made to share its width as `widths` do (MaxPad's TableService.ResizeColumns, its user's of
+ * 2026-09-29: the line between two columns dragged in the view). A column is as wide as its cell of the delimiter row
+ * is long (the projection's proportions), so each of those cells is written again: its share of about 60 characters
+ * across the table, three dashes at least, and then the lengths in lowest terms (`reducedLengths`), its colons and the
+ * white space round it as they were. `index` is a paragraph of the table; `selection` is kept on its text. Null for
+ * widths that are not one for each column, or where the cells are as they would be written.
+ */
+export function resizeColumns(state, index, widths, selection) {
+    const leaf = state.paragraphs[index]?.cell ? state.paragraphs[index].block : null;
+    const delimiter = leaf?.rows?.find((row) => row.delimiter);
+    if (!delimiter || delimiter.cells.length !== leaf.columns || widths.length !== leaf.columns ||
+        widths.some((width) => !(width > 0))) return null;
+    const source = state.source;
+    const cells = delimiter.cells.map(({ start, end }) => ({ start, end, text: source.slice(start, end) }));
+    const colons = (text) => [text.startsWith(':'), text.length > 1 && text.endsWith(':')];
+    const shortest = cells.map(({ text }) => 3 + colons(text).filter(Boolean).length);
+    const total = widths.reduce((a, b) => a + b, 0);
+    const shares = widths.map((width, c) => Math.max(shortest[c], Math.round(DELIMITER_SPAN * width / total)));
+    const lengths = reducedLengths(shares, shortest);
+    let written = source, moved = 0;
+    const end = cells[cells.length - 1].end;
+    for (let c = cells.length - 1; c >= 0; c--) { // (from the last, so that the cells before stay where they are)
+        const [left, right] = colons(cells[c].text);
+        const cell = (left ? ':' : '') + '-'.repeat(Math.max(1, lengths[c] - left - right)) + (right ? ':' : '');
+        written = written.slice(0, cells[c].start) + cell + written.slice(cells[c].end);
+        moved += cell.length - cells[c].text.length;
+    }
+    if (written === source) return null;
+    const at = (offset) => (offset >= end ? offset + moved : offset); // (the caret is never in the delimiter row)
+    return { source: written, caret: at(selection.caret), anchor: at(selection.anchor) };
+}
+
+/**
+ * Lengths in lowest terms (MaxPad's ReducedLengths, its user's of 2026-09-30: "the fraction that the numbers of dashes
+ * represent should reduce to lowest terms by finding their greatest common divisor, and making sure the minimum number
+ * of dashes is 3"): divided by their greatest common divisor, then made as long as the least whole multiple of that
+ * which makes each at least its `shortest`. 20 and 40 are 1 and 2, and so 3 and 6.
+ */
+export function reducedLengths(lengths, shortest) {
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+    const divisor = lengths.reduce((a, b) => gcd(a, b), 0);
+    if (divisor <= 0) return [...lengths];
+    const reduced = lengths.map((length) => length / divisor);
+    const times = Math.max(1, ...reduced.map((length, c) => Math.ceil(shortest[c] / length)));
+    return reduced.map((length) => length * times);
+}
+
 export function insertTable(state, selection, columns = 3, rows = 2) {
     const header = '|' + Array.from({ length: columns }, (_, k) => ` Column ${k + 1} |`).join('');
     const delimiter = '|' + ' --- |'.repeat(columns);

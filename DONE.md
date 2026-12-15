@@ -2070,3 +2070,17 @@ Done (Claude, 2026-12-15), at the user's answer (a), as MaxMark's:
 This changes what every page that embeds the editor shows: front matter is hidden unless the page asks for it (recorded in `documents/how-the-editor-works.md`, section 11, and the manual, chapter 20). Also in this change: the extension lists in `implementation.md`, section 4, and the manual's Markdown reference name the addresses written out as links of the task before.
 
 Tests: `test/parser.test.js` (MaxMark's `FrontMatterSourceTests` cases, `flavorIn`) and `test/editor.test.js` (hidden by default, the caret and the keys stepping over it, shown and hidden again, Paragraph > Front Matter, a page's front matter, the option). Every suite passed (230), with `?steps=150` and `?minified`. Tried in Chrome: the tour in WebMark opens with its front matter hidden; View > YAML Front Matter shows it and hides it; Properties' box with a flavor chosen and a line typed, OK, Ctrl+Z; Paragraph > Front Matter in a new document, the title typed; Find not finding the hidden title; Ctrl+Home, Up and Backspace at the text's start in the editor demo. The fold scan costs 0.13 ms an edit in 10,000 paragraphs. Not tried in Firefox, Safari or on a phone.
+
+## [DONE] Table Column Widths
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark gives a table's columns widths in proportion to the dashes of the delimiter row (`|---|-----|-|`), and dragging the line between two columns writes them (MaxMark's manual, "Tables"; MarkPad has the same). The web's table is an HTML `<table>` laid out by the browser (`src/view/VirtualTextView.js`), which reads nothing of the delimiter row.
+
+Done (Claude, 2026-12-15), as MaxMark's:
+
+- A table spans the text, its columns sharing it as the cells of its delimiter row are long, colons and all (MaxMark's `Proportions`): the parser keeps the lengths (`delimiterWidths`), the projection gives the table object its `proportions` (also in the paragraphs' key), and the view draws them with a `<colgroup>` and a fixed layout. Until now the browser laid the table out at its content's width: this changes how every table looks.
+- The line between two columns can be dragged (the view's `columnResizing`, which the editor turns on): a double arrow over it, a blue line that follows the pointer and snaps magenta at 1:1 to 4:1, Escape dropping it; let go, the view raises `tablecolumnsresize`, and the controller writes the delimiter row again (`resizeColumns` and `reducedLengths` in `src/markdown/blocks.js`, MaxMark's `ResizeColumns` and `ReducedLengths`), one step of Undo, the scroll position kept.
+- Unlike MaxMark's, a delimiter row with no pipe before its first cell is resized too: the cells are found by their places in the parse, not by the pipes.
+
+Tests: MaxMark's `ResizeColumns_GivesEachCellItsShare` cases in `test/commands.test.js`, with a row in a quote and the caret after it; the columns drawn and a `tablecolumnsresize` written, and undone, in `test/editor.test.js`. Every suite passed (232), with `?steps=150` and `?minified`. Tried in Chrome with a real mouse: the double arrow over the line, a drag writing `|-------|---|-----|`, the columns following, Ctrl+Z. The magenta snap was not seen in a screenshot (a drag cannot be paused there), only worked out as MaxMark's is. Not tried in Firefox, Safari or on a phone, nor by touch.

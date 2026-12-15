@@ -262,6 +262,7 @@ export class MarkdownEditor extends EventTarget {
             padding: this.options.padding ?? [16, 24, 24, 24],
             typewriterScrolling: this.options.typewriterScrolling === true,
             foldHiddenParagraphs: true, // (front matter's lines, while they are hidden: `showFrontMatter`)
+            columnResizing: true, // (a table's columns dragged wider or narrower: the controller writes the dashes)
         });
         if (this.options.imageBase) this.imageBase = this.options.imageBase;
         this.controller = new MarkdownController(this.view, {

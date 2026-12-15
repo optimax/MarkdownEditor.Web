@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Table Column Widths
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark gives a table's columns widths in proportion to the dashes of the delimiter row (`|---|-----|-|`), and dragging the line between two columns writes them (MaxMark's manual, "Tables"; MarkPad has the same). The web's table is an HTML `<table>` laid out by the browser (`src/view/VirtualTextView.js`), which reads nothing of the delimiter row.
-
 ## The Raw View's Marks Colored
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
