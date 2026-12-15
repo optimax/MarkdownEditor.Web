@@ -1,6 +1,6 @@
 // The editing rules, on the source alone: a document is written with ¦ for the caret and «...» for a selection (the
 // anchor at «, the caret at »), as MaxPad.Editing.Tests write theirs.
-import { test, equal } from './harness.js';
+import { test, equal, ok } from './harness.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
@@ -27,6 +27,12 @@ function marked(result) {
     if (anchor === caret || anchor === null || anchor === undefined) return source.slice(0, caret) + '¦' + source.slice(caret);
     const [a, b] = anchor < caret ? [anchor, caret] : [caret, anchor];
     return source.slice(0, a) + '«' + source.slice(a, b) + '»' + source.slice(b);
+}
+
+// A format toggled on a document written with its caret and selection marked.
+function toggle(marked, format) {
+    const { source, selection } = parse(marked);
+    return toggleInline(new MarkdownState(source), selection, format);
 }
 
 function check(fn, before, after, ...args) {
@@ -575,6 +581,194 @@ test('inline formats at a caret', () => {
     const { source, selection } = parse('x **a¦b** y');
     equal(isInline(new MarkdownState(source), selection, 'strong'), true);
     equal(isInline(new MarkdownState(source), selection, 'em'), false);
+});
+
+// MaxPad's own cases, as they are (MarkdownTools' MaxMark.Editing.Tests/InlineFormattingTests.cs, its InlineData): the
+// formats on a selection, with other constructs in it, a code span's backticks, taken off, at a caret, nothing to do,
+// what is on, and toggled twice.
+const INLINE_TOGGLES = [
+    ["a «foo» b", "strong", "a **«foo»** b"],
+    ["a «foo» b", "em", "a *«foo»* b"],
+    ["a «foo» b", "underline", "a ++«foo»++ b"],
+    ["a «foo» b", "highlight", "a ==«foo»== b"],
+    ["a «foo» b", "strike", "a ~~«foo»~~ b"],
+    ["a «foo» b", "code", "a `«foo»` b"],
+    ["H«2»O", "sub", "H~«2»~O"],
+    ["x«2» b", "sup", "x^«2»^ b"],
+    ["a« foo »b", "strong", "a **«foo»** b"],
+    ["«one two»", "strong", "**«one two»**"],
+    ["# «Title»", "strong", "# **«Title»**"],
+    ["- «item»", "em", "- *«item»*"],
+    ["> «a\n> b»", "strong", "> **«a\n> b»**"],
+    ["«a\r\nb»", "strong", "**«a\r\nb»**"],
+    ["| «a» | b |\n|---|---|\n| c | d |", "strong", "| **«a»** | b |\n|---|---|\n| c | d |"],
+    ["| «a | b» |\n|---|---|\n| c | d |", "strong", "| **«a** | **b»** |\n|---|---|\n| c | d |"],
+    ["| a | b |\n|---|---|\n| «c | d |\n| e» | f |", "em", "| a | b |\n|---|---|\n| *«c* | *d* |\n| *e»* | f |"],
+    ["«one\n\ntwo»", "strong", "**«one**\n\n**two»**"],
+    ["«a\n\n```\ncode\n```\n\nb»", "strong", "**«a**\n\n```\ncode\n```\n\n**b»**"],
+    ["a \\«*b» c", "strong", "a **«\\*b»** c"],
+    ["a \\\\«*b» c", "strong", "a \\\\**«*b»** c"],
+    ["«![alt](p.png)»", "strong", "**«![alt](p.png)»**"],
+    ["a ![al«t](p.p»ng) b", "strong", "a **![al«t](p.p»ng)** b"],
+    ["a «<http://auto>» b", "strong", "a **«<http://auto>»** b"],
+    // (MaxPad's `a htt«p://au»to.com b` is left out: its parser reads a bare address as a link, as Markdig's
+    // autolinks extension does, which this editor's parser has not; the task "Two Readings Where the Parser
+    // Differs From Markdig")
+    ["a [li«nk](http://x)» b", "strong", "a [li**«nk»**](http://x) b"],
+    ["«a **b** c»", "em", "*«a **b** c»*"],
+    ["«a *b* c»", "strong", "**«a *b* c»**"],
+    ["[«foo» bar](http://x)", "strong", "[**«foo»** bar](http://x)"],
+    ["*«foo» bar*", "strong", "***«foo»** bar*"],
+    ["«a **b** c»", "strong", "**«a b c»**"],
+    ["«a `b` c»", "code", "`«a b c»`"],
+    ["**foo «bar** baz»", "strong", "**foo «bar** **baz»**"],
+    ["a «b [c» d](http://x)", "strong", "a **«b** [**c»** d](http://x)"],
+    ["*a «b* c»", "strong", "*a **«b*** **c»**"],
+    ["«a`b»", "code", "``«a`b»``"],
+    ["«a``b»", "code", "`«a``b»`"],
+    ["«`a»", "code", "`` «`a» ``"],
+    ["«a``b`c»", "code", "```«a``b`c»```"],
+    ["a **«foo»** b", "strong", "a «foo» b"],
+    ["a «**foo**» b", "strong", "a «foo» b"],
+    ["a *«foo»* b", "em", "a «foo» b"],
+    ["a ++«foo»++ b", "underline", "a «foo» b"],
+    ["a ==«foo»== b", "highlight", "a «foo» b"],
+    ["a ~~«foo»~~ b", "strike", "a «foo» b"],
+    ["H~«2»~O", "sub", "H«2»O"],
+    ["x^«2»^ b", "sup", "x«2» b"],
+    ["a `«foo»` b", "code", "a «foo» b"],
+    ["a __«foo»__ b", "strong", "a «foo» b"],
+    ["a **foo «bar»** b", "strong", "a **foo** «bar» b"],
+    ["a **«foo» bar** b", "strong", "a «foo» **bar** b"],
+    ["a **foo «bar» baz** b", "strong", "a **foo** «bar» **baz** b"],
+    ["_a «b» c_", "em", "_a_ «b» _c_"],
+    ["a **foo« bar »baz** b", "strong", "a **foo** «bar» **baz** b"],
+    ["***«x»***", "strong", "*«x»*"],
+    ["***«x»***", "em", "**«x»**"],
+    ["**_«x»_**", "strong", "_«x»_"],
+    ["**a *«b» c* d**", "strong", "**a** *«b» c* **d**"],
+    ["**a __«b»__ c**", "strong", "**a** «b» **c**"],
+    ["«**a __b__ c**»", "strong", "«a b c»"],
+    ["a `foo «bar»` b", "code", "a foo «bar» b"],
+    ["«**a** **b**»", "strong", "«a b»"],
+    ["**«a**\n\n**b»**", "strong", "«a\n\nb»"],
+    ["a **fo¦o** b", "strong", "a fo¦o b"],
+    ["a **foo**¦ b", "strong", "a foo¦ b"],
+    ["a **foo*¦* b", "strong", "a foo¦ b"],
+    ["a *¦*foo** b", "strong", "a ¦foo b"],
+    ["a **¦foo** b", "strong", "a ¦foo b"],
+    ["a *fo¦o* b", "em", "a fo¦o b"],
+    ["a `co¦de` b", "code", "a co¦de b"],
+    ["a **b *i¦* c** d", "em", "a **b i¦ c** d"],
+    ["a **b *i¦* c** d", "strong", "a b *i¦* c d"],
+    ["a fo¦o b", "strong", "a **fo¦o** b"],
+    ["a foo¦ b", "strong", "a **foo¦** b"],
+    ["a ¦foo b", "strong", "a **¦foo** b"],
+    ["a fo¦o b", "code", "a `fo¦o` b"],
+    ["a snake_ca¦se b", "strong", "a **snake_ca¦se** b"],
+    ["don'¦t stop", "strong", "**don'¦t** stop"],
+    ["'fo¦o'", "strong", "'**fo¦o**'"],
+    ["a *fo¦o* b", "strong", "a ***fo¦o*** b"],
+    ["# Ti¦tle", "em", "# *Ti¦tle*"],
+    ["a ¦ b", "strong", "a **¦** b"],
+    ["a _¦ b", "strong", "a _**¦** b"],
+    ["foo ¦", "em", "foo *¦*"],
+    ["foo  ¦", "em", "foo  *¦*"],
+    ["**foo** ¦", "em", "**foo** *¦*"],
+    ["**a**  ¦ **b**", "strong", "**a**  **¦** **b**"],
+    ["> foo ¦", "strong", "> foo **¦**"],
+    ["- item ¦", "code", "- item `¦`"],
+    ["a ¦ b", "code", "a `¦` b"],
+    ["a ¦ b", "strike", "a ~~¦~~ b"],
+    ["a,¦ b", "underline", "a,++¦++ b"],
+    ["a,¦ b", "highlight", "a,==¦== b"],
+];
+const INLINE_NOTHING = [
+    "a« »b", "«```\ncode\n```»", "«---»", "«<div>x</div>»", "«»", "¦", "# ¦", "- ¦", "> ¦", "a\n\n¦\n\nb",
+    "a `co¦de` b", "[t](ht¦tp://x)", "&am¦p; x", "a \\¦* b", "```\nco¦de\n```",
+];
+const INLINE_ON = [
+    ["a **«foo»** b", "strong", true],
+    ["a **«foo»** b", "em", false],
+    ["a **fo¦o** b", "strong", true],
+    ["a **foo**¦ b", "strong", true],
+    ["a fo¦o b", "strong", false],
+    ["**«a** b»", "strong", false],
+    ["«**a** **b**»", "strong", true],
+    ["«a»", "strong", false],
+    ["«a **b»**", "strong", false],
+    ["`«a»`", "code", true],
+    ["`«a»`", "strong", false],
+    ["***«x»***", "strong", true],
+    ["***«x»***", "em", true],
+    ["__«x»__", "strong", true],
+    ["_«x»_", "em", true],
+    ["++«x»++", "underline", true],
+    ["==«x»==", "highlight", true],
+    ["==«x»==", "underline", false],
+    ["~~«x»~~", "strike", true],
+    ["~«x»~", "strike", false],
+    ["~«x»~", "sub", true],
+    ["~~«x»~~", "sub", false],
+    ["^«x»^", "sup", true],
+    ["«  »", "strong", false],
+];
+const INLINE_TWICE = [
+    "a «foo» b", "a «foo bar» b", "# «Title»", "> «quoted»", "- «item one»", "[«link» text](http://x)", "a «b» *c* d",
+    "«one»\n\ntwo",
+];
+
+test('inline formats: MaxPad\'s cases (its InlineFormattingTests), as they are', () => {
+    for (const [before, format, after] of INLINE_TOGGLES) {
+        check((state, selection) => toggleInline(state, selection, format), before, after);
+    }
+    for (const before of INLINE_NOTHING) check((state, selection) => toggleInline(state, selection, 'strong'), before, null);
+    equal(marked(toggle('**foo**¦', 'em')), null, 'no pair right after a construct, whose delimiters it would run into');
+    equal(marked(toggle('`code`¦', 'strong')), null);
+    equal(marked(toggle('¦(foo)', 'strike')), null, 'no strikethrough pair at a line\'s start, where tildes open a fence');
+    equal(marked(toggle('> ¦(foo)', 'strike')), null);
+    equal(marked(toggle('¦(foo)', 'strong')), '**¦**(foo)');
+    for (const [before, format, on] of INLINE_ON) {
+        const { source, selection } = parse(before);
+        equal(isInline(new MarkdownState(source), selection, format), on, `${JSON.stringify(before)} ${format}`);
+    }
+    for (const before of INLINE_TWICE) {
+        for (const format of ['strong', 'em', 'underline', 'highlight', 'strike', 'code', 'sub', 'sup']) {
+            const once = marked(toggle(before, format));
+            ok(once !== null && once !== before, `${JSON.stringify(before)} ${format}: changed`);
+            equal(marked(toggle(once, format)), before, `${JSON.stringify(before)} ${format}: twice`);
+        }
+    }
+});
+
+test('inline formats: whatever the source and the selection, only delimiters come and go (MaxPad\'s random test)', () => {
+    const pieces = [
+        'foo', 'bar baz', '**bold**', '*it*', '_it_', '__b__', '==u==', '~~s~~', '`code`', '``a`b``', '[link](http://x)',
+        '[**b** t](http://y)', '***bi***', '**a *b* c**', '![pic](p.png)', '<http://auto>', '\\*', '&amp;', 'a,', '(x)', ' ',
+        '  ', '\n', '\n\n', '\n> ', '\n- ', '\n# ', '\n```\ncode\n```\n', '| a | b |\n|---|---|\n| c | d |\n', '\r\n', '\\\n',
+        '  \n', '~~~~', '****', '\t',
+    ];
+    const bare = (text) => text.replace(/[*_=+~^`\s]/g, '');
+    let seed = 1;
+    const random = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    let plans = 0;
+    for (let round = 0; round < 300; round++) {
+        let source = '';
+        for (let k = 1 + random(9); k > 0; k--) source += pieces[random(pieces.length)];
+        const state = new MarkdownState(source);
+        for (const format of ['strong', 'em', 'underline', 'highlight', 'strike', 'code', 'sub', 'sup']) {
+            for (let attempt = 0; attempt < 4; attempt++) {
+                const a = random(source.length + 1), b = attempt < 2 ? a : random(source.length + 1);
+                const after = toggleInline(state, { anchor: a, caret: b }, format);
+                if (!after) continue;
+                plans++;
+                const what = `${JSON.stringify(source)} ${format} ${a}..${b}`;
+                equal(bare(after.source), bare(source), what);
+                ok(after.caret >= 0 && after.anchor >= 0 && Math.max(after.caret, after.anchor) <= after.source.length, what);
+            }
+        }
+    }
+    ok(plans > 1000, `only ${plans} plans were made`);
 });
 
 test('paragraph types', () => {

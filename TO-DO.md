@@ -8,20 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Formats on Nested Formats Write Broken Markdown
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-`toggleInline` (`src/markdown/formatting.js`) writes Markdown that no longer says what was meant when formats nest or overlap. MaxMark's results are its InlineFormattingTests 74 and 111 to 116 (`MaxMark.Editing.Tests`; `MaxMark.Editing/MarkdownViewController.Formatting.cs`, `ClearInline`; MarkPad's `ClearInline` in `MarkPad.Editing.Controller.pas`):
-
-- `**foo «bar** baz»` made bold gives `**foo **bar**** **baz**`.
-- `***«x»***` with italic taken off gives `****x****`.
-- `**_«x»_**` with bold taken off gives `**_**x**_**`.
-- `**a *«b» c* d**` with bold taken off gives `**a ***b **c* d**`.
-- `**a __«b»__ c**` with bold taken off gives `**a **b** c**`.
-- ``«a `b` c»`` made code keeps the inner code span, where MaxMark gives `` `a b c` ``.
-- Bold at `&am¦p;` goes inside the character reference.
-
 ## Enter Never Leaves a Table
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

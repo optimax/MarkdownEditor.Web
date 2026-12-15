@@ -833,15 +833,21 @@ Read **this¦**
   *one **two*** **three**
   ```
 
+- **Text with the format already** stays as it is, and the rest of the selection gets it: `**one «two** three»` made bold is `**one two** **three**`. Bold round text that has bold of its own inside takes that bold away: `«a **b** c»` is `**a b c**`.
+- **Taking a format off text inside another** takes only the format asked for, and what of it is inside goes too: in `***«both»***`, Ctrl+I leaves `**both**` and Ctrl+B leaves `*both*`; `**a __«b»__ c**` made not bold is `**a** b **c**`. A selection that starts or ends inside italic text in the bold takes the whole of the italic: `**a *«b» c* d**` is `**a** *b c* **d**`.
 - **Inline code** gets as many backticks as it needs to hold backticks of its own: code
-  with one backtick in it is written between two.
+  with one backtick in it is written between two, and code with two together between one.
 
   ```markdown
   The command is `` echo `date` ``.
   ```
 
+  Made code, a selection with code in it becomes one code span: `«a `b` c»` is `` `a b c` ``.
+- **Where there is no word**, as inside a character reference (`&am¦p;`), the caret puts nothing in.
 - **Formats combine**: bold and italic is `***both***`; a link may be bold, bold text may
   hold a link.
+
+These are MaxMark's and MarkPad's rules, and their own tests are this editor's too. Until 2026-12-15 the editor wrote broken Markdown in some of these cases (`****both****`).
 
 ## 13. Lists
 

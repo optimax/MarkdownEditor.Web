@@ -1749,3 +1749,23 @@ From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add t
 Done (Claude, 2026-12-15), as MaxMark's rule: Tab on an empty item whose item above ends with a paragraph, with no blank line between, nests it and puts a blank line before it (`isEmptyUnderText` in `src/markdown/commands.js`), of the containers before its marker (`>` in a quote). The result of `tab` says where (`nested`), and the controller keeps it with the document's version (`_nested`): the first text typed into the item, with the caret at the end of its line and nothing else changed since, takes the blank line out (`typeIntoNestedEmptyItem`), and Shift+Tab right after takes it with the indentation. Recorded in `documents/how-the-editor-works.md`, sections 7.2 and 8, and in the user manual, section 13.3.
 
 - Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 204 passed. Tried in Chrome (the browser pane) with real keys: `- Fruit`, `- `, Tab, then "Apples" typed. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
+
+## [DONE] Formats on Nested Formats Write Broken Markdown
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+`toggleInline` (`src/markdown/formatting.js`) writes Markdown that no longer says what was meant when formats nest or overlap. MaxMark's results are its InlineFormattingTests 74 and 111 to 116 (`MaxMark.Editing.Tests`; `MaxMark.Editing/MarkdownViewController.Formatting.cs`, `ClearInline`; MarkPad's `ClearInline` in `MarkPad.Editing.Controller.pas`):
+
+- `**foo «bar** baz»` made bold gives `**foo **bar**** **baz**`.
+- `***«x»***` with italic taken off gives `****x****`.
+- `**_«x»_**` with bold taken off gives `**_**x**_**`.
+- `**a *«b» c* d**` with bold taken off gives `**a ***b **c* d**`.
+- `**a __«b»__ c**` with bold taken off gives `**a **b** c**`.
+- ``«a `b` c»`` made code keeps the inner code span, where MaxMark gives `` `a b c` ``.
+- Bold at `&am¦p;` goes inside the character reference.
+
+Done (Claude, 2026-12-15): `src/markdown/formatting.js` is now a port of MaxMark's `InlineFormatting` as it is (MarkdownTools' `MaxMark.Editing/InlineFormatting.cs`), in place of this editor's own rule, its exports kept (`toggleInline`, `isInline`, and `takeOffInline`, MaxMark's `TakeOffAll`, for Clear Formatting). Every case of MaxMark's `InlineFormattingTests` is in `test/commands.test.js` as it is, with its random test (whatever the source and the selection, only delimiters come and go): all pass but one, left out, a bare address (`htt«p://au»to.com`), which MaxMark's parser reads as a link, the task "Two Readings Where the Parser Differs From Markdig". Recorded in `documents/how-the-editor-works.md`, sections 7.3 and 15, and in the user manual, section 12.3.
+
+- Besides the cases of this task, the selection afterwards is on the text, without white space at its ends, as MaxMark's (`a« foo »b` made bold selects `foo`), and code with a run of two backticks in it is written between one (`` `a``b` ``), where it was between three.
+- Where the web's DOM differs from MaxMark's: its parser reads text in pieces, so the word at the caret is looked for in the run of text nodes round it; a character reference is part of a text node, so `&am¦p;` is found by its pattern.
+- Tests: every suite, with `?steps=150` and on the minified modules (`?minified`), 206 passed. Tried in Chrome (the browser pane) with real keys: Ctrl+I, then Ctrl+B, on `***both***` selected. Not tried in Firefox, Safari or on a phone, nor in MaxMark or MarkPad.
