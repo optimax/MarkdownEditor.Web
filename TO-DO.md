@@ -73,7 +73,7 @@ See http://example.com for more.
 
 **Recommended: (a), since MaxMark and MarkPad do, and documents written in them would read the same here. Until you answer, (c), as now.**
 
-## Front Matter Hidden, Made and Edited
+## [QUESTION] Front Matter Hidden, Made and Edited
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
@@ -84,6 +84,14 @@ MaxMark keeps front matter and does not show it (MaxMark's manual, "Front matter
 - Paragraph > Front Matter adds front matter to a document that has none, and goes to it.
 
 The web shows front matter always, in a code font, and has no command to make it; WebMark's Properties shows the document's details and its flavor, but no front matter box. No decision of the user's on showing it is recorded: the editor's default would be MaxMark's (hidden), as an option, which changes what pages that embed the editor show. Ask before changing the default.
+
+**Front matter, the lines of YAML between `---` at the top of a document, is shown in this editor, always, in a code font. MaxMark and MarkPad hide it, and show it only with View > YAML Front Matter; they edit it in File > Properties, and Paragraph > Front Matter adds it to a document that has none. Hiding it by default would change what every page that embeds the editor shows. Which should the editor do?**
+
+- **(a) As MaxMark: hidden by default, with an option to show it; WebMark gets View > YAML Front Matter, a front matter box in its Properties, and Paragraph > Front Matter.**
+- **(b) Shown by default in the editor, as now, with an option to hide it; WebMark hides it, as MaxMark does, with View > YAML Front Matter to show it, and gets the Properties box and Paragraph > Front Matter.**
+- **(c) Shown always, as now; only Paragraph > Front Matter and WebMark's Properties box added.**
+
+**Recommended: (b), since a page that embeds the editor keeps what it shows, and WebMark, which follows MaxMark, behaves as MaxMark does. Until you answer, the editor shows front matter, as now.**
 
 ## Table Column Widths
 
