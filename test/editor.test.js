@@ -2060,6 +2060,9 @@ test('a link to a heading of the document followed, the heading at the top of th
     equal([editor.selection.caret, followed.length], [0, 4], 'a page that follows it itself');
     editor.goToPlace(before);
     equal([editor.selection, editor.view.scroller.scrollTop], [{ anchor: 10, caret: 14 }, before.scrollTop], 'gone back to');
+    equal([editor.goToHeading('plan-1'), editor.selection.caret, editor.goToHeading('#plan'), editor.selection.caret,
+        editor.goToHeading('nothing'), followed.length], [true, second, true, first, false, 4],
+    'goToHeading: a heading by its slug, for a page that follows another document\'s link here; no event');
 });
 
 test('Generate Internal Link: a link to the heading of the caret\'s part, its text the selection\'s or the heading\'s, ' +

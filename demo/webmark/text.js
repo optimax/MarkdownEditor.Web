@@ -228,6 +228,26 @@ export function lineMatches(paragraph, from, to, regExp, everyMatch) {
 // ---- Going back ---------------------------------------------------------------------------------------------------
 
 /**
+ * The Markdown file a link's address names, as MaxMark follows one to open it in a tab of its own (`[x](notes.md)`,
+ * `[x](Notes/Plan.md#steps)`): `{ name, heading }`, its path as written (its %20 a space) and the heading after its "#"
+ * (null for none); null for an address of anything else -- the web, a picture, this document's own heading.
+ */
+export function markdownFileOf(href) {
+    if (typeof href !== 'string' || /^[a-z][a-z0-9+.-]*:/i.test(href.trim())) return null;
+    const hash = href.indexOf('#');
+    const path = (hash < 0 ? href : href.slice(0, hash)).trim(), fragment = hash < 0 ? null : href.slice(hash + 1);
+    if (!/\.(md|markdown|mdown|mkd)$/i.test(path)) return null;
+    const decoded = (text) => {
+        try {
+            return decodeURIComponent(text);
+        } catch {
+            return text;
+        }
+    };
+    return { name: decoded(path), heading: fragment ? decoded(fragment) : null };
+}
+
+/**
  * Where the user has been, as a browser keeps it (MaxMark's NavigationHistory, for Edit > Go Back and Go Forward): the
  * page tells it each place it leaves when it jumps (`visit`); `back` gives the last place left, keeping the one the
  * user is at to go forward to, and `forward` the place `back` left. A jump made after going back forgets what was

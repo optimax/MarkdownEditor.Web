@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## A Link to Another Document Opens It in WebMark
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-In MaxMark, following a standard link to another Markdown file, `[x](notes.md)` or `[x](notes.md#plan)`, opens it in a tab of its own (MaxMark's manual, "Links"; MarkPad has the same). WebMark handles only Obsidian's `[[Notes]]` (`linkclick` with `detail.wiki`, `demo/webmark/app.js`); a standard link is opened by the editor with `window.open` (`src/MarkdownEditor.js`), in a browser tab. WebMark could go to the open tab of that name, as it does for `[[Notes]]`.
-
 ## Previews of Links to Other Documents
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

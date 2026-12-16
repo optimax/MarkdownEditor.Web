@@ -25,7 +25,7 @@ import { ShortcutAssignments, shortcutOf } from './shortcuts.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory,
+    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -196,9 +196,12 @@ function createDoc(file) {
     editor.addEventListener('clipboardunavailable', () => tell('The clipboard could not be used',
         'The browser did not let this page use the clipboard. Ctrl+X, Ctrl+C and Ctrl+V in the text always work.'));
     editor.addEventListener('linkclick', (event) => {
-        if (!event.detail.wiki) return;
+        // (an Obsidian link to another note, or a standard link to another Markdown file: to its tab)
+        const file = event.detail.wiki ? null : markdownFileOf(event.detail.href);
+        if (!event.detail.wiki && !file) return;
         event.preventDefault();
-        followNote(event.detail.wiki);
+        if (file) followDocument(file);
+        else followNote(event.detail.wiki);
     });
     // (a link followed to a place of the document: where it was, for Go Back -- MaxMark's LinkService.Followed)
     editor.addEventListener('linkfollowed', (event) => {
@@ -716,6 +719,28 @@ const linkAddressAtCaret = () => {
  */
 // A note's name as a tab's is matched to it: the last part of a path, with no ".md", in capitals or not.
 const noteName = (name) => name.split(/[\\/]/).pop().replace(/\.(md|markdown|txt|text)$/i, '').trim().toLowerCase();
+
+/**
+ * A standard link to another Markdown file followed (`[x](notes.md#plan)`, `markdownFileOf`): to the tab of that name,
+ * its folders aside, ".md" or not, in capitals or not, and in it to the heading, as MaxMark opens the file in a tab of
+ * its own and goes to the heading (a page opens no file by itself: WebMark goes to the tabs it has open). A step Go
+ * Back comes back from.
+ */
+function followDocument({ name, heading }) {
+    const doc = docs.find((each) => noteName(each.name) === noteName(name));
+    if (!doc) {
+        tell('No such document', `There is no tab called "${name.split(/[\\/]/).pop()}". A link to another document goes ` +
+            'to the tab of that name, where one is open.');
+        return;
+    }
+    const from = here();
+    activate(doc);
+    jumps.visit(from);
+    refresh();
+    if (heading && !doc.editor.goToHeading(heading)) {
+        tell('No such place', `There is no heading "#${heading}" in ${doc.name}.`);
+    }
+}
 
 function followNote(wiki) {
     const doc = docs.find((each) => noteName(each.name) === noteName(wiki.note));

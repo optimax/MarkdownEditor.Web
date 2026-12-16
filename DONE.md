@@ -2257,3 +2257,17 @@ Differences from MaxMark: MaxMark puts a bitmap on the clipboard beside the PNG;
 Tried in WebMark: a right click on the tour's picture (`logo.svg`) showed Cut, Copy and Copy Picture with the picture chosen; Copy Picture, the clipboard stood in for in the page (the hidden browser pane refuses the clipboard), gave a 640 by 144 PNG for the 320 by 72 SVG, and the status bar said "Picture copied". Not tried: pasting it into another program; a picture of another site; Firefox, Safari, a phone.
 
 No automated test: it is the page's drawing on a canvas and its clipboard, which the suites cannot exercise without automating the browser's UI. Every suite passed (248) on the minified modules; nothing of the editor changed.
+
+## [DONE] A Link to Another Document Opens It in WebMark
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+In MaxMark, following a standard link to another Markdown file, `[x](notes.md)` or `[x](notes.md#plan)`, opens it in a tab of its own (MaxMark's manual, "Links"; MarkPad has the same). WebMark handles only Obsidian's `[[Notes]]` (`linkclick` with `detail.wiki`, `demo/webmark/app.js`); a standard link is opened by the editor with `window.open` (`src/MarkdownEditor.js`), in a browser tab. WebMark could go to the open tab of that name, as it does for `[[Notes]]`.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `LinkService.Follow` and `OpenDocument`, which open another Markdown file in a tab of its own and go to its heading): a standard link to another Markdown file, `[x](notes.md)` or `[x](notes.md#plan)` (WebMark's `markdownFileOf`: a relative address of a `.md`, `.markdown`, `.mdown` or `.mkd` file, its `%20` a space), followed by Ctrl+click goes in WebMark to the tab of that name, its folders aside, `.md` or not, in capitals or not, as `[[Notes]]` already did, and in it to the heading, at the top of the view; a step Go Back comes back from. Where no tab has that name, or the tab no such heading, a message says so. For the heading, the editor gained `goToHeading(slug)` (an addition to the public API): the caret to the heading a slug names, as following `#slug` goes, with no event.
+
+Differences from MaxMark: a page opens no file by itself, so a document that is not open in a tab is not opened (MaxMark opens the file); the message says so.
+
+Tried in WebMark with real keys: a tab "Notes.md" made by the quick switcher (Shift+Enter), Alt+Left back to the tour; the link `Notes.md#notes` followed from the tour (its click sent as the view sends it), to the Notes tab and its heading; Alt+Left back to the tour; a link to `docs/Other%20one.md`: "There is no tab called "Other one.md"...". Not tried: Firefox, Safari, a phone.
+
+Tests: `test/editor.test.js` (`goToHeading`), `test/webmark.test.js` (`markdownFileOf`). Every suite passed (249), and with `?minified`; the long random test was not needed.

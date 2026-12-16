@@ -1956,6 +1956,18 @@ export class MarkdownEditor extends EventTarget {
         return at !== null && this._jumpTo(textStartOf(state.paragraphs[at]));
     }
 
+    /**
+     * The caret to the heading a link names by its slug (`plan` for `#plan`, `plan-1` the second of that name, as GitHub
+     * names them), at the top of the view, as following such a link goes (MaxPad's GoToHeading): for a page that follows
+     * a link of another document's to a heading of this one (`[x](notes.md#plan)`). False where there is none, or in the
+     * raw view.
+     */
+    goToHeading(slug) {
+        if (this.raw.isOn) return false;
+        const at = headingOfLink(this.controller.state, '#' + String(slug ?? '').replace(/^#/, ''));
+        return at !== null && this._jumpTo(textStartOf(this.controller.state.paragraphs[at]));
+    }
+
     // The caret to an offset of the Markdown, its line at the top of the view, as MaxPad's GoToPlace puts it: true.
     _jumpTo(offset) {
         this.select(offset);

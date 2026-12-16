@@ -6,7 +6,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory,
+    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 
@@ -144,6 +144,16 @@ test('WebMark\'s keyboard shortcuts: each command\'s keys, its defaults until it
         thrown = error.message;
     }
     equal(thrown, 'It is not a file of keyboard shortcuts.', 'text that is no such file');
+});
+
+test('a link to another Markdown file in WebMark: its name and its heading, and nothing for another address (MaxMark\'s ' +
+    'LinkService.Follow, a Markdown file opened in a tab of its own)', () => {
+    equal([markdownFileOf('notes.md'), markdownFileOf('notes.md#plan'), markdownFileOf('My%20Notes.MD#the%20plan'),
+        markdownFileOf('Notes/Plan.markdown')],
+    [{ name: 'notes.md', heading: null }, { name: 'notes.md', heading: 'plan' }, { name: 'My Notes.MD', heading: 'the plan' },
+        { name: 'Notes/Plan.markdown', heading: null }], 'a Markdown file, its heading, its %20 a space, in a folder');
+    equal(['https://example.com/a.md', '#plan', 'cat.png', 'mailto:a@b.md', 'notes.txt', '', null].map(markdownFileOf),
+        [null, null, null, null, null, null, null], 'the web, a heading of this document, a picture, an e-mail, another file');
 });
 
 test('Go Back and Go Forward in WebMark: the places left, back and forward, a jump after going back forgetting what was ' +
