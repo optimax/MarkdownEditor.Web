@@ -13,7 +13,7 @@ import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
-import { linkPreview } from './markdown/linkPreview.js';
+import { linkPreview, headingOfLink } from './markdown/linkPreview.js';
 import { textStartOf, wikiParagraph, shownLine, headingSlug } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
 import { CALLOUT_KINDS, calloutTitle } from './markdown/callouts.js';
@@ -1915,27 +1915,35 @@ export class MarkdownEditor extends EventTarget {
         set('--mde-accent', t.linkColor);
     }
 
+    // A link followed: to a place of this document, which 'linkfollowed' tells of with where the user was (MaxPad's
+    // LinkService.Followed, which its window's Go Back comes back by), or the page's to follow (`linkclick`).
     _onLinkClick(event) {
         const { link } = event.detail;
+        const from = this.place;
+        const followed = (went) => went && this.dispatchEvent(new CustomEvent('linkfollowed', { detail: { from } }));
         // (a footnote's reference: to its note's text -- MaxPad's GoToNote, its d18836f)
         const note = /^#fn:(.+)$/.exec(link.target);
         if (note && !this.raw.isOn) {
             const at = this.controller.noteOffset(note[1]);
-            if (at !== null) this.select(at);
+            followed(at !== null && this._jumpTo(at));
             return;
         }
         // (Obsidian's link of this document, [[#Heading]] or [[#^block]]: to its heading or its block -- MaxPad's
         // FollowWikiLink, its 13c3af3; one to another note is the page's, told of it with its names, `detail.wiki`:
         // the user's answer (a) of 2026-12-06)
         if (link.wiki && !link.wiki.note) {
-            if (!this.raw.isOn) this._goToWiki({ ...link.wiki, headings: link.headings });
+            if (!this.raw.isOn) followed(this._goToWiki({ ...link.wiki, headings: link.headings }));
             return;
         }
         const detail = { href: link.target, title: link.title ?? null };
         if (link.wiki) detail.wiki = { ...link.wiki };
         const relay = new CustomEvent('linkclick', { cancelable: true, detail });
         this.dispatchEvent(relay);
-        if (!relay.defaultPrevented && this.options.openLinks && /^(https?:|mailto:)/i.test(link.target)) {
+        if (relay.defaultPrevented) return;
+        // (a heading of this document, "#slug": to it, at the top of the view -- MaxPad's GoToHeading)
+        const heading = this.raw.isOn ? null : headingOfLink(this.controller.state, link.target);
+        if (heading !== null) followed(this._jumpTo(textStartOf(this.controller.state.paragraphs[heading])));
+        else if (this.options.openLinks && /^(https?:|mailto:)/i.test(link.target)) {
             window.open(link.target, '_blank', 'noopener');
         }
     }
@@ -1945,9 +1953,34 @@ export class MarkdownEditor extends EventTarget {
     _goToWiki(wiki) {
         const state = this.controller.state;
         const at = wikiParagraph(state, wiki);
-        if (at === null) return false;
-        this.select(textStartOf(state.paragraphs[at]));
+        return at !== null && this._jumpTo(textStartOf(state.paragraphs[at]));
+    }
+
+    // The caret to an offset of the Markdown, its line at the top of the view, as MaxPad's GoToPlace puts it: true.
+    _jumpTo(offset) {
+        this.select(offset);
+        if (this.view.caret) this.view.scrollToLineAt(this.view.caret, 0);
+        this.focus();
         return true;
+    }
+
+    /**
+     * Where the user is in the document (MaxPad's LinkService.Here): `{ anchor, caret, scrollTop }`, the selection by
+     * its offsets in the Markdown (line endings "\n"), and how far the text is scrolled. `goToPlace` comes back to it;
+     * 'linkfollowed' gives the one a link was followed from, for a page's Go Back.
+     */
+    get place() {
+        const { anchor, caret } = this.selection;
+        return { anchor, caret, scrollTop: this.view.scroller.scrollTop };
+    }
+
+    /** Back at a place (`place`'s): the selection where it was, the text scrolled as it was, the keyboard in it. */
+    goToPlace(place) {
+        const length = this.value.replace(/\r\n?/g, '\n').length; // (in either view)
+        const at = (offset) => Math.max(0, Math.min(Number(offset) || 0, length));
+        this.select(at(place.anchor ?? place.caret), at(place.caret));
+        this.view.scroller.scrollTop = Number(place.scrollTop) || 0;
+        this.focus();
     }
 }
 

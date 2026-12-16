@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Go Back and Go Forward (Alt+Left, Alt+Right)
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Go Back and Go Forward return to where a link, a heading of the Outline or Go To was followed from, across documents (MaxMark's manual, "Links"; `MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas`). WebMark keeps no such history. Alt+Left and Alt+Right are the browser's Back and Forward, which a page with the focus can take.
-
 ## Generate Internal Link
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

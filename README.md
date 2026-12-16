@@ -120,6 +120,7 @@ What a page reads and calls:
 | `value` | The Markdown, in the document's own line endings; set it to load another. |
 | `version` | Counts every change: compare it with the one saved to know if it is dirty. |
 | `selection`, `select(a, c)` | The selection as offsets in the Markdown. |
+| `place`, `goToPlace(p)` | Where the user is (the selection and the scroll), and back to it: for a page's Go Back, with `linkfollowed`. |
 | `undo()`, `redo()` | Unlimited, of the Markdown; a word typed is one step. |
 | `inOneStep(edits)` | Several edits, made in the function `edits`, as one step of undo (a page's Replace All). |
 | `offsetAt(position)`, `positionAt(offset)` | A position of the text view, `{ paragraph, index }`, as an offset in the Markdown, and back. |
@@ -165,7 +166,7 @@ Events (`addEventListener`): `change` after each change of the Markdown, `select
 `modechange` (the raw view on or off), `toolbarclick` (one of your buttons; `detail.name`),
 `zoomchange`, `overwritechange` (Insert, or `overwrite` set), `linkclick` (`detail.href`, and for an Obsidian link to another note,
 `[[Notes#Plan]]`, `detail.wiki`: `{ note, heading, block }`; call `preventDefault()` to
-handle it yourself), `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not
+handle it yourself; a link to a heading of the document goes to it), `linkfollowed` (a link followed to a place of the document; `detail.from`, the `place` it was followed from), `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not
 use the clipboard: nothing was cut or pasted), and for Vim's keys `vimstatuschange`, and `vimsearch` (`detail.text`, `forward`, `wholeWord`), `vimcommand` (`detail.command`, a command of the `:` line, `ZZ`, `ZQ`, `gt`, `gT`) and `vimsubstitute` (`:s`: `detail.start`, `end`, `regExp`, `replace(match)`, `everyMatch`, `countOnly`, and the page sets `count`, `lines`, `last`), each the page's to do: call `preventDefault()` when you do it.
 
 **Your own toolbar buttons** go in the `toolbar` list (or `toolbarItems`) beside the

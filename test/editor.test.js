@@ -2027,6 +2027,41 @@ test('commands by typing "/": a page\'s own commands after the blocks, in place 
     await press(editor, 'Escape');
 });
 
+test('a link to a heading of the document followed, the heading at the top of the view; \'linkfollowed\' with where ' +
+    'the user was, for a page\'s Go Back; the place gone back to (MaxPad\'s LinkService: GoToHeading, Followed, Here, ' +
+    'GoTo)', async () => {
+    const markdown = '# Top\n\nSee [the plan](#plan), [[#Plan]] and a note[^1].\n\n' + 'Filler.\n\n'.repeat(40) +
+        '## Plan\n\nStep.\n\n## Plan\n\nAgain.\n\n[^1]: The note.';
+    const editor = makeEditor(markdown);
+    const followed = [];
+    editor.addEventListener('linkfollowed', (event) => followed.push(event.detail.from));
+    const click = (target, more = {}) => editor.view.dispatchEvent(
+        new CustomEvent('hyperlinkclick', { detail: { link: { target, title: null, ...more } } }));
+    const first = editor.value.indexOf('## Plan') + 3, second = editor.value.indexOf('## Plan', first) + 3;
+    editor.select(10, 14);
+    const before = editor.place;
+    equal(before, { anchor: 10, caret: 14, scrollTop: editor.view.scroller.scrollTop },
+        'the place: the selection, the scroll');
+    click('#plan');
+    equal([editor.selection.caret, followed], [first, [before]], '"#plan": to its heading, and where it was told of');
+    ok(editor.view.scroller.scrollTop > before.scrollTop, 'scrolled to it');
+    click('#plan-1');
+    equal([editor.selection.caret, followed.length], [second, 2], '"#plan-1": the second of that name');
+    click('#nothing');
+    equal([editor.selection.caret, followed.length], [second, 2], 'a heading the document has not: nothing');
+    click('#fn:1');
+    equal([editor.selection.caret, followed.length], [editor.value.indexOf('The note.'), 3],
+        'a note\'s reference: to the note');
+    click('#Plan', { wiki: { note: '', headings: ['Plan'], block: null }, headings: ['Plan'] });
+    equal([editor.selection.caret, followed.length], [first, 4], 'an Obsidian link of the document');
+    editor.addEventListener('linkclick', (event) => event.preventDefault(), { once: true });
+    editor.select(0);
+    click('#plan');
+    equal([editor.selection.caret, followed.length], [0, 4], 'a page that follows it itself');
+    editor.goToPlace(before);
+    equal([editor.selection, editor.view.scroller.scrollTop], [{ anchor: 10, caret: 14 }, before.scrollTop], 'gone back to');
+});
+
 test('a link previewed: with Ctrl over it, a heading\'s part, in a tooltip of the view\'s own that fades away', async () => {
     // (MaxPad's LinkServiceTests.ALinksTip_IsItsPreview_WithCtrl, its a0d863f)
     const source = 'See [the plan](#the-plan) and [web](https://example.com).\n\n## The Plan!\n\nFirst **step**.\n\n' +

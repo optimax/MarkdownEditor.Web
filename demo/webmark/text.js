@@ -225,6 +225,54 @@ export function lineMatches(paragraph, from, to, regExp, everyMatch) {
     return { matches, lines };
 }
 
+// ---- Going back ---------------------------------------------------------------------------------------------------
+
+/**
+ * Where the user has been, as a browser keeps it (MaxMark's NavigationHistory, for Edit > Go Back and Go Forward): the
+ * page tells it each place it leaves when it jumps (`visit`); `back` gives the last place left, keeping the one the
+ * user is at to go forward to, and `forward` the place `back` left. A jump made after going back forgets what was
+ * ahead, as a browser does. What a place is, is the page's. At most `capacity` places back are kept, the oldest going
+ * first.
+ */
+export class NavigationHistory {
+    constructor(capacity = 100) {
+        this.capacity = Math.max(1, capacity);
+        this._back = [];
+        this._forward = [];
+    }
+
+    /** Whether there is a place to go back to. */
+    get canGoBack() {
+        return this._back.length > 0;
+    }
+
+    /** Whether there is a place to go forward to (after going back). */
+    get canGoForward() {
+        return this._forward.length > 0;
+    }
+
+    /** A jump from `from`: kept to go back to; what was ahead of it forgotten. */
+    visit(from) {
+        this._back.push(from);
+        if (this._back.length > this.capacity) this._back.shift();
+        this._forward = [];
+    }
+
+    /** Back: the place to go to, the one the user is at (`current`) kept to go forward to; null where there is none. */
+    back(current) {
+        if (!this._back.length) return null;
+        this._forward.push(current);
+        return this._back.pop();
+    }
+
+    /** Forward: the place `back` left, the one the user is at kept to go back to; null where there is none. */
+    forward(current) {
+        if (!this._forward.length) return null;
+        this._back.push(current);
+        return this._forward.pop();
+    }
+}
+
 // ---- Case ---------------------------------------------------------------------------------------------------------
 
 const flipped = (ch) => {

@@ -6,7 +6,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches,
+    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 
@@ -69,7 +69,7 @@ test('WebMark\'s keyboard shortcuts: a key written as a menu shows it, and read 
         ['Ctrl+Shift+S', 'Ctrl+Shift+S'], [' ctrl+shift+s ', 'Ctrl+Shift+S'], ['Shift+Ctrl+a', 'Ctrl+Shift+A'],
         ['Control+=', 'Ctrl+='], ['Ctrl+[', 'Ctrl+['], ['Ctrl+1', 'Ctrl+1'], ['f5', 'F5'], ['Shift+Delete', 'Shift+Delete'],
         ['Ctrl+Shift+Backspace', 'Ctrl+Shift+Backspace'], ['Ctrl+Insert', 'Ctrl+Insert'], ['Alt+Shift+D', 'Alt+Shift+D'],
-        ['Ctrl+pagedown', 'Ctrl+PageDown'], ['Ctrl++', 'Ctrl++'], ['Ctrl+Esc', 'Ctrl+Escape'],
+        ['Ctrl+pagedown', 'Ctrl+PageDown'], ['Ctrl++', 'Ctrl++'], ['Ctrl+Escape', 'Ctrl+Esc'], ['Alt+ArrowLeft', 'Alt+Left'],
     ]) {
         equal(parseShortcut(text), written, text);
     }
@@ -79,15 +79,15 @@ test('WebMark\'s keyboard shortcuts: a key written as a menu shows it, and read 
     for (const key of ['Ctrl+A', 'Alt+A', 'Shift+F3', 'F11', 'Shift+Delete', 'Shift+Insert', 'Ctrl+Alt+F5', 'Ctrl+Home']) {
         ok(isShortcut(key), `${key} can be a shortcut`);
     }
-    for (const key of ['A', 'Shift+A', 'Insert', 'Delete', 'Shift+Home', 'Alt+F4', 'Ctrl+Escape', 'Ctrl+Alt+L',
+    for (const key of ['A', 'Shift+A', 'Insert', 'Delete', 'Shift+Home', 'Alt+F4', 'Ctrl+Esc', 'Ctrl+Alt+L',
         'Ctrl+Alt+Shift+X']) {
         ok(!isShortcut(key), `${key} cannot (a key that types or moves, the system's, AltGr's)`);
     }
     const press = (key, code, more = {}) => shortcutOf({ key, code, ...more });
     equal([press('b', 'KeyB', { ctrlKey: true }), press('+', 'Equal', { ctrlKey: true, shiftKey: true }),
         press('_', 'Minus', { ctrlKey: true, shiftKey: true }), press('*', 'Digit8', { ctrlKey: true, shiftKey: true }),
-        press('F5', 'F5'), press('Delete', 'Delete', { shiftKey: true })],
-    ['Ctrl+B', 'Ctrl+Shift+=', 'Ctrl+Shift+-', 'Ctrl+Shift+8', 'F5', 'Shift+Delete'],
+        press('F5', 'F5'), press('Delete', 'Delete', { shiftKey: true }), press('ArrowLeft', 'ArrowLeft', { altKey: true })],
+    ['Ctrl+B', 'Ctrl+Shift+=', 'Ctrl+Shift+-', 'Ctrl+Shift+8', 'F5', 'Shift+Delete', 'Alt+Left'],
     'a key event\'s: a punctuation key by its place, as without Shift');
     equal([press('a', 'KeyA'), press('Control', 'ControlLeft', { ctrlKey: true }),
         press('ł', 'KeyL', { ctrlKey: true, altKey: true })], [null, null, null],
@@ -144,6 +144,24 @@ test('WebMark\'s keyboard shortcuts: each command\'s keys, its defaults until it
         thrown = error.message;
     }
     equal(thrown, 'It is not a file of keyboard shortcuts.', 'text that is no such file');
+});
+
+test('Go Back and Go Forward in WebMark: the places left, back and forward, a jump after going back forgetting what was ' +
+    'ahead, the oldest let go (MaxMark\'s NavigationHistory)', () => {
+    const steps = new NavigationHistory(3);
+    equal([steps.canGoBack, steps.canGoForward, steps.back('x'), steps.forward('x')], [false, false, null, null], 'none');
+    steps.visit('a');
+    steps.visit('b');
+    equal([steps.back('c'), steps.back('b'), steps.canGoBack, steps.canGoForward], ['b', 'a', false, true],
+        'back, the place the user was at kept to go forward to');
+    equal([steps.forward('a'), steps.forward('b'), steps.canGoForward], ['b', 'c', false], 'forward');
+    equal(steps.back('c'), 'b');
+    steps.visit('d');
+    equal([steps.canGoForward, steps.back('e'), steps.back('d')], [false, 'd', 'a'],
+        'a jump after going back forgets what was ahead');
+    const few = new NavigationHistory(2);
+    for (const place of [1, 2, 3]) few.visit(place);
+    equal([few.back(4), few.back(3), few.back(2)], [3, 2, null], 'the oldest let go');
 });
 
 test('WebMark: finding a term, with Match case and Whole word', () => {

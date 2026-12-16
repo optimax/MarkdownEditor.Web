@@ -1221,6 +1221,8 @@ text.
 (`mailto:`) opens in a new tab, unless the page does something else with it (chapter 33). A
 click without Ctrl puts the caret in the link, to edit it.
 
+A link to a heading of the same document (`[the plan](#the-plan)`: the heading's text made small, its spaces hyphens, its punctuation left out, as GitHub names it; a second heading of the same text `-1`, a third `-2`) goes to the heading, at the top of the window, as MaxMark's and MarkPad's do. In WebMark, **Edit > Go Back** (Alt+Left, or the toolbar's left arrow) returns to where you were before, as a browser does, and **Go Forward** (Alt+Right) goes to the heading again. Each link followed adds a step, a link to another note's tab too, and so does a choice of the quick switcher: Go Back brings the tab you came from to the front, and opens its file again if you closed it and it had one. The steps are the window's, whichever tab you are in. Neither Go To nor the Outline adds one, as in MaxMark.
+
 **A link previewed.** Hold Ctrl and rest the pointer on a link to see what it leads to, in a tooltip: for a link to a heading of this document (`[the plan](#the-plan)`, the heading's text made small, its spaces hyphens, its punctuation left out, as GitHub names it), the heading and the text of its part, down to the next heading of its level, 400 characters at most. The tooltip fades away as soon as the pointer leaves the link or Ctrl is let go. A link to the web, or to a file, shows nothing (a page reads no file of your computer; MaxMark and MarkPad show the start of a Markdown file, as they can read it).
 
 ### 17.4 Other ways of writing links
@@ -1817,6 +1819,7 @@ editor.zoom = 1.25;   // 125%
 | `version` | A number that changes with every change of the document. |
 | `selection` | `{ anchor, caret }`: where the selection starts and where the caret is, as offsets in the Markdown. |
 | `select(anchor, caret)` | Selects from `anchor` to `caret` (or puts the caret at `anchor`), and scrolls it into view. |
+| `place`, `goToPlace(place)` | Where the user is, `{ anchor, caret, scrollTop }`: the selection and how far the text is scrolled; `goToPlace` comes back to it, the keyboard in the text. `linkfollowed` (chapter 30) gives the place a link was followed from, for a Go Back of the page's. |
 | `blockType` | The type of the paragraph at the caret (below). |
 | `frontMatter` | The front matter's YAML, its lines between the `---` lines joined by "\n"; `null` for none. Set, it is the document's front matter, one step of Undo: emptied (`''` or `null`), the document has none; a document with none gets it at its top (chapter 20). `hasFrontMatter` says whether there is any. |
 | `paragraphNumber` | The number of the paragraph at the caret, as the paragraph numbers count: for a status bar. |
@@ -1936,6 +1939,7 @@ The editor is an `EventTarget`: `editor.addEventListener(name, listener)`.
 | `overwritechange` | after overwrite mode is switched on or off (Insert, or `overwrite` set) | |
 | `toolbarclick` | after a click on a button of the page's own in the toolbar | `name`, `item` |
 | `linkclick` | on a Ctrl+click on a link; cancelable | `href`, `title`, and `wiki` for an Obsidian link to another note (chapter 33) |
+| `linkfollowed` | after a link was followed to a place of the document: a heading, a footnote's note, an Obsidian link's heading or block | `from`: where the user was, a `place` (chapter 28), for a page's Go Back |
 | `clipboardunavailable` | when Shift+Delete or Ctrl+Shift+V could not use the clipboard (the browser did not allow the page to write or read it): nothing was cut or pasted | |
 | `vimstatuschange` | after Vim's keys (`vimKeys`) change mode, or `vimStatus` changes | |
 | `vimsearch` | on a search of Vim's keys: `/` or `?` and a text, `n`, `N`, `*`, `#`; cancelable: a page that searches calls `preventDefault()`, else the status bar says there is no search | `text` (null for the last search again), `forward`, `wholeWord` (`*` and `#`) |
@@ -2738,8 +2742,7 @@ block of code while it has the focus. Press F12, or click outside the editor fir
 wrong place: set `imageBase` (chapter 33). Check the address in the browser's network
 panel.
 
-**Ctrl+click on a link does nothing.** It is not a web or e-mail address (a relative or
-`#` link opens nothing by itself: handle `linkclick`), or the page gave `openLinks: false`,
+**Ctrl+click on a link does nothing.** It is not a web or e-mail address nor a heading of the document (a relative link opens nothing by itself: handle `linkclick`), the document has no heading of that name, or the page gave `openLinks: false`,
 or a pop-up blocker stopped the new tab. An Obsidian link to a heading or a paragraph of the same document goes nowhere when the document has no heading of that name, or no paragraph that ends with that `^name`.
 
 **My CSS does not change the editor.** For the document's look, check the class (appendix B)

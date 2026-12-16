@@ -12,20 +12,20 @@ const BY_CODE = {
     Quote: '\'', Backslash: '\\', Backquote: '`', IntlBackslash: '\\',
 };
 
-// The names a key is written by, whatever a file or a setting writes it as (any case).
+// The names a key is written by, MaxPad's (`ShortcutKey.Text`: "Alt+Left", "Ctrl+Esc"), whatever a file, a setting or
+// a key event writes it as (any case).
 const NAMES = new Map(Object.entries({
-    esc: 'Escape', escape: 'Escape', del: 'Delete', delete: 'Delete', ins: 'Insert', insert: 'Insert', space: 'Space',
+    esc: 'Esc', escape: 'Esc', del: 'Delete', delete: 'Delete', ins: 'Insert', insert: 'Insert', space: 'Space',
     enter: 'Enter', return: 'Enter', backspace: 'Backspace', back: 'Backspace', tab: 'Tab', home: 'Home', end: 'End',
-    pageup: 'PageUp', pgup: 'PageUp', pagedown: 'PageDown', pgdn: 'PageDown', up: 'ArrowUp', arrowup: 'ArrowUp',
-    down: 'ArrowDown', arrowdown: 'ArrowDown', left: 'ArrowLeft', arrowleft: 'ArrowLeft', right: 'ArrowRight',
-    arrowright: 'ArrowRight',
+    pageup: 'PageUp', pgup: 'PageUp', pagedown: 'PageDown', pgdn: 'PageDown', up: 'Up', arrowup: 'Up',
+    down: 'Down', arrowdown: 'Down', left: 'Left', arrowleft: 'Left', right: 'Right', arrowright: 'Right',
 }));
 
 const MODIFIERS = { ctrl: 'Ctrl', control: 'Ctrl', alt: 'Alt', shift: 'Shift' };
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'AltGraph', 'OS', 'CapsLock']);
 
 // What the system keeps for itself: never a shortcut, whatever a file says (MaxPad's `Reserved`).
-const RESERVED = new Set(['Alt+F4', 'Alt+Space', 'Alt+Tab', 'Alt+Escape', 'Ctrl+Escape']);
+const RESERVED = new Set(['Alt+F4', 'Alt+Space', 'Alt+Tab', 'Alt+Esc', 'Ctrl+Esc']);
 
 const isFunctionKey = (key) => /^F([1-9]|1[0-9]|2[0-4])$/.test(key);
 

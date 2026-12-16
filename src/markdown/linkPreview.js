@@ -19,6 +19,15 @@ export const PREVIEW_LENGTH = 400;
  */
 export function linkPreview(state, target, wiki = null) {
     if (wiki) return wikiPreview(state, wiki);
+    const at = headingOfLink(state, target);
+    return at === null ? null : headingPart(state.paragraphs, at);
+}
+
+/**
+ * The heading a link of the document names, "#slug" (the second of the same name "-1", the third "-2", as GitHub has
+ * them): its paragraph's index in `state`, or null for none, or for a link of another kind (MaxPad's `HeadingOffset`).
+ */
+export function headingOfLink(state, target) {
     if (!target?.startsWith('#') || target.startsWith('#fn:')) return null;
     let wanted;
     try {
@@ -35,8 +44,7 @@ export function linkPreview(state, target, wiki = null) {
         const count = seen.get(slug) ?? 0;
         seen.set(slug, count + 1);
         if (count) slug += '-' + count;
-        if (slug !== wanted) continue;
-        return headingPart(paragraphs, i);
+        if (slug === wanted) return i;
     }
     return null;
 }

@@ -25,7 +25,7 @@ import { ShortcutAssignments, shortcutOf } from './shortcuts.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches,
+    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -54,6 +54,10 @@ const DEFAULTS = {
     frontMatter: false, focus: false, vim: false, keys: null,
 };
 const settings = { ...DEFAULTS };
+// (Edit > Go Back and Go Forward: where the user was before each link followed to a place, in any tab, and before each
+// choice of the quick switcher -- one history for the window, so that Go Back goes back through links into other tabs
+// too, as a browser does: MaxMark's `_jumps`, the user's of 2026-09-28; a place is a tab and the editor's `place` in it)
+const jumps = new NavigationHistory();
 try {
     localStorage.removeItem('webmark-settings');
     const kept = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
@@ -195,6 +199,12 @@ function createDoc(file) {
         if (!event.detail.wiki) return;
         event.preventDefault();
         followNote(event.detail.wiki);
+    });
+    // (a link followed to a place of the document: where it was, for Go Back -- MaxMark's LinkService.Followed)
+    editor.addEventListener('linkfollowed', (event) => {
+        if (doc !== active) return;
+        jumps.visit({ doc, place: event.detail.from });
+        refresh();
     });
     // (a right click: the view has put the caret where it was clicked; the menu is MaxMark's and MarkPad's, not the
     // browser's)
@@ -395,11 +405,15 @@ function quickSwitcher() {
         box.remove();
         ed().focus();
     };
+    // (a choice is a step Go Back comes back from, where it is another tab or a heading: MaxMark's SwitchTo)
+    const from = here();
     const go = (item) => {
         close();
         if (!item) return;
         activate(item.doc);
         if (item.offset !== undefined) item.doc.editor.select(item.offset);
+        if (item.doc !== from.doc || item.offset !== undefined) jumps.visit(from);
+        refresh();
     };
     const render = () => {
         const typed = input.value, hash = typed.indexOf('#');
@@ -454,6 +468,8 @@ function quickSwitcher() {
             else if (name) {
                 close();
                 createDoc({ name: name + '.md', text: `# ${name}\n` });
+                jumps.visit(from);
+                refresh();
             }
         } else if (event.key === 'Enter') go(items[marked]);
         else return;
@@ -702,7 +718,10 @@ function followNote(wiki) {
             'where one is open.');
         return;
     }
+    const from = here();
     activate(doc);
+    jumps.visit(from); // (a step Go Back comes back from, as MaxMark's for a note's file opened)
+    refresh();
     if (!wiki.heading && !wiki.block) return;
     const state = doc.editor.controller.state;
     const at = wikiParagraph(state, wiki);
@@ -1367,6 +1386,8 @@ const ICONS = {
     save: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 4v4h7V4"/><path d="M8 20v-6h8v6"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+    back: '<path d="M20 12H5"/><path d="m11 6-6 6 6 6"/>', // (MaxMark's arrows)
+    forward: '<path d="M4 12h15"/><path d="m13 6 6 6-6 6"/>',
     find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.9-4.9"/>',
     replace: '<circle cx="8" cy="8" r="5"/><path d="m11.5 11.5 3 3"/><path d="M3 19h17"/><path d="m17 16 3 3-3 3"/>',
     strong: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
@@ -1422,6 +1443,9 @@ const TOOLBAR = [
     '|',
     { icon: 'undo', title: 'Undo', command: 'Edit > Undo', run: () => ed().undo(), enabled: () => canEdit() && ed().canUndo },
     { icon: 'redo', title: 'Redo', command: 'Edit > Redo', run: () => ed().redo(), enabled: () => canEdit() && ed().canRedo },
+    '|',
+    { icon: 'back', title: 'Go Back', command: 'Edit > Go Back', run: goBack, enabled: canGoBack },
+    { icon: 'forward', title: 'Go Forward', command: 'Edit > Go Forward', run: goForward, enabled: canGoForward },
     '|',
     { icon: 'find', title: 'Find', command: 'Search > Find', run: () => showFind(false) },
     { icon: 'replace', title: 'Replace', command: 'Search > Replace', run: () => showFind(true) },
@@ -1663,6 +1687,57 @@ function showLinkUnder(doc, x, y) {
     });
 }
 
+// ---- Go Back and Go Forward ------------------------------------------------------------------------------------------
+
+// (the steps: `jumps`, at the top)
+function here() {
+    return { doc: active, place: active.editor.place };
+}
+
+function canGoBack() {
+    return !ed().rawMode && jumps.canGoBack;
+}
+
+function canGoForward() {
+    return !ed().rawMode && jumps.canGoForward;
+}
+
+/** Edit > Go Back (Alt+Left): to where the user was before the last link followed. */
+function goBack() {
+    const jump = jumps.back(here());
+    return jump ? returnTo(jump) : undefined;
+}
+
+/** Edit > Go Forward (Alt+Right): to where Go Back came from. */
+function goForward() {
+    const jump = jumps.forward(here());
+    return jump ? returnTo(jump) : undefined;
+}
+
+// Back at a place: its tab in front -- or its file opened again where the tab is gone -- and the caret, the selection
+// and the scroll as they were (MaxMark's Return); said so where there is no going back.
+async function returnTo(jump) {
+    let doc = docs.includes(jump.doc) ? jump.doc : null;
+    if (!doc && jump.doc.handle) {
+        let bytes;
+        try {
+            bytes = await files.readHandle(jump.doc.handle);
+        } catch {
+            await tell('Go Back', `The document you came from is not there any more.\n\n${jump.doc.name}`);
+            return;
+        }
+        await openPicked([{ name: jump.doc.handle.name, bytes, handle: jump.doc.handle }]);
+        doc = active;
+    }
+    if (!doc) {
+        await tell('Go Back', 'The document you came from is closed, and it had no file to open again.');
+        return;
+    }
+    activate(doc);
+    doc.editor.goToPlace(jump.place);
+    refresh();
+}
+
 // ---- Vim's ":" line --------------------------------------------------------------------------------------------------
 
 // A command of Vim's ":" line (and ZZ, ZQ, gt, gT), done by the window's own commands, so that each asks what it always
@@ -1775,6 +1850,9 @@ const MENUS = [
         item('Select _All', () => ed().view.selectAll(), { shown: 'Ctrl+A' }),
         '-',
         item('_Go To...', goTo, { key: 'Ctrl+G' }),
+        // (MaxMark's Edit > Go Back and Go Forward: through the links followed, in any tab)
+        item('Go _Back', goBack, { key: 'Alt+Left', enabled: canGoBack }),
+        item('Go For_ward', goForward, { key: 'Alt+Right', enabled: canGoForward }),
     ] },
     { label: '_Search', items: [
         item('_Find...', () => showFind(false), { key: 'Ctrl+F' }),
