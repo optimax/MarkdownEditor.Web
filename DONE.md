@@ -2533,3 +2533,19 @@ MaxMark's Find and Replace takes regular expressions, and Find in Files (Ctrl+Sh
 Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Regular expressions and Find in Files, in parts", defines them.
 
 Done (Claude, 2026-12-15): its two parts landed, each in `DONE.md` under its own title ("Regular Expressions and Find in Files, Part 1: Regular Expressions" and "Part 2: Find in Files").
+
+## [DONE] Exporting, Printing and PDF
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
+
+MaxMark exports a web page, RTF or Word, and prints (MaxMark's manual, "Exporting as a web page, RTF or Word"; MarkPad's Export As, Export as PDF and Print Preview). In a browser: a web page as a download, and printing through the browser's own, with a stylesheet for print.
+
+Done (Claude, 2026-12-15), as the task's text asked for a browser, after MaxMark's: File > Export As... writes a web page (`htmlPage`, `pageTitleOf` and `PAGE_CSS` in `text.js`: the editor's `readableHtml`, now exported from `src/index.js`, of the Markdown with "\n" line endings, every character escaped; its look in it; its title the front matter's `title:`, else its first heading, else its name), where the user says (`files.pickSave`'s kind `page`) or as a download. File > Print... (Ctrl+P) prints through the browser's own print, whose dialog is the preview and saves a PDF (MaxMark's and MarkPad's Print Preview and Export as PDF): the document is put whole in a page of its own for printing, the view laying out only what is in sight, or in the raw view its Markdown as text, and only that prints, black on white.
+
+Not done here: RTF, Word and e-books (a new task, "Exporting RTF, Word and E-Books", asks whether they are wanted), Pandoc's kinds, a template for pages, and links made relative to where a page is saved (a page knows no folder; pictures relative to the tour's address are made whole).
+
+Found on the way: the document's own line endings (CRLF) made `readableHtml` read its front matter as text and a fence to the end; it is given "\n" ones, as the editor's copy gives it.
+
+Tried in WebMark, with a stand-in for the download link (no file written) and for `window.print` (no dialog): File > Export As on the tour (tour.html, "A tour of WebMark" its title, no front matter, its headings, tables, pictures and footnote); Ctrl+P (the whole document in the print area, hidden on the screen). Not tried: a real print, a PDF saved, the file picker of Chrome or Edge, Firefox and Safari, a phone.
+
+Tests: `test/webmark.test.js`. Every suite passed (267), and with `?minified`.

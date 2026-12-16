@@ -14,10 +14,13 @@ const OPEN_TYPES = [{
 
 // (a file of keyboard shortcuts: Tools > Keyboard Shortcuts' Save As and Load)
 const SHORTCUT_TYPES = [{ description: 'Keyboard shortcuts', accept: { 'application/json': ['.json'] } }];
+// (a web page written by Export As: MaxMark's)
+const PAGE_TYPES = [{ description: 'Web page', accept: { 'text/html': ['.html', '.htm'] } }];
 const KINDS = {
     documents: { open: OPEN_TYPES, save: TYPES, multiple: true,
         accept: '.md,.markdown,.mdown,.mkd,.txt,.csv,.tsv,text/markdown,text/plain,text/csv' },
     shortcuts: { open: SHORTCUT_TYPES, save: SHORTCUT_TYPES, multiple: false, accept: '.json,application/json' },
+    page: { open: PAGE_TYPES, save: PAGE_TYPES, multiple: false, accept: '.html,.htm,text/html' },
 };
 
 /** Whether a file is saved back into itself here (else Save downloads it). */

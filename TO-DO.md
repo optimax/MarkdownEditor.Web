@@ -56,11 +56,19 @@ From "Highlighted Code" (Claude, 2026-12-15). Languages of the user's own, in Ma
 
 **Recommended: (a). It comes closest to MaxMark's folder and menu, files are where a language is written, and a downloaded built-in is the same start MaxMark gives. WebMark has no Styles menu yet: Code Languages would begin it, and the task "Stylesheets" would add to it. Assumed until you answer: (a), not begun.**
 
-## Exporting, Printing and PDF
+## [QUESTION] Exporting RTF, Word and E-Books
 
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
+From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text asked for a browser: a web page, and printing through the browser's own (whose dialog saves a PDF). MaxMark's Export As also writes RTF, Word (`.docx`) and an e-book (`.epub`), and through Pandoc more (MaxMark's manual, "Exporting as a web page, RTF or Word").
 
-MaxMark exports a web page, RTF or Word, and prints (MaxMark's manual, "Exporting as a web page, RTF or Word"; MarkPad's Export As, Export as PDF and Print Preview). In a browser: a web page as a download, and printing through the browser's own, with a stylesheet for print.
+**Question (Claude, 2026-12-15): should WebMark export as RTF, Word and an e-book too?**
+
+**A browser can make these files itself, with no library: RTF is text, and Word and e-book files are zip archives of XML, which a small writer of our own (no compression) can put together. That is a fair amount of work, about as much as the web page and printing together, three times over. Pandoc's kinds cannot be done in a page (Pandoc is a program).**
+
+**- (a) Yes, all three: RTF, Word and an e-book, each with its pictures, as MaxMark's.**
+**- (b) Only RTF and Word, which mail and office programs take; no e-book.**
+**- (c) None: the web page and printing are enough for a page, and Word opens a web page.**
+
+**Recommended: (c) for now. A web page opens in Word and in every office program, and printing gives a PDF, so most of what the three give is there already; (a) or (b) can come later as their own task. Assumed until you answer: (c), nothing begun.**
 
 ## Comparing
 

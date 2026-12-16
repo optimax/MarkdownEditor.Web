@@ -16,7 +16,7 @@
 
 import {
     MarkdownEditor, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
-    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph,
+    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph, readableHtml,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -26,7 +26,7 @@ import { openDatabase, RecoveryStore } from './recovery.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    regexReplacement, findInDocuments,
+    regexReplacement, findInDocuments, PAGE_CSS, htmlPage, pageTitleOf, printedMarkdown,
     tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
     backlinksOf,
 } from './text.js';
@@ -410,6 +410,51 @@ async function saveAs(doc = active) {
     saved(doc, version, ending);
     return true;
 }
+
+// ---- Exporting and printing (MaxMark's File > Export As, a web page; File > Print) -----------------------------------
+
+// A document as a web page (`htmlPage`): its HTML as a copy has it (the editor's `readableHtml`: its headings, lists,
+// tables, pictures, links and formats, the Markdown's own syntax and what is never read out of it), its look in it, its
+// title the front matter's `title:` or its first heading. Pictures and links written relative to the address it came
+// from (the tour's) are made whole; a file's stay as they are written, a page knowing no folder.
+function pageBodyOf(doc) {
+    const editor = doc.editor;
+    const markdown = editor.value.replace(/\r\n?/g, '\n'); // (as the editor reads it: "\n" its line endings)
+    return readableHtml(markdown, { flavor: editor.flavor, base: doc.imageBase ?? null });
+}
+
+// File > Export As... (MaxMark's, of its kinds a web page, one file): a copy of the document, which stays on its own
+// Markdown, as changed as it was; written where the user says, or downloaded where the browser saves no file in place.
+async function exportAs(doc = active) {
+    const editor = doc.editor;
+    const title = pageTitleOf(editor.value, editor.headings[0], doc.name);
+    const bytes = encodeText(htmlPage(pageBodyOf(doc), title), 'UTF-8');
+    const name = doc.name.replace(/\.[^.]+$/, '') + '.html';
+    if (!files.savesInPlace) {
+        files.download(name, bytes, 'text/html');
+        return;
+    }
+    const handle = await files.pickSave(name, doc.handle, 'page');
+    if (!handle) return;
+    try {
+        await files.write(handle, bytes);
+    } catch (error) {
+        await tell('Not exported', `${name} could not be written: ${error?.message ?? error}`);
+    }
+}
+
+// File > Print... (Ctrl+P; MaxMark's): through the browser's own print, whose dialog shows the pages before they print
+// and can save them as a PDF (what MaxMark's Print Preview and Export as PDF do). The view lays out only what is in sight,
+// so the whole document is put in a page of its own for printing (`print-area`), as Export As writes it, or in the raw
+// view its Markdown as text, and that alone is printed (webmark.html's print stylesheet), black on white.
+function printDoc() {
+    const editor = ed(), style = el('style'), article = el('article');
+    style.textContent = PAGE_CSS;
+    article.innerHTML = editor.rawMode ? printedMarkdown(editor.value.replace(/\r\n?/g, '\n')) : pageBodyOf(active);
+    $('print-area').replaceChildren(style, article);
+    window.print();
+}
+window.addEventListener('afterprint', () => $('print-area').replaceChildren());
 
 // MaxMark's Edit > Extract to New Document... (its 1088a28, as Obsidian's): the selection moved into a document of its
 // own and a standard link to it left in its place. MaxMark writes it in this document's folder; a page knows no folder,
@@ -2443,6 +2488,7 @@ const MENUS = [
         '-',
         item('_Save', () => save(), { key: 'Ctrl+S' }),
         item('Save _As...', () => saveAs(), { key: 'Ctrl+Shift+S' }),
+        item('Expo_rt As...', () => exportAs()), // (MaxMark's: here a web page)
         item('Save A_ll', saveAll, { enabled: () => docs.some(isDirty) }),
         // (MaxMark's File > AutoSave: only where the browser saves a file into itself)
         item('A_utoSave', () => keep({ autoSave: !settings.autoSave }),
@@ -2450,6 +2496,9 @@ const MENUS = [
         // (F5, MaxPad's key for it since its cfed45b, in place of the browser's reload of the page: Ctrl+R still is)
         item('Re_load from Disk', reload, { key: 'F5', enabled: () => !!(active.handle ?? active.table?.handle) }),
         item('Rea_d-Only', () => (ed().readOnly = !ed().readOnly), { checked: () => ed().readOnly }),
+        '-',
+        // (MaxMark's File > Print; its Print Preview and Export as PDF are the browser's print dialog's)
+        item('_Print...', printDoc, { key: 'Ctrl+P' }),
         '-',
         item('Propert_ies...', properties),
     ] },
@@ -3240,7 +3289,7 @@ function about() {
         'neither of them, and it is not a product.\n\n' +
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
-        'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
+        'What MaxMark and MarkPad have and this page leaves out: books, exporting as RTF, Word or an e-book, importing, ' +
         'stylesheets and languages of your own for code, comparing, spelling, bookmarks, recent documents, and ' +
         'merging a file another program changed.');
 }

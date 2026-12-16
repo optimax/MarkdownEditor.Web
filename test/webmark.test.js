@@ -7,7 +7,7 @@ import {
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
     extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
-    backlinksOf, regexReplacement, findInDocuments,
+    backlinksOf, regexReplacement, findInDocuments, htmlPage, pageTitleOf, printedMarkdown,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
@@ -416,4 +416,15 @@ test('Find in Files: every document\'s Markdown searched line by line, each matc
         error = thrown;
     }
     ok(error instanceof SyntaxError, 'a pattern that is none, before anything is searched');
+});
+
+test('Export As a web page: the document\'s HTML in one page, its look in it, its title the front matter\'s or its first ' +
+    'heading\'s (MaxMark\'s); the raw view printed as text', () => {
+    equal(pageTitleOf('---\ntitle: "My notes"\n---\n\n# Heading', 'Heading', 'notes.md'), 'My notes', 'the front matter\'s');
+    equal(pageTitleOf('# Heading\n\nText', 'Heading', 'notes.md'), 'Heading', 'else the first heading\'s');
+    equal(pageTitleOf('Text', undefined, 'notes.md'), 'notes', 'else its name');
+    const page = htmlPage('<h1>A &amp; B</h1>', 'A & <B>');
+    ok(page.startsWith('<!DOCTYPE html>') && page.includes('<title>A &amp; &lt;B&gt;</title>'), 'its title, escaped');
+    ok(page.includes('<style>') && page.includes('<article>\n<h1>A &amp; B</h1>\n</article>'), 'its look and its body');
+    equal(printedMarkdown('**a** <b>'), '<pre>**a** &lt;b&gt;</pre>', 'the Markdown as text');
 });

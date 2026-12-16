@@ -644,3 +644,47 @@ export function encodeText(text, encoding) {
     out.set(utf8, 3);
     return out;
 }
+
+// ---- A web page of a document (MaxMark's File > Export As, a web page; and what File > Print prints) ---------------
+
+/** The look of a document as a page: its text in a column, its headings, code, quotes and tables, in the light theme. */
+export const PAGE_CSS = `article { max-width: 800px; margin: 2em auto; padding: 0 1em; color: #1f2328;
+  font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+article h1, article h2 { padding-bottom: 0.2em; border-bottom: 1px solid #d0d7de; }
+article h1, article h2, article h3, article h4, article h5, article h6 { margin: 1.2em 0 0.5em; line-height: 1.25; }
+article p, article ul, article ol, article blockquote, article pre, article table { margin: 0 0 1em; }
+article a { color: #0969da; }
+article code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; background: #eff1f3;
+  padding: 0 0.2em; border-radius: 3px; }
+article pre { background: #f5f6f8; border: 1px solid #dddddd; border-radius: 4px; padding: 0.6em 0.8em; overflow: auto; }
+article pre code { background: none; padding: 0; }
+article blockquote { border-left: 3px solid #d0d7de; padding-left: 1em; color: #57606a; margin-left: 0; }
+article table { border-collapse: collapse; }
+article th, article td { border: 1px solid #d0d7de; padding: 0.3em 0.6em; }
+article th { background: #f6f8fa; }
+article img { max-width: 100%; }
+article hr { border: 0; border-top: 2px solid #d0d7de; }
+article mark { background: #fff3a3; }
+@media print { article { max-width: none; margin: 0; padding: 0; } article pre { white-space: pre-wrap; } }`;
+
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/**
+ * A document's title as a page has it (MaxMark's `{{title}}`): its front matter's `title:`, else its first heading's
+ * text, else its name without its extension.
+ */
+export function pageTitleOf(markdown, firstHeading, name) {
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown)?.[1] ?? '';
+    const title = /^title:[ \t]*(.+?)[ \t]*$/m.exec(front)?.[1]?.replace(/^(["'])(.*)\1$/, '$2');
+    return title || firstHeading || name.replace(/\.[^.]+$/, '');
+}
+
+/** A whole web page of `body`, a document's HTML (the editor's `readableHtml`), its look in it: one file. */
+export function htmlPage(body, title) {
+    return `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n` +
+        `<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(title)}</title>\n` +
+        `<style>\n${PAGE_CSS}\n</style>\n</head>\n<body>\n<article>\n${body}\n</article>\n</body>\n</html>\n`;
+}
+
+/** What File > Print prints of the raw Markdown view: the Markdown as it is shown, as text. */
+export const printedMarkdown = (markdown) => `<pre>${escapeHtml(markdown)}</pre>`;

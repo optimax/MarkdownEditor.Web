@@ -17,6 +17,7 @@ export {
 export { CALLOUT_KINDS, calloutLook, calloutTitle } from './markdown/callouts.js';
 export { headingSlug, textStartOf, wikiAddress, wikiLink, wikiParagraph } from './markdown/wikiLinks.js';
 export { htmlToMarkdown, markdownFromClipboard, markersOf } from './markdown/html.js';
+export { readableText, readableHtml } from './markdown/readable.js';
 export { pipeTable, rowsOf } from './markdown/commands.js';
 export { project, viewRunsOf, styleIdOf, parseStyleId } from './markdown/projection.js';
 export { MarkdownState } from './markdown/state.js';
