@@ -2909,6 +2909,42 @@ test('savePicture: a picture pasted, dropped or given by the page (insertPicture
     equal([editor.value, editor.savePicture], ['Plain.', null], 'refused read-only, and without the page\'s function');
 });
 
+test('loadPicture: a picture\'s address given to the page, which answers with a URL to show it from, asked once; ' +
+    'refreshPictures() asks again for those it gave nothing for (MaxPad shows a document\'s pictures from the disk)',
+async () => {
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42' +
+        'mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    const known = new Map([['pics/a.png', png]]), asked = [];
+    const editor = new MarkdownEditor(stage, {
+        markdown: '![a](pics/a.png) ![b](pics/b.png)\n\nText.', toolbar: false,
+        loadPicture: async (address) => {
+            asked.push(address);
+            return known.get(address) ?? null;
+        },
+    });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    editor.select(editor.value.length); // (the caret away from the pictures: drawn)
+    await settle();
+    const drawn = () => [...editor.view.host.querySelectorAll('img')].map((image) => image.getAttribute('src'));
+    const missing = () => [...editor.view.host.querySelectorAll('.vtv-image-missing')].map((box) => box.title);
+    equal([...asked].sort(), ['pics/a.png', 'pics/b.png'], 'each address asked for');
+    ok(drawn().includes(png), 'one the page answers for shown from its URL');
+    equal(missing(), ['pics/b.png'], 'one it does not, loaded as ever');
+    editor.select(0);
+    editor.select(editor.value.length);
+    await settle();
+    equal(asked.length, 2, 'asked once: not again as they are drawn again');
+    known.set('pics/b.png', png);
+    editor.refreshPictures();
+    await settle();
+    equal([asked.length, asked.at(-1), missing().length], [3, 'pics/b.png', 0], 'refreshPictures: asked again, shown');
+    editor.loadPicture = null;
+    equal(editor.loadPicture, null);
+    editor.destroy();
+});
+
 test('codeLanguages: a page\'s own languages for its blocks of code, given at the start or set, one of a built-in\'s ' +
     'name in its place, the selection and the history kept, one that is no language refused (MaxPad\'s languages ' +
     'folder)', async () => {

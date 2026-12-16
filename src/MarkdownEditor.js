@@ -248,7 +248,9 @@ export class MarkdownEditor extends EventTarget {
      *   vimKeys (Vim's keys: `vimKeys`; false by default), pageCommands (the page's commands, which "/" lists
      *   after the blocks in place of the editor's others: `pageCommands`), codeLanguages (languages of the page's own
      *   for blocks of code, in MaxPad's JSON form: `codeLanguages`), savePicture (an async function given a picture
-     *   pasted or dropped, which keeps it where the page keeps its files and answers with its address: `savePicture`) }
+     *   pasted or dropped, which keeps it where the page keeps its files and answers with its address: `savePicture`),
+     *   loadPicture (an async function given a picture's address, which answers with a URL to show it from:
+     *   `loadPicture`) }
      */
     constructor(target, options = {}) {
         super();
@@ -268,7 +270,8 @@ export class MarkdownEditor extends EventTarget {
         this.root.addEventListener('dragover', (event) => this._onPictureDrag(event));
         this.root.addEventListener('drop', (event) => this._onPictureDrop(event));
         host.append(this.root);
-        this._pictureUrls = new Map(); // (the pictures the page gave a URL to show them from: `savePicture`)
+        this._pictureUrls = new Map(); // (the pictures the page gave a URL to show them from: `savePicture`, `loadPicture`)
+        this._askedPictures = new Set(); // (the addresses `loadPicture` was asked for)
 
         this.styles = new MarkdownStyleProvider(this.options.theme ?? 'light');
         this.styles.hideFrontMatter = this.options.showFrontMatter !== true;
@@ -509,11 +512,21 @@ export class MarkdownEditor extends EventTarget {
         this.view.imageResolver = (src) => this._pictureUrl(src); // (the pictures drawn again)
     }
 
-    // Where a picture is loaded from: the URL a page gave it as it kept it (`savePicture`), or its address, relative ones
-    // read from `imageBase`.
+    // Where a picture is loaded from: the URL a page gave it, as it kept it (`savePicture`) or as it was asked
+    // (`loadPicture`, asked once for each address, the pictures drawn again when it answers), or its address, relative
+    // ones read from `imageBase`.
     _pictureUrl(src) {
         const given = this._pictureUrls.get(src);
         if (given) return given;
+        const load = this.options.loadPicture;
+        if (typeof load === 'function' && !this._askedPictures.has(src)) {
+            this._askedPictures.add(src);
+            Promise.resolve().then(() => load(src)).then((url) => {
+                if (typeof url !== 'string' || !url || !this._askedPictures.has(src)) return;
+                this._pictureUrls.set(src, url);
+                this._redrawPictures();
+            }, () => {}); // (a page's function that fails: as one that answers nothing)
+        }
         if (!this._imageBase) return src;
         try {
             return new URL(src, new URL(this._imageBase, location.href)).href;
@@ -538,6 +551,39 @@ export class MarkdownEditor extends EventTarget {
      */
     get savePicture() {
         return this.options.savePicture ?? null;
+    }
+
+    /**
+     * Where the pictures a page keeps are shown from (MaxPad shows a document's pictures from the disk, which a page
+     * cannot read by their addresses): an async function given a picture's address, as the Markdown has it
+     * (`notes.images/shot.png`), which answers with a URL to show it from (a `blob:` one of the file's bytes, say), or
+     * null, for the address to be loaded as ever (relative ones from `imageBase`). It is asked once for each address,
+     * the first time a picture of it is drawn, and the pictures are drawn again as it answers; `refreshPictures()` asks
+     * again for those it gave nothing for. A function that fails is as one that answers nothing.
+     */
+    get loadPicture() {
+        return this.options.loadPicture ?? null;
+    }
+
+    set loadPicture(load) {
+        this.options.loadPicture = typeof load === 'function' ? load : null;
+        this.refreshPictures();
+    }
+
+    /** `loadPicture` asked again for the pictures it gave no URL for (a folder the page may read now, say). */
+    refreshPictures() {
+        this._askedPictures.clear();
+        this.view.imageResolver = (src) => this._pictureUrl(src); // (the pictures drawn again)
+    }
+
+    // The pictures drawn again, once, after the answers that come together.
+    _redrawPictures() {
+        if (this._picturesQueued) return;
+        this._picturesQueued = true;
+        setTimeout(() => {
+            this._picturesQueued = false;
+            this.view.imageResolver = (src) => this._pictureUrl(src);
+        });
     }
 
     /**

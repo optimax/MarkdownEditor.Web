@@ -81,13 +81,13 @@
   #findbar .count { min-width: 90px; margin-left: 6px; color: var(--quiet); }
   #findbar .count.none { color: var(--warn); }
   #findbar .spring { flex: 1; }
-  #reopenbar { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--surface);
+  #reopenbar, #picturesbar { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--surface);
     border-bottom: 1px solid var(--border); }
-  #reopenbar .spring { flex: 1; }
-  #reopenbar button { height: 24px; padding: 0 10px; font: inherit; color: var(--text); background: var(--window);
-    border: 1px solid var(--border); border-radius: 4px; }
-  #reopenbar button:hover { background: var(--hover); }
-  #reopen-close { border: 0 !important; background: none !important; font-size: 16px !important; }
+  #reopenbar .spring, #picturesbar .spring { flex: 1; }
+  #reopenbar button, #picturesbar button { height: 24px; padding: 0 10px; font: inherit; color: var(--text);
+    background: var(--window); border: 1px solid var(--border); border-radius: 4px; }
+  #reopenbar button:hover, #picturesbar button:hover { background: var(--hover); }
+  #reopen-close, #pictures-close { border: 0 !important; background: none !important; font-size: 16px !important; }
 
   /* The panes, the tabs and the documents */
   #workbench { flex: 1; min-height: 0; display: flex; }
@@ -251,6 +251,14 @@
   <button id="reopen-yes" type="button" title="The browser asks whether this page may read their files">Reopen</button>
   <span class="spring"></span>
   <button id="reopen-close" type="button" title="Close">&#215;</button>
+</div>
+<!-- (the pictures of the document in front that wait for its folder: shown from it once the browser lets WebMark) -->
+<div id="picturesbar" role="status" hidden>
+  <span id="pictures-text"></span>
+  <button id="pictures-show" type="button" title="The browser asks whether this page may read the folder"
+          >Show Pictures</button>
+  <span class="spring"></span>
+  <button id="pictures-close" type="button" title="Close">&#215;</button>
 </div>
 <div id="workbench">
   <aside id="side">

@@ -186,13 +186,13 @@ export async function pickSave(name, near = null, kind = 'documents') {
 }
 
 /**
- * Asks for a folder the page may write in: its handle, or null if cancelled (or where there is none to ask for). `near`,
- * a file's handle, opens the dialog in that file's folder.
+ * Asks for a folder the page may write in (or read, with `mode` 'read'): its handle, or null if cancelled (or where
+ * there is none to ask for). `near`, a file's handle, opens the dialog in that file's folder.
  */
-export async function pickFolder(near = null) {
+export async function pickFolder(near = null, mode = 'readwrite') {
     if (!writesFolders) return null;
     try {
-        return await window.showDirectoryPicker({ mode: 'readwrite', ...(near ? { startIn: near } : {}) });
+        return await window.showDirectoryPicker({ mode, ...(near ? { startIn: near } : {}) });
     } catch (error) {
         if (cancelled(error)) return null;
         throw error;
@@ -204,11 +204,30 @@ export async function pickFolder(near = null) {
  * user, only at a click or a key).
  */
 export async function mayWriteFolder(folder) {
+    return mayUseFolder(folder, 'readwrite', true);
+}
+
+/**
+ * Whether the page may use a folder picked before, to read it (`mode` 'read') or write in it ('readwrite'); where the
+ * browser has not let it yet, asked first when `ask` is true (which the browser does only at a click or a key).
+ */
+export async function mayUseFolder(folder, mode = 'read', ask = false) {
     try {
-        if ((await folder.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
-        return (await folder.requestPermission({ mode: 'readwrite' })) === 'granted';
+        if ((await folder.queryPermission({ mode })) === 'granted') return true;
+        return ask && (await folder.requestPermission({ mode })) === 'granted';
     } catch {
         return false;
+    }
+}
+
+/** The file at `path` (its names, folder by folder) under `folder`, as it is now, or null where there is none. */
+export async function fileIn(folder, path) {
+    try {
+        let at = folder;
+        for (const name of path.slice(0, -1)) at = await at.getDirectoryHandle(name);
+        return await (await at.getFileHandle(path[path.length - 1])).getFile();
+    } catch {
+        return null;
     }
 }
 

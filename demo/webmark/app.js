@@ -144,8 +144,10 @@ function createDoc(file) {
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
         vimKeys: settings.vim, codeLanguages: languageTexts,
-        // (a picture pasted or dropped: kept beside the document, as MaxMark keeps it)
+        // (a picture pasted or dropped: kept beside the document, as MaxMark keeps it; and those it points at shown
+        // from its folder)
         savePicture: (picture) => keepPicture(docs.find((each) => each.editor === editor), picture),
+        loadPicture: (address) => ownPicture(docs.find((each) => each.editor === editor), address),
         pageCommands: () => menuCommands(),
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
@@ -266,6 +268,7 @@ function activate(doc) {
     if (previous) saveByItself(previous); // (another tab come to the front: AutoSave)
     if (doc.notice) showNotice(doc); // (what was read again while it was behind, said now)
     if (doc.compared) recompare(doc); // (the tab or the file it is compared with, as it is now)
+    showPicturesBar(); // (its pictures, where they wait for its folder)
     checkFile(doc); // (and what waited for it to come to the front, asked)
 }
 
@@ -2239,18 +2242,29 @@ async function keptFolders() {
 /** The folder a document's file is in, as the page may write it: one picked before, or one the user picks now. */
 async function folderOf(doc) {
     if (doc.folder && await files.folderHolding(doc.folder, doc.handle) && await files.mayWriteFolder(doc.folder)) {
+        picturesShown(doc); // (those it waited for, now that WebMark may read the folder)
         return doc.folder;
     }
     for (const folder of await keptFolders()) {
         const holding = await files.folderHolding(folder, doc.handle);
-        if (holding && await files.mayWriteFolder(folder)) return (doc.folder = holding);
+        if (holding && await files.mayWriteFolder(folder)) {
+            doc.folder = holding;
+            picturesShown(doc);
+            return holding;
+        }
     }
     const stem = doc.handle.name.replace(/\.[^.]*$/, '');
     const answer = await choose('Pictures', `A picture goes into ${stem}.images, a folder beside ${doc.name}. A page ` +
         `may write only in a folder you pick: pick the folder ${doc.name} is in (or one round it), which ${APP_NAME} ` +
         'remembers.', [{ label: 'Pick Folder...', value: 'pick' }, { label: 'Cancel', value: '' }]);
     if (answer !== 'pick') return null;
-    const folder = await files.pickFolder(doc.handle);
+    return pickDocumentFolder(doc, 'readwrite');
+}
+
+// The folder of a document picked (or one round it), to write in or (`mode` 'read') read: the one that holds the
+// document, the folder picked remembered, the pictures the document waits for shown; null, said, where it holds none.
+async function pickDocumentFolder(doc, mode) {
+    const folder = await files.pickFolder(doc.handle, mode);
     if (!folder) return null;
     const holding = await files.folderHolding(folder, doc.handle);
     if (!holding) {
@@ -2261,8 +2275,71 @@ async function folderOf(doc) {
     for (const other of await keptFolders()) if (!(await files.sameFile(other, folder))) kept.push(other);
     pictureFolders = [folder, ...kept].slice(0, PICTURE_FOLDERS);
     (await placesOpened)?.write('folders', pictureFolders);
-    return (doc.folder = holding);
+    doc.folder = holding;
+    picturesShown(doc);
+    return holding;
 }
+
+// A document's own pictures (MaxMark shows them from the disk): the editor's `loadPicture` asks for each address it
+// draws, and one relative to the document (`notes.images/shot.png`, `%20` a space; not one that goes above its folder)
+// is read from the document's folder, where WebMark has it and the browser lets the page read it without asking (a
+// folder picked for pictures this visit, or one the user lets the site use on every visit), and shown from its bytes.
+// Where WebMark may not read it yet, the document waits (`picturesWait`), and a bar at the top of the page offers to
+// show them: a click asks the browser for a folder kept from before, or for the document's folder to be picked.
+async function ownPicture(doc, address) {
+    if (!doc?.handle || !files.writesFolders || /^(?:[a-z][a-z0-9+.-]*:|[/\\#?])/i.test(address)) return null;
+    let path;
+    try {
+        path = decodeURI(address.replace(/[?#].*$/, '')).split(/[/\\]/).filter((part) => part && part !== '.');
+    } catch {
+        return null;
+    }
+    if (!path.length || path.includes('..')) return null;
+    const folder = await readableFolderOf(doc, false);
+    if (!folder) {
+        doc.picturesWait = true;
+        if (doc === active) showPicturesBar();
+        return null;
+    }
+    const file = await files.fileIn(folder, path);
+    return file ? URL.createObjectURL(file) : null;
+}
+
+/** The folder that holds a document, among those known, that the page may read (asking the browser first, with `ask`). */
+async function readableFolderOf(doc, ask) {
+    for (const folder of [...(doc.folder ? [doc.folder] : []), ...await keptFolders()]) {
+        const holding = await files.folderHolding(folder, doc.handle);
+        if (holding && await files.mayUseFolder(folder, 'read', ask)) return (doc.folder = holding);
+    }
+    return null;
+}
+
+/** A document's pictures read from its folder, now that WebMark may: those it waited for asked for again. */
+function picturesShown(doc) {
+    if (!doc.picturesWait) return;
+    doc.picturesWait = false;
+    doc.editor.refreshPictures();
+    if (doc === active) showPicturesBar();
+}
+
+/** The bar that offers to show the pictures of the document in front: shown while it waits for its folder. */
+function showPicturesBar() {
+    const doc = active, waiting = !!doc?.picturesWait && !doc.picturesLeft;
+    $('picturesbar').hidden = !waiting;
+    if (waiting) $('pictures-text').textContent = `The pictures of ${doc.name} are in its folder, which ${APP_NAME} ` +
+        'may not read yet.';
+}
+
+$('pictures-show').addEventListener('click', async () => {
+    const doc = active;
+    if (!doc?.picturesWait) return;
+    if (await readableFolderOf(doc, true)) picturesShown(doc);
+    else await pickDocumentFolder(doc, 'read');
+});
+$('pictures-close').addEventListener('click', () => {
+    if (active) active.picturesLeft = true; // (not offered again for it)
+    showPicturesBar();
+});
 
 const PICTURE_EXTENSIONS = { 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/x-icon': '.ico' };
 
