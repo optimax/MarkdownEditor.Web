@@ -139,6 +139,8 @@ Then open these pages:
 In the editor's demo, `window.editor` is the editor: you can try every method of Part II in the
 browser's console.
 
+**WebMark keeps your unsaved changes**, as MaxMark and MarkPad do: every two minutes, and whenever its page is hidden, it keeps a copy of each document's unsaved changes in the browser's own storage, never in your files. Saving a document or closing it removes its copy, and so does leaving the page once the browser has asked about the unsaved changes. If the page ends without that (the browser crashed or ended it, the computer stopped), the next WebMark you open lists what it kept and asks whether to recover it: **Yes** opens each document in a tab, with your changes, not yet saved, and one that had a file still has it, where the browser keeps a file's handle (Chrome, Edge); **No** lets the changes go. A WebMark open in another tab keeps its own, and never offers yours.
+
 ## 3. Putting an editor in a page
 
 A whole page, with an editor in it:

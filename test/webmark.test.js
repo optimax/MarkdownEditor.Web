@@ -9,6 +9,7 @@ import {
     extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf, backlinksOf,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
+import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
 const hidden = { hidden: true };
@@ -286,4 +287,48 @@ test('the quick switcher: the letters typed in their order, anywhere, the best f
     equal(switchMatch('Beta Notes', 'bn')?.at, [0, 5]);
     equal(switchMatch('Beta Notes', 'nb'), null, 'in their order');
     ok(switchMatch('Notes', 'no').score < switchMatch('Beta Notes', 'no').score, 'early and together first');
+});
+
+test('recovery: the copies of a page that did not close properly offered, never those of one still open (MaxMark\'s ' +
+    'RecoveryService)', async () => {
+    const name = 'webmark-test-' + crypto.randomUUID();
+    const db = await openDatabase(name);
+    ok(db, 'the database opened');
+    const kept = new Map(); // (the sessions ended: a storage of the test's own, not the page's)
+    const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+    const here = new RecoveryStore(db, 'here', storage), other = new RecoveryStore(db, 'other', storage);
+    try {
+        ok(await here.hold() && await other.hold(), 'each page holds its lock');
+        ok(await other.write({ id: '1', name: 'notes.md', text: 'Changed.', handle: null }), 'a copy written');
+        equal((await here.interrupted()).length, 0, 'not while the other page is open');
+        other.release(); // (the other page ended without closing properly)
+        await navigator.locks.request('webmark-session-other', () => {}); // (once its lock is let go)
+        const found = await here.interrupted();
+        equal(found.map((copy) => [copy.id, copy.name, copy.text, copy.session]),
+            [['1', 'notes.md', 'Changed.', 'other']]);
+        ok(typeof found[0].savedAt === 'number', 'with the time it was written');
+        await here.delete('1');
+        equal((await here.interrupted()).length, 0, 'deleted: recovered, or let go');
+        await here.write({ id: '2', name: 'mine.md', text: 'Mine.' });
+        const third = new RecoveryStore(db, 'third', storage);
+        equal((await third.interrupted()).length, 0, 'not while this page is open');
+        await here.endSession();
+        here.release();
+        await navigator.locks.request('webmark-session-here', () => {});
+        equal((await third.interrupted()).length, 0, 'none once the page closed properly');
+        const gone = new RecoveryStore(db, 'gone', storage); // (a page closed properly, its copies not taken away)
+        await gone.write({ id: '3', name: 'left.md', text: 'Left.' });
+        kept.set('webmark-recovery-ended', JSON.stringify(['gone']));
+        equal((await third.interrupted()).length, 0, 'not those of a page that closed properly');
+        await third.delete('none'); // (after the deletion the look began)
+        equal(await new Promise((resolve) => {
+            const request = db.transaction('recovery').objectStore('recovery').count();
+            request.onsuccess = () => resolve(request.result);
+        }), 0, 'and they are taken away');
+    } finally {
+        here.release();
+        other.release();
+        db.close();
+        indexedDB.deleteDatabase(name);
+    }
 });

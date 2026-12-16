@@ -60,7 +60,7 @@
     const map = document.createElement('script');
     map.type = 'importmap';
     const imports = { '../src/': '../dist/' };
-    for (const name of ['dialogs', 'files', 'menus', 'shortcuts', 'text']) {
+    for (const name of ['dialogs', 'files', 'menus', 'recovery', 'shortcuts', 'text']) {
       imports[`../demo/webmark/${name}.js`] = `../demo/webmark/${name}.min.js`;
     }
     map.textContent = JSON.stringify({ imports });

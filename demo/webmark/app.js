@@ -22,6 +22,7 @@ import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
 import * as files from './files.js';
 import { ShortcutAssignments, shortcutOf } from './shortcuts.js';
+import { openDatabase, RecoveryStore } from './recovery.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
@@ -146,7 +147,8 @@ function createDoc(file) {
     });
     editor.overwrite = overwrite;
     const doc = {
-        name, handle, encoding, source, editor, host, ending: null, savedEnding: null, savedVersion: editor.version,
+        name, handle, encoding, source, imageBase, editor, host, ending: null, savedEnding: null,
+        savedVersion: editor.version, id: crypto.randomUUID(), copied: null,
     };
     const mine = (handler) => () => {
         if (doc === active && !busy) handler();
@@ -270,6 +272,7 @@ async function closeDoc(doc) {
     doc.host.remove();
     const wasActive = doc === active;
     if (wasActive) active = null;
+    letCopyGo(doc); // (its changes saved, or let go)
     doc.editor.destroy();
     if (wasActive) {
         if (docs.length) activate(docs[Math.min(index, docs.length - 1)]);
@@ -337,6 +340,7 @@ function saved(doc) {
     doc.savedVersion = doc.editor.version;
     doc.savedEnding = doc.ending;
     if (!SAVED_ENCODINGS.includes(doc.encoding)) doc.encoding = 'UTF-8';
+    letCopyGo(doc);
     refresh();
 }
 
@@ -646,6 +650,87 @@ async function properties() {
 window.addEventListener('beforeunload', (event) => {
     if (docs.some(isDirty)) event.preventDefault();
 });
+
+// ---- Recovery: copies of the unsaved changes (MaxMark's RecoveryService) --------------------------------------------
+
+// Every two minutes, each document with changes not copied since is copied into the browser's storage, with its file's
+// name and handle, and one whose changes were all undone has its copy taken away; so too whenever the page is hidden,
+// since a browser may end a hidden page without a word (what a crash is to MaxMark), and at an error nobody expected.
+// Saving a document, or closing it, takes its copy away, and leaving the page properly (the browser having asked about
+// unsaved changes) every copy of this page. The next page offers what one that did not close properly left.
+const RECOVERY_MINUTES = 2;
+let recovery = null; // (the store, once it is open: none where the browser keeps nothing)
+const recoveryOpened = openDatabase().then(async (db) => {
+    if (!db) return null;
+    const store = new RecoveryStore(db);
+    await store.hold();
+    return (recovery = store);
+});
+
+const copyVersion = (doc) => `${doc.editor.version} ${doc.ending}`;
+
+/** Copies each document's unsaved changes not copied since (each copy begun before this returns). */
+function keepCopies() {
+    if (!recovery) return;
+    for (const doc of docs) {
+        if (!isDirty(doc)) {
+            letCopyGo(doc);
+            continue;
+        }
+        if (doc.copied === copyVersion(doc)) continue;
+        doc.copied = copyVersion(doc);
+        recovery.write({
+            id: doc.id, name: doc.name, text: doc.editor.value, ending: doc.ending, encoding: doc.encoding,
+            handle: doc.handle ?? null, source: doc.source ?? null, imageBase: doc.imageBase ?? null,
+        });
+    }
+}
+
+/** A document's copy taken away: its changes saved, or let go. */
+function letCopyGo(doc) {
+    if (!doc.copied) return;
+    doc.copied = null;
+    recovery?.delete(doc.id);
+}
+
+setInterval(keepCopies, RECOVERY_MINUTES * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') keepCopies();
+});
+window.addEventListener('error', keepCopies);
+window.addEventListener('unhandledrejection', keepCopies);
+// (the page closed properly, not kept to come back to: its copies go; a page the browser ends leaves them)
+window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) recovery?.endSession();
+});
+
+/**
+ * When the page opens: what a page that did not close properly left, offered (MaxMark's `Offer`). Yes opens each in a
+ * tab of its own, unsaved, its file (where it had one) its file, which Save writes, and copies it at once in this page's
+ * session; No lets them go.
+ */
+async function offerRecovery() {
+    const found = await (await recoveryOpened)?.interrupted() ?? [];
+    if (!found.length) return;
+    const when = (time) => new Date(time).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+    const answer = await choose('Recover Documents', `${APP_NAME} closed without saving changes to:\n\n` +
+        found.map((copy) => `${copy.name}, as it was at ${when(copy.savedAt)}`).join('\n\n') +
+        '\n\nRecover them? Each opens in a tab, unsaved, to save or not. No lets them go.',
+    [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]);
+    for (const copy of found) {
+        if (answer === 'yes') {
+            const doc = createDoc({
+                name: copy.name, text: copy.text, handle: copy.handle ?? null, encoding: copy.encoding ?? 'UTF-8',
+                source: copy.source ?? null, imageBase: copy.imageBase ?? null,
+            });
+            doc.ending = copy.ending ?? null;
+            doc.savedVersion = -1; // (unsaved)
+        }
+        recovery.delete(copy.id);
+    }
+    keepCopies();
+    refresh();
+}
 
 // A file dropped on the documents is opened. (The editor refuses drops on its text; a page round it that takes them
 // says so in its own `dragover`, after the editor's.)
@@ -2799,7 +2884,7 @@ function about() {
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
         'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'table commands beyond Insert Table, and the Text menu beyond the case of letters and the line endings.');
+        'table commands beyond Insert Table, AutoSave, recent documents, and noticing a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------
@@ -2838,6 +2923,7 @@ const tourUrl = new URL('tour.md', import.meta.url).href;
 const tour = await fetch(tourUrl).then((response) => (response.ok ? response.text() : null)).catch(() => null);
 if (tour === null) newDoc();
 else createDoc({ name: 'tour.md', text: tour, source: tourUrl, imageBase: new URL('./', tourUrl).href });
+offerRecovery();
 
 // (for whoever drives the page: a test, the console)
 window.webmark = { docs, get active() { return active; }, settings, find, menus };

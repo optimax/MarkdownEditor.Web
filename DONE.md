@@ -2401,3 +2401,15 @@ MaxMark's Text menu (MaxMark's manual, "The Text menu"; MarkPad has the same ite
 Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "The Text menu, in parts", defines them.
 
 Done (Claude, 2026-12-15): its three parts landed, each in `DONE.md` under its own title ("The Text Menu, Part 1: Joining and Breaking", "Part 2: White Space", "Part 3: Order and Prefixes"); WebMark's Text menu is now MaxMark's, item for item, in its order.
+
+## [DONE] Recovery, AutoSave and Recent Documents, Part 1: Recovering Unsaved Changes
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). Every two minutes, and when the page is hidden, each tab's unsaved changes kept in the browser's storage with its file's name and handle; saving or closing a document takes its copy away, and so does leaving the page properly; the next visit offers what a page that did not close properly left: Yes opens each in a tab, unsaved; No lets them go (MaxMark's manual, "Recovering unsaved changes").
+
+Done (Claude, 2026-12-15), as MaxMark's `RecoveryService` (MarkPad's `MarkPad.Recovery` and `MarkPad.RecoveryStore`): a new module of WebMark's, `demo/webmark/recovery.js` (`openDatabase`, `RecoveryStore`), keeps the copies in IndexedDB, each page a session holding a Web Lock while it is open. Every two minutes, when the page is hidden, and at an error nobody expected, each document's unsaved changes not copied since are copied, with its file's name and handle; saving or closing a document takes its copy away; leaving the page properly ends the session. The next page offers the copies of a page that did not close properly, in MaxMark's words: Yes opens each in a tab, unsaved, with its file's handle; No lets them go.
+
+Where the browser differs from MaxMark: a page that leaves properly cannot count on the browser finishing the deletion of its copies, so it also writes its session down as ended in `localStorage`, at once, and the next page takes those copies away (found by trying: without it, a reloaded page's copy was offered). Copies are also kept when the page is hidden, since a browser may end a hidden page without a word. WebMark has no Options dialog, so the two minutes are fixed (MaxMark's Options set them, from one minute to an hour, or turn this off). The About box no longer says the Text menu is left out, and says AutoSave, recent documents and outside changes are.
+
+Tried in WebMark: a change copied (its name, text and address in the store); a copy left by a page that "crashed" (a session with no lock) offered at the next load, and the reloaded page's own copy not offered; Yes opened it in a tab, unsaved, copied again under the new page; closing that tab with Don't Save took the copy away. Not tried: a real crash of the browser, a file with a handle recovered and saved (Save asks the browser for leave to write), Firefox and Safari (no handles there: a recovered document has no file), a phone.
+
+Tests: `test/webmark.test.js`. Every suite passed (257), and with `?minified`.
