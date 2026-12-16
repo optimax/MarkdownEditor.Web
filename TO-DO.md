@@ -8,11 +8,27 @@ Title: TO-DO
 >
 ---
 
-## The Text Menu
+## [IDLE] The Text Menu
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 MaxMark's Text menu (MaxMark's manual, "The Text menu"; MarkPad has the same items): Join Paragraphs, Wrap at Column, Delete and Insert Empty Paragraphs, Remove Redundant White Space, the blank operations, Remove Duplicate, Reverse and Sort Paragraphs, Add and Remove Prefix and Suffix, Convert Soft Line Breaks to Paragraph Breaks. WebMark has Convert Case and EOL Conversion alone, and its Convert Case needs a selection, where MaxMark's also works on the word at the caret. Each is a pure function of the source and the selection, as the editor's commands are.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "The Text menu, in parts", defines them.
+
+Waiting (Claude, 2026-12-15) for its parts: "The Text Menu, Part 1: Joining and Breaking" to "The Text Menu, Part 3: Order and Prefixes".
+
+## The Text Menu, Part 1: Joining and Breaking
+
+From "The Text Menu" (Claude, 2026-12-15). Join Paragraphs, Wrap at Column, Convert Soft Line Breaks to Paragraph Breaks, Delete and Insert Empty Paragraphs, and Convert Case on the word at the caret where nothing is selected (MaxMark's manual, "The Text menu").
+
+## The Text Menu, Part 2: White Space
+
+From "The Text Menu" (Claude, 2026-12-15). Remove Redundant White Space and the Blank Operations: Trim Trailing, Leading, and Leading and Trailing Space, EOL to Space, Trim Both and EOL to Space, TAB to Space, Space to TAB (All) and (Leading), the Markdown's own syntax and code spans left as they are (MaxMark's manual, "The Text menu").
+
+## The Text Menu, Part 3: Order and Prefixes
+
+From "The Text Menu" (Claude, 2026-12-15). Remove Duplicate Paragraphs, Reverse Paragraph Order, Sort Paragraphs Ascending and Descending, Add and Remove Prefix and Suffix, each paragraph moved with its own Markdown and what is between them left where it is (MaxMark's manual, "The Text menu").
 
 ## Recovery, AutoSave and Recent Documents
 
