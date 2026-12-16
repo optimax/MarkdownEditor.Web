@@ -7,7 +7,7 @@ import {
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
     extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
-    backlinksOf,
+    backlinksOf, regexReplacement,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
@@ -36,7 +36,7 @@ test('WebMark: what a paragraph shows is its text without the syntax', () => {
 test('WebMark: a match is the stretches of text it covers', () => {
     const shown = shownOf(paragraph(['**', hidden], ['DOM', {}], ['**', hidden], [' is here']));
     const [match] = findIn(shown.text, 'dom is');
-    equal(match, { start: 0, end: 6 });
+    equal({ start: match.start, end: match.end }, { start: 0, end: 6 });
     equal(stretchesOf(shown, match.start, match.end).map((s) => [s.start, s.end]), [[2, 5], [7, 10]]);
     equal(stretchesBetween(shown, 3, 9).map((s) => [s.start, s.end, s.at]), [[3, 5, 1], [7, 9, 3]]);
     equal([0, 2, 4, 6, 8].map((index) => shownBefore(shown, index)), [0, 0, 2, 3, 4]);
@@ -370,4 +370,28 @@ test('a file changed by another program: told by its time and length, gone where
     error = 'NotAllowedError';
     equal(await stampOf(handle), null, 'not to be read now');
     ok(!sameStamp(null, read.stamp), 'nothing known');
+});
+
+test('Find\'s regular expressions: a pattern found within a paragraph, Match case and Whole word as ever, one that is none ' +
+    'thrown; the replacement\'s groups as MaxMark\'s ($1, ${name}, $&, $$)', () => {
+    const found = (text, term, options) =>
+        findIn(text, term, { regex: true, ...options }).map((m) => text.slice(m.start, m.end));
+    equal(found('a 12 b 345', '\\d+'), ['12', '345'], 'numbers');
+    equal(found('color colour', 'colou?r'), ['color', 'colour'], 'both spellings');
+    equal(found('Cat cat', 'cat', { matchCase: true }), ['cat'], 'Match case');
+    equal(found('cats cat', 'cat', { wholeWord: true }), ['cat'], 'Whole word');
+    equal(found('# a #', '^#'), ['#'], '^ the start of the paragraph');
+    equal(found('abc', 'x*'), [], 'a match of nothing passed over');
+    equal(findIn('a.b', '.', {}).length, 1, 'without it, the characters themselves');
+    let error = null;
+    try {
+        findIn('x', '(', { regex: true });
+    } catch (thrown) {
+        error = thrown;
+    }
+    ok(error instanceof SyntaxError, 'a pattern that is none');
+    const match = findIn('jane@example', '(\\w+)@(?<host>\\w+)', { regex: true })[0].match;
+    equal(regexReplacement('$2: $1', match), 'example: jane', 'groups by number');
+    equal(regexReplacement('${host} ($&) $$5 $9', match), 'example (jane@example) $5 $9', 'by name, the whole, a dollar');
+    equal(regexReplacement('$10', match), 'jane0', 'the most digits that name a group');
 });

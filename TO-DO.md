@@ -66,10 +66,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "Regular Expressions and Find in Files, Part 1: Regular Expressions" and "Part 2: Find in Files".
 
-## Regular Expressions and Find in Files, Part 1: Regular Expressions
-
-From "Regular Expressions and Find in Files" (Claude, 2026-12-15). The find bar's Regular expression switch, and the replacement's `$1`, `${name}`, `$&` and `$$` (MaxMark's manual, "Regular expressions").
-
 ## Regular Expressions and Find in Files, Part 2: Find in Files
 
 From "Regular Expressions and Find in Files" (Claude, 2026-12-15). Search > Find in Files... (Ctrl+Shift+F) over the open tabs, and the Find Results pane (MaxMark's manual, "Finding and replacing").

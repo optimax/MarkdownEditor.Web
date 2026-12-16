@@ -2499,3 +2499,15 @@ Also fixed: WebMark's About box said "Find in Files and regular expressions, the
 Tried in WebMark: a C# block (a comment, keywords, types, a function, a string, a block comment over two lines, a number) and a Python block, in the dark theme and the light. Not tried: Firefox, Safari, a phone.
 
 Tests: `test/projection.test.js`, and `test/incremental.test.js` with a document of block comments and their pieces. Every suite passed (264), with `?steps=150` and `?minified`.
+
+## [DONE] Regular Expressions and Find in Files, Part 1: Regular Expressions
+
+From "Regular Expressions and Find in Files" (Claude, 2026-12-15). The find bar's Regular expression switch, and the replacement's `$1`, `${name}`, `$&` and `$$` (MaxMark's manual, "Regular expressions").
+
+Done (Claude, 2026-12-15), as MaxMark's find bar: a Regular expression switch (`.*`, beside Whole word, remembered as `regex`). `text.js`'s `findIn` takes `regex` (with `patternOf`), a match within the shown text of one paragraph, `^` and `$` its ends, a match of nothing passed over; a pattern that is none is said in the find bar ("Not a regular expression", the reason in its tooltip); `regexReplacement` expands each match's replacement as .NET's does: `$1` (the most digits that name a group), `${name}`, `$&`, `$$`. Replace and Replace All put in each match's own.
+
+Where the browser differs: patterns are JavaScript's regular expressions (with Unicode mode where a pattern is one so, else without, as .NET takes `\-`); MaxMark gives up a pattern that takes more than a second over a paragraph, and a browser's cannot be stopped. `findIn`'s results carry the match now: the test that compared them whole compares their places.
+
+Tried in WebMark, with real keys: Ctrl+H, the `.*` switch, "(" typed (said not to be a pattern), the date pattern finished (two matches), `$3-$1-$2` in the replacement and Replace All ("2026-10-7 and 2025-3-12", "2 replaced"). Not tried: Firefox, Safari, a phone.
+
+Tests: `test/webmark.test.js`. Every suite passed (265), and with `?minified`.

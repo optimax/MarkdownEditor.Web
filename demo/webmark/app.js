@@ -26,6 +26,7 @@ import { openDatabase, RecoveryStore } from './recovery.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
+    regexReplacement,
     tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
     backlinksOf,
 } from './text.js';
@@ -52,6 +53,7 @@ const SETTINGS_KEY = 'webmark-settings-2';
 const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
+    regex: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
     frontMatter: false, focus: false, vim: false, keys: null, autoSave: false, reloadWithoutAsking: true,
 };
@@ -1231,17 +1233,23 @@ function hideFind() {
 
 function search(select) {
     const view = ed().view, term = findText.value, matches = [];
-    if (term) {
-        const options = { matchCase: settings.matchCase, wholeWord: settings.wholeWord };
+    const options = { matchCase: settings.matchCase, wholeWord: settings.wholeWord, regex: settings.regex };
+    find.error = null;
+    try {
+        if (term) findIn('', term, options); // (a pattern that is none is said in the find bar: MaxMark's)
+    } catch (error) {
+        find.error = error?.message ?? String(error);
+    }
+    if (term && !find.error) {
         // (not in front matter that is out of sight, where a match could not be shown: MaxMark's IsHiddenFrontMatter)
         const hidden = !ed().showFrontMatter && !ed().rawMode;
         for (let p = 0; p < view.paragraphCount; p++) {
             if (hidden && view.getParagraph(p).styleId?.startsWith('front-matter')) continue;
             const shown = shownOf(view.getParagraph(p));
-            if (shown.text.length < term.length) continue;
+            if (!settings.regex && shown.text.length < term.length) continue;
             for (const match of findIn(shown.text, term, options)) {
                 const stretches = stretchesOf(shown, match.start, match.end);
-                if (stretches.length) matches.push({ paragraph: p, stretches });
+                if (stretches.length) matches.push({ paragraph: p, stretches, found: match.match });
             }
         }
     }
@@ -1275,9 +1283,15 @@ function selectMatch(index) {
 function showCount(index = currentMatch()) {
     const count = find.matches.length;
     findCount.classList.toggle('none', !find.said && !!findText.value && count === 0);
-    findCount.textContent = find.said ?? (!findText.value ? '' : count === 0 ? 'No matches'
-        : index >= 0 ? `${index + 1} of ${count}` : `${count} ${count === 1 ? 'match' : 'matches'}`);
+    findCount.title = find.error ?? '';
+    findCount.textContent = find.said ?? (!findText.value ? '' : find.error ? 'Not a regular expression'
+        : count === 0 ? 'No matches' : index >= 0 ? `${index + 1} of ${count}`
+            : `${count} ${count === 1 ? 'match' : 'matches'}`);
 }
+
+// What takes a match's place: the replacement as it is, or with Regular expression on, its groups put in ($1, ${name}).
+const replacementOf = (match) => (settings.regex && match.found ? regexReplacement(replaceText.value, match.found)
+    : replaceText.value);
 
 /** To the next match (`by` 1) or the one before (-1), from the selection, round the ends of the document. */
 function findStep(by) {
@@ -1323,8 +1337,8 @@ function replaceOne() {
         return;
     }
     const editor = ed(), match = find.matches[index];
-    if (match.stretches.length > 1) allAtOnce(() => replaceMatch(editor.view, match, replaceText.value));
-    else replaceMatch(editor.view, match, replaceText.value);
+    if (match.stretches.length > 1) allAtOnce(() => replaceMatch(editor.view, match, replacementOf(match)));
+    else replaceMatch(editor.view, match, replacementOf(match));
     findStep(1);
 }
 
@@ -1375,10 +1389,10 @@ function vimSubstitute(asked) {
 function replaceAll() {
     if (!canEdit()) return;
     search(false);
-    const matches = find.matches, view = ed().view, text = replaceText.value;
+    const matches = find.matches, view = ed().view;
     if (!matches.length) return;
     allAtOnce(() => {
-        for (let k = matches.length - 1; k >= 0; k--) replaceMatch(view, matches[k], text);
+        for (let k = matches.length - 1; k >= 0; k--) replaceMatch(view, matches[k], replacementOf(matches[k]));
     });
     find.said = `${matches.length} replaced`;
     search(false);
@@ -1406,8 +1420,10 @@ const findSwitch = (button, setting) => button.addEventListener('click', () => {
 });
 findSwitch($('find-case'), 'matchCase');
 findSwitch($('find-word'), 'wholeWord');
+findSwitch($('find-regex'), 'regex'); // (MaxMark's Regular expression, beside Whole word)
 $('find-case').setAttribute('aria-pressed', String(settings.matchCase));
 $('find-word').setAttribute('aria-pressed', String(settings.wholeWord));
+$('find-regex').setAttribute('aria-pressed', String(settings.regex));
 $('find-next').addEventListener('click', () => findStep(1));
 $('find-previous').addEventListener('click', () => findStep(-1));
 $('find-close').addEventListener('click', hideFind);
@@ -3133,8 +3149,8 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
-        'stylesheets and languages of your own for code, comparing, spelling, bookmarks, Find in Files and regular ' +
-        'expressions, recent documents, and merging a file another program changed.');
+        'stylesheets and languages of your own for code, comparing, spelling, bookmarks, Find in Files, recent ' +
+        'documents, and merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

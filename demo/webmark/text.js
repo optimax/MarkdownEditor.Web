@@ -220,20 +220,59 @@ const WORD = /[\p{L}\p{N}_]/u;
 const isWordAt = (text, index) => index >= 0 && index < text.length && WORD.test(text[index]);
 
 /**
- * Where `term` is in `text`: `[{ start, end }]`, in order, none over another. `matchCase` tells capitals from small
- * letters; `wholeWord` takes only a match with no letter, digit or _ right before or after it: the two boxes of
- * MaxMark's and MarkPad's find bars.
+ * Where `term` is in `text`: `[{ start, end, match }]`, in order, none over another (`match` as `exec` gives it).
+ * `matchCase` tells capitals from small letters; `wholeWord` takes only a match with no letter, digit or _ right before
+ * or after it; `regex` takes `term` for a regular expression, MaxMark's .NET one as JavaScript reads it, `^` and `$`
+ * the ends of `text` (a paragraph), a match of nothing passed over: the three boxes of MaxMark's and MarkPad's find
+ * bars. Throws a SyntaxError for a pattern that is none (`patternOf`).
  */
-export function findIn(text, term, { matchCase = false, wholeWord = false } = {}) {
+export function findIn(text, term, { matchCase = false, wholeWord = false, regex = false } = {}) {
     const out = [];
     if (!term) return out;
-    const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'gu' : 'giu');
+    const pattern = patternOf(term, { matchCase, regex });
     for (const match of text.matchAll(pattern)) {
         const start = match.index, end = start + match[0].length;
+        if (end === start) continue;
         if (wholeWord && (isWordAt(text, start - 1) || isWordAt(text, end))) continue;
-        out.push({ start, end });
+        out.push({ start, end, match });
     }
     return out;
+}
+
+/**
+ * The regular expression Find looks for (a `g` one): `term` as it is with `regex`, else its characters escaped. A
+ * pattern JavaScript reads only without its Unicode mode (`\-` outside brackets, as .NET takes it) is read so. Throws a
+ * SyntaxError for a pattern that is none.
+ */
+export function patternOf(term, { matchCase = false, regex = false } = {}) {
+    const flags = matchCase ? 'g' : 'gi';
+    if (!regex) return new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags + 'u');
+    try {
+        return new RegExp(term, flags + 'u');
+    } catch {
+        return new RegExp(term, flags);
+    }
+}
+
+/**
+ * A replacement for a match of a regular expression, as MaxMark's (.NET's) replacements say it: `$1`, `$2`... what
+ * the groups found (the most digits that name a group), `${name}` what a group `(?<name>...)` found, `$&` the whole
+ * match, `$$` a dollar sign; anything else, a `$` that names nothing among it, as it is.
+ */
+export function regexReplacement(replacement, match) {
+    return replacement.replace(/\$(\$|&|\{([^}]*)\}|(\d+))/g, (all, what, name, digits) => {
+        if (what === '$') return '$';
+        if (what === '&') return match[0];
+        if (name !== undefined) {
+            const value = /^\d+$/.test(name) ? match[Number(name)] : match.groups?.[name];
+            return value === undefined && !(/^\d+$/.test(name) && Number(name) < match.length) ? all : value ?? '';
+        }
+        for (let k = digits.length; k > 0; k--) {
+            const group = Number(digits.slice(0, k));
+            if (group < match.length) return (match[group] ?? '') + digits.slice(k);
+        }
+        return all;
+    });
 }
 
 /**
