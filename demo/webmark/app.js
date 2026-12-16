@@ -130,6 +130,7 @@ function createDoc(file) {
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
         vimKeys: settings.vim,
+        pageCommands: () => menuCommands(),
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
             .map((other) => ({ name: other.name, headings: other.editor.headings })),
@@ -1707,10 +1708,13 @@ async function act(command) {
 // A menu's item. `key` is shown beside it, and is the page's to answer, wherever the keyboard is; a key the editor
 // answers itself, in the text, is `shown` only.
 const item = (label, run, more = {}) => ({ label, run: () => act(run), ...more });
-const block = (label, type, shown) => item(label, () => ed().setBlockType(type),
-    { shown, enabled: hasMarks(type), checked: () => [type, type === 'quote' ? 'callout' : type].includes(ed().blockType) });
+// (`editorBlock`: one of the blocks the editor's own "/" list has first, which `menuCommands` leaves out)
+const block = (label, type, shown) => item(label, () => ed().setBlockType(type), {
+    shown, enabled: hasMarks(type), checked: () => [type, type === 'quote' ? 'callout' : type].includes(ed().blockType),
+    editorBlock: true,
+});
 const heading = (level) => item(`Heading ${level}`, () => ed().setHeadingLevel(level),
-    { shown: `Ctrl+${level}`, enabled: canFormat, checked: () => ed().blockType === `h${level}` });
+    { shown: `Ctrl+${level}`, enabled: canFormat, checked: () => ed().blockType === `h${level}`, editorBlock: true });
 const format = (label, name, shown) => item(label, () => ed().toggleInline(name),
     { shown, enabled: hasMarks(name), checked: () => ed().isInline(name) });
 const switchOf = (label, setting, more = {}) => item(label, () => setView({ [setting]: !settings[setting] }),
@@ -1822,11 +1826,11 @@ const MENUS = [
     { label: '_Insert', items: [
         item('_Hyperlink...', () => ed().promptLink(), { shown: 'Ctrl+K', enabled: canFormat }),
         item('Remove Hyperlin_k', () => ed().insertLink(''), { enabled: () => canFormat() && !!linkAtCaret() }),
-        item('_Image...', () => ed().promptImage(), { enabled: canFormat }),
-        item('_Checkbox', () => ed().setBlockType('task'), { enabled: hasMarks('task') }),
-        item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat }),
-        item('Table of C_ontents', () => ed().insertToc(), { enabled: canFormat }),
-        item('_Table...', insertTable, { enabled: hasMarks('table') }),
+        item('_Image...', () => ed().promptImage(), { enabled: canFormat, editorBlock: true }),
+        item('_Checkbox', () => ed().setBlockType('task'), { enabled: hasMarks('task'), editorBlock: true }),
+        item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat, editorBlock: true }),
+        item('Table of C_ontents', () => ed().insertToc(), { enabled: canFormat, editorBlock: true }),
+        item('_Table...', insertTable, { enabled: hasMarks('table'), editorBlock: true }),
         '-',
         item('_Date and Time', insertDateTime, { key: 'Alt+Shift+D', enabled: canEdit }), // (Word's key, as MaxPad's)
         // (MaxMark's Insert > Footnote, its d001a3e; its Ctrl+Alt+F not taken: AltGr is Ctrl and Alt)
@@ -1842,7 +1846,7 @@ const MENUS = [
         '-',
         heading(1), heading(2), heading(3), heading(4), heading(5), heading(6),
         '-',
-        item('Paragraph', () => ed().makeParagraph(), { shown: 'Ctrl+0', enabled: canFormat }),
+        item('Paragraph', () => ed().makeParagraph(), { shown: 'Ctrl+0', enabled: canFormat, editorBlock: true }),
         '-',
         block('Code Fences', 'code', 'Ctrl+Shift+C'),
         '-',
@@ -1868,7 +1872,7 @@ const MENUS = [
         }, { enabled: canFormat, checked: () => ed().hasFrontMatter }),
     ] },
     { label: '_Table', items: [
-        item('_Insert Table...', insertTable, { enabled: hasMarks('table') }),
+        item('_Insert Table...', insertTable, { enabled: hasMarks('table'), editorBlock: true }),
     ] },
     { label: 'F_ormat', items: [
         format('_Bold', 'strong', 'Ctrl+B'),
@@ -1921,6 +1925,25 @@ const walk = (items, visit, path = []) => {
     }
 };
 const KEYS = new Map();
+
+// What "/" lists after the editor's blocks (its `pageCommands`): every command of the menus, by its name, with where it is
+// and its key, as MaxMark's list has in Pro (its CommandSuggestions). Not the blocks the editor lists first, nor the
+// special characters, a list of things to put in, as MaxMark leaves its own out.
+function menuCommands() {
+    const out = [];
+    for (const menu of MENUS) {
+        walk(menu.items, (each, path) => {
+            if (each.plain || each.editorBlock) return;
+            const where = path.slice(0, -1).join(' > ');
+            out.push({
+                label: path[path.length - 1].replace(/\.\.\.$/, ''), detail: each.key ? `${where} · ${each.key}` : where,
+                run: each.run, enabled: each.enabled,
+            });
+        }, [menu.label.replace('_', '')]);
+    }
+    return out;
+}
+
 for (const menu of MENUS) {
     walk(menu.items, (each) => {
         if (each.key) KEYS.set(each.key, each);

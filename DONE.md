@@ -2185,3 +2185,17 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 Waiting (Claude, 2026-12-15) for its parts: "Vim Keys, Part 1: Modes and Motions" to "Vim Keys, Part 5: Search and the Command Line" (Part 3 of the four first defined split in two, its blocks Part 4, 2026-12-15).
 
 Done (Claude, 2026-12-15): its five parts have landed, the last "Vim Keys, Part 5: Search and the Command Line", and `documents/how-the-editor-works.md`, section 15, "Vim keys, in parts", marks each done.
+
+## [DONE] The `/` List With Every Command
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's `/` list holds the blocks, and in Pro every command of the main menu by name, `/bold` (MarkdownTools' `MaxMark/Services/CommandSuggestions.cs`). The web's `/` list is the editor's own (`SLASH_COMMANDS`): a page cannot add to it, so WebMark's Find, Save and Go To are not offered. It needs an addition to the public API, for a page to give the list its commands.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `CommandSuggestions`, which its window gives every command of its menus): a new option and property of the editor, `pageCommands`, an addition to the public API: the page's commands, `[{ label, detail, also, run(editor), enabled() }]` or a function giving them as "/" is typed. With them the "/" list holds the blocks first (Heading 1 to 6, Paragraph, the lists, Quote, Code Block, Horizontal Line, Table of Contents, Table, Picture) and then the page's commands in their order, in place of the editor's other commands, as MaxMark's is its blocks and then its menus; one of a block's name, or whose `enabled()` says false, is left out. Taken, the "/" and what followed it are taken out, the keyboard put back in the text, and the command run, so that one that moves the keyboard (Find) keeps it where it puts it. WebMark gives every command of its menus, by its name, with the menu it is in and its key beside it, but the special characters (as MaxMark leaves its own lists of things out) and the items that are the editor's blocks under WebMark's own names (as MaxMark lists each command once).
+
+Guessed: a page that gives its commands gives all it wants listed after the blocks (the editor's Bold, Italic and the rest are WebMark's Format menu's there); without `pageCommands`, the list is the editor's own, as before. The commands' names are the menus' (WebMark's "Zoom in", "Inline code"). On the way I wrapped nine lines of my own from "Vim Keys, Part 5" (b06db37) that ran past 125 characters, and took out a constant in `vimPattern.js` for two of them; nothing else changed there.
+
+Tried in WebMark with real keys: "/" then "sa" (Save, Save As, Save All, each with "File" and its key), "/" then "fin" and Enter (the "/fin" taken out, the find bar open, the keyboard in its box). Not tried in Firefox, Safari or on a phone.
+
+Tests: `test/editor.test.js` (the blocks first, then the page's, not the editor's others, a block once; found by other words, with its detail; one not enabled not listed; Enter: the "/" out, the keyboard back in the text, the command run; none given, the editor's own). Every suite passed (243), with `?steps=150` and `?minified`.

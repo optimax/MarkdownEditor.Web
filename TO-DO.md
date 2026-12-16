@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## The `/` List With Every Command
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's `/` list holds the blocks, and in Pro every command of the main menu by name, `/bold` (MarkdownTools' `MaxMark/Services/CommandSuggestions.cs`). The web's `/` list is the editor's own (`SLASH_COMMANDS`): a page cannot add to it, so WebMark's Find, Save and Go To are not offered. It needs an addition to the public API, for a page to give the list its commands.
-
 ## Keyboard Shortcuts the User Can Change
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

@@ -136,21 +136,26 @@ const BLOCK_OPTIONS = [['paragraph', 'Paragraph'], ['h1', 'Heading 1'], ['h2', '
 // cannot differ: a name that is not here is a button shown disabled, and `execute` throws for it.
 // The commands that "/" lists (MaxPad's, its 18134b1; its user's answer: "It lists blocks only in Free, and every
 // command in PRO" -- here, with no Pro, all): the blocks first, as MaxPad lists them, then the other commands, each with
-// its key. `also`: other words it is found by ("/h2", "/image"); `later`: it asks the user first, a step of its own.
+// its key. `also`: other words it is found by ("/h2", "/image"); `later`: it asks the user first, a step of its own;
+// `block`: one of the blocks, which stay when a page gives its own commands in place of the others (`pageCommands`).
 const SLASH_COMMANDS = [
     ...[1, 2, 3, 4, 5, 6].map((level) => ({ label: `Heading ${level}`, also: `h${level}`, detail: `Ctrl+${level}`,
-        run: (editor) => editor.setHeadingLevel(level) })),
-    { label: 'Paragraph', detail: 'Ctrl+0', run: (editor) => editor.makeParagraph() },
-    { label: 'Bullet List', detail: 'Ctrl+-', run: (editor) => editor.setBlockType('bullet') },
-    { label: 'Numbered List', also: 'ordered', detail: 'Ctrl+Shift+7', run: (editor) => editor.setBlockType('number') },
-    { label: 'Task List', also: 'checkbox todo', detail: 'Ctrl+Shift+9', marks: 'task',
+        block: true, run: (editor) => editor.setHeadingLevel(level) })),
+    { label: 'Paragraph', detail: 'Ctrl+0', block: true, run: (editor) => editor.makeParagraph() },
+    { label: 'Bullet List', detail: 'Ctrl+-', block: true, run: (editor) => editor.setBlockType('bullet') },
+    { label: 'Numbered List', also: 'ordered', detail: 'Ctrl+Shift+7', block: true,
+        run: (editor) => editor.setBlockType('number') },
+    { label: 'Task List', also: 'checkbox todo', detail: 'Ctrl+Shift+9', marks: 'task', block: true,
         run: (editor) => editor.setBlockType('task') },
-    { label: 'Quote', also: 'blockquote', detail: 'Ctrl+Shift+Q', run: (editor) => editor.setBlockType('quote') },
-    { label: 'Code Block', also: 'fences', detail: 'Ctrl+Shift+C', run: (editor) => editor.setBlockType('code') },
-    { label: 'Horizontal Line', also: 'rule divider', detail: 'Ctrl+Shift+L', run: (editor) => editor.insertRule() },
-    { label: 'Table of Contents', also: 'toc contents', run: (editor) => editor.insertToc() },
-    { label: 'Table', marks: 'table', run: (editor) => editor.insertTable() },
-    { label: 'Picture', also: 'image', run: (editor) => editor.promptImage(), later: true },
+    { label: 'Quote', also: 'blockquote', detail: 'Ctrl+Shift+Q', block: true,
+        run: (editor) => editor.setBlockType('quote') },
+    { label: 'Code Block', also: 'fences', detail: 'Ctrl+Shift+C', block: true,
+        run: (editor) => editor.setBlockType('code') },
+    { label: 'Horizontal Line', also: 'rule divider', detail: 'Ctrl+Shift+L', block: true,
+        run: (editor) => editor.insertRule() },
+    { label: 'Table of Contents', also: 'toc contents', block: true, run: (editor) => editor.insertToc() },
+    { label: 'Table', marks: 'table', block: true, run: (editor) => editor.insertTable() },
+    { label: 'Picture', also: 'image', block: true, run: (editor) => editor.promptImage(), later: true },
     { label: 'Bold', also: 'strong', detail: 'Ctrl+B', run: (editor) => editor.toggleInline('strong') },
     { label: 'Italic', also: 'emphasis', detail: 'Ctrl+I', run: (editor) => editor.toggleInline('em') },
     { label: 'Underline', detail: 'Ctrl+U', marks: 'underline', run: (editor) => editor.toggleInline('underline') },
@@ -235,7 +240,8 @@ export class MarkdownEditor extends EventTarget {
      *   showFrontMatter (the YAML between "---" at the top of the document shown: `showFrontMatter`; false by
      *   default), focusMode (every paragraph but the one being written faded: `focusMode`; false by default),
      *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]`: `readNote`),
-     *   vimKeys (Vim's keys: `vimKeys`; false by default) }
+     *   vimKeys (Vim's keys: `vimKeys`; false by default), pageCommands (the page's commands, which "/" lists
+     *   after the blocks in place of the editor's others: `pageCommands`) }
      */
     constructor(target, options = {}) {
         super();
@@ -320,7 +326,8 @@ export class MarkdownEditor extends EventTarget {
         // (what Vim's keys ask of the page: a search, a command of the ":" line, ":s"; prevented by a page that does it)
         for (const type of ['vimsearch', 'vimcommand', 'vimsubstitute']) {
             this.view.addEventListener(type, (event) => {
-                if (!this.dispatchEvent(new CustomEvent(type, { detail: event.detail, cancelable: true }))) event.preventDefault();
+                const relay = new CustomEvent(type, { detail: event.detail, cancelable: true });
+                if (!this.dispatchEvent(relay)) event.preventDefault();
             });
         }
         this.view.addEventListener('overwritechange', () => this.dispatchEvent(new Event('overwritechange')));
@@ -1067,7 +1074,7 @@ export class MarkdownEditor extends EventTarget {
             this._closeSuggestions();
             return;
         }
-        const items = SLASH_COMMANDS
+        const items = this._slashCommands()
             .filter((command) => (!command.marks || this.hasMarks(command.marks)) && slashMatches(command, query))
             .slice(0, 30)
             .map((command) => ({ ...command, take: () => this._takeSlash(command) }));
@@ -1075,13 +1082,51 @@ export class MarkdownEditor extends EventTarget {
         else this.suggestions.show(items, rect);
     }
 
+    /**
+     * The page's own commands, which "/" lists after the blocks, in place of the editor's others (MaxPad's, which lists
+     * every command of its window's menus, by name): `[{ label, detail, also, run(editor), enabled() }]`, or a function
+     * giving them as "/" is typed; `detail` is shown beside the name (where the command is, its key), `also` holds other
+     * words it is found by, and one whose `enabled()` says false is not listed, nor one of the name of a block. Taken,
+     * the "/" and what followed it are taken out, the keyboard put back in the text, and `run` called (its edits a step
+     * of their own, and the keyboard where it puts it: in a find bar, say). None by default: the editor's own list.
+     */
+    get pageCommands() {
+        return this.options.pageCommands ?? null;
+    }
+
+    set pageCommands(commands) {
+        this.options.pageCommands = commands ?? null;
+    }
+
+    // What "/" lists: the editor's commands; or, where the page gives its own, the blocks and then the page's, but those
+    // of a block's name, in their order.
+    _slashCommands() {
+        const given = this.options.pageCommands;
+        const page = typeof given === 'function' ? given() : given;
+        if (!Array.isArray(page)) return SLASH_COMMANDS;
+        const blocks = SLASH_COMMANDS.filter((command) => command.block);
+        const named = (label) => String(label).replace(/(\.\.\.|…)$/, '').trim().toLowerCase();
+        const taken = new Set(blocks.map((command) => named(command.label)));
+        const own = page.filter((command) => typeof command?.label === 'string' && typeof command.run === 'function' &&
+            !taken.has(named(command.label)) && command.enabled?.() !== false);
+        return [...blocks, ...own.map((command) => ({
+            label: command.label, detail: command.detail, also: command.also, page: true, run: command.run,
+        }))];
+    }
+
     // A command taken: the "/" and what followed it taken out, and the command run there, one step of Undo (a command
-    // that asks first, a step of its own after it).
+    // that asks first, a step of its own after it; a page's, after the keyboard is back in the text).
     _takeSlash(command) {
         const start = this._slash?.start;
         this._slash = null;
         if (start === undefined) return;
         const caret = this.controller.selection.caret;
+        if (command.page) {
+            this.controller.replace(start, caret, '', start);
+            this.focus();
+            command.run(this);
+            return;
+        }
         if (command.later) {
             this.controller.replace(start, caret, '', start);
             command.run(this);

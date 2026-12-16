@@ -446,6 +446,8 @@ Escape, typing something it has nothing for, or moving the caret away closes it 
 what you typed. After a letter or a digit (`and/or`, `1/2`) and in code, `/` is only a `/`.
 A page can turn it off (`slashCommands: false`, chapter 27).
 
+A page can give the list its own commands (`pageCommands`, chapter 27): then it holds the blocks first and the page's commands after them, in place of the editor's others, as MaxMark's and MarkPad's list every command of their menus. WebMark gives every command of its menus, by name, with the menu it is in and its key beside it: `/sa` lists Save, Save As and Save All, `/find` Find, Find Next and Find Previous, and taking one does what the menu item does (Find opens the find bar, the keyboard in its box).
+
 On an empty line, a heading's, a list's and a quote's command (from the list, the keys or the
 toolbar) write their marker on it: `## `, `- `, `- [ ] `, `1. ` (carrying on the numbering of a
 list above), `> `.
@@ -1749,6 +1751,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `theme` | `'light'` | `'light'`, `'dark'`, or a theme object (chapter 35). |
 | `toolbar` | `true` | `true` for the whole toolbar, `false` for none, or a list of items and your own buttons (chapter 31). |
 | `slashCommands` | `true` | A list of commands when `/` is typed at the start of a line or after a space (chapter 8.1). Also a property. |
+| `pageCommands` | none | The page's own commands for the `/` list, listed after the blocks in place of the editor's others (chapter 8.1): `[{ label, detail, also, run(editor), enabled() }]`, or a function giving them as `/` is typed. `detail` is shown beside the name (where the command is, its key); `also` holds other words it is found by; one whose `enabled()` says false is not listed, nor one of a block's name. Taken, the `/` and what followed it are taken out, the keyboard is put back in the text, and `run` is called, given the editor. Also a property. |
 | `symbolReplacements` | `true` | `->` made → and the other symbols as a space is typed after them (chapter 10.4). Also a property. |
 | `autoCorrect` | `true` | Common typing errors put right as they are typed (chapter 10.4). Also a property. |
 | `autoCorrections` | MaxMark's 28 | Auto-correct's list: `[typo, correction]` pairs, a typo one word, matched whatever its capitals. Also a property. |

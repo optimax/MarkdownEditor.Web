@@ -101,6 +101,7 @@ of one). The options, all optional:
 | `vimKeys` | The keys of the Vim editor: Normal mode's motions and operators, Insert, Replace and the Visual modes, a block, search and the `:` line, `:s` (off; `vimMode`, `vimStatus`, and the events below). |
 | `readNote` | `(name) => markdown`: a note's Markdown by its name, for Obsidian's embedded notes, `![[Notes]]`, shown in a box. |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
+| `pageCommands` | The page's own commands for the `/` list, after the blocks in place of the editor's others: `[{ label, detail, also, run(editor), enabled() }]`, or a function giving them. |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
 | `autoCorrect` | Common typing errors put right as they are typed, "teh" made "the" (on). |
 | `autoCorrections` | Auto-correct's list, `[typo, correction]` pairs (MaxMark's 28 to begin with). |

@@ -107,7 +107,9 @@ export class VimKeys {
         const escape = e.key === 'Escape' || (control && !e.altKey && e.key === '[');
         if (this.line !== null) { // (the ":" or "/" line: Enter does it, Backspace takes a key back, Escape leaves it)
             if (e.key === 'Enter') return this._do(() => this._runLine());
-            if (e.key === 'Backspace') return this._do(() => (this.line = this.line.length > 1 ? this.line.slice(0, -1) : null));
+            if (e.key === 'Backspace') {
+                return this._do(() => (this.line = this.line.length > 1 ? this.line.slice(0, -1) : null));
+            }
             if (escape) return this._do(() => (this.line = null));
             return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Delete'].includes(e.key);
         }

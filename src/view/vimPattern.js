@@ -16,7 +16,9 @@ const escaped = (c) => (/[\\^$.*+?()[\]{}|/]/.test(c) ? '\\' + c : c);
 
 // Whether a character means more than itself, in a mode, escaped or not (":help /magic").
 function isSpecial(c, escape, mode) {
-    if ('.*[~'.includes(c)) return escape ? mode === 'nomagic' || mode === 'verynomagic' : mode === 'verymagic' || mode === 'magic';
+    if ('.*[~'.includes(c)) {
+        return escape ? mode === 'nomagic' || mode === 'verynomagic' : mode === 'verymagic' || mode === 'magic';
+    }
     if (c === '^' || c === '$') return escape ? mode === 'verynomagic' : mode !== 'verynomagic';
     if ('()|+?={@%<>'.includes(c)) return escape ? mode !== 'verymagic' : mode === 'verymagic';
     return false;
@@ -221,6 +223,12 @@ export function vimPattern(vim) {
     return { source, literal: plain ? literal : null, matchCase };
 }
 
+// What a replacement has no like of here, as said.
+const NO_LIKE = {
+    lineBreak: 'a line break in the replacement is not supported here',
+    caseChange: 'a change of case in the replacement is not supported here',
+};
+
 /**
  * A replacement of Vim's (":s"'s, MaxPad's `VimPattern.ReplacementToNet`): { parts }, each a text or the number of a
  * group (0 the whole match): "&" and "\0" the whole match, "\1" to "\9" the groups, "\&" and "\\" themselves, "\t" a
@@ -246,8 +254,8 @@ export function vimReplacement(vim) {
         const next = vim[++i];
         if (next >= '0' && next <= '9') add(Number(next));
         else if (next === 't') add('\t');
-        else if (next === 'r' || next === 'n') return { error: `\\${next}: a line break in the replacement is not supported here` };
-        else if ('uUlLeE'.includes(next)) return { error: `\\${next}: a change of case in the replacement is not supported here` };
+        else if (next === 'r' || next === 'n') return { error: `\\${next}: ${NO_LIKE.lineBreak}` };
+        else if ('uUlLeE'.includes(next)) return { error: `\\${next}: ${NO_LIKE.caseChange}` };
         else if (next === '=') return { error: '\\=: an expression is not supported here' };
         else add(next); // ("\&", "\\", "\/", "\~", "\$": themselves)
     }

@@ -1275,7 +1275,9 @@ test('Vim keys, part 5: Vim\'s patterns as JavaScript\'s regular expressions, it
         equal(replacementText(vimReplacement(vim).parts, match), text, `the replacement ${vim}`);
     }
     equal(replacementText(vimReplacement('<\\2\\1>').parts, ['ab', 'a', 'b']), '<ba>', 'the groups');
-    for (const [vim, said] of [['a\\rb', 'line break'], ['a\\nb', 'line break'], ['\\u&', 'case'], ['\\=1+1', 'expression']]) {
+    for (const [vim, said] of [
+        ['a\\rb', 'line break'], ['a\\nb', 'line break'], ['\\u&', 'case'], ['\\=1+1', 'expression'],
+    ]) {
         ok((vimReplacement(vim).error ?? '').includes(said), `the replacement ${vim}`);
     }
 });
@@ -1977,6 +1979,52 @@ test('commands by typing "/": a list narrowed as you type; Enter runs one where 
     await type(editor, '/');
     equal(list(), null, 'off');
     checkView(editor);
+});
+
+test('commands by typing "/": a page\'s own commands after the blocks, in place of the editor\'s others, with where ' +
+    'each is; one of a block\'s name or not enabled left out; taken, the "/" out and the command run (MaxPad\'s ' +
+    'CommandSuggestions, every command of its menus)', async () => {
+    const editor = makeEditor('Text.\n\n');
+    const ran = [];
+    let findEnabled = true;
+    editor.pageCommands = () => [
+        { label: 'Save', detail: 'File · Ctrl+S', run: (given) =>
+            ran.push(['save', given === editor, editor.value, document.activeElement === editor.view.input]) },
+        { label: 'Find', detail: 'Search · Ctrl+F', also: 'search', enabled: () => findEnabled,
+            run: () => ran.push(['find']) },
+        { label: 'Paragraph', detail: 'Paragraph · Ctrl+0', run: () => ran.push(['paragraph']) },
+        { label: 'Table...', detail: 'Insert', run: () => ran.push(['table']) },
+        { label: 'Bold', detail: 'Format · Ctrl+B', run: () => ran.push(['bold']) },
+    ];
+    const list = () => editor.suggestions.isOpen ? editor.suggestions.items.map((item) => item.label) : null;
+    const details = () => editor.suggestions.items.map((item) => item.detail ?? '');
+    editor.select(editor.value.length);
+    await type(editor, '/');
+    const shown = list();
+    equal(shown.slice(0, 7), ['Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6', 'Paragraph'],
+        'the blocks first');
+    equal(shown.slice(-3), ['Save', 'Find', 'Bold'], 'then the page\'s, in its order, but those of a block\'s name');
+    ok(!shown.includes('Italic') && !shown.some((label) => label.startsWith('Callout')), 'not the editor\'s others');
+    equal(shown.filter((label) => ['Paragraph', 'Table', 'Table...'].includes(label)), ['Paragraph', 'Table'],
+        'a block once, as the editor has it');
+    await type(editor, 'sea');
+    equal([list(), details()], [['Find'], ['Search · Ctrl+F']], 'found by its other words; where it is and its key');
+    await press(editor, 'Backspace');
+    await press(editor, 'Backspace');
+    await press(editor, 'Backspace');
+    findEnabled = false;
+    await type(editor, 'fi');
+    equal(list(), null, 'one not enabled: not listed');
+    editor.value = 'Text.\n\n';
+    editor.select(editor.value.length);
+    await type(editor, '/sav');
+    await press(editor, 'Enter');
+    equal([ran, list()], [[['save', true, 'Text.\n\n', true]], null],
+        'Enter: the "/sav" taken out, the keyboard put back in the text, then the command run, given the editor');
+    editor.pageCommands = null;
+    await type(editor, '/ital');
+    equal(list(), ['Italic'], 'none given: the editor\'s own');
+    await press(editor, 'Escape');
 });
 
 test('a link previewed: with Ctrl over it, a heading\'s part, in a tooltip of the view\'s own that fades away', async () => {

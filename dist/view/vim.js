@@ -1,4 +1,4 @@
-// src\view\vim.js minified by tools\minify.bat with esbuild 0.28.2 (SHA-256 of its text, LF line endings: 1a9db8e0c0a130f64c331c5096695a57f60a976e6e4d84344020353bf7c571e4). Do not edit: make it again.
+// src\view\vim.js minified by tools\minify.bat with esbuild 0.28.2 (SHA-256 of its text, LF line endings: 611db146aa809091d40793737b4d293743bdfcb4effb726331d56a7eda3ab951). Do not edit: make it again.
 import{pos as p,paragraphText as T,SOFT_BREAK as S}from"./model.js";import{vimPattern as A,vimReplacement as I,replacementText as M}from"./vimPattern.js";const C=L=>L===" "||L==="	"||L===`
 `||L===S||L===" ",O=L=>/[\p{L}\p{N}_]/u.test(L),B="hljkwbeWBE0^$G{}%;,HML+-_ ",N=["j","k","G","gg","+","-","_","gj","gk"];let k=null;const $=(L,t)=>L.replace(/\r\n?/g,`
 `)===t.replace(/\r\n?/g,`
