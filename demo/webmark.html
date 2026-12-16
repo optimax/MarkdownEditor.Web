@@ -265,6 +265,16 @@
       <header><span>Backlinks</span><button type="button" data-pane="backlinks" title="Close">&#215;</button></header>
       <div id="backlinks-list" class="pane-list"></div>
     </section>
+    <section id="pane-bookmarks" class="pane" aria-label="Bookmarks" hidden>
+      <header><span>Bookmarks</span>
+        <button id="bookmark-new" type="button" title="New Bookmark: a bookmark at the caret">+</button>
+        <button id="bookmark-delete" type="button"
+                title="Delete Bookmark: takes the bookmark chosen in the list away">&#8722;</button>
+        <button id="bookmark-clear" type="button"
+                title="Clear All Bookmarks: takes every bookmark of the document away">&#128465;</button>
+        <button type="button" data-pane="bookmarks" title="Close">&#215;</button></header>
+      <div id="bookmarks-list" class="pane-list"></div>
+    </section>
     <section id="pane-results" class="pane" aria-label="Find Results" hidden>
       <header><span>Find Results</span>
         <button id="results-clear" type="button" title="Clear the results">&#128465;</button>

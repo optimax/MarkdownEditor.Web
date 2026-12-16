@@ -2593,3 +2593,19 @@ Done (Claude, 2026-12-15), as MaxMark's Merge (its `MergeWithFile` and `TextMerg
 Tried in WebMark, with a stand-in file: the first paragraph changed here, the last outside; the question with its three answers; Merge (both changes in the text, compared with "your text before the merge"). Not tried: a real file changed by another program, Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js`. Every suite passed (270), with `?minified`.
+
+## [DONE] Bookmarks
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
+
+MaxMark's Insert > Bookmark (Ctrl+Shift+F5) marks a place in a document, and View > Bookmarks lists them to go back to, each kept with the words of its line so that it is found again after another program's edits (MaxMark's manual, "The outline", the bookmarks panel; MarkPad has the same items). In WebMark, for a document's life in the page, or kept in the browser's storage by the file's name.
+
+Done (Claude, 2026-12-16), as MaxMark's `SourceBookmarks`, `BookmarkService` and `BookmarkStream` and its control's paragraph marks (MarkPad's `TSourceBookmarks`, `TBookmarkService` and `TBookmarkStream` the same):
+
+- `src/markdown/bookmarks.js`: `SourceBookmarks`, names at places in the source (offsets with "\n" line endings), their own whatever their case, in the order of their places, moved with each edit as MaxMark's `Edited` moves them; `keptBookmarks` and `placedBookmarks`, what MaxMark's stream keeps of them (its JSON) and how it finds them again by the words of their lines.
+- The controller says what each edit took and gave (`sourceedit`, MaxMark's `SourceEdited`), the raw view's text taken back included; the view draws a ribbon beside marked paragraphs (`setParagraphMarks`, `paragraphMarks`, `paragraphMarkLabel`), as MaxMark's control; the editor has `bookmarks`, marks their paragraphs, none in the raw view, and a document loaded has none.
+- WebMark: View > Bookmarks (a pane, its +, − and Clear All, which asks; a right click renames or deletes), Insert > Bookmark... (Ctrl+Shift+F5), MaxMark's name rules and offered name; bookmarks kept through Reload from Disk by their lines. The About box now leaves out "bookmarks kept with a file".
+- Guessed: in WebMark bookmarks last while the tab is open (the task left that or the browser's storage open): keeping them is the new task "Bookmarks Kept Between Visits", a question. Clear All's button is the bin, as Find Results' clear, in place of MaxMark's lines struck out. View's access key B is Previous Tab's too, as in MaxMark (WebMark's menus take the first).
+- Also: README and the manual's chapter 29 now list `compareWith`, `comparison` and `nextDifference`, which "Comparing" had left out of them.
+- Tests: 273 (3 new: MaxMark's `SourceBookmarksTests` and `BookmarkStreamTests` cases, and the editor's), all passing, with `?steps=150` and `?minified`.
+- Tried in WebMark in Chrome (the browser pane): Ctrl+Shift+F5 opens New Bookmark (no reload), the name offered from the text, two bookmarks listed with their text, their ribbons between the paragraph numbers and the text, a click on one going to it, an edit before them moving them, a ribbon's name on the pointer, Rename refusing two words, Delete, and Clear All asking. Not tried: Reload from Disk with a real file (the pane opens no file with a handle; `keptBookmarks` and `placedBookmarks` are tested on their own), Firefox, Safari, a phone.

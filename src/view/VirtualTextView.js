@@ -96,6 +96,10 @@ const CSS = `
   text-align: right; }
 .vtv-base { display: inline-block; width: 0; height: 0; }
 .vtv-outline-mark { position: absolute; pointer-events: auto; cursor: pointer; opacity: 0.75; }
+.vtv-paragraph-mark { position: absolute; pointer-events: auto; z-index: 3; }
+.vtv-paragraph-mark svg { display: block; overflow: visible; }
+.vtv-paragraph-mark polygon { fill: var(--vtv-paragraph-mark, #2b6cb0); stroke: var(--vtv-paragraph-mark-edge, #1a4169);
+  stroke-width: 0.5; }
 .vtv-marker.vtv-fold-icon { pointer-events: auto; cursor: pointer; }
 .vtv-fold-mark { display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.3em 0.12em 0.5em; cursor: pointer;
   border: solid currentColor; border-width: 0 0.12em 0.12em 0; transform: rotate(45deg); opacity: 0.75;
@@ -231,6 +235,12 @@ const OUTLINE_WIDTH = 16; // (the outline marks' column, nearest the text: the c
 const OUTLINE_GAP = 4; // (between it and the numbers or the names: OutlineGap)
 const OUTLINE_MARK_SHARE = 0.8; // (a mark's side: four fifths of the height of the heading's small letters)
 const MIN_OUTLINE_MARK = 5;
+// (a host's mark beside a paragraph, a bookmark's ribbon: its least size, the share of its first line it takes and the
+// most it takes, how wide it is for its height, and the room between it and the text -- the WPF control's
+// ParagraphMarkWidth, ParagraphMarkHeight, ParagraphMarkLineShare, MaxParagraphMarkHeight, ParagraphMarkAspect and
+// ParagraphMarkGap)
+const PARAGRAPH_MARK_WIDTH = 6, PARAGRAPH_MARK_HEIGHT = 10, PARAGRAPH_MARK_LINE_SHARE = 0.8;
+const MAX_PARAGRAPH_MARK_HEIGHT = 36, PARAGRAPH_MARK_ASPECT = 0.6, PARAGRAPH_MARK_GAP = 1;
 // (the line between two columns: how near it the pointer takes it, either side; the narrowest a column is dragged to; and
 // where the two columns beside it are 1:1, 2:1, 3:1 or 4:1, either way about, how near the line snaps there: the WPF
 // control's ColumnLineReach, NarrowestColumn, ColumnSnapReach and ColumnSnapRatios)
@@ -337,6 +347,10 @@ export class VirtualTextView extends EventTarget {
         this._gutterLabels = [];
         this._gutterNames = [];
         this._gutterMarks = [];
+        this._paragraphMarks = []; // (the host's marks beside paragraphs, by index: `setParagraphMarks`)
+        this._markedParagraphs = new Set();
+        this._drawnParagraphMarks = [];
+        this.paragraphMarkLabel = null;
         this._paragraphLabels = options.paragraphLabels ?? null;
         this._collapsed = new Set(); // (the collapsed headings: their paragraph objects, which edits move)
         this._collapseStamp = 0;
@@ -1272,6 +1286,9 @@ export class VirtualTextView extends EventTarget {
         // width is the text's, so the gutter widens the page rather than narrowing the text)
         const gutter = this._styleGutter(style.gutter, left);
         const room = gutter ? gutter + GUTTER_SPACING * this._zoom : 0;
+        this._gutterLeft = left;
+        this._gutterWidth = gutter;
+        this._contentLeft = left + room; // (where the text starts, in the page: the host's marks are just left of it)
         this.page.style.paddingLeft = left + room + 'px';
         this.page.style.paddingRight = right + 'px';
         this.content.style.left = left + room + 'px';
@@ -1484,6 +1501,89 @@ export class VirtualTextView extends EventTarget {
                 `width:${this._outlineWidth}px;--vtv-mark:${side}px;`;
         }
         for (let k = shownMarks; k < marks.length; k++) marks[k].style.cssText = 'display:none';
+        this._drawParagraphMarks();
+    }
+
+    // ---- The host's marks beside paragraphs (the WPF control's ParagraphMarks: MaxPad's bookmarks) ----------------
+    //
+    // A small ribbon on the side the paragraph starts on -- the left, as there is no right-to-left text yet -- in the
+    // gap between the gutter and the text, or, with no gutter, just left of the text; level with the paragraph's first
+    // line. A paragraph folded away or hidden, and a table's later cells, have none. Its size is the line's: most of
+    // its first line's height, and as wide as that allows -- as the room left of the text allows, which beside a gutter
+    // is the gap between them and the gutter's inner padding -- never smaller than 6 by 10, edged in a darker shade of
+    // its color (`--vtv-paragraph-mark`, `--vtv-paragraph-mark-edge`). On the pointer it says what it marks: the host's
+    // words for the paragraph (`paragraphMarkLabel`). The view does not move the marks when paragraphs come and go:
+    // the host sets them again.
+
+    /** The paragraphs the host has marked (`setParagraphMarks`), by their indexes, in order. */
+    get paragraphMarks() {
+        return [...this._paragraphMarks];
+    }
+
+    /**
+     * Marks `paragraphs`, by their indexes, in place of those there were (null or none: no mark). Nothing of the
+     * document is changed, and nothing is laid out again: the marks take no room. `paragraphMarkLabel(index)` says what
+     * a paragraph's mark says on the pointer (the names of its bookmarks, a line each); null, nothing.
+     */
+    setParagraphMarks(paragraphs) {
+        const marks = [...new Set([...(paragraphs ?? [])].filter((index) => index >= 0))].sort((a, b) => a - b);
+        if (marks.length === this._paragraphMarks.length && marks.every((m, k) => m === this._paragraphMarks[k])) return;
+        this._paragraphMarks = marks;
+        this._markedParagraphs = new Set(marks);
+        if (this._deferrals > 0) this._layoutPending = true;
+        else if (this.host.isConnected) this._drawParagraphMarks();
+    }
+
+    _drawParagraphMarks() {
+        const pool = this._drawnParagraphMarks;
+        let shown = 0;
+        if (this._markedParagraphs.size) {
+            const right = this._contentLeft - PARAGRAPH_MARK_GAP;
+            // (the room left of the text: the gap after the gutter and the gutter's inner padding, which its labels
+            // stay out of -- or with no gutter the page's margin)
+            const labelsEnd = this._gutterWidth > 0
+                ? this._gutterLeft + this._gutterWidth - GUTTER_PADDING * this._zoom + 1 : 0;
+            const room = Math.max(PARAGRAPH_MARK_WIDTH, right - labelsEnd);
+            for (const element of this.content.children) {
+                for (const box of element._boxes ?? [element._box]) {
+                    const index = box?._index;
+                    if (index === undefined || !this._markedParagraphs.has(index)) continue;
+                    const paragraph = box._paragraph;
+                    if (paragraph.cell?.column > 0 || this._paragraphStyle(paragraph.styleId).hidden) continue;
+                    const line = this._caretRect({ paragraph: index, index: 0 });
+                    if (!line || line.height <= 0) continue;
+                    const height = Math.min(Math.max(line.height * PARAGRAPH_MARK_LINE_SHARE, PARAGRAPH_MARK_HEIGHT),
+                        MAX_PARAGRAPH_MARK_HEIGHT);
+                    const width = Math.min(Math.max(height * PARAGRAPH_MARK_ASPECT, PARAGRAPH_MARK_WIDTH), room);
+                    const left = Math.max(0, right - width), notch = height * 0.3;
+                    const top = line.top + Math.max(0, (line.height - height) / 2);
+                    let mark = pool[shown];
+                    if (!mark) {
+                        mark = el('div', 'vtv-paragraph-mark');
+                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                        mark._shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                        svg.append(mark._shape);
+                        mark.append(svg);
+                        // (what it says, asked of the host as the pointer comes to it)
+                        mark.addEventListener('pointerenter', () => {
+                            mark.title = this.paragraphMarkLabel?.(mark._index) ?? '';
+                        });
+                        this.page.append(mark);
+                        pool.push(mark);
+                    }
+                    shown++;
+                    mark._index = index;
+                    mark.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;`;
+                    const svg = mark.firstChild;
+                    svg.setAttribute('width', String(width));
+                    svg.setAttribute('height', String(height));
+                    const e = 0.25; // (half the edge, inside the box)
+                    mark._shape.setAttribute('points', `${e},${e} ${width - e},${e} ${width - e},${height - e} ` +
+                        `${width / 2},${height - notch} ${e},${height - e}`);
+                }
+            }
+        }
+        for (let k = shown; k < pool.length; k++) pool[k].style.cssText = 'display:none';
     }
 
     // ---- The outline -----------------------------------------------------------------------------------------------

@@ -121,7 +121,10 @@ export class MarkdownController extends EventTarget {
                 ...change, kind: 'raw', before: { ...this.selection }, after: { caret, anchor },
             });
             this.history.seal();
+            const old = this.state.source;
             this.state = new MarkdownState(source, { caret });
+            this._sourceEdited(change.start, old.slice(change.start, change.start + change.removed.length),
+                change.inserted);
         }
         const clamp = (offset) => Math.max(0, Math.min(this.state.source.length, offset));
         this.selection = { anchor: clamp(anchor), caret: clamp(caret) };
@@ -592,6 +595,13 @@ export class MarkdownController extends EventTarget {
         caret = Math.max(0, Math.min(caret, source.length));
         anchor = Math.max(0, Math.min(anchor, source.length));
         this.state = MarkdownState.edited(old, source, change, { caret });
+        if (change) {
+            this._sourceEdited(change.start, old.source.slice(change.start, change.start + change.removed),
+                source.slice(change.start, change.start + change.inserted));
+        } else {
+            const edit = difference(old.source, source, caret);
+            this._sourceEdited(edit.start, edit.removed, edit.inserted);
+        }
         const update = changedParagraphs(old.paragraphs, this.state.paragraphs);
         this.selection = { anchor, caret };
         this.view.batch(() => {
@@ -731,6 +741,13 @@ export class MarkdownController extends EventTarget {
     _changed() {
         this.version++;
         this.dispatchEvent(new Event('change'));
+    }
+
+    // What an edit of the source took and gave (MaxPad's SourceEdited): 'sourceedit', whose `detail` is `{ start,
+    // removed, inserted }`, the texts that went and came at `start`, for what keeps places in it (the bookmarks). Not
+    // for a document loaded, which is another document.
+    _sourceEdited(start, removed, inserted) {
+        this.dispatchEvent(new CustomEvent('sourceedit', { detail: { start, removed, inserted } }));
     }
 
     // ---- The view --------------------------------------------------------------------------------------------------

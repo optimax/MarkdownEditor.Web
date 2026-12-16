@@ -164,6 +164,8 @@ What a page reads and calls:
 | `theme`, `zoom` | Change the look, or the scale, at any time. |
 | `overwrite` | Overwrite mode (Insert): what is typed takes the place of what follows the caret. |
 | `headings` | The texts of the document's headings, in order. |
+| `bookmarks` | The document's bookmarks: names at places in the Markdown that move with its text (`add(name, offset)`, `move`, `rename`, `remove`, `clear()`, `items`, and `change`), each marked by a ribbon beside its paragraph; not written in the Markdown. |
+| `compareWith(markdown, label)`, `comparison`, `nextDifference(by)` | Compare: the document against another text (its saved version), what changed shown in it until `compareWith(null)`; the counts; the caret to the next or previous difference. |
 | `zoomIn()`, `zoomOut()` | 10% larger or smaller (the toolbar's + and -); `resetZoom()`: 100%. |
 | `readOnly`, `focus()` | As their names say. |
 | `focusToolbar()` | The focus to the toolbar (Alt+F10), its button last used. |

@@ -2,7 +2,7 @@
 // command the check MaxPad.Editing.Tests make: the view is what the source says (each paragraph's text and style), and
 // only the caret's paragraph shows its syntax.
 import { test, equal, ok } from './harness.js';
-import { MarkdownEditor, DEFAULT_TOOLBAR, SOFT_BREAK } from '../src/index.js';
+import { MarkdownEditor, DEFAULT_TOOLBAR, SOFT_BREAK, GutterContent } from '../src/index.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import { viewRunsOf } from '../src/markdown/projection.js';
 import { symbolOf } from '../src/markdown/symbols.js';
@@ -2704,4 +2704,48 @@ test('Compare with saved version: the paragraphs marked as added and changed, th
     equal(editor.view.diffMarks.paragraphs.size, 0, 'nothing marked');
     editor.compareWith(null);
     equal([editor.comparison, editor.view.diffMarks], [null, null], 'turned off');
+});
+
+test('Bookmarks: places that move with the text as it is typed, undone and edited in the raw view, a ribbon left of ' +
+    'the first line of each paragraph with one, saying their names, and none for a document loaded (MaxPad\'s)',
+async () => {
+    const editor = makeEditor('# Title\n\nFirst paragraph.\n\nSecond paragraph.');
+    const bookmarks = editor.bookmarks, second = editor.value.indexOf('Second');
+    const where = (name) => bookmarks.items.find((item) => item.name === name)?.offset;
+    ok(bookmarks.add('second', second) && bookmarks.add('title', 2), 'made');
+    equal(bookmarks.items.map((item) => item.name), ['title', 'second'], 'in the order of their places');
+    equal(editor.view.paragraphMarks, [0, 2], 'their paragraphs marked');
+    equal([editor.view.paragraphMarkLabel(2), editor.view.paragraphMarkLabel(1)], ['second', null], 'their names');
+    const ribbons = () => [...editor.view.page.querySelectorAll('.vtv-paragraph-mark')]
+        .filter((mark) => mark.style.display !== 'none');
+    equal(ribbons().length, 2, 'a ribbon beside each');
+    const text = editor.view.content.getBoundingClientRect(), ribbon = ribbons()[1].getBoundingClientRect();
+    const line = editor.view.getCaretRect({ paragraph: 2, index: 0 });
+    ok(ribbon.right <= text.left && ribbon.right > text.left - 4, 'just left of the text');
+    ok(ribbon.top >= line.top - 1 && ribbon.bottom <= line.top + line.height + 1, 'level with its first line');
+    editor.view.leftGutterContent = GutterContent.ParagraphNumbers;
+    await tick();
+    const numbers = editor.view.gutter.getBoundingClientRect(), beside = ribbons()[1].getBoundingClientRect();
+    ok(beside.right <= editor.view.content.getBoundingClientRect().left && beside.left >= numbers.right - 7,
+        'beside the paragraph numbers: between their column and the text');
+    editor.view.leftGutterContent = GutterContent.None;
+    editor.select(9, 9);
+    await type(editor, 'Very ');
+    equal([where('title'), where('second')], [2, second + 5], 'moved with what was typed before it');
+    editor.undo();
+    equal(where('second'), second, 'and back with Undo');
+    editor.rawMode = true;
+    await tick();
+    equal([editor.view.paragraphMarks, ribbons().length], [[], 0], 'none in the raw view');
+    const at = editor.positionAt(9);
+    editor.view.typeOver(at, at, 'The ');
+    editor.rawMode = false;
+    await tick();
+    equal([where('title'), where('second')], [2, second + 4], 'moved by the raw view\'s edit, taken back');
+    equal(editor.view.paragraphMarks, [0, 2], 'marked again');
+    ok(bookmarks.rename('second', 'later') && editor.view.paragraphMarkLabel(2) === 'later', 'renamed');
+    bookmarks.remove('title');
+    equal(editor.view.paragraphMarks, [2], 'one taken away');
+    editor.value = 'Another document.';
+    equal([bookmarks.items, editor.view.paragraphMarks, ribbons().length], [[], [], 0], 'a document loaded has none');
 });

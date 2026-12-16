@@ -7,6 +7,7 @@ import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import * as textCommands from '../src/markdown/textCommands.js';
 import * as tables from '../src/markdown/tables.js';
 import { sequenceSpans, lineChanges, within, mergeTexts } from '../src/markdown/diff.js';
+import { SourceBookmarks, keptBookmarks, placedBookmarks } from '../src/markdown/bookmarks.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
@@ -1538,4 +1539,78 @@ test('Merge: two versions of a text made from one, what either took out gone and
     equal(mergeTexts('A fox.\n', 'A cat.\n', 'A dog.\n'), 'A cat dog.\n', 'the same words: both kept, the first\'s first');
     equal(mergeTexts(original, 'One.\nTwo, more.\nThree.\n', 'One.\nTwo, more.\nThree.\n'), 'One.\nTwo, more.\nThree.\n',
         'the same change, once');
+});
+
+test('Bookmarks: names their own whatever their case, in the order of their places, which move with the text as it is ' +
+    'edited (MaxPad\'s SourceBookmarks)', () => {
+    const With = (...items) => {
+        const bookmarks = new SourceBookmarks();
+        for (const [name, offset] of items) ok(bookmarks.add(name, offset), `${name} made`);
+        return bookmarks;
+    };
+    const of = (bookmarks) => bookmarks.items.map((item) => [item.name, item.offset]);
+    let bookmarks = With(['late', 20], ['early', 5]);
+    let changed = 0;
+    bookmarks.addEventListener('change', () => changed++);
+    equal(of(bookmarks), [['early', 5], ['late', 20]], 'in the order of their places');
+    ok(!bookmarks.add('EARLY', 9), 'a name taken, whatever its case');
+    ok(bookmarks.has('Late'));
+    ok(!bookmarks.rename('early', 'LATE'), 'not renamed to another\'s');
+    ok(bookmarks.rename('early', 'Early'), 'renamed to its own in other letters');
+    ok(!bookmarks.remove('none'));
+    ok(bookmarks.remove('LATE'));
+    equal(of(bookmarks), [['Early', 5]]);
+    equal([bookmarks.clear(), bookmarks.clear()], [1, 0], 'cleared: how many there were');
+    equal(changed, 3, 'a change for each that changed them');
+
+    // (one moved keeps its name and takes its place in the order: MaxPad's "Bookmark Move")
+    bookmarks = With(['a', 5], ['b', 20]);
+    changed = 0;
+    bookmarks.addEventListener('change', () => changed++);
+    ok(bookmarks.move('A', 30) && !bookmarks.move('none', 1));
+    equal([of(bookmarks), changed], [[['b', 20], ['a', 30]], 1], 'moved');
+
+    // (a place before what changed stays, and one where text is only put in; one after it moves by what it took and
+    // gave; one inside what was taken goes to where it starts)
+    bookmarks = With(['before', 2], ['at', 10], ['inside', 12], ['after', 20]);
+    bookmarks.edited({ start: 10, removed: '', inserted: 'abc' });
+    equal(of(bookmarks), [['before', 2], ['at', 10], ['inside', 15], ['after', 23]], 'text put in');
+    bookmarks.edited({ start: 13, removed: 'xxxxx', inserted: 'y' });
+    equal(of(bookmarks), [['before', 2], ['at', 10], ['inside', 13], ['after', 19]], 'text replaced');
+
+    // (a whole source replaced by one mostly the same, the raw view's text taken back: only what really changed counts)
+    const before = '# Title\n\nFirst.\n\nSecond.\n', after = '# Title\n\nFirst, longer.\n\nSecond.\n';
+    bookmarks = With(['title', 2], ['second', before.indexOf('Second')]);
+    bookmarks.edited({ start: 0, removed: before, inserted: after });
+    equal(of(bookmarks), [['title', 2], ['second', after.indexOf('Second')]], 'the whole source replaced');
+    let refused = null;
+    try {
+        bookmarks.add(' ', 0);
+    } catch (error) {
+        refused = error.message;
+    }
+    equal(refused, 'A bookmark needs a name.', 'no name, no bookmark');
+});
+
+test('Bookmarks kept with the words of their lines, and found again by them in a text changed before them, the ' +
+    'nearest line of two alike (MaxPad\'s BookmarkStream)', () => {
+    const text = '# One\r\n\r\nFirst paragraph.\r\n\r\n## Two\r\n\r\nSecond paragraph.\r\n';
+    const at = (name, where, what, after = 0) => ({ name, offset: where.indexOf(what) + after });
+    const bookmarks = [at('one', text, '# One'), at('second', text, 'Second paragraph.', 7)];
+    const json = keptBookmarks(text, bookmarks);
+    equal(JSON.parse(json).bookmarks[1], { name: 'second', offset: bookmarks[1].offset, line: 'Second paragraph.',
+        column: 7 }, 'each with its line and its column');
+    equal(placedBookmarks(json, text), bookmarks, 'the same text: where they were');
+    const edited = 'Inserted.\n\n' + text.replace(/\r\n/g, '\n'); // (by another program: its line endings too)
+    equal(placedBookmarks(json, edited), [at('one', edited, '# One'), at('second', edited, 'Second paragraph.', 7)],
+        'found by their lines');
+    equal(placedBookmarks(json, 'Short text.\n'), [{ name: 'one', offset: 0 }, { name: 'second', offset: 12 }],
+        'a line no longer there: where it was, in the text');
+    equal(placedBookmarks('not json', text), []);
+    equal(placedBookmarks('{"version":1,"bookmarks":[{"name":" ","offset":0}]}', text), [], 'no name');
+    equal(placedBookmarks('{"version":1,"bookmarks":[null,{"name":"one","offset":0}]}', text),
+        [{ name: 'one', offset: 0 }], 'one that is not there passed over');
+    const same = 'Same.\n\nOther.\n\nSame.\n', kept = keptBookmarks(same, [{ name: 'late', offset: 15 }]);
+    equal(placedBookmarks(kept, same)[0].offset, 15, 'of two lines alike, its own');
+    equal(placedBookmarks(kept, '\n\n' + same)[0].offset, 17, 'and the nearest where it was');
 });

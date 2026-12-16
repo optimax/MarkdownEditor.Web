@@ -70,12 +70,6 @@ From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text
 
 **Recommended: (c) for now. A web page opens in Word and in every office program, and printing gives a PDF, so most of what the three give is there already; (a) or (b) can come later as their own task. Assumed until you answer: (c), nothing begun.**
 
-## Bookmarks
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
-
-MaxMark's Insert > Bookmark (Ctrl+Shift+F5) marks a place in a document, and View > Bookmarks lists them to go back to, each kept with the words of its line so that it is found again after another program's edits (MaxMark's manual, "The outline", the bookmarks panel; MarkPad has the same items). In WebMark, for a document's life in the page, or kept in the browser's storage by the file's name.
-
 ## Pictures Pasted or Dropped
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38).
@@ -93,5 +87,19 @@ MaxMark's stylesheets set the look of a document, its fonts and its styles, with
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 Not tried in the audit: Ctrl+Insert (Copy) and Shift+Insert (Paste), which MaxMark and MarkPad have, and which the web neither handles nor documents (they probably work through Chrome's own keys); and the formatting bar after a selection made with a finger or a pen, which MaxMark shows and the web shows after a mouse's only (`src/MarkdownEditor.js`). Try them, and make them work where they do not.
+
+## [QUESTION] Bookmarks Kept Between Visits
+
+From "Bookmarks" (Claude, 2026-12-16), which made them in WebMark for as long as a tab is open, and kept them through Reload from Disk. MaxMark and MarkPad keep a file's bookmarks with the file, in a stream of its own that other programs do not see, so that opening the file again brings them back (MaxMark's manual, "The bookmarks panel"; MaxMark's did not keep them until its user asked, on 2026-12-03).
+
+**Question (Claude, 2026-12-16): should WebMark keep a document's bookmarks between visits, and how should it know the file again?**
+
+**Say you mark "Costs" in `plan.md`, close the page, and open `plan.md` again tomorrow: today the bookmark is gone. A page cannot write MaxMark's stream, nor anything beside a file. It can keep the bookmarks in the browser's own storage, and find them again by the words of their lines when the file is opened, as MaxMark finds them in its stream.**
+
+**- (a) Kept in the browser, by the file itself where Chrome or Edge give the page a handle to it (File > Open there), and by its name elsewhere (Firefox, a dropped file).**
+**- (b) Kept in the browser, by the file's name alone, in every browser: two files of one name in different folders share their bookmarks.**
+**- (c) Not kept: they last while the tab is open, as now.**
+
+**Recommended: (a). It comes closest to MaxMark's, whose bookmarks are the file's own, and a name alone mixes up files of one name. Either way they stay in that browser, on that computer. Assumed until you answer: (c), as now, nothing begun.**
 
 # END-OF-TO-DO

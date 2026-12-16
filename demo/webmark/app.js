@@ -16,7 +16,8 @@
 
 import {
     MarkdownEditor, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
-    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph, readableHtml, mergeTexts,
+    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph, readableHtml, mergeTexts, headingSlug, keptBookmarks,
+    placedBookmarks,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -55,7 +56,7 @@ const DEFAULTS = {
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     regex: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
-    results: false,
+    results: false, bookmarks: false,
     frontMatter: false, focus: false, vim: false, keys: null, autoSave: false, reloadWithoutAsking: true,
 };
 const settings = { ...DEFAULTS };
@@ -173,6 +174,8 @@ function createDoc(file) {
         refresh();
         later();
     }));
+    // (a bookmark made, renamed or taken away: the Bookmarks pane at once)
+    editor.bookmarks.addEventListener('change', mine(() => rebuildPanes()));
     // (overwrite mode holds for every tab until Insert is pressed again, as MaxMark's and MarkPad's)
     editor.addEventListener('overwritechange', () => {
         overwrite = editor.overwrite;
@@ -674,7 +677,10 @@ async function readAgain(doc) {
         return false;
     }
     const { text, encoding } = decodeBytes(read.bytes);
+    // (its bookmarks found again in the text read by the words of their lines, as MaxMark's in its file's)
+    const bookmarks = doc.editor.bookmarks, kept = keptBookmarks(doc.editor.controller.state.source, bookmarks.items);
     doc.editor.value = table ? tableMarkdown(text, table.kind) : text;
+    for (const { name, offset } of placedBookmarks(kept, doc.editor.controller.state.source)) bookmarks.add(name, offset);
     doc.encoding = table ? 'UTF-8' : encoding;
     doc.ending = doc.savedEnding = null;
     doc.savedVersion = table ? -1 : doc.editor.version;
@@ -1821,7 +1827,8 @@ async function hideUntil(task) {
 function rebuildPanes() {
     const editor = ed(), view = editor.view, raw = editor.rawMode;
     const lists = { outline: $('outline-list'), links: $('links-list'), images: $('images-list'),
-        tasks: $('tasks-list'), footnotes: $('footnotes-list'), backlinks: $('backlinks-list') };
+        tasks: $('tasks-list'), footnotes: $('footnotes-list'), backlinks: $('backlinks-list'),
+        bookmarks: $('bookmarks-list') };
     for (const list of Object.values(lists)) list.replaceChildren();
     headings = [];
     if (raw) {
@@ -1925,8 +1932,10 @@ function rebuildPanes() {
     }
     if (settings.footnotes) for (const row of footnoteRows(editor)) lists.footnotes.append(row);
     if (settings.backlinks) lists.backlinks.append(...backlinkRows());
+    if (settings.bookmarks) lists.bookmarks.append(...bookmarkRows());
     const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.', tasks: 'No tasks.',
-        footnotes: 'No footnotes.', backlinks: 'No other tab links to this one.' };
+        footnotes: 'No footnotes.', backlinks: 'No other tab links to this one.',
+        bookmarks: 'There are no bookmarks in this document.' };
     for (const name of Object.keys(lists)) {
         if (settings[name] && !lists[name].firstChild) lists[name].append(el('div', 'pane-note', none[name]));
     }
@@ -1975,6 +1984,134 @@ function backlinkRows() {
     }
     return rows;
 }
+
+// ---- Bookmarks (MaxMark's View > Bookmarks and Insert > Bookmark...) ---------------------------------------------
+
+// The Bookmarks pane (MaxMark's BookmarkService): the document's bookmarks (the editor's `bookmarks`), each by its
+// name and the start of the text it is at; a click goes to one, and chooses it. Its caption makes one at the caret,
+// deletes the one chosen and clears them all; a right click on one renames or deletes it. Markdown keeps no bookmarks:
+// they last while the tab is open, and through Reload from Disk, found again by their lines (MaxMark keeps them beside
+// the file, in a stream of its own, which a page has no way to). The raw Markdown view lists none.
+let bookmarkChosen = null; // (the name of the one chosen in the pane)
+
+const canBookmark = () => !ed().rawMode && !ed().readOnly;
+const sameName = (name, other) => name.toUpperCase() === other.toUpperCase();
+
+// The text a paragraph of the view shows from `from` to `to` (its end), its syntax left out, as one line.
+function shownPart(paragraph, from, to = Infinity) {
+    let text = '', index = 0;
+    for (const run of paragraph.runs) {
+        const end = index + run.text.length;
+        if (!isSyntax(run) && end > from && index < to) {
+            text += run.text.slice(Math.max(0, from - index), Math.min(run.text.length, to - index));
+        }
+        index = end;
+    }
+    return text.replace(/[\u2028\ufffc]/g, ' ').trim();
+}
+
+function bookmarkRows() {
+    const editor = ed(), view = editor.view, length = editor.controller.state.source.length;
+    if (!editor.bookmarks.items.some((item) => sameName(item.name, bookmarkChosen ?? ''))) bookmarkChosen = null;
+    return editor.bookmarks.items.map((bookmark) => {
+        const at = editor.positionAt(Math.min(bookmark.offset, length));
+        const row = paneRow(bookmark.name, shownPart(view.getParagraph(at.paragraph), at.index).slice(0, 60) || null,
+            bookmark.name, () => {
+                bookmarkChosen = bookmark.name;
+                view.select(at, at);
+                view.scrollToMiddle(at);
+                editor.focus();
+                rebuildPanes();
+            });
+        row.classList.toggle('picked', bookmarkChosen === bookmark.name);
+        row.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+            bookmarkChosen = bookmark.name;
+            rebuildPanes();
+            menus.openAt(event.clientX, event.clientY, [
+                item('_Rename...', () => renameBookmark(bookmark.name), { enabled: canEdit }),
+                item('_Delete', () => ed().bookmarks.remove(bookmark.name), { enabled: canEdit }),
+            ]);
+        });
+        return row;
+    });
+}
+
+/**
+ * New Bookmark (Insert > Bookmark..., Ctrl+Shift+F5; the pane's +; MaxMark's): a bookmark at the caret, or the start
+ * of the selection, by the name asked for, one made from the text there offered; by the name of one there is already,
+ * that one moved there, if the user says so. False if not made.
+ */
+async function newBookmark() {
+    const editor = ed(), view = editor.view;
+    if (!canBookmark() || !view.caret) return false;
+    const selection = view.selection, start = selection?.start ?? view.caret;
+    const there = selection && selection.start.paragraph === selection.end.paragraph
+        ? shownPart(view.getParagraph(start.paragraph), start.index, selection.end.index)
+        : shownPart(view.getParagraph(start.paragraph), start.index);
+    const offered = uniqueBookmark(headingSlug(/[\p{L}\p{N}]/u.test(there) ? there : 'bookmark'));
+    const offset = editor.offsetAt(start);
+    const name = await askBookmarkName('New Bookmark', offered, null, true);
+    if (name === null) return false;
+    bookmarkChosen = name;
+    return editor.bookmarks.has(name) ? editor.bookmarks.move(name, offset) : editor.bookmarks.add(name, offset);
+}
+
+/** Renames the bookmark of that name by the name asked for; false if not. */
+async function renameBookmark(name) {
+    const bookmarks = ed().bookmarks, bookmark = bookmarks.items.find((item) => sameName(item.name, name));
+    const newName = bookmark ? await askBookmarkName('Rename Bookmark', bookmark.name, bookmark.name) : null;
+    if (newName === null || newName === bookmark.name) return false;
+    bookmarkChosen = newName;
+    return bookmarks.rename(bookmark.name, newName);
+}
+
+/** Clear All Bookmarks: every bookmark of the document taken away, after asking, as no Undo brings them back. */
+async function clearBookmarks() {
+    const count = ed().bookmarks.items.length;
+    if (!count) return false;
+    const them = count === 1 ? 'the bookmark' : `all ${count} bookmarks`;
+    const answer = await choose('Clear All Bookmarks', `Clear ${them} of this document? Undo does not bring them back.`,
+        [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]);
+    return answer === 'yes' && ed().bookmarks.clear() > 0;
+}
+
+// The name the user gives a bookmark, asked with `offered` in the box; null if they cancelled, or it cannot be one (a
+// message says why): one word -- no spaces, no "#" -- that no other bookmark has, whatever its case. With `offerMove`,
+// one that another bookmark has is that bookmark's own name if the user says to move it (null if not).
+async function askBookmarkName(title, offered, renaming, offerMove = false) {
+    const typed = await ask('Name:', offered, title);
+    if (typed === null) return null;
+    const name = typed.trim(), bookmarks = ed().bookmarks;
+    const taken = bookmarks.has(name) && !sameName(name, renaming ?? '');
+    const problem = !name ? 'A bookmark needs a name.'
+        : /[\s#]/u.test(name) ? `"${name}" cannot be a bookmark's name: it is one word, with no #.`
+        : taken && !offerMove ? `There is a bookmark named ${name} in this document already.`
+        : null;
+    if (problem) {
+        await tell(title, problem);
+        return null;
+    }
+    if (!taken) return name;
+    const existing = bookmarks.items.find((item) => sameName(item.name, name)).name;
+    const answer = await choose(title, `There is a bookmark named ${existing} in this document already.\n\nMove it here?`,
+        [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]);
+    return answer === 'yes' ? existing : null;
+}
+
+// `name`, or with "-1", "-2"... after it until no bookmark has it.
+function uniqueBookmark(name) {
+    let unique = name;
+    for (let n = 1; ed().bookmarks.has(unique); n++) unique = `${name}-${n}`;
+    return unique;
+}
+
+for (const id of ['bookmark-new', 'bookmark-delete', 'bookmark-clear']) {
+    $(id).addEventListener('mousedown', (event) => event.preventDefault());
+}
+$('bookmark-new').addEventListener('click', () => act(newBookmark));
+$('bookmark-delete').addEventListener('click', () => act(() => bookmarkChosen && ed().bookmarks.remove(bookmarkChosen)));
+$('bookmark-clear').addEventListener('click', () => act(clearBookmarks));
 
 // The heading the caret is under, marked in the outline.
 function markCurrentHeading() {
@@ -2283,9 +2420,10 @@ function layoutWindow() {
     $('pane-tasks').hidden = !settings.tasks;
     $('pane-footnotes').hidden = !settings.footnotes;
     $('pane-backlinks').hidden = !settings.backlinks;
+    $('pane-bookmarks').hidden = !settings.bookmarks;
     $('pane-results').hidden = !settings.results;
     const side = settings.outline || settings.links || settings.images || settings.tasks || settings.footnotes ||
-        settings.backlinks || settings.results;
+        settings.backlinks || settings.bookmarks || settings.results;
     $('side').hidden = $('splitter').hidden = !side;
     $('side').style.width = `${settings.sideWidth}px`;
 }
@@ -2680,6 +2818,8 @@ const MENUS = [
         switchOf('Foot_notes', 'footnotes'),
         // (MaxMark's View > Backlinks: the other tabs that link to this one, or name it)
         switchOf('Back_links', 'backlinks'),
+        // (MaxMark's View > Bookmarks: the document's bookmarks, to go back to)
+        switchOf('_Bookmarks', 'bookmarks'),
         // (MaxMark's View > Find Results: what Find in Files found, kept until cleared)
         switchOf('Find _Results', 'results'),
         '-',
@@ -2707,6 +2847,8 @@ const MENUS = [
         item('Table of C_ontents', () => ed().insertToc(), { enabled: canFormat, editorBlock: true }),
         item('_Table...', insertTable, { enabled: hasMarks('table'), editorBlock: true }),
         '-',
+        // (MaxMark's Insert > Bookmark..., on its Ctrl+Shift+F5, which the browser would take for a reload)
+        item('_Bookmark...', newBookmark, { key: 'Ctrl+Shift+F5', enabled: canBookmark }),
         item('_Date and Time', insertDateTime, { key: 'Alt+Shift+D', enabled: canEdit }), // (Word's key, as MaxPad's)
         // (MaxMark's Insert > Footnote, its d001a3e; its Ctrl+Alt+F not taken: AltGr is Ctrl and Alt)
         item('_Footnote', () => ed().insertFootnote(), { enabled: hasMarks('footnote') }),
@@ -3417,8 +3559,8 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, exporting as RTF, Word or an e-book, importing, ' +
-        'stylesheets and languages of your own for code, earlier versions, spelling, bookmarks, and recent ' +
-        'documents.');
+        'stylesheets and languages of your own for code, earlier versions, spelling, bookmarks kept with a file, and ' +
+        'recent documents.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

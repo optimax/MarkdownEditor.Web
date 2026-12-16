@@ -23,6 +23,7 @@ import { DEFAULT_CORRECTIONS, correctionsOf, correctionOf } from './markdown/aut
 import { suggestDates, dateText } from './naturalDates.js';
 import { frontMatterOf, frontMatterEdit } from './markdown/parser.js';
 import { lineChanges } from './markdown/diff.js';
+import { SourceBookmarks } from './markdown/bookmarks.js';
 
 // A document's name as a link's address: spaces, parentheses and percent signs escaped (`Project%20Plan.md`).
 const linkAddress = (name) =>
@@ -286,6 +287,11 @@ export class MarkdownEditor extends EventTarget {
             // (an Obsidian note embedded, `![[Note]]`: its Markdown, as the page gives it)
             readNote: (name) => (typeof this.options.readNote === 'function' ? this.options.readNote(name) : null),
         });
+        // (the bookmarks: places in the source, moved with its text, marked beside their paragraphs)
+        this._bookmarks = new SourceBookmarks();
+        this.controller.addEventListener('sourceedit', (event) => this._bookmarks.edited(event.detail));
+        this._bookmarks.addEventListener('change', () => this._markBookmarks());
+        this.view.paragraphMarkLabel = (index) => this._bookmarkNames(index);
         this._applyAutoCorrect();
         this.raw = new RawMode(this.view, this.controller, new RawStyleProvider(this.styles));
         // (screen reader mode, 'auto': on while the main pointer is a fine one, a mouse's, and so as that changes)
@@ -302,6 +308,7 @@ export class MarkdownEditor extends EventTarget {
         const changed = () => {
             this._refreshToolbar();
             if (this._comparison) this._markComparison(); // (what is typed marked as it is typed)
+            this._markBookmarks();
             this.dispatchEvent(new Event('change'));
             this.options.onChange?.(this);
         };
@@ -360,6 +367,7 @@ export class MarkdownEditor extends EventTarget {
     set value(markdown) {
         const wasRaw = this.raw.isOn;
         this.raw.abandon();
+        this._bookmarks.clear(); // (another document's: they were the one shown before's)
         this.controller.load(String(markdown ?? ''));
         if (wasRaw) this._modeChanged();
     }
@@ -425,6 +433,7 @@ export class MarkdownEditor extends EventTarget {
     _modeChanged() {
         this._refreshToolbar();
         if (this._comparison) this._markComparison(); // (the other view: its paragraphs, or its lines, compared)
+        this._markBookmarks(); // (none in the raw view)
         this.dispatchEvent(new Event('modechange'));
     }
 
@@ -1739,6 +1748,35 @@ export class MarkdownEditor extends EventTarget {
 
     get tableConversions() {
         return this._canFormat ? this.controller.tableConversions() : { textToTable: false, tableToText: false };
+    }
+
+    /**
+     * The document's bookmarks (MaxPad's; `SourceBookmarks`): names at places in the Markdown, offsets in the source
+     * with "\n" line endings, which move with its text as it is edited -- by Undo and Redo, and the raw view's edits,
+     * too. Each paragraph with one has a ribbon beside its first line, which says their names on the pointer (none in
+     * the raw view). Markdown has no bookmarks: they are not in the document's text nor in its history, and a document
+     * loaded (`value`) has none.
+     */
+    get bookmarks() {
+        return this._bookmarks;
+    }
+
+    // The ribbons beside the paragraphs with bookmarks, set again as the document, the bookmarks or the view change.
+    _markBookmarks() {
+        const items = this._bookmarks.items;
+        if (this.raw.isOn || !items.length) return this.view.setParagraphMarks(null);
+        const { source, projection } = this.controller.state;
+        return this.view.setParagraphMarks(items.map((item) => projection.toView(Math.min(item.offset, source.length))
+            .paragraph));
+    }
+
+    // What a ribbon says: the names of the bookmarks of its paragraph, a line each.
+    _bookmarkNames(index) {
+        if (this.raw.isOn) return null;
+        const { source, projection } = this.controller.state;
+        const names = this._bookmarks.items.filter((item) => projection.toView(Math.min(item.offset, source.length))
+            .paragraph === index).map((item) => item.name);
+        return names.join('\n') || null;
     }
 
     /**
