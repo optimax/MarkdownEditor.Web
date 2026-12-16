@@ -56,20 +56,6 @@ From "Highlighted Code" (Claude, 2026-12-15). Languages of the user's own, in Ma
 
 **Recommended: (a). It comes closest to MaxMark's folder and menu, files are where a language is written, and a downloaded built-in is the same start MaxMark gives. WebMark has no Styles menu yet: Code Languages would begin it, and the task "Stylesheets" would add to it. Assumed until you answer: (a), not begun.**
 
-## [IDLE] Regular Expressions and Find in Files
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
-
-MaxMark's Find and Replace takes regular expressions, and Find in Files (Ctrl+Shift+F) searches every document (MaxMark's manual, "Finding and replacing"; MarkPad has the same). WebMark's Find has neither; in a browser, Find in Files would search its open tabs.
-
-Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Regular expressions and Find in Files, in parts", defines them.
-
-Waiting (Claude, 2026-12-15) for its parts: "Regular Expressions and Find in Files, Part 1: Regular Expressions" and "Part 2: Find in Files".
-
-## Regular Expressions and Find in Files, Part 2: Find in Files
-
-From "Regular Expressions and Find in Files" (Claude, 2026-12-15). Search > Find in Files... (Ctrl+Shift+F) over the open tabs, and the Find Results pane (MaxMark's manual, "Finding and replacing").
-
 ## Exporting, Printing and PDF
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.

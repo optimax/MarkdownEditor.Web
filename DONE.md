@@ -2511,3 +2511,25 @@ Where the browser differs: patterns are JavaScript's regular expressions (with U
 Tried in WebMark, with real keys: Ctrl+H, the `.*` switch, "(" typed (said not to be a pattern), the date pattern finished (two matches), `$3-$1-$2` in the replacement and Replace All ("2026-10-7 and 2025-3-12", "2 replaced"). Not tried: Firefox, Safari, a phone.
 
 Tests: `test/webmark.test.js`. Every suite passed (265), and with `?minified`.
+
+## [DONE] Regular Expressions and Find in Files, Part 2: Find in Files
+
+From "Regular Expressions and Find in Files" (Claude, 2026-12-15). Search > Find in Files... (Ctrl+Shift+F) over the open tabs, and the Find Results pane (MaxMark's manual, "Finding and replacing").
+
+Done (Claude, 2026-12-15), as MaxMark's Search > Find in Files and its Find Results pane, over the open tabs (a page has no folder of files: MaxMark's first choice of where, the documents open in tabs, as they are, unsaved changes and all): Search > Find in Files... (Ctrl+Shift+F) asks for the term, with Match case, Whole word and Regular expression starting from the find bar's and kept there; `text.js`'s `findInDocuments` searches each tab's Markdown line by line, as the raw view shows it (1,000 matches at most), a pattern that is none said before anything is searched. The Find Results pane (View > Find Results, which the search turns on) lists each tab with its count, and under it each match, its line with the match in bold; a click brings its tab to the front with the match selected; its bin clears the results, its X closes the pane.
+
+Not ported: MaxMark's square button that stops a search going on (a folder's search takes time; open tabs are searched at once), and a book's chapters and a folder's files (none in a page).
+
+Tried in WebMark: two tabs, Ctrl+Shift+F, "table" and Enter (the pane shown: "tour.md (4)" and "Untitled 1 (2)", each match in bold); a click on a tour.md match from the other tab (tour.md brought to the front, "table" selected); the bin (the results cleared). Not tried: Firefox, Safari, a phone.
+
+Tests: `test/webmark.test.js`. Every suite passed (266), and with `?minified`.
+
+## [DONE] Regular Expressions and Find in Files
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
+
+MaxMark's Find and Replace takes regular expressions, and Find in Files (Ctrl+Shift+F) searches every document (MaxMark's manual, "Finding and replacing"; MarkPad has the same). WebMark's Find has neither; in a browser, Find in Files would search its open tabs.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Regular expressions and Find in Files, in parts", defines them.
+
+Done (Claude, 2026-12-15): its two parts landed, each in `DONE.md` under its own title ("Regular Expressions and Find in Files, Part 1: Regular Expressions" and "Part 2: Find in Files").

@@ -26,7 +26,7 @@ import { openDatabase, RecoveryStore } from './recovery.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    regexReplacement,
+    regexReplacement, findInDocuments,
     tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
     backlinksOf,
 } from './text.js';
@@ -55,6 +55,7 @@ const DEFAULTS = {
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     regex: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
+    results: false,
     frontMatter: false, focus: false, vim: false, keys: null, autoSave: false, reloadWithoutAsking: true,
 };
 const settings = { ...DEFAULTS };
@@ -1454,6 +1455,92 @@ function paneRow(text, detail, title, go) {
     return row;
 }
 
+// ---- Find in Files (MaxMark's Search > Find in Files, its Find Results pane) ----------------------------------------
+
+// Search > Find in Files... (Ctrl+Shift+F): a term looked for in every open tab at once, as it is now, unsaved changes
+// and all (a page has no folder of files: MaxMark's choice of the documents open in tabs), its Markdown line by line, as
+// the raw view shows it, with Match case, Whole word and Regular expression as the find bar has them (and keeps them).
+// The matches are listed in the Find Results pane, which the search shows: each document with how many it has, and
+// under it each match, its line with the match in bold; a click brings its tab to the front with the match selected.
+// The bin clears the results; the X closes the pane, and View > Find Results brings it back, the results with it.
+let findResults = null; // ({ term, found: [{ doc, name, matches }] }, or null: none)
+const SWITCHES = { matchCase: 'find-case', wholeWord: 'find-word', regex: 'find-regex' };
+
+async function findInFiles() {
+    const { anchor, caret } = ed().selection, value = ed().value.replace(/\r\n?/g, '\n');
+    const selected = ed().rawMode ? '' : value.slice(Math.min(anchor, caret), Math.max(anchor, caret));
+    const term = el('input');
+    term.type = 'text';
+    term.spellcheck = false;
+    term.value = selected && !selected.includes('\n') && selected.length <= 200 ? selected : findText.value;
+    const box = (label, setting) => {
+        const input = el('input');
+        input.type = 'checkbox';
+        input.checked = settings[setting];
+        const wrap = el('label', 'dialog-check');
+        wrap.append(input, document.createTextNode(' ' + label));
+        return { wrap, input, setting };
+    };
+    const boxes = [box('Match case', 'matchCase'), box('Whole word', 'wholeWord'), box('Regular expression', 'regex')];
+    const field = el('label', 'dialog-field');
+    field.append(el('span', null, 'Find in the open tabs'), term);
+    const content = el('div');
+    content.append(field, ...boxes.map((each) => each.wrap));
+    const answer = await showDialog({ title: 'Find in Files', content, focus: term,
+        buttons: [{ label: 'Find', value: 'find' }, { label: 'Cancel', value: '' }] });
+    if (answer !== 'find' || !term.value) return;
+    keep(Object.fromEntries(boxes.map((each) => [each.setting, each.input.checked])));
+    for (const [setting, id] of Object.entries(SWITCHES)) $(id).setAttribute('aria-pressed', String(settings[setting]));
+    const options = { matchCase: settings.matchCase, wholeWord: settings.wholeWord, regex: settings.regex };
+    let found;
+    try {
+        found = findInDocuments(docs.map((doc) => ({ name: doc.name, text: doc.editor.value })), term.value, options);
+    } catch (error) {
+        await tell('Find in Files', `"${term.value}" is not a regular expression: ${error?.message ?? error}`);
+        return;
+    }
+    findResults = { term: term.value, found: found.map((each) => ({ ...each, doc: docs[each.index] })) };
+    setView({ results: true });
+    showResults();
+}
+
+// The Find Results pane: the documents, each with its count, and under each its matches, the match in bold.
+function showResults() {
+    const list = $('results-list');
+    list.replaceChildren();
+    if (!findResults) return list.append(el('div', 'pane-note', 'Search > Find in Files looks in every open tab.'));
+    const count = findResults.found.reduce((sum, each) => sum + each.matches.length, 0);
+    if (!count) return list.append(el('div', 'pane-note', `"${findResults.term}" is in no open tab.`));
+    for (const { doc, name, matches } of findResults.found) {
+        list.append(el('div', 'pane-title', `${name} (${matches.length})`));
+        for (const match of matches) {
+            const lead = match.text.length - match.text.trimStart().length;
+            const from = Math.max(lead, match.start - 60);
+            const row = el('div', 'pane-row result-row');
+            row.append(document.createTextNode((from > lead ? '\u2026' : '') + match.text.slice(from, match.start)),
+                el('b', null, match.text.slice(match.start, match.end)),
+                document.createTextNode(match.text.slice(match.end, match.end + 120)));
+            row.title = `${name}, line ${match.line + 1}`;
+            row.addEventListener('mousedown', (event) => event.preventDefault());
+            row.addEventListener('click', () => {
+                if (!docs.includes(doc)) return; // (its tab closed since)
+                activate(doc);
+                doc.editor.select(match.offset + match.start, match.offset + match.end);
+                doc.editor.focus();
+            });
+            list.append(row);
+        }
+    }
+    return undefined;
+}
+
+$('results-clear').addEventListener('mousedown', (event) => event.preventDefault());
+$('results-clear').addEventListener('click', () => {
+    findResults = null;
+    showResults();
+});
+showResults();
+
 // A task in the Tasks pane (MaxMark's View > Tasks): its box, which checks it or not and goes nowhere, and its text,
 // which a click goes to; its right-click menu, Hide Until.
 // MaxMark's View > Footnotes (its 8427343; the pane under its documents, here among the panes at the side): the notes
@@ -2037,8 +2124,9 @@ function layoutWindow() {
     $('pane-tasks').hidden = !settings.tasks;
     $('pane-footnotes').hidden = !settings.footnotes;
     $('pane-backlinks').hidden = !settings.backlinks;
+    $('pane-results').hidden = !settings.results;
     const side = settings.outline || settings.links || settings.images || settings.tasks || settings.footnotes ||
-        settings.backlinks;
+        settings.backlinks || settings.results;
     $('side').hidden = $('splitter').hidden = !side;
     $('side').style.width = `${settings.sideWidth}px`;
 }
@@ -2388,6 +2476,8 @@ const MENUS = [
         '-',
         item('Find _Next', () => findStep(1), { key: 'F3' }),
         item('Find _Previous', () => findStep(-1), { key: 'Shift+F3' }),
+        '-',
+        item('Find in F_iles...', findInFiles, { key: 'Ctrl+Shift+F' }), // (MaxMark's: here, the open tabs)
     ] },
     { label: '_View', items: [
         item('Zoom _in', () => ed().zoomIn()),
@@ -2426,6 +2516,8 @@ const MENUS = [
         switchOf('Foot_notes', 'footnotes'),
         // (MaxMark's View > Backlinks: the other tabs that link to this one, or name it)
         switchOf('Back_links', 'backlinks'),
+        // (MaxMark's View > Find Results: what Find in Files found, kept until cleared)
+        switchOf('Find _Results', 'results'),
         '-',
         switchOf('Paragraph t_ypes', 'types'),
         switchOf('Paragraph _numbers', 'numbers'),
@@ -3149,8 +3241,8 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
-        'stylesheets and languages of your own for code, comparing, spelling, bookmarks, Find in Files, recent ' +
-        'documents, and merging a file another program changed.');
+        'stylesheets and languages of your own for code, comparing, spelling, bookmarks, recent documents, and ' +
+        'merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

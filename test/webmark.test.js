@@ -7,7 +7,7 @@ import {
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
     extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
-    backlinksOf, regexReplacement,
+    backlinksOf, regexReplacement, findInDocuments,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
@@ -394,4 +394,26 @@ test('Find\'s regular expressions: a pattern found within a paragraph, Match cas
     equal(regexReplacement('$2: $1', match), 'example: jane', 'groups by number');
     equal(regexReplacement('${host} ($&) $$5 $9', match), 'example (jane@example) $5 $9', 'by name, the whole, a dollar');
     equal(regexReplacement('$10', match), 'jane0', 'the most digits that name a group');
+});
+
+test('Find in Files: every document\'s Markdown searched line by line, each match with its line and where the line begins ' +
+    '(MaxMark\'s, here over the open tabs)', () => {
+    const documents = [{ name: 'a.md', text: '# Title\r\n\r\nA **cat** and a cat.' }, { name: 'b.md', text: 'No dogs.' },
+        { name: 'c.md', text: 'cat\ncatalog' }];
+    const found = findInDocuments(documents, 'cat', {});
+    equal(found.map((each) => [each.index, each.name, each.matches.length]), [[0, 'a.md', 2], [2, 'c.md', 2]],
+        'the documents with a match, and how many');
+    const first = found[0].matches[0];
+    equal([first.line, first.text, first.start, first.end, first.offset], [2, 'A **cat** and a cat.', 4, 7, 9],
+        'its line, as the raw view shows it, and where it begins, its line endings "\\n"');
+    equal(findInDocuments(documents, 'cat', { wholeWord: true })[1].matches.length, 1, 'Whole word');
+    equal(findInDocuments(documents, 'c.t', { regex: true }, 3).reduce((sum, each) => sum + each.matches.length, 0), 3,
+        'a regular expression, and no more than the limit');
+    let error = null;
+    try {
+        findInDocuments(documents, '[', { regex: true });
+    } catch (thrown) {
+        error = thrown;
+    }
+    ok(error instanceof SyntaxError, 'a pattern that is none, before anything is searched');
 });

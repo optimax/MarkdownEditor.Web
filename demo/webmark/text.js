@@ -240,6 +240,32 @@ export function findIn(text, term, { matchCase = false, wholeWord = false, regex
 }
 
 /**
+ * Find in Files over documents (MaxMark's, its open tabs'): `documents` are `[{ name, text }]`, each searched as Markdown,
+ * line by line, as the raw view shows it, with `options` as `findIn` takes them. `[{ index, name, matches }]` for each
+ * document with a match (`index` its place in `documents`), each match `{ line, text, start, end, offset }`: its line's
+ * number from 0 and text, where it is in the line, and where the line begins in the document's text ("\n" its line
+ * endings). At most `limit` matches in all. Throws a SyntaxError for a pattern that is none, as `findIn`.
+ */
+export function findInDocuments(documents, term, options = {}, limit = 1000) {
+    const out = [];
+    let count = 0;
+    if (term) patternOf(term, options); // (a pattern that is none, said before anything is searched)
+    documents.forEach((document, index) => {
+        const matches = [];
+        let offset = 0;
+        document.text.replace(/\r\n?/g, '\n').split('\n').forEach((text, line) => {
+            for (const match of count < limit ? findIn(text, term, options) : []) {
+                if (count++ >= limit) break;
+                matches.push({ line, text, start: match.start, end: match.end, offset });
+            }
+            offset += text.length + 1;
+        });
+        if (matches.length) out.push({ index, name: document.name, matches });
+    });
+    return out;
+}
+
+/**
  * The regular expression Find looks for (a `g` one): `term` as it is with `regex`, else its characters escaped. A
  * pattern JavaScript reads only without its Unicode mode (`\-` outside brackets, as .NET takes it) is read so. Throws a
  * SyntaxError for a pattern that is none.
