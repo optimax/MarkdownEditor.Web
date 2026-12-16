@@ -141,6 +141,8 @@ browser's console.
 
 **WebMark keeps your unsaved changes**, as MaxMark and MarkPad do: every two minutes, and whenever its page is hidden, it keeps a copy of each document's unsaved changes in the browser's own storage, never in your files. Saving a document or closing it removes its copy, and so does leaving the page once the browser has asked about the unsaved changes. If the page ends without that (the browser crashed or ended it, the computer stopped), the next WebMark you open lists what it kept and asks whether to recover it: **Yes** opens each document in a tab, with your changes, not yet saved, and one that had a file still has it, where the browser keeps a file's handle (Chrome, Edge); **No** lets the changes go. A WebMark open in another tab keeps its own, and never offers yours.
 
+**File > AutoSave** (off to begin with) saves a document that has a file by itself, as MaxMark's and MarkPad's do: ten seconds after you stop typing, when you turn to another tab, another browser tab or another program, and when you close its tab, instead of asking. It works only where the browser saves a file into itself (Chrome, Edge), and it does not save a document with no file yet, a read-only one, one in the raw Markdown view, one made from a CSV or recovered, until you have saved it yourself once. The browser asks before the page may write a file you opened, and it asks only when you click or press a key: so a file you opened is saved by itself once you have saved it yourself. If saving fails, WebMark says so once and leaves that document until you save it. Leaving the page still asks about unsaved changes, since a page cannot finish writing a file as it closes.
+
 ## 3. Putting an editor in a page
 
 A whole page, with an editor in it:

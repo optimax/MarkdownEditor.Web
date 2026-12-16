@@ -77,6 +77,19 @@ export async function filesOfDrop(dataTransfer) {
     })).then((list) => list.filter(Boolean));
 }
 
+/**
+ * Whether the page may write a file without the browser asking first (it asks only at a click or a key): a file saved
+ * by the page since it was opened, or one the user has let it write.
+ */
+export async function mayWrite(handle) {
+    if (typeof handle?.queryPermission !== 'function') return !!handle;
+    try {
+        return (await handle.queryPermission({ mode: 'readwrite' })) === 'granted';
+    } catch {
+        return false;
+    }
+}
+
 /** The bytes of an open file as they are on the disk now. */
 export async function readHandle(handle) {
     return bytesOf(await handle.getFile());

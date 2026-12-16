@@ -305,6 +305,28 @@ export function markdownFileOf(href) {
 }
 
 /**
+ * When the document in front has been still long enough to be saved by itself (MaxMark's `AutoSaveService.Tick`):
+ * `tick(doc, version, now)`, every second or so, says true once `doc` has been in front at `version` for `delay`
+ * milliseconds; a document brought to the front, or changed, starts the wait again.
+ */
+export class Stillness {
+    constructor(delay) {
+        this.delay = delay;
+        this.seen = null;
+        this.version = null;
+        this.since = 0;
+    }
+
+    tick(doc, version, now) {
+        if (doc !== this.seen || version !== this.version) {
+            [this.seen, this.version, this.since] = [doc, version, now];
+            return false;
+        }
+        return now - this.since >= this.delay;
+    }
+}
+
+/**
  * Where the user has been, as a browser keeps it (MaxMark's NavigationHistory, for Edit > Go Back and Go Forward): the
  * page tells it each place it leaves when it jumps (`visit`); `back` gives the last place left, keeping the one the
  * user is at to go forward to, and `forward` the place `back` left. A jump made after going back forgets what was

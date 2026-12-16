@@ -6,7 +6,8 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf, backlinksOf,
+    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
+    backlinksOf,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
@@ -331,4 +332,16 @@ test('recovery: the copies of a page that did not close properly offered, never 
         db.close();
         indexedDB.deleteDatabase(name);
     }
+});
+
+test('AutoSave: the document in front saved once still for the delay, the wait begun again by a change or another ' +
+    'tab (MaxMark\'s AutoSaveService.Tick)', () => {
+    const still = new Stillness(10000), a = {}, b = {};
+    equal(still.tick(a, 1, 0), false, 'first seen');
+    equal(still.tick(a, 1, 9999), false, 'not yet');
+    equal(still.tick(a, 1, 10000), true, 'still for ten seconds');
+    equal(still.tick(a, 2, 11000), false, 'changed: the wait begins again');
+    equal(still.tick(a, 2, 20999), false);
+    equal(still.tick(b, 7, 21000), false, 'another tab in front');
+    equal(still.tick(b, 7, 31000), true);
 });

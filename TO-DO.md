@@ -18,10 +18,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "Recovery, AutoSave and Recent Documents, Part 1: Recovering Unsaved Changes" to "Part 5: Merge".
 
-## Recovery, AutoSave and Recent Documents, Part 2: AutoSave
-
-From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > AutoSave, off at first, remembered: a document with a file saved by itself ten seconds after typing stops, at a change of tab, when the page is left and when its tab is closed; not a document with no file, a read-only one, one in the raw view, one made from a CSV until saved once, nor one whose file the page may not write yet; a failure said once (MaxMark's manual, "AutoSave").
-
 ## [QUESTION] Recovery, AutoSave and Recent Documents, Part 3: Recent Documents
 
 From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > Open Recent, Reopen All Recent Files, Clear Recent Files, and Tools > Reopen last document at startup, where the browser keeps a file's handle (MaxMark's manual, "Opening and saving").

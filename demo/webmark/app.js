@@ -26,7 +26,7 @@ import { openDatabase, RecoveryStore } from './recovery.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf,
+    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, Stillness, markdownFileOf,
     backlinksOf,
 } from './text.js';
 
@@ -53,7 +53,7 @@ const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
-    frontMatter: false, focus: false, vim: false, keys: null,
+    frontMatter: false, focus: false, vim: false, keys: null, autoSave: false,
 };
 const settings = { ...DEFAULTS };
 // (Edit > Go Back and Go Forward: where the user was before each link followed to a place, in any tab, and before each
@@ -234,6 +234,7 @@ function createDoc(file) {
 
 function activate(doc) {
     if (doc === active) return;
+    const previous = active;
     if (active) {
         active.editor.view.setHighlights(null);
         active.editor.disconnect();
@@ -247,14 +248,16 @@ function activate(doc) {
     doc.editor.focus();
     refresh();
     later(0);
+    if (previous) saveByItself(previous); // (another tab come to the front: AutoSave)
 }
 
 function newDoc() {
     return createDoc({ name: `Untitled ${++untitled}` });
 }
 
-/** Closes a document's tab: asks first when it has unsaved changes. False when it stays open. */
+/** Closes a document's tab: asks first when it has unsaved changes (AutoSave saves it instead). False when it stays open. */
 async function closeDoc(doc) {
+    await saveByItself(doc); // (AutoSave: saved, not asked about)
     if (isDirty(doc)) {
         activate(doc);
         const answer = await choose('Unsaved changes', `Save the changes to ${doc.name}?`, [
@@ -267,6 +270,7 @@ async function closeDoc(doc) {
     }
     const index = docs.indexOf(doc);
     if (index < 0) return true;
+    doc.closing = true; // (its changes saved or let go: never saved by itself as it goes)
     docs.splice(index, 1);
     doc.tab.remove();
     doc.host.remove();
@@ -336,11 +340,15 @@ function bytesFor(doc) {
     return encodeText(text, SAVED_ENCODINGS.includes(doc.encoding) ? doc.encoding : 'UTF-8');
 }
 
-function saved(doc) {
-    doc.savedVersion = doc.editor.version;
-    doc.savedEnding = doc.ending;
+// A document written: saved as it was when the writing began (`version`, `ending`), so that what was typed while it was
+// being written stays unsaved; it may be saved by itself again, and its copy for recovery goes once nothing is unsaved.
+function saved(doc, version = doc.editor.version, ending = doc.ending) {
+    doc.savedVersion = version;
+    doc.savedEnding = ending;
     if (!SAVED_ENCODINGS.includes(doc.encoding)) doc.encoding = 'UTF-8';
-    letCopyGo(doc);
+    doc.autoSaveLeft = false;
+    doc.recovered = false;
+    if (!isDirty(doc)) letCopyGo(doc);
     refresh();
 }
 
@@ -357,13 +365,15 @@ async function writeTo(doc, handle) {
 /** Saves a document into its file, or asks where when it has none. True when it was saved. */
 async function save(doc = active) {
     if (!doc.handle) return saveAs(doc);
+    const { version } = doc.editor, { ending } = doc;
     if (!(await writeTo(doc, doc.handle))) return false;
-    saved(doc);
+    saved(doc, version, ending);
     return true;
 }
 
 async function saveAs(doc = active) {
     const name = /\.[a-z0-9]+$/i.test(doc.name) ? doc.name : `${doc.name}.md`;
+    const { version } = doc.editor, { ending } = doc;
     if (files.savesInPlace) {
         const handle = await files.pickSave(name);
         if (!handle || !(await writeTo(doc, handle))) return false;
@@ -375,7 +385,7 @@ async function saveAs(doc = active) {
         files.download(name, bytesFor(doc)); // (this browser saves no file in place: it is downloaded)
         doc.name = name;
     }
-    saved(doc);
+    saved(doc, version, ending);
     return true;
 }
 
@@ -704,6 +714,51 @@ window.addEventListener('pagehide', (event) => {
     if (!event.persisted) recovery?.endSession();
 });
 
+// ---- AutoSave (MaxMark's AutoSaveService) --------------------------------------------------------------------------
+
+// While File > AutoSave is on, the document in front is saved by itself ten seconds after it last changed, when another
+// tab comes to the front, when the page is hidden or another program turned to, and when its tab is closed, instead of
+// asking -- but only when saving it asks nothing (MaxMark's `CanSaveUnasked`): never a document with no file (its copy
+// for recovery keeps it), a read-only one, one in the raw Markdown view, one made from a CSV or from a file that is not
+// UTF-8 until it is saved where the user says, one recovered until it is saved by hand, nor one whose file the browser
+// does not let the page write yet (it asks only at a click or a key: saved by the user once, a document is saved by
+// itself from then on). A save that fails says so once, and that document is left until the user saves it. Leaving the
+// page still asks about unsaved changes: a page cannot finish writing a file as it goes.
+const AUTOSAVE_SECONDS = 10;
+const stillness = new Stillness(AUTOSAVE_SECONDS * 1000);
+let autoSaving = false; // (one at a time: a message of one's failure up is no time for another)
+
+const canSaveUnasked = (doc) => settings.autoSave && files.savesInPlace && isDirty(doc) && !!doc.handle &&
+    !doc.editor.readOnly && !doc.editor.rawMode && !doc.autoSaveLeft && !doc.closing && !doc.recovered;
+
+/** Saves a document by itself, if AutoSave is on and saving it asks nothing. True if it was saved. */
+async function saveByItself(doc) {
+    if (!canSaveUnasked(doc) || autoSaving || dialogOpen() || !(await files.mayWrite(doc.handle))) return false;
+    if (!canSaveUnasked(doc) || autoSaving) return false; // (as it is once the browser has answered)
+    autoSaving = true;
+    const { version } = doc.editor, { ending } = doc;
+    try {
+        await files.write(doc.handle, bytesFor(doc));
+    } catch (error) {
+        doc.autoSaveLeft = true; // (it says why; not again until it is saved otherwise)
+        autoSaving = false;
+        await tell('Not saved', `AutoSave could not save ${doc.name}: ${error?.message ?? error}\n\n` +
+            'It is left as it is until you save it yourself.');
+        return false;
+    }
+    autoSaving = false;
+    saved(doc, version, ending);
+    return true;
+}
+
+setInterval(() => {
+    if (active && stillness.tick(active, active.editor.version, Date.now())) saveByItself(active);
+}, 1000);
+window.addEventListener('blur', () => active && saveByItself(active)); // (another program turned to)
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && active) saveByItself(active);
+});
+
 /**
  * When the page opens: what a page that did not close properly left, offered (MaxMark's `Offer`). Yes opens each in a
  * tab of its own, unsaved, its file (where it had one) its file, which Save writes, and copies it at once in this page's
@@ -725,6 +780,7 @@ async function offerRecovery() {
             });
             doc.ending = copy.ending ?? null;
             doc.savedVersion = -1; // (unsaved)
+            doc.recovered = true; // (not saved by itself: its file may have changed since; Save asks first)
         }
         recovery.delete(copy.id);
     }
@@ -2097,6 +2153,9 @@ const MENUS = [
         item('_Save', () => save(), { key: 'Ctrl+S' }),
         item('Save _As...', () => saveAs(), { key: 'Ctrl+Shift+S' }),
         item('Save A_ll', saveAll, { enabled: () => docs.some(isDirty) }),
+        // (MaxMark's File > AutoSave: only where the browser saves a file into itself)
+        item('A_utoSave', () => keep({ autoSave: !settings.autoSave }),
+            { checked: () => settings.autoSave, enabled: () => files.savesInPlace }),
         // (F5, MaxPad's key for it since its cfed45b, in place of the browser's reload of the page: Ctrl+R still is)
         item('Re_load from Disk', reload, { key: 'F5', enabled: () => !!(active.handle ?? active.table?.handle) }),
         item('Rea_d-Only', () => (ed().readOnly = !ed().readOnly), { checked: () => ed().readOnly }),
@@ -2884,7 +2943,7 @@ function about() {
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
         'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'table commands beyond Insert Table, AutoSave, recent documents, and noticing a file another program changed.');
+        'table commands beyond Insert Table, recent documents, and noticing a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------
