@@ -78,8 +78,11 @@ export class SelectionBar {
         return Number(this.element.style.opacity || 1);
     }
 
-    /** The bar shown just above the point (`clientX`, `clientY`), in the middle of it, inside the container. */
-    showAt(clientX, clientY) {
+    /**
+     * The bar shown just above the point (`clientX`, `clientY`), in the middle of it, inside the container; where there
+     * is no room above it, and `under` is given (a client y), below that.
+     */
+    showAt(clientX, clientY, under = null) {
         this.element.style.opacity = '1';
         if (!this.isOpen) {
             this.container.append(this.element);
@@ -89,7 +92,8 @@ export class SelectionBar {
         const width = this.element.offsetWidth, height = this.element.offsetHeight;
         const left = Math.min(clientX - box.left - width / 2, this.container.clientWidth - width);
         this.element.style.left = `${Math.max(0, left)}px`;
-        this.element.style.top = `${Math.max(0, clientY - box.top - height - 12)}px`;
+        const top = clientY - box.top - height - 12;
+        this.element.style.top = `${top < 0 && under !== null ? under - box.top + 4 : Math.max(0, top)}px`;
     }
 
     /** Puts the bar away. */

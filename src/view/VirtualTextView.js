@@ -31,6 +31,8 @@ const BUFFER = 600; // (pixels laid out above and below the viewport)
 const HANDLES = [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100],
     ['sw', 0, 100], ['w', 0, 50]];
 const MIRROR_AROUND = 5, MIRROR_LIMIT = 200; // (screen reader mode: the paragraphs round the caret; a selection's most)
+// (a finger's long press: how long it is held, and how far it may move and still be one, not a scroll of the page)
+const LONG_PRESS = 500, TOUCH_SLOP = 10;
 const ZWSP = '\u200B';
 const BREAKS = /(\u2028)/; // (a run cut at its line breaks, each break kept as a piece of its own)
 
@@ -43,7 +45,7 @@ const COLUMN_CURSOR = arrowCursor('M6 1h4v7h4l-6 7-6-7h4z', 8, 15, 's-resize');
 
 const CSS = `
 .vtv { position: relative; overflow: hidden; min-height: 120px; outline: none; cursor: text; }
-.vtv-scroller { position: absolute; inset: 0; overflow: auto; overflow-anchor: none; }
+.vtv-scroller { position: absolute; inset: 0; overflow: auto; overflow-anchor: none; -webkit-touch-callout: none; }
 .vtv-page { position: relative; box-sizing: border-box; }
 .vtv-content { position: absolute; left: 0; right: 0; }
 .vtv-para { display: flow-root; box-sizing: border-box; }
@@ -123,6 +125,12 @@ const CSS = `
 .vtv-current-line { position: absolute; left: 0; right: 0; display: none; }
 .vtv-selection, .vtv-highlight { position: absolute; }
 .vtv-caret { position: absolute; width: 2px; margin-left: -1px; }
+.vtv-touch-handle { position: absolute; display: none; width: 32px; height: 34px; margin-left: -16px;
+  pointer-events: auto; touch-action: none; z-index: 4; }
+.vtv-touch-handle::before { content: ''; position: absolute; left: 15px; top: 0; width: 2px; height: 12px;
+  background: var(--vtv-touch-handle); }
+.vtv-touch-handle::after { content: ''; position: absolute; left: 8px; top: 10px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--vtv-touch-handle); }
 .vtv-caret.vtv-blink { animation: vtv-blink 1.06s steps(1) infinite; }
 .vtv-caret.vtv-overwrite { margin-left: 0; opacity: .45; }
 .vtv-toc { display: block; user-select: none; }
@@ -303,6 +311,16 @@ export class VirtualTextView extends EventTarget {
             this.frame.append(handle);
         }
         this.overlay.append(this.frame);
+        // (a selection a finger made: a handle at either end of it, which a finger drags: `_longPress`)
+        this._touchHandles = ['start', 'end'].map((end) => {
+            const handle = el('div', 'vtv-touch-handle');
+            handle.dataset.end = end;
+            handle.addEventListener('pointerdown', (e) => this._dragTouchHandle(e, end));
+            this.overlay.append(handle);
+            return handle;
+        });
+        this._touchSelection = false; // (whether the selection is a finger's, which its handles are drawn for)
+        this._touchPress = null; // (a finger held on the text: `{ cancel, press }`, until it is a long press, or not)
         this._chosen = null; // ({ paragraph, after }: the chosen picture, drawn after character `after` of the paragraph)
         this._selectedColumn = null; // ({ first, column }: a table's column selected, `selectedTableColumn`)
         this.page.append(this.input);
@@ -3124,6 +3142,7 @@ export class VirtualTextView extends EventTarget {
         } else {
             this.caretElement.style.display = 'none';
         }
+        this._drawTouchHandles();
     }
 
     // The client rectangles of ranges of the document, one per line of each paragraph laid out; with `ends`, a little
@@ -3187,6 +3206,9 @@ export class VirtualTextView extends EventTarget {
                 this._drawOverlay();
                 this.dispatchEvent(new Event('blur'));
             }),
+            on(this.scroller, 'pointerdown', (e) => this._onPointerDown(e)),
+            // (the browser's own selection of the text, a finger's long press's: the view makes its own)
+            on(this.scroller, 'selectstart', (e) => this._pointer === 'touch' && e.preventDefault()),
             on(this.scroller, 'mousedown', (e) => this._onMouseDown(e)),
             on(this.scroller, 'mousemove', (e) => this._onLinkHover(e)),
             on(this.scroller, 'mousemove', (e) => {
@@ -3548,6 +3570,126 @@ export class VirtualTextView extends EventTarget {
             { html, markdown, plain: false, pictures: picturesIn(e.clipboardData) });
     }
 
+    // ---- A finger: a long press selects a word, and its handles move its ends --------------------------------------
+
+    // (the user's answer (a) of 2026-12-16 to "Selecting With a Finger": as the text boxes of phones and tablets do; a
+    // finger drawn over the text moves the page, as ever, and a tap puts the caret, by the mouse events a browser sends)
+    _onPointerDown(e) {
+        this._pointer = e.pointerType;
+        this._afterLongPress = false;
+        if (e.pointerType !== 'touch' || !e.isPrimary || e.target.closest?.('.vtv-touch-handle')) return;
+        this._touchPress?.cancel();
+        const id = e.pointerId, x = e.clientX, y = e.clientY;
+        const cancel = () => {
+            clearTimeout(timer);
+            window.removeEventListener('pointermove', move, true);
+            window.removeEventListener('pointerup', cancel, true);
+            window.removeEventListener('pointercancel', cancel, true);
+            this._touchPress = null;
+        };
+        const press = () => {
+            cancel();
+            this._longPress(x, y);
+        };
+        const move = (event) => {
+            if (event.pointerId === id && Math.hypot(event.clientX - x, event.clientY - y) > TOUCH_SLOP) cancel();
+        };
+        const timer = setTimeout(press, LONG_PRESS);
+        window.addEventListener('pointermove', move, true);
+        window.addEventListener('pointerup', cancel, true);
+        window.addEventListener('pointercancel', cancel, true);
+        this._touchPress = { cancel, press };
+    }
+
+    // A long press at (`clientX`, `clientY`): the word there selected, with its handles, and 'touchselect' raised (where
+    // a host puts its bar of formats); where there is no word, the caret.
+    _longPress(clientX, clientY) {
+        const page = this._pageRect();
+        const hit = this._hit(clientX - page.left, clientY - page.top);
+        if (!hit || this._onScrollBar({ clientX, clientY })) return;
+        this._afterLongPress = true;
+        this.focus();
+        const p = hit.position.paragraph;
+        const [start, end] = wordAt(paragraphText(this.paragraphs[p]), hit.position.index);
+        if (start === end) {
+            this.caret = this.anchor = this._clamp(hit.position);
+            this.affinity = hit.affinity;
+            this._caretMoved(false);
+            return;
+        }
+        this.affinity = 'forward';
+        this.select(pos(p, start), pos(p, end), { scroll: false });
+        this._touchSelection = true;
+        this._drawOverlay();
+        this._touchSelected();
+    }
+
+    // 'touchselect', with where a bar over the selection goes: above its first line (`clientY`), over its middle where
+    // it is one; or, where there is no room above, under the handle of its end (`under`).
+    _touchSelected() {
+        const selection = this.selection;
+        if (!selection) return;
+        const first = this.getCaretRect(selection.start), last = this.getCaretRect(selection.end);
+        if (!first || !last) return;
+        const clientX = first.top === last.top ? (first.left + last.left) / 2 : first.left;
+        const under = this._touchHandles[1].getBoundingClientRect().bottom || last.top + last.height;
+        this.dispatchEvent(new CustomEvent('touchselect', { detail: { clientX, clientY: first.top, under } }));
+    }
+
+    // The handles of a finger's selection, at its ends, under their lines (none where there is none, or it is not a
+    // finger's).
+    _drawTouchHandles() {
+        const selection = this._touchSelection ? this.selection : null;
+        if (!selection) this._touchSelection = false;
+        const color = this.caretElement.style.background || 'currentColor';
+        for (const handle of this._touchHandles) {
+            const at = selection ? this._caretRect(handle.dataset.end === 'start' ? selection.start : selection.end) : null;
+            handle.style.display = at ? 'block' : '';
+            if (!at) continue;
+            handle.style.left = at.left + 'px';
+            handle.style.top = at.top + at.height + 'px';
+            handle.style.setProperty('--vtv-touch-handle', color);
+        }
+    }
+
+    // A handle dragged by a finger: its end of the selection follows the line it points at (the finger is below it),
+    // the other end staying; let go, 'touchselect' again. 'touchhandle' as it begins, for a host to put its bar away.
+    _dragTouchHandle(e, end) {
+        const selection = this.selection;
+        if (!selection) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const fixed = end === 'start' ? selection.end : selection.start;
+        const at = this.getCaretRect(end === 'start' ? selection.start : selection.end);
+        const dx = e.clientX - at.left, dy = e.clientY - (at.top + at.height / 2), id = e.pointerId;
+        try {
+            e.currentTarget.setPointerCapture(id);
+        } catch {
+            // (a pointer the browser does not know: the moves are listened for on the window all the same)
+        }
+        this.dispatchEvent(new Event('touchhandle'));
+        const move = (event) => {
+            if (event.pointerId !== id) return;
+            const page = this._pageRect();
+            const hit = this._hit(event.clientX - dx - page.left, event.clientY - dy - page.top);
+            if (!hit || samePosition(hit.position, fixed)) return; // (a word's ends never one place: something selected)
+            this.affinity = hit.affinity;
+            this.select(fixed, hit.position, { scroll: false });
+            this._touchSelection = true;
+            this._drawOverlay();
+        };
+        const up = (event) => {
+            if (event.pointerId !== id) return;
+            window.removeEventListener('pointermove', move, true);
+            window.removeEventListener('pointerup', up, true);
+            window.removeEventListener('pointercancel', up, true);
+            this._touchSelected();
+        };
+        window.addEventListener('pointermove', move, true);
+        window.addEventListener('pointerup', up, true);
+        window.addEventListener('pointercancel', up, true);
+    }
+
     // ---- Mouse ----------------------------------------------------------------------------------------------------
 
     // Whether a point (client coordinates) is on the scroller's scroll bars.
@@ -3557,6 +3699,12 @@ export class VirtualTextView extends EventTarget {
     }
 
     _onMouseDown(e) {
+        // (a long press's mouse events, where a browser sends any: the finger's selection stays)
+        if (this._afterLongPress && e.sourceCapabilities?.firesTouchEvents) {
+            e.preventDefault();
+            return;
+        }
+        this._touchSelection = false;
         this._escaped = false;
         // (a host's fold turned by its mark or its icon: no selection started, the caret where it is)
         const fold = e.button === 0 ? e.target.closest?.('.vtv-fold-mark, .vtv-fold-icon') : null;
@@ -3666,6 +3814,12 @@ export class VirtualTextView extends EventTarget {
     // selection first puts the caret there, as a click does; one inside it keeps it. The menu works on the text area
     // that has the focus wherever it is, so it goes back to the caret soon after (`_restoreInput`).
     _onContextMenu(e) {
+        // (a finger's long press, which a browser makes a right click of: the view's selection of a word, not a menu)
+        if (this._pointer === 'touch') {
+            e.preventDefault();
+            this._touchPress?.press();
+            return;
+        }
         if (this._onScrollBar(e)) return;
         const page = this._pageRect();
         const hit = this._hit(e.clientX - page.left, e.clientY - page.top);

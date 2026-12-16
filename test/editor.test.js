@@ -2743,6 +2743,68 @@ test('Compare with saved version: the paragraphs marked as added and changed, th
     equal([editor.comparison, editor.view.diffMarks], [null, null], 'turned off');
 });
 
+test('a finger: a long press selects the word under it, with a handle at either end and the formatting bar; a ' +
+    'handle dragged moves its end; a finger that moves is a scroll, and a tap puts the caret (as phones\' text ' +
+    'boxes do)', async () => {
+    const editor = makeEditor('The quick brown fox jumps.\n\nSecond paragraph here.');
+    const view = editor.view;
+    const finger = (type, point, id = 7, target = window) => {
+        const event = new PointerEvent(type, { pointerType: 'touch', isPrimary: true, pointerId: id, bubbles: true,
+            cancelable: true, clientX: point.x, clientY: point.y });
+        target.dispatchEvent(event);
+        return event;
+    };
+    const at = (index, paragraph = 0) => {
+        const rect = view.getCaretRect({ paragraph, index });
+        return { x: rect.left + 1, y: rect.top + rect.height / 2 };
+    };
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const handles = () => [...view.host.querySelectorAll('.vtv-touch-handle')].filter((h) => h.style.display === 'block');
+    const bar = () => editor.root.querySelector('.mde-selection-bar');
+    // (a finger drawn over the text: the page moves, nothing is selected)
+    editor.select(0);
+    finger('pointerdown', at(12), 6, document.elementFromPoint(at(12).x, at(12).y));
+    finger('pointermove', { x: at(12).x, y: at(12).y + 30 }, 6);
+    await wait(600);
+    finger('pointerup', { x: at(12).x, y: at(12).y + 30 }, 6);
+    equal([editor.selection, handles().length], [{ anchor: 0, caret: 0 }, 0], 'a finger that moves: no press');
+    // (held still: the word selected, its handles, the bar)
+    finger('pointerdown', at(12), 7, document.elementFromPoint(at(12).x, at(12).y));
+    await wait(600);
+    finger('pointerup', at(12));
+    equal(editor.selection, { anchor: 10, caret: 15 }, 'a long press: the word under the finger');
+    equal(handles().map((h) => h.dataset.end), ['start', 'end'], 'a handle at either end');
+    const first = view.getCaretRect({ paragraph: 0, index: 10 });
+    const start = handles()[0].getBoundingClientRect();
+    ok(Math.abs(start.left + start.width / 2 - first.left) < 2 && Math.abs(start.top - (first.top + first.height)) < 2,
+        'the start\'s handle under the start of the word');
+    ok(bar(), 'the formatting bar');
+    const box = bar().getBoundingClientRect();
+    ok(box.bottom <= first.top + 1 || box.top >= first.top + first.height - 1, 'over or under the line, not on it');
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: at(12).x, clientY: at(12).y });
+    view.scroller.dispatchEvent(menu);
+    ok(menu.defaultPrevented, 'the browser\'s menu of a long press not shown');
+    // (the end's handle dragged to the end of "jumps")
+    const end = handles()[1], from = end.getBoundingClientRect();
+    const grip = { x: from.left + from.width / 2, y: from.top + 18 };
+    finger('pointerdown', grip, 8, end);
+    ok(!bar(), 'the bar away while a handle is dragged');
+    const by = view.getCaretRect({ paragraph: 0, index: 25 }).left - view.getCaretRect({ paragraph: 0, index: 15 }).left;
+    finger('pointermove', { x: grip.x + by, y: grip.y }, 8);
+    finger('pointerup', { x: grip.x + by, y: grip.y }, 8);
+    await wait(30); // (the view tells of its selection when it has drawn it)
+    equal(editor.selection, { anchor: 10, caret: 25 }, 'the end moved, the start where it was');
+    ok(bar(), 'and the bar again');
+    // (a tap: the caret, the handles gone)
+    finger('pointerdown', at(4, 1), 9, document.elementFromPoint(at(4, 1).x, at(4, 1).y));
+    finger('pointerup', at(4, 1), 9);
+    view.scroller.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, detail: 1,
+        clientX: at(4, 1).x, clientY: at(4, 1).y }));
+    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: at(4, 1).x, clientY: at(4, 1).y }));
+    await tick();
+    equal([editor.selection.caret === editor.selection.anchor, handles().length], [true, 0], 'a tap: the caret, no handles');
+});
+
 test('savePicture: a picture pasted or dropped given to the page, which keeps it and answers with its address, put in ' +
     'at the caret or where it was dropped, one step; refused without it, and a paste with text the text\'s (MaxPad\'s ' +
     'PastePicture and pictures dropped)', async () => {

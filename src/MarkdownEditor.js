@@ -976,11 +976,12 @@ export class MarkdownEditor extends EventTarget {
     // ---- The formatting bar beside a selection ------------------------------------------------------------------------
 
     /**
-     * A small bar of the common formats beside a selection made with the mouse (MaxPad's, its 8a5ed4c; MarkPad's the
-     * same): Bold, Italic, Link, Heading 2 and Bullet list, as the toolbar runs them. It shows just above where a
-     * selection was let go, fades as the pointer goes away from it and is gone when it is far; a key, a click in the
-     * text, the selection gone, the wheel or the editor losing the focus put it away. Not in the raw view, nor in a
-     * read-only document. On by default; false turns it off.
+     * A small bar of the common formats beside a selection made with the mouse, a pen or a finger (MaxPad's, its
+     * 8a5ed4c; MarkPad's the same): Bold, Italic, Link, Heading 2 and Bullet list, as the toolbar runs them. It shows
+     * just above where a selection was let go (a finger's: over the selection, once a long press has made it or a handle
+     * is let go), fades as the pointer goes away from it and is gone when it is far; a key, a click in the text, the
+     * selection gone, the wheel or the editor losing the focus put it away. Not in the raw view, nor in a read-only
+     * document. On by default; false turns it off.
      */
     get selectionBar() {
         return this.options.selectionBar !== false;
@@ -1007,6 +1008,10 @@ export class MarkdownEditor extends EventTarget {
                 setTimeout(() => this._showSelectionBar(up.clientX, up.clientY), 0);
             }, { once: true });
         });
+        // (a finger's selection, a long press's or its handles': the bar over it; put away while a handle is dragged)
+        this.view.addEventListener('touchselect', (event) => this._showSelectionBar(event.detail.clientX,
+            event.detail.clientY, event.detail.under));
+        this.view.addEventListener('touchhandle', () => this.formatBar.close());
         this.view.addEventListener('key', () => this.formatBar.close());
         this.view.addEventListener('blur', () => this.formatBar.close());
         this.body.addEventListener('wheel', () => this.formatBar.close(), { passive: true }); // (the text scrolls away)
@@ -1015,15 +1020,16 @@ export class MarkdownEditor extends EventTarget {
         });
     }
 
-    // The formatting bar shown just above (`clientX`, `clientY`), where a selection was let go: if there is one, and the
-    // bar is on, in the formatted view of a document that can be changed, with no picture chosen.
-    _showSelectionBar(clientX, clientY) {
+    // The formatting bar shown just above (`clientX`, `clientY`), where a selection was let go (or below `under`, where
+    // there is no room above: a finger's): if there is one, and the bar is on, in the formatted view of a document that
+    // can be changed, with no picture chosen.
+    _showSelectionBar(clientX, clientY, under = null) {
         // (not over a table's column selected: there is no text selected to format)
         if (!this.selectionBar || this.raw.isOn || this.readOnly || !this.view.selection || this.view.chosenPicture) {
             this.formatBar.close();
             return;
         }
-        this.formatBar.showAt(clientX, clientY);
+        this.formatBar.showAt(clientX, clientY, under);
     }
 
     // ---- Lists of what can be typed: "/" commands ------------------------------------------------------------------

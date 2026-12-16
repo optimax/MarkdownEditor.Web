@@ -2785,3 +2785,25 @@ Recommended: (a). It comes closest to MaxMark's, whose bookmarks are the file's 
 A: No bookmarks. Document this as a known difference with the other editors.
 
 Done (Claude, 2026-12-16), after the answer: nothing built. Read as (c): WebMark's bookmarks last while the tab is open (and through Reload from Disk), as they did, and are not kept between visits. The known difference from MaxMark and MarkPad, which keep them beside the file, is recorded in `documents/how-the-editor-works.md`, sections 11.1 and 15, and in the user manual, chapters 2 and 38. A change to documents alone: no tests run.
+
+## [DONE] Selecting With a Finger
+
+From "Ctrl+Insert, Shift+Insert and the Formatting Bar by Touch" (Claude, 2026-12-16). In MaxMark and MarkPad a finger drawn over the text selects it, as the mouse does, and the formatting bar shows beside it (MaxMark's `SelectionBar`: "a selection made with the mouse, a pen or a finger"). In the editor on the web a finger drawn over the text moves the page, as on any web page, and a tap puts the caret: nothing selects with a finger, so the bar never shows for one (`documents/user-manual.md`, chapter 38).
+
+Question (Claude, 2026-12-16): how should a finger select text in the editor on a touch screen?
+
+- (a) As the text boxes of phones and tablets do: a long press selects the word under the finger, with two handles to drag its ends, and the formatting bar beside it; a finger drawn over the text still moves the page.
+- (b) As MaxMark's: a finger drawn over the text selects, as the mouse does; the page moves by its scroll bar, or two fingers.
+- (c) Nothing: a finger puts the caret and moves the page, and the keyboard selects, as now.
+
+Recommended: (a). It is what people do on a phone or a tablet, in every text box, and a finger still moves the page; (b) would surprise them there. Neither can be tried in the browser pane here, which has no touch: it needs a touch screen. Assumed until you answer: (c), as now, nothing begun.
+
+A: (a)
+
+Done (Claude, 2026-12-16), after the answer (a): `documents/how-the-editor-works.md`, section 4, "A finger's selection", and section 11, "The formatting bar"; the user manual, chapters 8.2 and 38.
+
+- **A long press** of a finger on the text (half a second, the finger still) selects the word under it, as the text boxes of phones and tablets do, with a handle under either end of it; the formatting bar shows over the selection, or under its end's handle where there is no room above. A finger drawn over the text still moves the page, and a tap still puts the caret.
+- **A handle dragged** moves its end of the selection, the other end staying; the bar goes while it is dragged and comes back when it is let go.
+- The browser's own answer to a long press is stopped: its menu, its selection of the text, its callout, and any mouse event it sends after.
+- Guessed: half a second for a long press, and 10 pixels a finger may move and still press (phones' own are about so); the handles' look (a stem and a dot in the caret's color, as Android's are drawn). The view raises `touchselect` and `touchhandle`, which the editor answers with its bar; a page may listen to them too.
+- Tried only by the events a browser sends for a finger (pointer events of the kind `touch`), in the browser pane, and by a test: the word selected, the handles, the bar over or under it, a handle dragged to the end of the next words, a moved finger selecting nothing, a tap putting the caret. Not tried: a touch screen, a phone, a tablet, the soft keyboard (focusing the text on a long press shows it on a phone), Safari on iOS. Tests: 281 (1 new), all passing, with `?steps=150` and on the minified modules.
