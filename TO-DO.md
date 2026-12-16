@@ -8,20 +8,6 @@ Title: TO-DO
 >
 ---
 
-## [IDLE] The Outline's Commands
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's outline is an outliner: Promote and Demote a heading with its section, move a section up and down or drag it, Select, Copy, Cut and Delete Section, Fold Current Level (MaxMark's manual, "The outline"; MarkPad has the same items). WebMark's Outline pane lists the headings and goes to them. A large task: split it into parts when it is taken up.
-
-Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "The Outline's commands, in parts", defines them.
-
-Waiting (Claude, 2026-12-15) for its parts: "The Outline's Commands, Part 1: Section Commands" to "The Outline's Commands, Part 3: The Outline's Tree" (Part 2 split in two, 2026-12-15).
-
-## The Outline's Commands, Part 3: The Outline's Tree
-
-From "The Outline's Commands" (Claude, 2026-12-15). A heading dragged in WebMark's Outline moves its section (a line where it will go, Escape leaving it); Expand All, Collapse All, Fold and Unfold Current Level in the tree; beside each heading how many are under it, and its paragraph's number.
-
 ## Backlinks Across Open Tabs
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

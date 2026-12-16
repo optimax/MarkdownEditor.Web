@@ -402,10 +402,10 @@ export class MarkdownController extends EventTarget {
 
     /**
      * The outline's commands on the section of the heading at paragraph `index` (MaxPad's): 'promote', 'demote', 'up',
-     * 'down' and 'delete' (blocks.js's `stepSection`, `moveSection`, `deleteSection`), one step each. False where it
-     * could not be done.
+     * 'down', 'before' (to before the heading at paragraph `before`, or the end) and 'delete' (blocks.js's `stepSection`,
+     * `moveSection`, `moveSectionBefore`, `deleteSection`), one step each. False where it could not be done.
      */
-    sectionCommand(name, index) {
+    sectionCommand(name, index, before = null) {
         if (this.view.readOnly) return false;
         this._syncFromView();
         const command = {
@@ -413,6 +413,7 @@ export class MarkdownController extends EventTarget {
             demote: () => blocks.stepSection(this.state, this.selection, index, 1),
             up: () => blocks.moveSection(this.state, this.selection, index, -1),
             down: () => blocks.moveSection(this.state, this.selection, index, 1),
+            before: () => blocks.moveSectionBefore(this.state, this.selection, index, before),
             delete: () => blocks.deleteSection(this.state, this.selection, index),
         }[name];
         const result = command?.();

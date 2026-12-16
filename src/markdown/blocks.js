@@ -704,6 +704,16 @@ export function moveSection(state, selection, index, by) {
     return moveParagraphs(state, selection, index, section[1] - index, before);
 }
 
+/**
+ * A heading dragged in the outline (MaxPad's, its `MoveParagraphs`): the section of the heading at paragraph `index` put
+ * before the heading at paragraph `before` (the paragraph count: at the end), its headings keeping their levels, as Move
+ * Up and Down move it. Null where it cannot: into itself, or past or of a heading in a quote or a list.
+ */
+export function moveSectionBefore(state, selection, index, before) {
+    const section = sectionOf(state, index);
+    return section ? moveParagraphs(state, selection, index, section[1] - index, before) : null;
+}
+
 // The source of the paragraphs from `first`, `count` of them, put before the paragraph `before` (the count: the end).
 function moveParagraphs(state, selection, first, count, before) {
     const all = state.paragraphs, source = state.source;

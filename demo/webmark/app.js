@@ -1311,9 +1311,31 @@ function rebuildPanes() {
     };
     // (the headings picked that are headings still)
     outline.picked = new Set([...outline.picked].filter((p) => headings.some((heading) => heading.paragraph === p)));
+    // (the tree, MaxMark's: each heading's headings right under it, and whether one above it is closed)
+    const above = [];
     for (const heading of headings) {
-        const row = paneRow(heading.text, null, heading.text, (event) => pickHeading(heading, event));
-        row.style.paddingLeft = `${10 + (heading.level - 1) * 14}px`;
+        while (above.length && above[above.length - 1].level >= heading.level) above.pop();
+        heading.parent = above[above.length - 1] ?? null;
+        heading.children = 0;
+        if (heading.parent) heading.parent.children++;
+        heading.hidden = above.some((each) => outline.closed.has(outlineKey(each)));
+        above.push(heading);
+    }
+    for (const heading of headings) {
+        // (beside it, the number of its paragraph while the paragraph numbers are shown, and how many headings are under it)
+        const said = [settings.numbers ? String(view.getParagraphNumber(heading.paragraph)) : '',
+            heading.children ? `(${heading.children})` : ''].filter(Boolean).join(' ');
+        const row = paneRow(heading.text, said || null, heading.text, (event) => pickHeading(heading, event));
+        row.style.paddingLeft = `${24 + (heading.level - 1) * 14}px`;
+        row.hidden = heading.hidden;
+        const closed = outline.closed.has(outlineKey(heading));
+        const twisty = el('span', 'outline-twisty', heading.children ? (closed ? '▸' : '▾') : '');
+        twisty.addEventListener('click', (event) => {
+            event.stopPropagation();
+            setClosed([heading], !outline.closed.has(outlineKey(heading)));
+        });
+        row.prepend(twisty);
+        row.addEventListener('pointerdown', (event) => beginOutlineDrag(heading, event));
         row.classList.toggle('picked', outline.picked.has(heading.paragraph));
         // (its right-click menu, MaxMark's Outline's: the commands on the headings picked, this one if it is not)
         row.addEventListener('contextmenu', (event) => {
@@ -1358,9 +1380,12 @@ function markCurrentHeading() {
     current?.row?.scrollIntoView({ block: 'nearest' });
 }
 
-for (const button of document.querySelectorAll('.pane header button')) {
+for (const button of document.querySelectorAll('.pane header button[data-pane]')) {
     button.addEventListener('click', () => setView({ [button.dataset.pane]: false }));
 }
+// (the Outline's caption: Expand All and Collapse All, of the tree, not the document -- MaxMark's)
+$('outline-expand').addEventListener('click', () => setClosed(headings, false));
+$('outline-collapse').addEventListener('click', () => setClosed(headings, true));
 
 // (the bar between the panes and the documents, dragged, makes the panes wider or narrower)
 $('splitter').addEventListener('pointerdown', (event) => {
@@ -2157,14 +2182,81 @@ const outlineMenu = (heading) => {
         item('Cu_t Section', () => copySections(true), { key: 'Ctrl+X', enabled: canFormat }),
         item('De_lete Section', () => ed().deleteSection(picked()), { enabled: canFormat }),
         item('Copy _Heading Text', () => navigator.clipboard.writeText(heading.text)),
+        '-',
+        item('E_xpand All', () => setClosed(headings, false)),
+        item('C_ollapse All', () => setClosed(headings, true)),
+        item('_Fold Current Level', () => setClosed(headings.filter((each) => each.level >= heading.level), true)),
+        item('U_nfold Current Level', () => setClosed(headings.filter((each) => each.level >= heading.level), false)),
     ];
 };
+
+// ---- The Outline's tree ("The Outline's commands, in parts", Part 3) ------------------------------------------------
+
+// A heading of the tree is known by its level and its text, which a change elsewhere leaves as they are.
+const outlineKey = (heading) => `${heading.level}|${heading.text}`;
+
+// Headings of the tree closed (their headings out of sight) or opened, MaxMark's: the document is left as it is.
+function setClosed(list, closed) {
+    for (const heading of list) {
+        if (!heading.children) continue;
+        if (closed) outline.closed.add(outlineKey(heading));
+        else outline.closed.delete(outlineKey(heading));
+    }
+    rebuildPanes();
+}
+
+// A heading dragged in the tree (MaxMark's): a line between the headings where its section will go -- before the heading
+// below the line, or at the end of the document -- and letting go puts it there (the editor's `moveSectionTo`), its
+// headings keeping their levels; Escape while dragging leaves it where it was.
+function beginOutlineDrag(heading, event) {
+    if (event.button !== 0 || outline.editing || !canFormat()) return;
+    const from = { x: event.clientX, y: event.clientY };
+    let line = null, before = null;
+    const rows = () => headings.filter((each) => !each.hidden && each.row);
+    const move = (moved) => {
+        if (!line && Math.hypot(moved.clientX - from.x, moved.clientY - from.y) < 5) return;
+        line ??= el('div', 'outline-drop');
+        const shown = rows(), below = shown.find((each) => moved.clientY < each.row.getBoundingClientRect().top +
+            each.row.getBoundingClientRect().height / 2);
+        before = below ?? null;
+        if (below) below.row.before(line);
+        else outlineList.append(line);
+    };
+    const stop = (dropped) => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        document.removeEventListener('keydown', escape, true);
+        if (!line) return;
+        line.remove();
+        outline.dragged = true; // (the click that follows is no pick)
+        setTimeout(() => (outline.dragged = false));
+        if (!dropped) return;
+        const editor = ed();
+        editor.view.setCaret(pos(heading.paragraph, 0)); // (the caret with the heading, which goes with its text)
+        if (editor.moveSectionTo(heading.paragraph, before ? before.paragraph : editor.view.paragraphCount)) {
+            pickOnly(editor.view.caret.paragraph);
+        }
+        refresh();
+        later(0);
+    };
+    const up = () => stop(true);
+    const escape = (key) => {
+        if (key.key !== 'Escape') return;
+        key.preventDefault();
+        key.stopPropagation();
+        stop(false);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('keydown', escape, true);
+}
 
 // ---- The Outline as an outliner (MaxMark's outline panel; "The Outline's commands, in parts", Part 2) -----------------
 
 // The headings picked in the Outline (their paragraphs), the one its keys move from, the one Shift picks from, and the
 // heading whose text is being edited there.
-const outline = { picked: new Set(), cursor: null, anchor: null, editTimer: 0, editing: null };
+const outline = { picked: new Set(), cursor: null, anchor: null, editTimer: 0, editing: null, closed: new Set(),
+    dragged: false };
 const outlineList = $('outline-list');
 outlineList.tabIndex = 0;
 
@@ -2195,6 +2287,7 @@ function toHeading(heading, focus = false) {
 function pickHeading(heading, event) {
     const p = heading.paragraph;
     clearTimeout(outline.editTimer);
+    if (outline.dragged) return;
     if (event.ctrlKey || event.metaKey) {
         if (outline.picked.has(p) && outline.picked.size > 1) outline.picked.delete(p);
         else outline.picked.add(p);
@@ -2219,17 +2312,18 @@ function pickHeading(heading, event) {
 // and Down Move, Ctrl+C and Ctrl+X Copy and Cut Section, Ctrl+Z and Ctrl+Y the document's Undo and Redo.
 outlineList.addEventListener('keydown', (event) => {
     if (outline.editing || dialogOpen() || menus.isOpen) return;
-    const at = headings.findIndex((heading) => heading.paragraph === outline.cursor), key = event.key;
+    const shown = headings.filter((heading) => !heading.hidden); // (those of the tree in sight)
+    const at = shown.findIndex((heading) => heading.paragraph === outline.cursor), key = event.key;
     const step = { ArrowDown: 1, ArrowUp: -1 }[key];
     const moving = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
     const control = (event.ctrlKey || event.metaKey) && !event.altKey;
     if (moving && (key === 'ArrowLeft' || key === 'ArrowRight')) act(() => sectionLevels(key === 'ArrowLeft' ? -1 : 1));
     else if (moving && step) act(() => moveSections(step));
     else if (!event.altKey && !control && (step || key === 'Home' || key === 'End')) {
-        if (!headings.length) return;
-        const to = key === 'Home' ? 0 : key === 'End' ? headings.length - 1
-            : Math.max(0, Math.min(headings.length - 1, at < 0 ? 0 : at + step));
-        const target = headings[to];
+        if (!shown.length) return;
+        const to = key === 'Home' ? 0 : key === 'End' ? shown.length - 1
+            : Math.max(0, Math.min(shown.length - 1, at < 0 ? 0 : at + step));
+        const target = shown[to];
         outline.cursor = target.paragraph;
         if (event.shiftKey && outline.anchor !== null) {
             const [a, b] = [outline.anchor, target.paragraph].sort((x, y) => x - y);
@@ -2242,8 +2336,8 @@ outlineList.addEventListener('keydown', (event) => {
         showPicked();
         toHeading(target);
         target.row?.scrollIntoView({ block: 'nearest' });
-    } else if (key === 'Enter' && at >= 0) toHeading(headings[at], true);
-    else if (key === 'F2' && at >= 0) editHeadline(headings[at]);
+    } else if (key === 'Enter' && at >= 0) toHeading(shown[at], true);
+    else if (key === 'F2' && at >= 0) editHeadline(shown[at]);
     else if (control && /^[cx]$/i.test(key)) act(() => copySections(key.toLowerCase() === 'x'));
     else if (control && /^[zy]$/i.test(key)) act(() => (key.toLowerCase() === 'z' ? ed().undo() : ed().redo()));
     else return;

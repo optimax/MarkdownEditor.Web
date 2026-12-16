@@ -7,7 +7,7 @@ import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
-    reducedLengths, sectionOf, stepSection, moveSection, deleteSection, sectionRange, sectionsMarkdown,
+    reducedLengths, sectionOf, stepSection, moveSection, deleteSection, sectionRange, sectionsMarkdown, moveSectionBefore,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -1337,6 +1337,10 @@ test('the outline\'s section commands: Promote and Demote a section, Move Up and
     equal(sectionsMarkdown(three, [x, z]), '## X\n\nx.\n\n## Z\n\nz.\n', 'Copy Sections: apart, one after another');
     equal(deleteSection(three, none, [x, z])?.source, '## Y\n\ny.\n', 'Delete Sections apart: what is between stays');
     equal(sectionsMarkdown(quoted, [at(quoted, 'Q')]), null, 'not of a heading in a quote');
+    equal([moveSectionBefore(three, none, z, x)?.source, moveSectionBefore(three, none, x, three.paragraphs.length)?.source],
+        ['## Z\n\nz.\n\n## X\n\nx.\n\n## Y\n\ny.\n', '## Y\n\ny.\n\n## Z\n\nz.\n\n## X\n\nx.\n'],
+        'a heading dragged: before another, or to the end');
+    equal(moveSectionBefore(state, none, b, b1), null, 'not into itself');
 });
 
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {

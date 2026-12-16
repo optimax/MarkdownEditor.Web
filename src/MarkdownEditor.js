@@ -1561,6 +1561,15 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * A heading dragged in an outline: its section (the heading at the view's paragraph `paragraph`) moved before the
+     * heading at paragraph `before` (the paragraph count: to the end), its headings keeping their levels; one step of
+     * Undo. False where it cannot: into itself, or a heading in a quote or a list.
+     */
+    moveSectionTo(paragraph, before) {
+        return this._canFormat && this.controller.sectionCommand('before', paragraph, before);
+    }
+
+    /**
      * Select Section: the section of the heading at the view's paragraph `paragraph` selected, its lines; of several
      * (a list), when they follow one another. False for none.
      */

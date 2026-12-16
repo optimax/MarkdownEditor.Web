@@ -102,6 +102,8 @@
   .pane-list:focus { outline: none; }
   .pane-row.picked { box-shadow: inset 3px 0 var(--accent); }
   .pane-list:focus .pane-row.picked { background: var(--pressed); }
+  .outline-twisty { display: inline-block; width: 14px; margin-left: -14px; color: var(--quiet); text-align: center; }
+  .outline-drop { height: 2px; margin: -1px 6px; background: var(--accent); pointer-events: none; }
   .outline-edit { box-sizing: border-box; width: 100%; padding: 0 4px; font: inherit; color: var(--text);
     background: var(--window); border: 1px solid var(--accent); border-radius: 3px; }
   .task-row { display: flex; align-items: center; gap: 6px; }
@@ -216,7 +218,7 @@
 <div id="workbench">
   <aside id="side">
     <section id="pane-outline" class="pane" aria-label="Outline">
-      <header><span>Outline</span><button type="button" data-pane="outline" title="Close">&#215;</button></header>
+      <header><span>Outline</span><button type="button" id="outline-expand" title="Expand All">&#8862;</button><button type="button" id="outline-collapse" title="Collapse All">&#8863;</button><button type="button" data-pane="outline" title="Close">&#215;</button></header>
       <div id="outline-list" class="pane-list"></div>
     </section>
     <section id="pane-links" class="pane" aria-label="Links">

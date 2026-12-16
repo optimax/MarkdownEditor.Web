@@ -2321,3 +2321,27 @@ Guessed: Ctrl+Z and Ctrl+Y in the Outline undo and redo the document (MaxMark's 
 Tried in WebMark with real keys: a click on "Quotes and callouts" (picked, the keyboard in the Outline), Down to "Code" (the caret there), Alt+Shift+Right (### to ####), F2, End, " blocks", Enter ("#### Code blocks", the keyboard back in the Outline), Shift+Up (both picked), Alt+Shift+Left (both promoted). Not tried: Ctrl+C with a real clipboard (the hidden pane refuses it), Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js` (several demoted, one inside another's section once, Copy Sections apart, Delete Sections apart, not of a heading in a quote), `test/editor.test.js` (several selected, a section once, their Markdown). Every suite passed (252), with `?steps=150` and `?minified`.
+
+## [DONE] The Outline's Commands, Part 3: The Outline's Tree
+
+From "The Outline's Commands" (Claude, 2026-12-15). A heading dragged in WebMark's Outline moves its section (a line where it will go, Escape leaving it); Expand All, Collapse All, Fold and Unfold Current Level in the tree; beside each heading how many are under it, and its paragraph's number.
+
+Done (Claude, 2026-12-15), as MaxMark's outline panel: WebMark's Outline is a tree. Each heading with headings under it has an arrow that closes and opens it; Expand All and Collapse All are in the pane's caption and its right-click menu, with Fold and Unfold Current Level (that heading's level and deeper); the document is left as it is, and the arrow keys go through the headings in sight. Beside a heading are its paragraph's number, while the paragraph numbers are shown, and how many headings are right under it. A heading dragged moves its whole section: a line shows where it will go, before the heading below it or at the end, and letting go puts it there, its headings keeping their levels (the editor's new `moveSectionTo`, blocks.js's `moveSectionBefore`, MaxMark's `MoveParagraphs`); Escape while dragging leaves it.
+
+Guessed: a heading is kept closed by its level and its text, so that a change elsewhere leaves it closed (MaxMark keeps its tree's items). Not of MaxMark's: the Outline's font, colors and room set in Options > Outline (WebMark has no options dialog).
+
+Tried in WebMark: Collapse All (only the top heading in sight), Expand All, the numbers and counts beside the headings; a drag of "Code" above "Quotes and callouts", by the pointer events sent from the page (the line shown, the section moved). The browser tool's own drag did not move it: a drag with a real mouse was not tried. Not tried: Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js` (a section moved before another heading, to the end, not into itself). Every suite passed (252), with `?steps=150` and `?minified`.
+
+## [DONE] The Outline's Commands
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's outline is an outliner: Promote and Demote a heading with its section, move a section up and down or drag it, Select, Copy, Cut and Delete Section, Fold Current Level (MaxMark's manual, "The outline"; MarkPad has the same items). WebMark's Outline pane lists the headings and goes to them. A large task: split it into parts when it is taken up.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "The Outline's commands, in parts", defines them.
+
+Waiting (Claude, 2026-12-15) for its parts: "The Outline's Commands, Part 1: Section Commands" to "The Outline's Commands, Part 3: The Outline's Tree" (Part 2 split in two, 2026-12-15).
+
+Done (Claude, 2026-12-15): its three parts have landed, the last "The Outline's Commands, Part 3: The Outline's Tree", and `documents/how-the-editor-works.md`, section 15, "The Outline's commands, in parts", marks each done.
