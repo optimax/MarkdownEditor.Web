@@ -2,8 +2,8 @@
 // the same): pure functions of the source and the selection, each giving `{ source, caret, anchor }` or null for nothing
 // to do, as the commands of commands.js do. These are Part 1's of "The Text menu, in parts"
 // (`documents/how-the-editor-works.md`, section 15): Join Paragraphs, Wrap at Column, Convert Soft Line Breaks to
-// Paragraph Breaks, Delete and Insert Empty Paragraphs; and Part 2's: Remove Redundant White Space and the Blank
-// Operations.
+// Paragraph Breaks, Delete and Insert Empty Paragraphs; Part 2's: Remove Redundant White Space and the Blank
+// Operations; and Part 3's: Remove Duplicate Paragraphs, Reverse Paragraph Order, Sort, Add and Remove Prefix and Suffix.
 
 import { MarkdownState } from './state.js';
 import { enter } from './commands.js';
@@ -381,6 +381,169 @@ export function eolToSpace(state, selection, trim = false) {
         }
         const following = state.paragraphs[i + 1];
         if (i < last && isBreakable(following) && canJoin(p, following)) edits.push([p.end, textStartOf(following), ' ']);
+    }
+    return applied(state, selection, edits);
+}
+
+// ---- Order and prefixes (Part 3: MaxPad's MarkdownViewController.Order.cs and .Affixes.cs, its ParagraphOrder.cs) ----
+
+// The text of a paragraph the reader sees: not its syntax.
+const visibleText = (p) => p.runs.filter((run) => run.owner === null).map((run) => run.text).join('');
+
+// The number of a numbered list item's marker, on the first line of its source, after any indent and quote markers.
+const ITEM_NUMBER = /^([ \t>]*)(\d{1,9})(?=[.)])/;
+
+// The list a paragraph is the first of an item of, if it is.
+function listOf(p) {
+    const item = p.block?.parent;
+    return item?.type === 'item' && item.children[0] === p.block && item.parent?.type === 'list' ? item.parent : null;
+}
+
+// The number in the source of a numbered list item's marker; null for a paragraph that is not the first of such an item.
+function numberOf(source, p) {
+    if (!listOf(p)?.ordered) return null;
+    return ITEM_NUMBER.exec(source.slice(p.start, p.end))?.[2] ?? null;
+}
+
+// Whether two paragraphs are items of one kind of list (the same bullet, or numbered with the same delimiter): one may
+// follow the other on the next line, as the next item of its list.
+function ofOneList(above, below) {
+    const one = listOf(above), other = listOf(below);
+    const delimiter = (list) => (list.ordered ? list.delimiter : list.bulletChar);
+    return !!one && !!other && delimiter(one) === delimiter(other);
+}
+
+// The paragraphs the selection touches (or all of them) in the order `change` gives them, as their indexes, each with its
+// lines of the source -- its list marker, its hashes, its quote's markers -- and what is between them where it was
+// (MaxPad's `Reorder`): the line endings and blank lines, and every paragraph that does not move. Where the document would
+// then read otherwise (a paragraph put right after a list item, which it would join), a blank line goes between the
+// paragraphs that were not side by side. An item of a numbered list put in the place of another takes its number.
+function reorder(state, selection, change) {
+    const plain = new MarkdownState(state.source); // (the document as it reads with no caret in it)
+    const ps = plain.paragraphs, source = plain.source;
+    if (!ps.length) return null;
+    const [first, last] = toTidy(plain, selection);
+    const given = [];
+    for (let i = first; i <= last; i++) given.push(i);
+    const order = change(given.filter((i) => isBreakable(ps[i])), given, ps);
+    if (!order) return null;
+    const start = ps[first].start, end = ps[last].end, removing = order.length < given.length;
+    const compose = (separate) => {
+        let text = '', slot = first, previous = -1;
+        const startOf = new Map();
+        for (const index of order) {
+            if (removing) slot = index; // (what is left keeps its place: the gap in front of each is its own)
+            if (slot > first) {
+                let gap = source.slice(ps[slot - 1].end, ps[slot].start);
+                if (separate && previous >= 0 && (previous !== slot - 1 || index !== slot) &&
+                    gap.split('\n').length === 2 && !ofOneList(ps[previous], ps[index])) gap += gap;
+                text += gap;
+            }
+            const p = ps[index];
+            startOf.set(index, start + text.length);
+            let lines = source.slice(p.start, p.end);
+            const number = slot !== index ? numberOf(source, ps[slot]) : null;
+            if (number !== null && numberOf(source, p) !== null) {
+                lines = lines.replace(ITEM_NUMBER, (all, lead) => lead + number);
+            }
+            text += lines;
+            [previous, slot] = [index, slot + 1];
+        }
+        return { text, startOf };
+    };
+    // Whether the document reads as the same paragraphs, in the new order: none part of another, no item a paragraph.
+    const readsAsExpected = (text) => {
+        const after = new MarkdownState(source.slice(0, start) + text + source.slice(end)).paragraphs;
+        const expected = [...ps.keys()].slice(0, first).concat(order, [...ps.keys()].slice(last + 1));
+        return after.length === expected.length && expected.every((index, k) => ps[index].kind === after[k].kind &&
+            ps[index].styleId === after[k].styleId && visibleText(ps[index]) === visibleText(after[k]));
+    };
+    let composed = compose(false);
+    if (!readsAsExpected(composed.text)) composed = compose(true);
+    const { text, startOf } = composed;
+    // The caret on the same text of its paragraph, wherever that is now; at the start of the next paragraph that is left,
+    // if its own went (else at the end); at the start of the paragraph after a gap it was in.
+    const placed = (place) => {
+        if (place < start) return place;
+        if (place > end) return place + text.length - (end - start);
+        for (let i = first; i <= last; i++) {
+            if (place > ps[i].end) continue;
+            if (place >= ps[i].start && startOf.has(i)) return startOf.get(i) + place - ps[i].start;
+            for (let j = i; j <= last; j++) if (startOf.has(j)) return startOf.get(j);
+            break;
+        }
+        return start + text.length;
+    };
+    const result = source.slice(0, start) + text + source.slice(end);
+    if (result === source) return null;
+    const [from, to] = ordered(selection);
+    return from !== to ? { source: result, anchor: start, caret: start + text.length }
+        : { source: result, anchor: placed(selection.caret), caret: placed(selection.caret) };
+}
+
+// The paragraphs that move put in the places of those that move, in the order `order` gives them; null if it is theirs.
+function moved(moving, given, order) {
+    const ordered = order(moving.slice());
+    if (ordered.every((index, k) => index === moving[k])) return null;
+    const result = given.slice();
+    moving.forEach((index, k) => (result[given.indexOf(index)] = ordered[k]));
+    return result;
+}
+
+/**
+ * Remove Duplicate Paragraphs (MaxPad's): every paragraph of those the selection touches (or of the whole document) that
+ * is the same as one before it, the same text in the same style, taken out; one with a picture is no paragraph's
+ * duplicate.
+ */
+export function removeDuplicateParagraphs(state, selection) {
+    return reorder(state, selection, (moving, given, ps) => {
+        const seen = new Set();
+        const kept = given.filter((i) => {
+            if (!moving.includes(i) || ps[i].runs.some((run) => run.image)) return true;
+            const key = ps[i].styleId + '\n' + visibleText(ps[i]);
+            return !seen.has(key) && !!seen.add(key);
+        });
+        return kept.length < given.length ? kept : null;
+    });
+}
+
+/** Reverse Paragraph Order (MaxPad's): the paragraphs the selection touches (or all of them) the last first. */
+export function reverseParagraphOrder(state, selection) {
+    return reorder(state, selection, (moving, given) => moved(moving, given, (list) => list.reverse()));
+}
+
+/**
+ * Sort Paragraphs in Ascending (or, with `descending`, Descending) Order (MaxPad's): the paragraphs the selection touches
+ * (or all of them) in the order of their text, as the language `locales` (the browser's, if not given) orders words: a
+ * capital and a small letter told apart only where the text is otherwise the same; the same texts keep their order.
+ */
+export function sortParagraphs(state, selection, descending = false, locales = undefined) {
+    const collator = new Intl.Collator(locales);
+    return reorder(state, selection, (moving, given, ps) => moved(moving, given, (list) => list.sort((a, b) =>
+        collator.compare(visibleText(ps[a]), visibleText(ps[b])) * (descending ? -1 : 1))));
+}
+
+/**
+ * Add Prefix and Suffix, Remove Prefix and Suffix (MaxPad's `Affix`): `text` put at the start of the text of each
+ * paragraph and heading the selection touches (the caret's, with none), after what a quote, a list or a heading puts in
+ * front of it, or at the end of its last line with `atEnd`; with `add` false, taken from each whose text starts (or ends)
+ * with it, or, for a prefix, whose line does (a "- " that made it an item). What is put in is Markdown, as what is typed is.
+ */
+export function affix(state, selection, text, atEnd = false, add = true) {
+    if (!text) return null;
+    const [first, last] = touched(state, selection), source = state.source, edits = [];
+    for (let i = first; i <= last; i++) {
+        const p = state.paragraphs[i];
+        if (!isBreakable(p)) continue;
+        const start = p.contentStart, end = p.end;
+        const holds = (at, lowest) => at >= lowest && at + text.length <= end && source.startsWith(text, at);
+        if (add) {
+            const at = atEnd ? end : start;
+            edits.push([at, at, text]);
+            continue;
+        }
+        const from = atEnd ? end - text.length : holds(start, start) ? start : p.start;
+        if (holds(from, atEnd ? start : p.start)) edits.push([from, from + text.length, '']);
     }
     return applied(state, selection, edits);
 }

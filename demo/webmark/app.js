@@ -1984,6 +1984,18 @@ async function askWrapColumn() {
     wrapColumn = column;
     ed().wrapAtColumn(column);
 }
+// Text > Add Prefix..., Add Suffix..., Remove Prefix... and Remove Suffix... (MaxMark's `AskAffix`): the text asked for,
+// starting from the one asked last.
+const lastAffix = { prefix: '', suffix: '' };
+async function askAffix(atEnd, add) {
+    const label = add ? `The text to put at the ${atEnd ? 'end' : 'start'} of each paragraph`
+        : `The text to take from the ${atEnd ? 'end' : 'start'} of each paragraph that ${atEnd ? 'ends' : 'starts'} with it`;
+    const kind = atEnd ? 'suffix' : 'prefix';
+    const answer = await ask(label, lastAffix[kind], (add ? 'Add ' : 'Remove ') + (atEnd ? 'Suffix' : 'Prefix'));
+    if (!answer) return;
+    lastAffix[kind] = answer;
+    ed().affix(answer, atEnd, add);
+}
 const lineEnding = (label, ending) => item(label, () => setLineEnding(ending),
     { checked: () => endingOf(active) === ending });
 const hasSelection = () => ed().view.hasSelection;
@@ -2153,24 +2165,39 @@ const MENUS = [
             letterCase('_UPPERCASE', 'upper'), letterCase('_lowercase', 'lower'), letterCase('_Title Case', 'title'),
             letterCase('_rEVERSE cASE', 'reverse'),
         ] },
-        // (MaxMark's Text menu, "The Text menu, in parts", Part 1: each one step of Undo)
+        // (MaxMark's Text menu, in its order, "The Text menu, in parts": each one step of Undo)
+        '-',
         item('_Join Paragraphs', () => ed().joinParagraphs(), { enabled: canFormat }),
         item('_Wrap at Column...', askWrapColumn, { enabled: canFormat }),
+        '-',
         item('_Delete Empty Paragraphs', () => ed().deleteEmptyParagraphs(), { enabled: canFormat }),
         item('_Insert Empty Paragraphs', () => ed().insertEmptyParagraphs(), { enabled: canFormat }),
-        item('Convert _Soft Line Breaks to Paragraph Breaks', () => ed().convertSoftLineBreaks(), { enabled: canFormat }),
-        // (Part 2: on each line, the Markdown's own syntax and code spans left as they are)
-        item('_Remove Redundant White Space', () => ed().blankOperation('redundant'), { enabled: canFormat }),
+        // (on each line, the Markdown's own syntax and code spans left as they are)
+        item('Remove Redundant White _Space', () => ed().blankOperation('redundant'), { enabled: canFormat }),
         { label: '_Blank Operations', items: [
             item('Trim _Trailing Space', () => ed().blankOperation('trimTrailing'), { enabled: canFormat }),
             item('Trim _Leading Space', () => ed().blankOperation('trimLeading'), { enabled: canFormat }),
             item('Trim Leading _and Trailing Space', () => ed().blankOperation('trimBoth'), { enabled: canFormat }),
             item('_EOL to Space', () => ed().eolToSpace(false), { enabled: canFormat }),
-            item('Trim _Both and EOL to Space', () => ed().eolToSpace(true), { enabled: canFormat }),
-            item('TAB to _Space', () => ed().blankOperation('tabsToSpaces'), { enabled: canFormat }),
-            item('Space to TAB (A_ll)', () => ed().blankOperation('spacesToTabs'), { enabled: canFormat }),
-            item('Space to TAB (Lea_ding)', () => ed().blankOperation('leadingSpacesToTabs'), { enabled: canFormat }),
+            item('Trim B_oth and EOL to Space', () => ed().eolToSpace(true), { enabled: canFormat }),
+            '-',
+            item('TA_B to Space', () => ed().blankOperation('tabsToSpaces'), { enabled: canFormat }),
+            item('_Space to TAB (All)', () => ed().blankOperation('spacesToTabs'), { enabled: canFormat }),
+            item('Space to TAB (Lead_ing)', () => ed().blankOperation('leadingSpacesToTabs'), { enabled: canFormat }),
         ] },
+        '-',
+        item('Remove D_uplicate Paragraphs', () => ed().removeDuplicateParagraphs(), { enabled: canFormat }),
+        item('Re_verse Paragraph Order', () => ed().reverseParagraphOrder(), { enabled: canFormat }),
+        item('Convert Soft _Line Breaks to Paragraph Breaks', () => ed().convertSoftLineBreaks(), { enabled: canFormat }),
+        { label: 'S_ort', items: [
+            item('Sort Paragraphs in _Ascending Order', () => ed().sortParagraphs(false), { enabled: canFormat }),
+            item('Sort Paragraphs in _Descending Order', () => ed().sortParagraphs(true), { enabled: canFormat }),
+        ] },
+        '-',
+        item('Add _Prefix...', () => askAffix(false, true), { enabled: canFormat }),
+        item('Add Su_ffix...', () => askAffix(true, true), { enabled: canFormat }),
+        item('_Remove Prefix...', () => askAffix(false, false), { enabled: canFormat }),
+        item('Remove Suffi_x...', () => askAffix(true, false), { enabled: canFormat }),
         '-',
         { label: '_EOL Conversion', items: [
             lineEnding('_Windows (CRLF)', '\r\n'), lineEnding('_Unix (LF)', '\n'), lineEnding('_Macintosh (CR)', '\r'),

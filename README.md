@@ -124,6 +124,8 @@ What a page reads and calls:
 | `goToHeading(slug)` | The caret to the heading `#slug` names, at the top of the view: for a page that follows a link of another document's to this one. |
 | `joinParagraphs()`, `wrapAtColumn(column)`, `deleteEmptyParagraphs()`, `insertEmptyParagraphs()`, `convertSoftLineBreaks()` | The Text menu's joining and breaking, on the paragraphs the selection touches (or the whole document), one step of Undo each. |
 | `blankOperation(operation)`, `eolToSpace(trim)` | Remove Redundant White Space (`'redundant'`) and the Blank Operations (`'trimTrailing'`, `'trimLeading'`, `'trimBoth'`, `'tabsToSpaces'`, `'spacesToTabs'`, `'leadingSpacesToTabs'`; EOL to Space), the Markdown's own syntax and code spans left as they are. |
+| `removeDuplicateParagraphs()`, `reverseParagraphOrder()`, `sortParagraphs(descending, locales)` | The Text menu's order of paragraphs, over those the selection touches (or the whole document), each with its own Markdown, what is between them left where it is. |
+| `affix(text, atEnd, add)` | Add Prefix and Suffix (`add` true), Remove Prefix and Suffix (false), on the paragraphs the selection touches (or the caret's), after a marker, a quote's markers or the hashes. |
 | `internalLink(p)` | A Markdown link to the heading of the caret's part (or of the view's paragraph `p`), its text the selection's or the heading's: Generate Internal Link. |
 | `place`, `goToPlace(p)` | Where the user is (the selection and the scroll), and back to it: for a page's Go Back, with `linkfollowed`. |
 | `undo()`, `redo()` | Unlimited, of the Markdown; a word typed is one step. |

@@ -1603,6 +1603,35 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * Remove Duplicate Paragraphs, Reverse Paragraph Order and Sort (MaxPad's Text menu; "The Text menu, in parts",
+     * Part 3), over the paragraphs the selection touches or the whole document: the paragraphs and headings with text
+     * move, or go, each with its own Markdown, and what is between them stays where it is. `sortParagraphs(descending,
+     * locales)` orders them as the language `locales` (the browser's, if not given) orders words. One step of Undo each;
+     * false where nothing changed.
+     */
+    removeDuplicateParagraphs() {
+        return this._canFormat && this.controller.textCommand('removeDuplicateParagraphs');
+    }
+
+    reverseParagraphOrder() {
+        return this._canFormat && this.controller.textCommand('reverseParagraphOrder');
+    }
+
+    sortParagraphs(descending = false, locales = undefined) {
+        return this._canFormat && this.controller.textCommand('sortParagraphs', !!descending, locales);
+    }
+
+    /**
+     * Add Prefix, Add Suffix, Remove Prefix and Remove Suffix (MaxPad's Text menu): `text`, Markdown, put at the start of
+     * the text of each paragraph the selection touches (the caret's, with none), after its quote's markers, its item's
+     * marker or its hashes, or at its end with `atEnd`; with `add` false, taken from each that starts (or ends) with it.
+     * One step of Undo; false where nothing changed.
+     */
+    affix(text, atEnd = false, add = true) {
+        return this._canFormat && this.controller.textCommand('affix', String(text ?? ''), !!atEnd, !!add);
+    }
+
+    /**
      * A heading dragged in an outline: its section (the heading at the view's paragraph `paragraph`) moved before the
      * heading at paragraph `before` (the paragraph count: to the end), its headings keeping their levels; one step of
      * Undo. False where it cannot: into itself, or a heading in a quote or a list.

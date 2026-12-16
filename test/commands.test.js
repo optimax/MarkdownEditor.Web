@@ -1386,6 +1386,30 @@ test('the Text menu, part 2: Remove Redundant White Space and the Blank Operatio
     equal(run('eolToSpace', 'one  \n  two', true), 'one two', 'Trim Both and EOL to Space');
 });
 
+test('the Text menu, part 3: Remove Duplicate Paragraphs, Reverse Paragraph Order, Sort, Add and Remove Prefix and ' +
+    'Suffix, each paragraph moved with its own Markdown (MaxPad\'s Order.cs and Affixes.cs)', () => {
+    const run = (name, source, ...args) =>
+        textCommands[name](new MarkdownState(source), { anchor: 0, caret: 0 }, ...args)?.source ?? null;
+    equal(run('removeDuplicateParagraphs', 'A\n\nB\n\nA\n\nb'), 'A\n\nB\n\nb', 'Remove Duplicate Paragraphs');
+    equal(run('removeDuplicateParagraphs', 'A\n\n# A'), null, 'a heading is no paragraph\'s duplicate');
+    equal(run('reverseParagraphOrder', 'one\n\ntwo\n\nthree'), 'three\n\ntwo\n\none', 'Reverse Paragraph Order');
+    equal(run('reverseParagraphOrder', '1. one\n2. two\n3. three'), '1. three\n2. two\n3. one',
+        'a numbered item takes the number of the place it goes to');
+    equal(run('reverseParagraphOrder', '- a\n- b\n\ntext'), 'text\n- b\n\n- a', 'what is between them stays where it is');
+    equal(run('reverseParagraphOrder', 'text\n- a'), '- a\n\ntext', 'a blank line where it would read otherwise');
+    equal(run('reverseParagraphOrder', 'only'), null, 'nothing to reverse');
+    equal(run('sortParagraphs', 'pear\n\nApple\n\nbanana', false, 'en'), 'Apple\n\nbanana\n\npear', 'Sort Ascending');
+    equal(run('sortParagraphs', 'pear\n\nApple\n\nbanana', true, 'en'), 'pear\n\nbanana\n\nApple', 'Sort Descending');
+    equal(run('sortParagraphs', 'b\n\n```\ncode\n```\n\na', false, 'en'), 'a\n\n```\ncode\n```\n\nb', 'code stays');
+    equal(run('affix', '- item\n\ntext', 'x '), '- x item\n\ntext', 'Add Prefix: after the marker, the caret\'s only');
+    equal(run('affix', '## Head', '!', true), '## Head!', 'Add Suffix');
+    equal(run('affix', '- x item', 'x ', false, false), '- item', 'Remove Prefix');
+    equal(run('affix', '- item', '- ', false, false), 'item', 'Remove Prefix: one that made an item');
+    equal(run('affix', 'text', 'y', true, false), null, 'Remove Suffix: none to take');
+    const all = textCommands.affix(new MarkdownState('a\n\nb'), { anchor: 0, caret: 4 }, '> ');
+    equal(all.source, '> a\n\n> b', 'each paragraph the selection touches');
+});
+
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {
     // (it was "Code Block" in WebMark's type box, and Ctrl+Shift+C put a code fence inside it -- 2026-12-06; MaxPad's and
     // MarkPad's type is "unknown" for it)

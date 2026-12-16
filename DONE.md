@@ -2381,3 +2381,23 @@ Done (Claude, 2026-12-15), as MaxMark's (its `MarkdownViewController.Blank.cs` a
 Tried in WebMark: Remove Redundant White Space on "one  two   three", a list item and two lines ("one two three", the item's marker kept), then Blank Operations > EOL to Space (every line and paragraph joined) and Undo. Not tried: the other Blank Operations by hand (the tests cover them); Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js`. Every suite passed (255), with `?steps=150` and `?minified`.
+
+## [DONE] The Text Menu, Part 3: Order and Prefixes
+
+From "The Text Menu" (Claude, 2026-12-15). Remove Duplicate Paragraphs, Reverse Paragraph Order, Sort Paragraphs Ascending and Descending, Add and Remove Prefix and Suffix, each paragraph moved with its own Markdown and what is between them left where it is (MaxMark's manual, "The Text menu").
+
+Done (Claude, 2026-12-15), as MaxMark's (its `MarkdownViewController.Order.cs` and `.Affixes.cs`, `ParagraphOrder.cs`): `textCommands.js` gains `removeDuplicateParagraphs`, `reverseParagraphOrder`, `sortParagraphs(descending, locales)` and `affix(text, atEnd, add)`, the editor methods of their names (additions to the public API). The paragraphs and headings with text move, or go, each with its lines of the source, and what is between them stays where it is (blank lines, code, rules, cells, empty paragraphs); where the document would then read otherwise, checked by reading it again, a blank line goes between paragraphs that were not side by side, unless they are items of one kind of list; a numbered item takes the number of the place it goes to; a selection then covers what it touched, and the caret stays on its text. Sort uses `Intl.Collator` for the language given, the browser's if none (MaxMark's: the culture's order of words). A prefix goes after the paragraph's quote markers, item marker and box, or hashes, a suffix at its end; Remove Prefix also takes one that made the paragraph's syntax ("- "); the caret's paragraph alone with no selection, as MaxMark's. WebMark's Text menu now has MaxMark's items in MaxMark's order, with its separators and access keys, and asks for an affix as MaxMark does, offering the last one given.
+
+Tried in WebMark: Text > Sort > Sort Paragraphs in Ascending Order on "pear", "Apple" and a list of two items (the items moved with their markers, a blank line before "pear", the caret on "pear"); Text > Add Prefix... with "x " (put in front of the caret's paragraph), and Undo. Not tried: Remove Duplicate Paragraphs and Reverse by hand (the tests cover them); Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js`. Every suite passed (256), with `?steps=150` and `?minified`.
+
+## [DONE] The Text Menu
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's Text menu (MaxMark's manual, "The Text menu"; MarkPad has the same items): Join Paragraphs, Wrap at Column, Delete and Insert Empty Paragraphs, Remove Redundant White Space, the blank operations, Remove Duplicate, Reverse and Sort Paragraphs, Add and Remove Prefix and Suffix, Convert Soft Line Breaks to Paragraph Breaks. WebMark has Convert Case and EOL Conversion alone, and its Convert Case needs a selection, where MaxMark's also works on the word at the caret. Each is a pure function of the source and the selection, as the editor's commands are.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "The Text menu, in parts", defines them.
+
+Done (Claude, 2026-12-15): its three parts landed, each in `DONE.md` under its own title ("The Text Menu, Part 1: Joining and Breaking", "Part 2: White Space", "Part 3: Order and Prefixes"); WebMark's Text menu is now MaxMark's, item for item, in its order.
