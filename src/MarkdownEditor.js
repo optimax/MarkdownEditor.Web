@@ -317,6 +317,12 @@ export class MarkdownEditor extends EventTarget {
         this.view.addEventListener('redo', () => this.raw.isOn && this.redo());
         this.view.addEventListener('hyperlinkclick', (event) => this._onLinkClick(event));
         this.view.addEventListener('vimstatuschange', () => this.dispatchEvent(new Event('vimstatuschange')));
+        // (what Vim's keys ask of the page: a search, a command of the ":" line, ":s"; prevented by a page that does it)
+        for (const type of ['vimsearch', 'vimcommand', 'vimsubstitute']) {
+            this.view.addEventListener(type, (event) => {
+                if (!this.dispatchEvent(new CustomEvent(type, { detail: event.detail, cancelable: true }))) event.preventDefault();
+            });
+        }
         this.view.addEventListener('overwritechange', () => this.dispatchEvent(new Event('overwritechange')));
         // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f)
         this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target,
@@ -487,10 +493,12 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
-     * Vim's keys (MaxPad's Tools > Vim Keys): in Normal mode the keys are commands that move the caret, a count before
-     * them; i, a, I, A, o and O go to Insert mode, where the keys type as ever, until Escape. In both views. Off by
-     * default; a page offers it, and shows `vimStatus` ('vimstatuschange' tells of a change). The operators, the Visual
-     * modes, search and the ":" line are to come (`documents/how-the-editor-works.md`, section 15).
+     * Vim's keys (MaxPad's Tools > Vim Keys): in Normal mode the keys are commands -- motions with a count, operators,
+     * the Visual modes and the block -- and i, a, I, A, o and O go to Insert mode, where the keys type as ever, until
+     * Escape. In both views. Off by default; a page offers it, and shows `vimStatus` ('vimstatuschange' tells of a
+     * change). What the keys ask of the page comes as events, which a page that does it prevents: 'vimsearch' (/, ?, n,
+     * N, * and #), 'vimcommand' (the ":" line's commands, :w, :q and the others, and ZZ, ZQ, gt and gT) and
+     * 'vimsubstitute' (":s", its matches replaced by the page).
      */
     get vimKeys() {
         return this.view.vimKeys;
@@ -500,12 +508,18 @@ export class MarkdownEditor extends EventTarget {
         this.view.vimKeys = !!on;
     }
 
-    /** The mode Vim's keys are in ('normal', 'insert'), null while they are off. */
+    /**
+     * The mode Vim's keys are in ('normal', 'insert', 'replace', 'visual', 'visual-line', 'visual-block'), null while
+     * they are off.
+     */
     get vimMode() {
         return this.view.vimMode;
     }
 
-    /** What a status bar says of Vim's keys: their mode, or a command typed so far; '' while they are off. */
+    /**
+     * What a status bar says of Vim's keys: their mode, a command typed so far, the ":" or "/" line being typed, or what
+     * the last command said; '' while they are off.
+     */
     get vimStatus() {
         return this.view.vimStatus;
     }

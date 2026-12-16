@@ -8,20 +8,6 @@ Title: TO-DO
 >
 ---
 
-## [IDLE] Vim Keys
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Tools > Vim Keys gives normal, insert and visual modes, with motions, operators, blocks and `:s` substitutions (MaxMark's manual, "Vim keys"; MarkdownTools' `OptimaxTools.RichText/VirtualTextView.Vim.cs`, `VimBlock.cs`, `VimSubstitute.cs`; MarkPad's `MarkPad.Commands.pas`). Nothing of it is in the web, nor in its documents. Ctrl+W and Ctrl+T are the browser's, and a page cannot take them. A large task: split it into parts when it is taken up.
-
-Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Vim keys, in parts", defines them.
-
-Waiting (Claude, 2026-12-15) for its parts: "Vim Keys, Part 1: Modes and Motions" to "Vim Keys, Part 5: Search and the Command Line" (Part 3 of the four first defined split in two, its blocks Part 4, 2026-12-15).
-
-## Vim Keys, Part 5: Search and the Command Line
-
-From "Vim Keys" (Claude, 2026-12-15). / and ? with n N, * and # (WebMark's Find), the ":" line (:w :q :wq :x :wa :qa :e :tabnew :tabn :tabp :noh :help, a number, :q! asking about unsaved changes), :s with Vim's patterns and its flags and ranges (MaxMark's `VimSubstitute.cs`), ZZ ZQ gt gT.
-
 ## The `/` List With Every Command
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

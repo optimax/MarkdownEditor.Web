@@ -501,8 +501,10 @@ export class VirtualTextView extends EventTarget {
     /**
      * Vim's keys (MaxPad's Tools > Vim Keys, the WPF control's `VimKeys`): on, the view starts in Normal mode, where the
      * keys are commands -- the motions, with a count before them (h j k l, w b e, 0 ^ $, gg G, { }, f t F T ; ,, %,
-     * H M L, zz zt zb) -- and i, a, I, A, o and O go to Insert mode, where the keys type as ever, until Escape (`vim.js`).
-     * Off by default. `vimMode` and `vimStatus` say where they are; 'vimstatuschange' tells of a change.
+     * H M L, zz zt zb), the operators, v, V and Ctrl+V -- and i, a, I, A, o and O go to Insert mode, where the keys type
+     * as ever, until Escape (`vim.js`). Off by default. `vimMode` and `vimStatus` say where they are; 'vimstatuschange'
+     * tells of a change. 'vimsearch', 'vimcommand' and 'vimsubstitute' ask the page for a search, a command of the ":"
+     * line and ":s"'s replacing; a page that does it prevents the event.
      */
     get vimKeys() {
         return !!this._vim;
@@ -515,12 +517,18 @@ export class VirtualTextView extends EventTarget {
         this.dispatchEvent(new Event('vimstatuschange'));
     }
 
-    /** The mode Vim's keys are in: 'normal' or 'insert'; null while `vimKeys` is off. */
+    /**
+     * The mode Vim's keys are in: 'normal', 'insert', 'replace', 'visual', 'visual-line' or 'visual-block'; null while
+     * `vimKeys` is off.
+     */
     get vimMode() {
         return this._vim?.mode ?? null;
     }
 
-    /** What a status bar says of Vim's keys ("-- NORMAL --", "-- INSERT --", a command typed so far); '' while off. */
+    /**
+     * What a status bar says of Vim's keys ("-- NORMAL --", "-- INSERT --", a command typed so far, the ":" or "/" line
+     * being typed, what the last command said); '' while off.
+     */
     get vimStatus() {
         return this._vim?.status ?? '';
     }

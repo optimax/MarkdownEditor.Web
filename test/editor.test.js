@@ -9,6 +9,7 @@ import { symbolOf } from '../src/markdown/symbols.js';
 import { linkPreview, headingSlug } from '../src/markdown/linkPreview.js';
 import { loadEmoji, suggestEmoji, rank, matches, usedEmoji, forgetEmojiUses } from '../src/emojiNames.js';
 import { parseNaturalDate, suggestDates, dateText } from '../src/naturalDates.js';
+import { vimPattern, vimReplacement, replacementText } from '../src/view/vimPattern.js';
 
 function makeEditor(markdown) {
     const stage = document.getElementById('stage');
@@ -871,8 +872,6 @@ test('Vim keys, part 1: Normal mode\'s motions with their counts, and Insert mod
     equal([vim('3l', 0), vim('h'), vim('20l', 0)], [3, 2, 13], 'l h, never out of the line');
     vim('2', 0);
     equal(editor.vimStatus, '-- NORMAL -- 2', 'a count typed so far');
-    vim('/');
-    equal(editor.vimStatus, '/: not a command here yet', 'a key of a part to come');
     vim('A', 0);
     equal([editor.vimMode, editor.vimStatus], ['insert', '-- INSERT --'], 'A: Insert mode');
     vim('X');
@@ -1068,6 +1067,217 @@ test('Vim keys, part 4: a block (Ctrl+V, Ctrl+Q), its columns of several lines: 
     equal(await block('jjlU'), 'aBCd\n\neFGh\n\niJKl', 'U');
     equal(await block('jlc', 'Z'), 'aZd\n\neZh\n\nijkl', 'c typed in its place on every line');
     equal(editor.vimMode, 'normal', 'Normal mode after');
+});
+
+test('Vim keys, part 5: the ":" and "/" lines, a line gone to by its number, the page\'s commands and searches (ZZ, ' +
+    'ZQ, gt, gT, n, N, * and #), and ":s" worked out and given to the page to replace, with its range and its flags ' +
+    '(MaxPad\'s VimRunLine and VirtualTextView.VimSubstitute.cs)', async () => {
+    const stage = document.getElementById('stage');
+    let editor, commands, searches, substitutions, takes;
+    const start = (markdown, caret = 0) => {
+        stage.replaceChildren();
+        editor = new MarkdownEditor(stage, { markdown, toolbar: false, vimKeys: true });
+        [commands, searches, substitutions, takes] = [[], [], [], true];
+        editor.addEventListener('vimcommand', (event) => {
+            commands.push(event.detail.command);
+            if (['w', 'q', 'x', 'q!', 'tabnext', 'tabprevious'].includes(event.detail.command)) event.preventDefault();
+        });
+        editor.addEventListener('vimsearch', (event) => {
+            searches.push([event.detail.text, event.detail.forward, event.detail.wholeWord]);
+            event.preventDefault();
+        });
+        // (a page's ":s", but for the replacing: the matches counted, each line of the range a text of its own)
+        editor.addEventListener('vimsubstitute', (event) => {
+            const asked = event.detail;
+            substitutions.push(asked);
+            if (!takes) return;
+            event.preventDefault();
+            for (let p = asked.start.paragraph; p <= asked.end.paragraph; p++) {
+                const text = editor.view.getParagraphText(p);
+                const from = p === asked.start.paragraph ? asked.start.index : 0;
+                const to = p === asked.end.paragraph ? asked.end.index : text.length;
+                for (const line of text.slice(from, to).split(SOFT_BREAK)) {
+                    const found = [...line.matchAll(asked.regExp)].length;
+                    if (!found) continue;
+                    asked.count += asked.everyMatch ? found : 1;
+                    asked.lines++;
+                    asked.last = { paragraph: p, index: from };
+                }
+            }
+        });
+        editor.focus();
+        editor.select(caret);
+    };
+    const vim = (keys) => editor.view._vim.type(keys);
+    const line = async (keys) => { // (typed as the keyboard types it, and Enter)
+        await type(editor, keys);
+        await press(editor, 'Enter');
+    };
+    const caret = () => [editor.view.caret.paragraph, editor.view.caret.index];
+    const range = (asked = substitutions[substitutions.length - 1]) =>
+        [asked.start.paragraph, asked.start.index, asked.end.paragraph, asked.end.index];
+
+    start('one\n\ntwo\n\nthree');
+    await type(editor, ':');
+    equal(editor.vimStatus, ':', 'the ":" line');
+    await type(editor, '3');
+    equal(editor.vimStatus, ':3', 'what is typed on it');
+    await press(editor, 'Enter');
+    equal(caret(), [2, 0], ':3 to the third paragraph');
+    await line(':2');
+    equal(caret(), [1, 0], ':2 to the second');
+    await line(':1');
+    await line(':$');
+    equal(caret(), [2, 0], ':$ to the last');
+    await line(':-1');
+    equal(caret(), [1, 0], ':-1 to the line before');
+    await type(editor, ':wx');
+    await press(editor, 'Backspace');
+    await press(editor, 'Enter');
+    equal([commands, editor.vimStatus], [['w'], '-- NORMAL --'], 'a key taken back; the page\'s command');
+    await line(':nonsense');
+    equal(editor.vimStatus, 'Not an editor command: nonsense', 'a command the page does not do');
+    await type(editor, ':q');
+    await press(editor, 'Escape');
+    equal([commands, editor.vimStatus], [['w', 'nonsense'], '-- NORMAL --'], 'Escape leaves the line, nothing done');
+    vim('ZZZQgtgT');
+    equal(commands, ['w', 'nonsense', 'x', 'q!', 'tabnext', 'tabprevious'], 'ZZ, ZQ, gt and gT');
+    equal(editor.value, 'one\n\ntwo\n\nthree', 'what is typed on the line is not typed in the text');
+
+    start('one two three', 4);
+    await line('/thr');
+    await line('?on');
+    vim('nN*#');
+    equal(searches, [['thr', true, false], ['on', false, false], [null, true, false], [null, false, false],
+        ['two', true, true], ['two', false, true]], '/, ?, n, N, * and # ask the page');
+    stage.replaceChildren();
+    editor = new MarkdownEditor(stage, { markdown: 'one', toolbar: false, vimKeys: true });
+    editor.focus();
+    await line('/x');
+    equal(editor.vimStatus, 'No search here', 'a page that does not search');
+
+    start('one\n\nfoo boo\n\nzoo', 5);
+    await line(':s/o/0/');
+    equal([substitutions.length, range()], [1, [1, 0, 1, 7]], ':s on the caret\'s line');
+    const asked = substitutions[0];
+    equal([asked.regExp.source, asked.regExp.flags, asked.replace(['o']), asked.everyMatch, asked.countOnly],
+        ['o', 'gu', '0', false, false], 'its pattern, as JavaScript reads it, its replacement and its flags');
+    equal(editor.vimStatus, '1 substitution on 1 line', 'what came of it');
+    for (const [keys, expected] of [
+        [':%s/o/0/g', [0, 0, 2, 3]], [':2,3s/o/0/', [1, 0, 2, 3]], [':.,$s/o/0/', [1, 0, 2, 3]],
+        [':.+1s/o/0/', [2, 0, 2, 3]], [':-1,.s/o/0/', [0, 0, 1, 7]], [':3,1s/o/0/', [0, 0, 2, 3]],
+        [':s/o/0/ 2', [1, 0, 2, 3]],
+    ]) {
+        editor.select(5);
+        await line(keys);
+        equal(range(), expected, `${keys}: the lines it names`);
+    }
+    start('one\n\ntwo\n\nthree', 1);
+    vim('Vj');
+    await type(editor, ':');
+    equal(editor.vimStatus, ':\'<,\'>', '":" in a Visual mode: the lines selected');
+    await line('s/o/0/g');
+    equal([range(), editor.vimMode, editor.vimStatus.includes(' substitution')], [[0, 0, 1, 3], 'normal', true],
+        'their lines replaced in; Normal mode, what was said kept');
+    start('one\n\ntwo\n\nthree', 1);
+    vim('vjh');
+    await line(':s/o/0/');
+    equal(range(), [0, 0, 1, 3], 'characters selected: their lines');
+
+    start('foo boo\n\nzoo');
+    await line(':%s/o/0/g');
+    equal([editor.vimStatus, caret()[0]], ['6 substitutions on 2 lines', 1], 'said; the caret on the last line replaced in');
+    for (const [keys, said] of [
+        [':s/o/0/gn', '2 matches on 1 line'], [':s/x/y/', 'Pattern not found: x'], [':s/x/y/e', '-- NORMAL --'],
+        [':s/o/0/c', 'c: asking about each replacement is not supported here'], [':s/\\zso/0/', '\\zs: not supported here'],
+        [':s/o/\\u&/', '\\u: a change of case in the replacement is not supported here'],
+        [':s/o/0/q', 'Trailing characters: q'], [':s/\\(o/0/', 'Not a pattern here: \\(o'],
+    ]) {
+        await line(keys);
+        equal(editor.vimStatus, said, keys);
+    }
+
+    start('foo boo\n\nzoo');
+    await line('/oo');
+    await line(':s//0/');
+    equal(substitutions[0].regExp.source, 'oo', 'an empty pattern: the last looked for');
+    await line(':s/b/B/g');
+    await line(':&&');
+    equal([substitutions[2].regExp.source, substitutions[2].replace(['b']), substitutions[2].everyMatch], ['b', 'B', true],
+        ':&& the last again, with its flags');
+    await line(':s');
+    equal([substitutions[3].regExp.source, substitutions[3].everyMatch], ['b', false], ':s alone, without them');
+    vim('*');
+    await line(':s//x/');
+    const whole = new RegExp(substitutions[4].regExp.source, 'u');
+    ok(whole.test('foo') && !whole.test('food'), '* then ":s//": the word, whole');
+    for (const [keys, pattern, replacement] of [
+        [':s#/#-#', '\\/', '-'], [':s/a\\/b/c/', 'a\\/b', 'c'], [':s/a/b', 'a', 'b'], [':substitute/a/b/', 'a', 'b'],
+        [':s/\\cA/&&/', 'A', 'xx'],
+    ]) {
+        await line(keys);
+        const last = substitutions[substitutions.length - 1];
+        equal([last.regExp.source, last.replace(['x'])], [pattern, replacement], `${keys}: the delimiter after s`);
+    }
+    equal(substitutions[substitutions.length - 1].regExp.flags, 'giu', '\\c: any case');
+
+    start('foo');
+    takes = false;
+    await line(':s/o/0/');
+    equal(editor.vimStatus, 'Not an editor command: s/o/0/', 'a page that does not replace');
+    takes = true;
+    editor.readOnly = true;
+    await line(':s/o/0/');
+    equal(editor.vimStatus, 'The document is only read: nothing is changed', 'only read');
+    await line(':s/o/0/n');
+    equal(editor.vimStatus, '1 match on 1 line', 'counting changes nothing');
+});
+
+test('Vim keys, part 5: Vim\'s patterns as JavaScript\'s regular expressions, its replacements, and what has no like ' +
+    'here (MaxPad\'s VimPattern.cs)', () => {
+    const W = '[\\p{L}\\p{N}_]';
+    for (const [vim, source, literal] of [
+        ['word', 'word', 'word'], ['a.b', 'a.b', null], ['a\\.b', 'a\\.b', 'a.b'], ['\\(ab\\)\\+', '(ab)+', null],
+        ['(x)+?{', '\\(x\\)\\+\\?\\{', '(x)+?{'], ['a\\|b', 'a|b', null], ['a\\=', 'a?', null],
+        ['\\<the\\>', `(?<!${W})(?=${W})the(?<=${W})(?!${W})`, null], ['^foo$', '^foo$', null],
+        ['a^b$c', 'a\\^b\\$c', 'a^b$c'], ['\\(^a\\|b$\\)', '(^a|b$)', null], ['*a', '\\*a', '*a'],
+        ['x\\{2,3}', 'x{2,3}', null], ['x\\{-1,}', 'x{1,}?', null], ['x\\{}', 'x*', null], ['x\\{3\\}', 'x{3}', null],
+        ['x\\{,2}', 'x{0,2}', null], ['\\v(a|b)+<', `(a|b)+(?<!${W})(?=${W})`, null], ['\\v\\(a\\)', '\\(a\\)', '(a)'],
+        ['\\Va.b*', 'a\\.b\\*', 'a.b*'], ['\\Ma.b\\*', 'a\\.b*', null], ['\\d\\+\\s\\w', '\\d+\\s\\w', null],
+        ['\\a\\l\\u\\x\\h', '[A-Za-z][a-z][A-Z][0-9A-Fa-f][A-Za-z_]', null], ['[a-z]*', '[a-z]*', null],
+        ['[^]x]', '[^\\]x]', null], ['[[:digit:][:upper:]]', '[0-9A-Z]', null], ['[ab', '\\[ab', '[ab'],
+        ['\\%(a\\|b\\)c', '(?:a|b)c', null], ['a\\/b\\\\c', 'a\\/b\\\\c', 'a/b\\c'], ['\\(a\\)\\1', '(a)\\1', null],
+        ['a\\tb', 'a\tb', 'a\tb'],
+    ]) {
+        const translated = vimPattern(vim);
+        equal([translated.error, translated.source, translated.literal], [undefined, source, literal], vim);
+        new RegExp(translated.source, 'u'); // (one JavaScript reads)
+    }
+    equal(['\\cWord', 'Wo\\Crd', 'Word'].map((vim) => [vimPattern(vim).source, vimPattern(vim).matchCase]),
+        [['Word', false], ['Word', true], ['Word', null]], '\\c and \\C');
+    for (const [vim, text, at] of [
+        ['\\<the\\>', 'bathe the theme', 6], ['o\\{2}', 'a oo', 2], ['\\(ab\\)\\1', 'abab', 0], ['b$', 'abab', 3],
+        ['^a', 'abab', 0], ['\\<été\\>', 'l\'été', 2],
+    ]) {
+        equal(new RegExp(vimPattern(vim).source, 'u').exec(text)?.index, at, `${vim} in "${text}"`);
+    }
+    for (const [vim, said] of [
+        ['\\zsfoo', '\\zs'], ['foo\\ze', '\\ze'], ['\\(a\\)\\@=', '@'], ['a\\_sb', '\\_'], ['\\%^a', '\\%^'],
+        ['\\{2}', '{'], ['a\\{x}', 'not a count'], ['[[:graph:]]', '[:graph:]'],
+    ]) {
+        const error = vimPattern(vim).error ?? '';
+        ok(error.includes(said), `${vim}: ${error}`);
+    }
+    const match = Object.assign(['a.b'], { index: 0 });
+    for (const [vim, text] of [
+        ['x&y', 'xa.by'], ['\\0', 'a.b'], ['\\1-\\2', '-'], ['a\\&b', 'a&b'], ['$5', '$5'], ['a\\tb\\\\c\\/d', 'a\tb\\c/d'],
+    ]) {
+        equal(replacementText(vimReplacement(vim).parts, match), text, `the replacement ${vim}`);
+    }
+    equal(replacementText(vimReplacement('<\\2\\1>').parts, ['ab', 'a', 'b']), '<ba>', 'the groups');
+    for (const [vim, said] of [['a\\rb', 'line break'], ['a\\nb', 'line break'], ['\\u&', 'case'], ['\\=1+1', 'expression']]) {
+        ok((vimReplacement(vim).error ?? '').includes(said), `the replacement ${vim}`);
+    }
 });
 
 test('Obsidian\'s embedded notes: "![[Notes]]" alone on its line the note\'s text in a box under its name, a heading\'s ' +

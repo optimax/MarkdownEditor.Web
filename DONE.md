@@ -2161,3 +2161,27 @@ Done (Claude, 2026-12-15), as MaxMark's (its `VirtualTextView.VimBlock.cs`), in 
 Differences from MaxMark: a block yanked is pasted as its lines, not as a block; a block's change is one step of Undo for each line (MaxMark groups them). Not tried with real keys in WebMark (only by the tests), nor in Firefox, Safari or on a phone.
 
 Tests: `test/editor.test.js` (the block drawn and its status; d, y, I, $A, r, U, c). Every suite passed (239), with `?steps=150` and `?minified`.
+
+## [DONE] Vim Keys, Part 5: Search and the Command Line
+
+From "Vim Keys" (Claude, 2026-12-15). / and ? with n N, * and # (WebMark's Find), the ":" line (:w :q :wq :x :wa :qa :e :tabnew :tabn :tabp :noh :help, a number, :q! asking about unsaved changes), :s with Vim's patterns and its flags and ranges (MaxMark's `VimSubstitute.cs`), ZZ ZQ gt gT.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `VimShared`, `VimRunLine`, `VirtualTextView.VimSubstitute.cs` and `VimPattern.cs`), in `src/view/vim.js` and a new module, `src/view/vimPattern.js`: `/`, `?` and `:` open a line in the status (Enter does it, Backspace takes a key back, Escape leaves it), and `:` with something selected starts as `:'<,'>`. A range alone goes to its line (a number, `$`, `.`, `+` and `-`, `'<` `'>`). `:s` (and `:substitute`, `:&`, `:&&`) reads its delimiter, its pattern (Vim's, written as JavaScript reads it; empty, the last looked for, which `*` and `#` make the word whole), its replacement, its flags (`g` `i` `I` `n` `e`; `c` refused) and a count, and its range (`%`, numbers, `.`, `$`, `'<,'>`, `+` and `-`). What a page does comes as three new events, additions to the public API, which the editor relays and a page that does it prevents: `vimsearch`, `vimcommand` and `vimsubstitute`. WebMark answers them as MaxMark's window does: its Find for `/` `?` `n` `N` `*` `#` (the match selected, the find bar up or not); its own commands for `:w` `:wa` `:q` `:q!` (asking about unsaved changes) `:wq` `:x` `:qa` `:wqa` `:e` `:tabnew` `:tabn` `:tabp` `:noh` `:help`, and for `ZZ` `ZQ` `gt` `gT`, done once the key is done with, as MarkPad's; and `:s` in the text as it is shown, as Replace All replaces, one step of Undo (`lineMatches`, in `demo/webmark/text.js`).
+
+Differences from MaxMark: `:qa` closes every tab, as a page cannot close the browser's window. Where a page does not search, the status says "No search here" (MaxMark's window always searches). `\<` and `\>` take the letters of any script, as MaxMark's .NET does, but `\w` and `\d` are JavaScript's, ASCII as Vim's own, where .NET's take any script. As in MaxMark and MarkPad, `*` and `#` ask for the whole word but WebMark's Find looks for it as text, as their windows do: kept so. On the way I put right the documentation comments of `vimKeys`, `vimMode` and `vimStatus`, which still said the operators and the Visual modes were to come, and named only two modes.
+
+Tried in WebMark with real keys: `/whole` and Enter (the match selected, the find bar not opened), `:s/whole \(\w\+\)/entire \1 (\0)/` and `u`, `:%s/the/X/gn` ("45 matches on 21 lines"), `:noh`, `:tabnew`, `gT`, `gt`, `:q`, `:6`, `:s/^/X /` and `u`. Not tried with real keys: `:w`, `:x`, `:wa`, `:qa` and `:e`, which call WebMark's Save, Close Tab and Open as their menu items do, and `:help`; nor in Firefox, Safari or on a phone.
+
+Tests: `test/editor.test.js` (the line, the ranges gone to, the page's commands and searches, `:s` with its ranges, flags, messages and delimiters; Vim's patterns and replacements, MaxMark's cases), `test/webmark.test.js` (`lineMatches`). Every suite passed (242), with `?steps=150` and `?minified`.
+
+## [DONE] Vim Keys
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's Tools > Vim Keys gives normal, insert and visual modes, with motions, operators, blocks and `:s` substitutions (MaxMark's manual, "Vim keys"; MarkdownTools' `OptimaxTools.RichText/VirtualTextView.Vim.cs`, `VimBlock.cs`, `VimSubstitute.cs`; MarkPad's `MarkPad.Commands.pas`). Nothing of it is in the web, nor in its documents. Ctrl+W and Ctrl+T are the browser's, and a page cannot take them. A large task: split it into parts when it is taken up.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Vim keys, in parts", defines them.
+
+Waiting (Claude, 2026-12-15) for its parts: "Vim Keys, Part 1: Modes and Motions" to "Vim Keys, Part 5: Search and the Command Line" (Part 3 of the four first defined split in two, its blocks Part 4, 2026-12-15).
+
+Done (Claude, 2026-12-15): its five parts have landed, the last "Vim Keys, Part 5: Search and the Command Line", and `documents/how-the-editor-works.md`, section 15, "Vim keys, in parts", marks each done.

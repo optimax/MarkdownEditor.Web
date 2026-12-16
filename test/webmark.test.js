@@ -6,7 +6,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile, slidesOf, switchMatch,
+    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches,
 } from '../demo/webmark/text.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
@@ -36,6 +36,30 @@ test('WebMark: a match is the stretches of text it covers', () => {
     equal(stretchesOf(shown, match.start, match.end).map((s) => [s.start, s.end]), [[2, 5], [7, 10]]);
     equal(stretchesBetween(shown, 3, 9).map((s) => [s.start, s.end, s.at]), [[3, 5, 1], [7, 9, 3]]);
     equal([0, 2, 4, 6, 8].map((index) => shownBefore(shown, index)), [0, 0, 2, 3, 4]);
+});
+
+test('Vim\'s ":s" in WebMark: the matches in each line of a paragraph, of the text as it is shown, the first or every ' +
+    'one, an empty one too (MaxMark\'s SearchService.Substitute)', () => {
+    // ("**foo** boo", a line break, "zoo": its shown text "foo boo zoo")
+    const bold = paragraph(['**', hidden], ['foo', {}], ['**', hidden], [` boo${SOFT_BREAK}zoo`]);
+    const of = (found) =>
+        [found.lines, found.matches.map((m) => [m.index, m.stretches.map((s) => [s.start, s.end]), m.match[0]])];
+    equal(of(lineMatches(bold, 0, Infinity, /o/gu, false)), [2, [[3, [[3, 4]], 'o'], [13, [[13, 14]], 'o']]],
+        'the first in each line, past the syntax');
+    equal(of(lineMatches(bold, 0, Infinity, /o+/gu, true)),
+        [2, [[3, [[3, 5]], 'oo'], [9, [[9, 11]], 'oo'], [13, [[13, 15]], 'oo']]], 'every one');
+    equal(of(lineMatches(bold, 0, Infinity, /f.*b/gu, false)), [1, [[2, [[2, 5], [7, 9]], 'foo b']]],
+        'a match over syntax: its stretches either side');
+    equal(of(lineMatches(bold, 0, Infinity, /^/gu, false)), [2, [[0, [], ''], [12, [], '']]],
+        'an empty match at each line\'s start, before its syntax');
+    equal(of(lineMatches(bold, 0, Infinity, /o$/gu, false)), [2, [[10, [[10, 11]], 'o'], [14, [[14, 15]], 'o']]],
+        '"$": each line\'s end');
+    equal(of(lineMatches(bold, 12, 15, /o/gu, true)), [1, [[13, [[13, 14]], 'o'], [14, [[14, 15]], 'o']]],
+        'a line of its own');
+    equal(of(lineMatches(bold, 3, 9, /o/gu, true)), [1, [[3, [[3, 4]], 'o'], [4, [[4, 5]], 'o']]],
+        'only between the indexes given');
+    equal(lineMatches(bold, 0, Infinity, /x/gu, true), { matches: [], lines: 0 }, 'none');
+    equal(of(lineMatches(paragraph(['']), 0, Infinity, /^/gu, false)), [1, [[0, [], '']]], 'an empty line');
 });
 
 test('WebMark: finding a term, with Match case and Whole word', () => {

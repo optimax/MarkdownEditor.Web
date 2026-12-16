@@ -24,7 +24,7 @@ import * as files from './files.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
-    tableFileKind, extractName, linkToFile, slidesOf, switchMatch,
+    tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -166,6 +166,23 @@ function createDoc(file) {
     });
     // (Vim's keys: their mode in the status bar, MaxMark's)
     editor.addEventListener('vimstatuschange', mine(() => ($('status-vim').textContent = editor.vimStatus)));
+    // (what Vim's keys ask of the window, as MaxMark's do: a search, a command of the ":" line, ":s")
+    editor.addEventListener('vimsearch', (event) => {
+        if (doc !== active) return;
+        event.preventDefault();
+        vimFind(event.detail);
+    });
+    editor.addEventListener('vimcommand', (event) => {
+        const command = doc === active ? vimCommandOf(event.detail.command) : null;
+        if (!command) return;
+        event.preventDefault();
+        setTimeout(() => act(command)); // (once the key is done with, as MarkPad's: a tab it closes holds that editor)
+    });
+    editor.addEventListener('vimsubstitute', (event) => {
+        if (doc !== active) return;
+        event.preventDefault();
+        vimSubstitute(event.detail);
+    });
     editor.addEventListener('zoomchange', mine(() => {
         keep({ zoom: editor.zoom });
         refresh();
@@ -507,8 +524,16 @@ function presentSlides() {
     stage.requestFullscreen?.().catch(() => {}); // (where the browser will not, the page's own window, as full)
 }
 
+/** Saves every document with unsaved changes. True when they all were. */
 async function saveAll() {
-    for (const doc of [...docs]) if (isDirty(doc) && !(await save(doc))) return;
+    for (const doc of [...docs]) if (isDirty(doc) && !(await save(doc))) return false;
+    return true;
+}
+
+/** Closes every tab, each asking as Close Tab asks; stops at one kept open. True when they all were closed. */
+async function closeAll() {
+    for (const doc of [...docs]) if (!(await closeDoc(doc))) return false;
+    return true;
 }
 
 async function reload() {
@@ -905,6 +930,10 @@ function findStep(by) {
     if (!find.open) return showFind(false);
     find.said = null;
     search(false);
+    return stepToMatch(by);
+}
+
+function stepToMatch(by) {
     const matches = find.matches;
     if (!matches.length) return undefined;
     const view = ed().view, caret = view.caret ?? pos(0, 0);
@@ -943,6 +972,50 @@ function replaceOne() {
     if (match.stretches.length > 1) allAtOnce(() => replaceMatch(editor.view, match, replaceText.value));
     else replaceMatch(editor.view, match, replaceText.value);
     findStep(1);
+}
+
+// Vim's "/text", "?text", * and #, and n and N (MaxMark's SearchService.Find): the text becomes the find bar's, up or not,
+// so that Find Next and Find Previous go on from it, and the next match is selected, towards the end of the document or
+// towards its start; null looks for the bar's own again. As MaxMark's and MarkPad's, * and # look for the word as text,
+// not as a whole word only.
+function vimFind({ text, forward }) {
+    if (text !== null && text !== findText.value) findText.value = text;
+    if (!findText.value) return;
+    find.said = null;
+    search(false);
+    stepToMatch(forward ? 1 : -1);
+}
+
+// Vim's ":s" (MaxMark's SearchService.Substitute): in each line of the range, the first match -- or every one --
+// replaced as Replace All replaces, as one step of undo; or only counted (`lineMatches`). What came of it is said in
+// what is given.
+function vimSubstitute(asked) {
+    const editor = ed(), view = editor.view, found = [];
+    const hidden = !editor.showFrontMatter && !editor.rawMode; // (as Find: not in front matter out of sight)
+    let lines = 0;
+    const last = Math.min(asked.end.paragraph, view.paragraphCount - 1);
+    for (let p = Math.max(0, asked.start.paragraph); p <= last; p++) {
+        const paragraph = view.getParagraph(p);
+        if (hidden && paragraph.styleId?.startsWith('front-matter')) continue;
+        const from = p === asked.start.paragraph ? asked.start.index : 0;
+        const to = p === asked.end.paragraph ? asked.end.index : Infinity;
+        const matched = lineMatches(paragraph, from, to, asked.regExp, asked.everyMatch);
+        lines += matched.lines;
+        for (const each of matched.matches) found.push({ ...each, paragraph: p, with: asked.replace(each.match) });
+    }
+    [asked.count, asked.lines] = [found.length, lines];
+    if (!found.length || asked.countOnly) return;
+    asked.last = pos(found[found.length - 1].paragraph, found[found.length - 1].index);
+    const changes = found.filter((each) => each.stretches.length || each.with.length);
+    if (!changes.length) return;
+    allAtOnce(() => { // (the last first, so that the ones before it are still where they were)
+        for (let k = changes.length - 1; k >= 0; k--) {
+            const change = changes[k], at = pos(change.paragraph, change.index);
+            if (change.stretches.length) replaceMatch(view, change, change.with);
+            else view.typeOver(at, at, change.with);
+        }
+    });
+    if (find.open) search(false);
 }
 
 function replaceAll() {
@@ -1576,6 +1649,46 @@ function showLinkUnder(doc, x, y) {
         const at = under && doc.host.contains(under) ? view.positionFromPoint(x, y) : null;
         $('status-link').textContent = (at && view.getHyperlinkAt(at)?.link.target) || '';
     });
+}
+
+// ---- Vim's ":" line --------------------------------------------------------------------------------------------------
+
+// A command of Vim's ":" line (and ZZ, ZQ, gt, gT), done by the window's own commands, so that each asks what it always
+// asks: ":q!" closes the tab as ":q" does, with the question about unsaved changes (MaxMark's RunVimCommand). Null for
+// one WebMark has not. A page cannot close the browser's window: ":qa" closes every tab, which leaves a new one.
+function vimCommandOf(command) {
+    switch (command) {
+        case 'w': case 'write':
+            return () => save();
+        case 'wa': case 'wall':
+            return saveAll;
+        case 'q': case 'q!': case 'quit': case 'quit!': case 'close': case 'bd': case 'bdelete':
+            return () => closeDoc(active);
+        case 'wq': case 'x': case 'xit': case 'wq!': case 'x!':
+            return async () => {
+                const doc = active;
+                await save(doc);
+                if (!isDirty(doc)) await closeDoc(doc);
+            };
+        case 'qa': case 'qall': case 'qa!': case 'qall!':
+            return closeAll;
+        case 'wqa': case 'wqall': case 'xa': case 'xall':
+            return async () => (await saveAll()) && closeAll();
+        case 'e': case 'edit':
+            return open;
+        case 'new': case 'enew': case 'tabnew': case 'tabe': case 'tabedit':
+            return newDoc;
+        case 'tabnext': case 'tabn': case 'bn': case 'bnext':
+            return () => stepTab(1);
+        case 'tabprevious': case 'tabp': case 'tabN': case 'bp': case 'bprevious':
+            return () => stepTab(-1);
+        case 'noh': case 'nohlsearch':
+            return () => (find.open ? hideFind() : ed().view.setHighlights(null));
+        case 'h': case 'help':
+            return () => openHelp('user-manual.md', '../../documents/user-manual.md', true);
+        default:
+            return null;
+    }
 }
 
 // ---- The menus -----------------------------------------------------------------------------------------------------

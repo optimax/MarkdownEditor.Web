@@ -179,6 +179,52 @@ export function findIn(text, term, { matchCase = false, wholeWord = false } = {}
     return out;
 }
 
+/**
+ * Vim's ":s" in a paragraph of the view (MaxMark's SearchService.Substitute): the matches of `regExp` (a `g` one) in
+ * each of its lines between its indexes `from` and `to` -- a line from its start or a break inside it to the next, the
+ * text a match is looked for in, as Vim has it, so that "^" and "$" are its ends and an empty match counts
+ * (":s/^/# /") -- the first in each line, or with `everyMatch` every one; in the text as it is shown, as Find looks in
+ * it. { matches, lines }: each match `{ index` (where it starts in the paragraph), `stretches` (as `stretchesOf` gives
+ * them; none for an empty match), `match` (as `exec` gives it) `}`, and in how many lines there were any.
+ */
+export function lineMatches(paragraph, from, to, regExp, everyMatch) {
+    const text = (paragraph.runs ?? []).map((run) => run.text).join(''), shown = shownOf(paragraph), matches = [];
+    let lines = 0;
+    to = Math.min(to, text.length);
+    // (where a line is in the shown text: from its first piece to its last, without the line ending's space before it)
+    const edgesOf = (start, end) => {
+        const inside = shown.pieces.filter((piece) => piece.start < end && piece.start + piece.length > start);
+        if (!inside.length) return { start, end, a: 0, b: 0 };
+        const first = inside[0], last = inside[inside.length - 1];
+        return {
+            start, end, a: first.at + Math.max(0, start - first.start), b: last.at + Math.min(last.length, end - last.start),
+        };
+    };
+    // (where an empty match is in the paragraph: at a line's own edges, those, before any syntax there)
+    const indexOf = (at, line) => {
+        if (at === line.a) return line.start;
+        if (at === line.b) return line.end;
+        const piece = shown.pieces.find((each) => at >= each.at && at <= each.at + each.length);
+        return piece ? piece.start + at - piece.at : line.start;
+    };
+    for (let start = Math.max(0, from); ;) {
+        const stop = text.indexOf(SOFT_BREAK, start), end = stop < 0 || stop > to ? to : stop;
+        const line = edgesOf(start, end);
+        let any = false;
+        for (const match of shown.text.slice(line.a, line.b).matchAll(regExp)) {
+            const at = line.a + match.index, length = match[0].length;
+            const stretches = length ? stretchesOf(shown, at, at + length) : [];
+            matches.push({ index: stretches.length ? stretches[0].start : indexOf(at, line), stretches, match });
+            any = true;
+            if (!everyMatch) break;
+        }
+        if (any) lines++;
+        if (end >= to) break;
+        start = end + 1;
+    }
+    return { matches, lines };
+}
+
 // ---- Case ---------------------------------------------------------------------------------------------------------
 
 const flipped = (ch) => {

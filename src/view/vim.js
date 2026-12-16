@@ -3,9 +3,10 @@
 // that asks to type (i, a, I, A, o, O, c, s, S, C) goes to Insert mode, where the keys type as ever, and Escape (or
 // Ctrl+[) comes back; R types over the text (Replace mode). The caret is a block on the character a command works on.
 // v and V select characters and whole lines (Visual modes) for a command to work on, and Ctrl+V (or Ctrl+Q) a block:
-// the same columns of several lines. These are Parts 1 to 4 of those `documents/how-the-editor-works.md`, section 15,
-// defines, "Modes and Motions", "Operators and Changes", "Characters and Lines Selected" and "Blocks": search and the
-// ":" line are Part 5's, and a key of theirs is named in the status as no command here yet.
+// the same columns of several lines. / and ? type a search, and : a command, on a line of their own in the status
+// (Enter does it, Escape leaves it): the search, and the commands but for a line's number and ":s", are the page's
+// ('vimsearch', 'vimcommand'), and ":s" is worked out here and replaced by the page ('vimsubstitute'), as MaxPad's
+// host does each. These are Parts 1 to 5 of those `documents/how-the-editor-works.md`, section 15, defines.
 //
 // A line of Vim's is a line on the screen (MaxPad's `VimScreenLines`, its Options' "a line is a line on the screen",
 // checked at first): a paragraph wrapped into several lines is that many, for 0, ^, $, f and t, h and l, dd, cc, yy, D,
@@ -16,6 +17,7 @@
 // a page may not read the clipboard, p pastes what Vim yanked or deleted last, in any editor of the page (`register`).
 
 import { pos, paragraphText, SOFT_BREAK } from './model.js';
+import { vimPattern, vimReplacement, replacementText } from './vimPattern.js';
 
 const isSpace = (c) => c === ' ' || c === '\t' || c === '\n' || c === SOFT_BREAK || c === ' ';
 const isWordCharacter = (c) => /[\p{L}\p{N}_]/u.test(c);
@@ -25,9 +27,6 @@ const MOTIONS = 'hljkwbeWBE0^$G{}%;,HML+-_ ';
 
 // The motions that take whole lines, for an operator.
 const LINEWISE = ['j', 'k', 'G', 'gg', '+', '-', '_', 'gj', 'gk'];
-
-// The keys of the commands of the parts to come, named as no command here.
-const LATER = '/?nN*#:&ZQ';
 
 // What Vim yanked or deleted last, in any view of the page: its text, and whether it is whole lines (MaxPad's
 // `_vimLinewiseText`), for p where the clipboard cannot be read, or has the same text.
@@ -55,13 +54,20 @@ export class VimKeys {
         this.blockToEnd = false;
         this.blockColumn = 0;
         this.blockInsert = null;
+        // (the ":" or "/" line being typed, its first character with it; the lines "'<,'>" stands for, which a Visual
+        // mode selected when ":" was typed in it; the pattern looked for last, as Vim writes it; the last ":s")
+        this.line = null;
+        this.lastVisual = null;
+        this.lastPattern = null;
+        this.lastSubstitution = null;
     }
 
     /**
      * What a status bar says (MaxPad's `VimStatus`): the mode ("-- INSERT --"), with the keys of a command not yet whole
-     * after it ("-- NORMAL -- 2d"), or what the last command said.
+     * after it ("-- NORMAL -- 2d"), the ":" or "/" line being typed, or what the last command said.
      */
     get status() {
+        if (this.line !== null) return this.line;
         if (this.message) return this.message;
         const mode = {
             insert: '-- INSERT --', replace: '-- REPLACE --', visual: '-- VISUAL --', 'visual-line': '-- VISUAL LINE --',
@@ -70,9 +76,9 @@ export class VimKeys {
         return this.pending ? `${mode} ${this.pending}` : mode;
     }
 
-    // Whether the caret is a block over the character a command works on: in Normal mode.
+    // Whether the caret is a block over the character a command works on: in Normal mode, but while a line is typed.
     get blockCaret() {
-        return this.mode === 'normal';
+        return this.mode === 'normal' && this.line === null;
     }
 
     get _typing() {
@@ -99,6 +105,12 @@ export class VimKeys {
         if (!view.caret || view.paragraphs.length === 0) return false;
         const control = e.ctrlKey || e.metaKey;
         const escape = e.key === 'Escape' || (control && !e.altKey && e.key === '[');
+        if (this.line !== null) { // (the ":" or "/" line: Enter does it, Backspace takes a key back, Escape leaves it)
+            if (e.key === 'Enter') return this._do(() => this._runLine());
+            if (e.key === 'Backspace') return this._do(() => (this.line = this.line.length > 1 ? this.line.slice(0, -1) : null));
+            if (escape) return this._do(() => (this.line = null));
+            return ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Delete'].includes(e.key);
+        }
         if (this._typing) {
             if (escape) {
                 this._leaveInsert();
@@ -155,9 +167,12 @@ export class VimKeys {
         }
     }
 
-    /** Text typed: true if Vim took it as commands (in Normal mode; in Insert and Replace mode it is typed). */
+    /**
+     * Text typed: true if Vim took it, as commands or onto the ":" or "/" line (anywhere but in Insert and Replace mode,
+     * where it is typed).
+     */
     text(text) {
-        if (this._typing) {
+        if (this.line === null && this._typing) {
             if (this.recording !== null) this.inserted += text;
             return false;
         }
@@ -169,6 +184,10 @@ export class VimKeys {
     type(keys) {
         for (const key of keys) {
             this.message = null;
+            if (this.line !== null) {
+                this.line += key;
+                continue;
+            }
             if (this._typing) {
                 if (this.recording !== null) this.inserted += key; // (as text typed is: `text`)
                 this._typeText(key);
@@ -248,15 +267,18 @@ export class VimKeys {
     }
 
     // Normal mode, from a Visual mode or a command typed so far: nothing selected, the caret on the character it was on
-    // (the last selected, where it was the selection's end), or on V's cursor (MaxPad's `VimToNormal`).
-    _toNormal() {
+    // (the last selected, where it was the selection's end), or on V's cursor (MaxPad's `VimToNormal`); with
+    // `keepSelection`, what is selected stays (after a search or a ":" command typed in a Visual mode).
+    _toNormal(keepSelection = false) {
         const view = this.view;
         this.pending = '';
         this.message = null;
         const lines = this.mode === 'visual-line' || this.mode === 'visual-block';
         this.mode = 'normal';
         this.blockToEnd = false;
-        if (lines && this.visualCursor) view.setCaret(this._clamp(this.visualCursor), { scroll: false });
+        if (keepSelection) {
+            if (lines) this.visualStart = this.visualCursor = null;
+        } else if (lines && this.visualCursor) view.setCaret(this._clamp(this.visualCursor), { scroll: false });
         else if (view.selection) {
             const { start, end } = view.selection, caret = view.caret;
             const atEnd = caret.paragraph === end.paragraph && caret.index === end.index;
@@ -723,6 +745,8 @@ export class VimKeys {
     // The commands that are neither an operator nor a motion.
     _simple(key, keys, at, times, count) {
         const view = this.view, caret = view.caret, whole = at === keys.length;
+        const shared = this._shared(key, keys, at, times);
+        if (shared) return shared;
         if (this.mode === 'visual-block') {
             const block = this._block();
             const flip = (text) => [...text].map((c) => (c.toUpperCase() === c ? c.toLowerCase() : c.toUpperCase())).join('');
@@ -893,8 +917,7 @@ export class VimKeys {
                 if (at + 1 !== keys.length) return 'invalid';
                 return this._scroll(keys[at]);
             default:
-                if (LATER.includes(key)) this.message = `${key}: not a command here yet`;
-                else if ('mq@"\'`><=!KU'.includes(key)) this.message = `${key}: not supported`;
+                if ('mq@"\'`><=!&KU'.includes(key)) this.message = `${key}: not supported`;
                 return 'invalid';
         }
     }
@@ -1392,5 +1415,335 @@ export class VimKeys {
         else if (key === 'b') view.scrollToLineAt(caret, Math.max(0, height - line * 1.5));
         else return 'invalid';
         return 'done';
+    }
+
+    // ---- The ":" and "/" lines (MaxPad's `VimShared`, `VimRunLine` and `VirtualTextView.VimSubstitute.cs`) -------------
+
+    // What Normal and the Visual modes share besides the motions: the lines of commands and searches, and the commands
+    // a page does (ZZ, ZQ, gt, gT). Null for a key that is none of them.
+    _shared(key, keys, at, times) {
+        const whole = at === keys.length;
+        switch (key) {
+            case ':': case '/': case '?':
+                if (!whole) return 'invalid';
+                if (key === ':' && this._visual) { // (the lines selected, as Vim puts them: "'<,'>")
+                    this.lastVisual = this._visualLines();
+                    this.line = ":'<,'>";
+                } else {
+                    this.line = key;
+                }
+                return 'done';
+            case 'n': case 'N':
+                if (!whole) return 'invalid';
+                this._times(times, () => this._search(null, key === 'n', false));
+                return 'done';
+            case '*': case '#': {
+                if (!whole) return 'invalid';
+                const object = this._object('iw');
+                if (object && object.to.index > object.from.index) {
+                    const word = this._text(object.from.paragraph).slice(object.from.index, object.to.index);
+                    // (for ":s//", the pattern this is: the word whole, what means more than itself in it escaped)
+                    this.lastPattern = /^[\p{L}\p{N}_]+$/u.test(word) ? `\\<${word}\\>`
+                        : [...word].map((c) => ('\\.*[~^$/'.includes(c) ? '\\' + c : c)).join('');
+                    this._search(word, key === '*', true);
+                }
+                return 'done';
+            }
+            case 'Z': case 'g': {
+                if (whole) return 'incomplete';
+                const [first, second] = key === 'Z' ? ['Z', 'Q'] : ['t', 'T'];
+                if (at + 1 !== keys.length || (keys[at] !== first && keys[at] !== second)) return 'invalid';
+                this._runCommand({ Z: 'x', Q: 'q!', t: 'tabnext', T: 'tabprevious' }[keys[at]]);
+                return 'done';
+            }
+            default:
+                return null;
+        }
+    }
+
+    // A search, the page's (MaxPad's `VimSearch`): 'vimsearch', with { text, forward, wholeWord }; text null for the
+    // last search again (n and N). A page that does it calls preventDefault.
+    _search(text, forward, wholeWord) {
+        const asked = new CustomEvent('vimsearch', { detail: { text, forward, wholeWord }, cancelable: true });
+        if (this.view.dispatchEvent(asked)) this.message = 'No search here';
+    }
+
+    // Enter on the ":" or "/" line: its command done, or its text looked for; a Visual mode left, what is selected kept.
+    _runLine() {
+        const line = this.line ?? '';
+        this.line = null;
+        if (line.length > 1) {
+            const text = line.slice(1);
+            if (line[0] === ':') {
+                this._runCommand(text.trim());
+            } else {
+                this.lastPattern = text; // (for ":s//")
+                this._search(text, line[0] === '/', false);
+            }
+        }
+        if (this._visual) {
+            const said = this.message; // (what the command said, ":s"'s count: kept)
+            this._toNormal(true);
+            this.message = said;
+        }
+        this._changed();
+    }
+
+    // A command of the ":" line: a line's number (or $, the last, or a range) gone to here, and ":s" worked out here
+    // and done by the page; any other is the page's, 'vimcommand' with { command }, which a page that does it prevents.
+    _runCommand(command) {
+        if (!command || this._runRanged(command)) return;
+        const asked = new CustomEvent('vimcommand', { detail: { command }, cancelable: true });
+        if (this.view.dispatchEvent(asked)) this.message = `Not an editor command: ${command}`;
+    }
+
+    // The lines a Visual mode has selected, for "'<,'>": [start, end], the whole lines from its start's to its last
+    // character's; a block's lines, whole lines of the text.
+    _visualLines() {
+        const at = (place, index) => pos(place.paragraph, index);
+        if (this.mode === 'visual-block') {
+            const lines = this._block().lines, last = lines[lines.length - 1];
+            return [lines[0], at(last, this._textLineEnd(last))];
+        }
+        const caret = this.view.caret, selection = this.view.selection;
+        if (!selection) return [at(caret, this._lineStart(caret)), at(caret, this._lineEnd(caret))];
+        const { start, end } = selection;
+        let last = end;
+        if (this.mode === 'visual' && this._compare(end, start) > 0) { // (the end is after the last character selected)
+            last = end.index > this._lineStart(end) ? this._before(end) : this._previousLineEnd(end) ?? end;
+        }
+        return [at(start, this._lineStart(start)), at(last, this._lineEnd(last))];
+    }
+
+    // A command of the ":" line with a range before it: true if it was one of those done here (a line gone to, ":s").
+    _runRanged(command) {
+        let at = 0;
+        while (at < command.length && (/[0-9.$%,;+\- ]/.test(command[at]) ||
+            (command[at] === '\'' && (command[at + 1] === '<' || command[at + 1] === '>')))) {
+            at += command[at] === '\'' ? 2 : 1;
+        }
+        const range = command.slice(0, at).trim(), rest = command.slice(at).trim();
+        if (!rest) {
+            if (!range) return false;
+            const lines = this._range(range);
+            if (!lines) return true; // (said why)
+            // (a paragraph's number, or "$", names the paragraph: its start)
+            const end = lines[1];
+            const to = end.index === this._text(end.paragraph).length ? pos(end.paragraph, 0)
+                : pos(end.paragraph, this._lineStart(end));
+            this.view.setCaret(pos(to.paragraph, this._firstNonBlank(to)));
+            return true;
+        }
+        const substitute = this._substituteOf(rest);
+        if (substitute === null) {
+            if (!range) return false;
+            this.message = `Not an editor command: ${command}`; // (a command of the page's, with a range it does not take)
+            return true;
+        }
+        this._runSubstitute(range || '.', substitute);
+        return true;
+    }
+
+    // What follows a command's name if it is ":s" (":substitute", or any start of it from "s"), or ":&" or ":&&"
+    // (themselves); null for another.
+    _substituteOf(command) {
+        if (command.startsWith('&')) return command;
+        const letters = /^[A-Za-z]*/.exec(command)[0];
+        if (!letters || !'substitute'.startsWith(letters)) return null;
+        const rest = command.slice(letters.length);
+        return !rest || !/[A-Za-z0-9"|\\]/.test(rest[0]) || rest.trimStart().startsWith('&') ? rest : null;
+    }
+
+    // ":s" with what follows its name: "/pattern/replacement/flags count"; nothing, or "&", for the last one again
+    // (MaxPad's `VimRunSubstitute`). The page replaces: 'vimsubstitute', with { start, end, regExp, replace, everyMatch,
+    // countOnly }, and it says what came of it in { count, lines, last, problem }, preventing the event.
+    _runSubstitute(range, rest) {
+        let pattern, replacement, flags, count = null;
+        const trimmed = rest.trim();
+        if (!trimmed || trimmed[0] === '&' || /\s/.test(rest[0])) { // (":s g": again, with g)
+            if (!this.lastSubstitution) {
+                this.message = 'No previous substitute';
+                return;
+            }
+            // (":&&" keeps the flags; ":s" and ":&" do not, but for what is typed after them)
+            const keep = trimmed.startsWith('&&');
+            ({ pattern, replacement } = this.lastSubstitution);
+            flags = (keep ? this.lastSubstitution.flags : '') + trimmed.replace(/^&+/, '');
+        } else {
+            const delimiter = rest[0], at = { index: 1 };
+            pattern = this._until(rest, delimiter, at);
+            replacement = at.index <= rest.length ? this._until(rest, delimiter, at) : '';
+            flags = at.index <= rest.length ? rest.slice(Math.min(at.index, rest.length)) : '';
+        }
+        // (a count after the flags: that many lines from the range's last)
+        flags = flags.trim();
+        const digits = /[0-9]*$/.exec(flags)[0];
+        if (digits) {
+            count = Number(digits);
+            flags = flags.slice(0, -digits.length).trim();
+        }
+        const odd = [...flags].find((flag) => !'gciInep#lr&'.includes(flag));
+        if (odd) {
+            this.message = `Trailing characters: ${odd}`;
+            return;
+        }
+        if (flags.includes('c')) {
+            this.message = 'c: asking about each replacement is not supported here';
+            return;
+        }
+        if (!pattern) {
+            if (this.lastPattern === null) {
+                this.message = 'No previous regular expression';
+                return;
+            }
+            pattern = this.lastPattern;
+        }
+        this.lastPattern = pattern;
+        this.lastSubstitution = { pattern, replacement, flags };
+
+        const lines = this._range(range);
+        if (!lines) return; // (said why)
+        let [start, end] = lines;
+        if (count !== null) {
+            start = pos(end.paragraph, this._lineStart(end));
+            for (let i = 1; i < Math.max(1, count); i++) end = this._nextLine(end) ?? end;
+            end = pos(end.paragraph, this._lineEnd(end));
+        }
+        const translated = vimPattern(pattern);
+        if (translated.error) {
+            this.message = translated.error;
+            return;
+        }
+        const written = vimReplacement(replacement);
+        if (written.error) {
+            this.message = written.error;
+            return;
+        }
+        const countOnly = flags.includes('n');
+        if (this.view.readOnly && !countOnly) {
+            this.message = 'The document is only read: nothing is changed';
+            return;
+        }
+        // (the case: the pattern's \c or \C, else the last of the flags i and I, else matched)
+        const small = flags.lastIndexOf('i'), capital = flags.lastIndexOf('I');
+        const matchCase = translated.matchCase ?? (small < 0 || capital > small);
+        let regExp;
+        try {
+            regExp = new RegExp(translated.source, matchCase ? 'gu' : 'giu');
+        } catch {
+            this.message = `Not a pattern here: ${pattern}`;
+            return;
+        }
+        const detail = {
+            start, end, regExp, replace: (match) => replacementText(written.parts, match), everyMatch: flags.includes('g'),
+            countOnly, count: 0, lines: 0, last: null, problem: null,
+        };
+        if (this.view.dispatchEvent(new CustomEvent('vimsubstitute', { detail, cancelable: true }))) {
+            this.message = `Not an editor command: s${rest}`;
+        } else if (detail.problem) {
+            this.message = detail.problem;
+        } else if (detail.count === 0) {
+            this.message = flags.includes('e') ? null : `Pattern not found: ${pattern}`;
+        } else {
+            const matches = `${detail.count} ` + (countOnly ? (detail.count === 1 ? 'match' : 'matches')
+                : detail.count === 1 ? 'substitution' : 'substitutions');
+            this.message = `${matches} on ${detail.lines} line${detail.lines === 1 ? '' : 's'}`;
+            if (!countOnly && detail.last && this.view.paragraphs.length) {
+                const line = this._clamp(detail.last);
+                this.view.setCaret(pos(line.paragraph, this._firstNonBlank(pos(line.paragraph, this._lineStart(line)))));
+            }
+        }
+    }
+
+    // A part of ":s" up to its delimiter, from `at.index`, which it leaves after the delimiter (past the end where there
+    // is none). A backslash before the delimiter makes it a character of the part: "\/" is "/" in a pattern of /s.
+    _until(text, delimiter, at) {
+        let part = '';
+        for (; at.index < text.length; at.index++) {
+            const c = text[at.index];
+            if (c === delimiter) {
+                at.index++;
+                return part;
+            }
+            if (c === '\\' && at.index + 1 < text.length) {
+                if (text[at.index + 1] !== delimiter || delimiter === '\\') part += '\\';
+                part += text[++at.index];
+                continue;
+            }
+            part += c;
+        }
+        at.index = text.length + 1;
+        return part;
+    }
+
+    // The range of the ":" line: [start, end], from the start of its first line to the end of its last; null, said in
+    // the status, for one that is not one.
+    _range(range) {
+        const caret = this.view.caret, last = this.view.paragraphs.length - 1;
+        if (range === '%') return [pos(0, 0), pos(last, this._text(last).length)];
+        let addresses = range.replace(/;/g, ',').split(',');
+        if (addresses.length > 2) addresses = addresses.slice(-2);
+        const lines = [];
+        for (const address of addresses) {
+            const line = this._address(address.trim(), caret);
+            if (!line) return null;
+            lines.push(line);
+        }
+        let [first, second] = [lines[0], lines[lines.length - 1]];
+        if (this._compare(second[0], first[0]) < 0) [first, second] = [second, first]; // (backwards: Vim asks, and swaps)
+        return [first[0], second[1]];
+    }
+
+    // One address of a range: the line it names, [its start, its end] (a paragraph's number names the paragraph).
+    _address(address, caret) {
+        const lineOf = (on) => [pos(on.paragraph, this._lineStart(on)), pos(on.paragraph, this._lineEnd(on))];
+        const paragraphLine = (p) => [pos(p, 0), pos(p, this._text(p).length)];
+        let at = 0, line;
+        if (!address || address[0] === '+' || address[0] === '-') {
+            line = lineOf(caret);
+        } else if (address[0] === '.') {
+            line = lineOf(caret);
+            at = 1;
+        } else if (address[0] === '$') {
+            line = paragraphLine(this.view.paragraphs.length - 1);
+            at = 1;
+        } else if (address[0] === '\'') {
+            if (!this.lastVisual) {
+                this.message = 'Mark not set';
+                return null;
+            }
+            // ('< is where the selection began, '> where it ended)
+            const [from, to] = this.lastVisual.map((place) => this._clamp(place));
+            line = address[1] === '<' ? [from, pos(from.paragraph, this._lineEnd(from))]
+                : [pos(to.paragraph, this._lineStart(to)), to];
+            at = 2;
+        } else {
+            const digits = /^[0-9]*/.exec(address)[0];
+            if (!digits) {
+                this.message = `Invalid range: ${address}`;
+                return null;
+            }
+            at = digits.length;
+            line = paragraphLine(Math.max(1, Math.min(Number(digits), this.view.paragraphs.length)) - 1);
+        }
+        // (then lines on or back: "+2", "-", "++")
+        while (at < address.length) {
+            const sign = address[at++];
+            if (sign !== '+' && sign !== '-') {
+                this.message = `Invalid range: ${address}`;
+                return null;
+            }
+            const digits = /^[0-9]*/.exec(address.slice(at))[0];
+            const by = digits ? Number(digits) : 1;
+            at += digits.length;
+            let on = sign === '+' ? line[1] : line[0];
+            for (let i = 0; i < by; i++) {
+                const next = sign === '+' ? this._nextLine(on) : this._previousLineEnd(on);
+                if (!next) break;
+                on = next;
+            }
+            line = lineOf(on);
+        }
+        return line;
     }
 }

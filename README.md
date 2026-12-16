@@ -98,7 +98,7 @@ of one). The options, all optional:
 | `typewriterScrolling` | The caret's line held at the middle of the editor as you type (off). |
 | `showFrontMatter` | The YAML between `---` at the top of the document shown (off: it is folded away, as in MaxMark and MarkPad). |
 | `focusMode` | Every paragraph but the one being written faded, as MaxMark's and MarkPad's View > Focus Mode (off). |
-| `vimKeys` | The keys of the Vim editor: Normal mode's motions, Insert mode (off; `vimMode`, `vimStatus`, `vimstatuschange`). |
+| `vimKeys` | The keys of the Vim editor: Normal mode's motions and operators, Insert, Replace and the Visual modes, a block, search and the `:` line, `:s` (off; `vimMode`, `vimStatus`, and the events below). |
 | `readNote` | `(name) => markdown`: a note's Markdown by its name, for Obsidian's embedded notes, `![[Notes]]`, shown in a box. |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `symbolReplacements` | A space after `->`, `...`, `(c)`, `:)` and the like makes them →, …, ©, 🙂 (on). |
@@ -164,8 +164,8 @@ Events (`addEventListener`): `change` after each change of the Markdown, `select
 `modechange` (the raw view on or off), `toolbarclick` (one of your buttons; `detail.name`),
 `zoomchange`, `overwritechange` (Insert, or `overwrite` set), `linkclick` (`detail.href`, and for an Obsidian link to another note,
 `[[Notes#Plan]]`, `detail.wiki`: `{ note, heading, block }`; call `preventDefault()` to
-handle it yourself), and `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not
-use the clipboard: nothing was cut or pasted).
+handle it yourself), `clipboardunavailable` (Shift+Delete or Ctrl+Shift+V could not
+use the clipboard: nothing was cut or pasted), and for Vim's keys `vimstatuschange`, and `vimsearch` (`detail.text`, `forward`, `wholeWord`), `vimcommand` (`detail.command`, a command of the `:` line, `ZZ`, `ZQ`, `gt`, `gT`) and `vimsubstitute` (`:s`: `detail.start`, `end`, `regExp`, `replace(match)`, `everyMatch`, `countOnly`, and the page sets `count`, `lines`, `last`), each the page's to do: call `preventDefault()` when you do it.
 
 **Your own toolbar buttons** go in the `toolbar` list (or `toolbarItems`) beside the
 editor's names, as objects: `name`, `title`, `icon` (an SVG: a whole `<svg>`, or what goes
