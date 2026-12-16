@@ -1411,6 +1411,23 @@ test('the Text menu, part 3: Remove Duplicate Paragraphs, Reverse Paragraph Orde
     equal(all.source, '> a\n\n> b', 'each paragraph the selection touches');
 });
 
+test('the Table menu, part 3: a whole table selected replaced, and a column\'s cells emptied (MaxPad\'s ' +
+    'ReplaceSelectedTable and EmptyCells)', () => {
+    const source = 'Before.\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nAfter.';
+    const state = new MarkdownState(source);
+    const first = state.paragraphs.find((p) => p.cell), cells = state.paragraphs.filter((p) => p.cell);
+    const last = cells[cells.length - 1];
+    const whole = { anchor: first.start, caret: last.end };
+    const table = tables.selectedTable(state, whole);
+    equal(source.slice(table.start, table.end), '| a | b |\n| --- | --- |\n| 1 | 2 |', 'the whole table, its lines');
+    equal(tables.selectedTable(state, { anchor: first.start, caret: last.start }), null, 'not a selection short of it');
+    equal(tables.replaceSelectedTable(state, whole, 'x').source, 'Before.\n\nx\n\nAfter.', 'typed over');
+    equal(tables.replaceSelectedTable(state, whole, '').source, 'Before.\n\n\nAfter.', 'taken away: one empty paragraph');
+    const column = cells.filter((p) => p.cell.column === 1).map((p) => state.paragraphs.indexOf(p));
+    equal(tables.emptyCells(state, whole, column).source, 'Before.\n\n| a |  |\n| --- | --- |\n| 1 |  |\n\nAfter.',
+        'a column\'s cells emptied, their pipes staying');
+});
+
 test('the Table menu, part 2: text made a table, and a table text, the one undoing the other (MaxPad\'s ' +
     'ConvertTextToTable and ConvertTableToText)', () => {
     const all = (source) => ({ anchor: 0, caret: source.length });

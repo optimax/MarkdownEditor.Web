@@ -1860,6 +1860,10 @@ function tableItems(keys) {
         align('Align Column _Right', 'right'),
         align('Align Column b_y Style', ''),
         '-',
+        item('_Select Table', () => ed().selectTable(), { enabled: inTable }),
+        item('Select Table Ro_w', () => ed().selectTableRow(), { enabled: inTable }),
+        item('Select Table Col_umn', () => ed().selectTableColumn(), { enabled: inTable }),
+        '-',
         // (its key, where it does nothing, goes on to the text, as a disabled command's does in MaxMark: Ctrl+Backspace)
         item('_Delete Row', () => ed().deleteTableRows(), {
             enabled: () => !!caretTable()?.canDeleteRows,
@@ -3130,7 +3134,7 @@ function about() {
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
         'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'selecting a table\'s rows and columns, recent documents, and merging a file another program changed.');
+        'recent documents, and merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

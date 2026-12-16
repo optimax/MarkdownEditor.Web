@@ -2639,3 +2639,44 @@ test('Obsidian\'s links: Ctrl+click goes to a heading or a block of this documen
     equal(editor.controller.linkAtCaret().destination, '[[Notes#Plan]]', 'its address itself, as Ctrl+K shows it');
     checkView(editor);
 });
+
+test('the Table menu, part 3: a whole table selected typed over and taken away, a row selected, a column selected, ' +
+    'copied, emptied and let go (MaxPad\'s SelectTable and ColumnSelection)', async () => {
+    const table = 'Before.\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nAfter.';
+    const editor = makeEditor(table);
+    const value = () => editor.value.replace(/\r\n?/g, '\n');
+    const caretAt = (text) => editor.select(value().indexOf(text), value().indexOf(text));
+    caretAt('1');
+    ok(editor.selectTable(), 'Select Table');
+    await type(editor, 'x');
+    equal(value(), 'Before.\n\nx\n\nAfter.', 'typed over: the table replaced whole');
+    checkView(editor);
+    editor.undo();
+    equal(value(), table, 'undone');
+    caretAt('1');
+    editor.selectTable();
+    await press(editor, 'Backspace');
+    equal(value(), 'Before.\n\n\nAfter.', 'Backspace: the table taken away, one empty paragraph where it was');
+    editor.undo();
+    caretAt('2');
+    ok(editor.selectTableRow(), 'Select Table Row');
+    await tick();
+    const { anchor, caret } = editor.selection;
+    equal(value().slice(Math.min(anchor, caret), Math.max(anchor, caret)), '1 | 2', 'from its first cell to its last');
+    await type(editor, 'z');
+    equal(value(), table, 'a row is not typed over: the table keeps its pipes');
+    caretAt('b');
+    ok(editor.selectTableColumn(), 'Select Table Column');
+    const column = editor.view.selectedTableColumn;
+    equal(column?.cells.length, 2, 'its cells, top to bottom');
+    ok(editor.view.hasSelection && !editor.view.selection, 'a selection of its own');
+    equal(editor.view._copied().text, 'b\n2', 'Copy: its cells, one to a line');
+    await press(editor, 'Delete');
+    equal(value(), 'Before.\n\n| a |  |\n| --- | --- |\n| 1 |  |\n\nAfter.', 'Delete: its cells emptied');
+    ok(editor.view.selectedTableColumn, 'and still selected');
+    checkView(editor);
+    await press(editor, 'ArrowDown');
+    equal(editor.view.selectedTableColumn, null, 'a key that moves the caret lets it go');
+    editor.undo();
+    equal(value(), table, 'the cells back, in one step');
+});

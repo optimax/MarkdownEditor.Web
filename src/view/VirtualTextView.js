@@ -34,6 +34,13 @@ const MIRROR_AROUND = 5, MIRROR_LIMIT = 200; // (screen reader mode: the paragra
 const ZWSP = '\u200B';
 const BREAKS = /(\u2028)/; // (a run cut at its line breaks, each break kept as a piece of its own)
 
+// (the pointer over a table's row selector and its column selector: an arrow pointing right, and down)
+const arrowCursor = (path, x, y, fallback) => 'url("data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='${path}' fill='black' stroke='white'/></svg>`) +
+    `") ${x} ${y}, ${fallback}`;
+const ROW_CURSOR = arrowCursor('M2 6h7V2l6 6-6 6v-4H2z', 15, 8, 'e-resize');
+const COLUMN_CURSOR = arrowCursor('M6 1h4v7h4l-6 7-6-7h4z', 8, 15, 's-resize');
+
 const CSS = `
 .vtv { position: relative; overflow: hidden; min-height: 120px; outline: none; cursor: text; }
 .vtv-scroller { position: absolute; inset: 0; overflow: auto; overflow-anchor: none; }
@@ -66,6 +73,9 @@ const CSS = `
 .vtv-faded { opacity: 0.3; }
 .vtv-table-shares .vtv-box { overflow-wrap: anywhere; }
 .vtv-on-column-line, .vtv-on-column-line * { cursor: col-resize !important; }
+/* (just left of a table's row, and just above its column: what a press there selects -- MaxPad's) */
+.vtv-on-row-selector, .vtv-on-row-selector * { cursor: ${ROW_CURSOR} !important; }
+.vtv-on-column-selector, .vtv-on-column-selector * { cursor: ${COLUMN_CURSOR} !important; }
 .vtv-column-guide { position: absolute; width: 2px; margin-left: -1px; background: rgba(51, 120, 214, 0.75);
   pointer-events: none; z-index: 4; }
 .vtv-column-guide.vtv-snapped { background: #e000e0; }
@@ -219,6 +229,8 @@ const MIN_OUTLINE_MARK = 5;
 // where the two columns beside it are 1:1, 2:1, 3:1 or 4:1, either way about, how near the line snaps there: the WPF
 // control's ColumnLineReach, NarrowestColumn, ColumnSnapReach and ColumnSnapRatios)
 const COLUMN_LINE_REACH = 3, NARROWEST_COLUMN = 16, COLUMN_SNAP_REACH = 6;
+// (how far outside a table its row and column selectors reach, and how far into it: MaxPad's ColumnSelectorReach)
+const SELECTOR_REACH = 12, SELECTOR_INSIDE = 3;
 const COLUMN_SNAP_RATIOS = [[1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [1, 3], [1, 4]];
 
 /** The text a run shows: a line break inside the paragraph is a line break, unless the run is hidden. */
@@ -265,6 +277,7 @@ export class VirtualTextView extends EventTarget {
         }
         this.overlay.append(this.frame);
         this._chosen = null; // ({ paragraph, after }: the chosen picture, drawn after character `after` of the paragraph)
+        this._selectedColumn = null; // ({ first, column }: a table's column selected, `selectedTableColumn`)
         this.page.append(this.input);
         this.status = el('div', 'vtv-status'); // (what is said to a screen reader: `announce`)
         this.status.setAttribute('role', 'status');
@@ -663,7 +676,7 @@ export class VirtualTextView extends EventTarget {
     }
 
     get hasSelection() {
-        return this.selection !== null;
+        return this.selection !== null || this.selectedTableColumn !== null;
     }
 
     get selectedText() {
@@ -838,6 +851,7 @@ export class VirtualTextView extends EventTarget {
 
     /** Selects from `anchor` to `active`, the caret at `active`, and scrolls it into view. */
     select(anchor, active, { scroll = true } = {}) {
+        this._selectedColumn = null;
         this.anchor = this._skipHidden(this._clamp(anchor));
         this.caret = this._skipHidden(this._clamp(active));
         this._revealPosition(this.anchor);
@@ -1023,6 +1037,12 @@ export class VirtualTextView extends EventTarget {
      * ('clipboardunavailable'), nor when the selection changed meanwhile. True when it was cut.
      */
     async cut() {
+        if (this.selectedTableColumn && !this._readOnly) { // (a column's cells copied, and emptied)
+            const copied = this._copied();
+            if (!(await this._writeClipboard(copied))) return false;
+            this._emptySelectedCells();
+            return true;
+        }
         const selection = this.selection;
         if (!selection || this._readOnly) return false;
         const copied = this._copied();
@@ -2253,6 +2273,125 @@ export class VirtualTextView extends EventTarget {
         window.addEventListener('mouseup', up, true);
     }
 
+    // ---- A table's rows and columns selected (MaxPad's SelectTable and VirtualTextView.ColumnSelection) -------------
+
+    /** Select Table: the whole table the caret is in, from its first cell to its last. False outside one. */
+    selectTable() {
+        const i = this.caret?.paragraph;
+        if (i === undefined || !this.paragraphs[i]?.cell) return false;
+        const last = this._tableEnd(i);
+        this.select(pos(this._tableStart(i), 0), pos(last, paragraphLength(this.paragraphs[last])));
+        return true;
+    }
+
+    /** Select Table Row: the caret's row, from its first cell to its last. False outside a table. */
+    selectTableRow() {
+        return !!this.caret && this._selectRow(this.caret.paragraph);
+    }
+
+    _selectRow(i) {
+        const cell = this.paragraphs[i]?.cell;
+        if (!cell) return false;
+        const first = i - cell.column, last = first + cell.table.columns - 1;
+        this.select(pos(first, 0), pos(last, paragraphLength(this.paragraphs[last])));
+        return true;
+    }
+
+    /**
+     * The column of a table that is selected (Select Table Column, or a press just above the column): `{ first, column,
+     * cells }`, the table's first paragraph, the column, and its cells' paragraphs from the top; null when none is. A
+     * column's cells do not follow one another, so it is a selection of its own: while one is, `selection` is null, the
+     * caret is at the start of the column's first cell (where typing goes, letting it go), and `hasSelection` is true.
+     * Copy copies its cells' text, one to a line; Delete, Backspace and Cut empty them (the 'emptyCells' command, its
+     * `cells`), the column staying selected.
+     */
+    get selectedTableColumn() {
+        const at = this._selectedColumn;
+        const head = at ? this.paragraphs[at.first + at.column] : null;
+        if (!head?.cell || head.cell.row !== 0 || head.cell.column !== at.column || this._tableStart(at.first) !== at.first) {
+            return null;
+        }
+        const cells = [];
+        const end = this._tableEnd(at.first);
+        for (let i = at.first + at.column; i <= end; i += head.cell.table.columns) cells.push(i);
+        return { first: at.first, column: at.column, cells };
+    }
+
+    /** Select Table Column: the caret's column, its cells whole (`selectedTableColumn`). False outside a table. */
+    selectTableColumn() {
+        const i = this.caret?.paragraph, cell = i === undefined ? null : this.paragraphs[i]?.cell;
+        return !!cell && this._selectColumn(this._tableStart(i), cell.column);
+    }
+
+    _selectColumn(first, column) {
+        const at = pos(first + column, 0);
+        this.select(at, at, { scroll: false });
+        this._selectedColumn = { first, column };
+        this._drawOverlay();
+        this._selectionChanged();
+        return true;
+    }
+
+    // The column selected, if one is, no more: the caret stays where it is.
+    _dropColumnSelection() {
+        if (!this._selectedColumn) return;
+        this._selectedColumn = null;
+        this._drawOverlay();
+        this._selectionChanged();
+    }
+
+    // Delete, Backspace or Cut with a column selected: its cells emptied, as one edit (a host that keeps the document
+    // does it, the 'emptyCells' command), and the column selected again. Nothing in a read-only view.
+    _emptySelectedCells() {
+        const at = this.selectedTableColumn;
+        if (!at || this._readOnly) return;
+        this._command('emptyCells', null, { cells: at.cells });
+        if (this.paragraphs[at.first + at.column]?.cell?.row === 0) this._selectColumn(at.first, at.column);
+    }
+
+    // The selector of a table on screen under the pointer of `e`: just left of a row, `{ first, row }`, or just above
+    // the table over a column, `{ first, column }` (`first` the table's first paragraph); null where there is none.
+    _tableSelectorAt(e) {
+        if (!this._rendered || this._columnDrag) return null;
+        for (const wrap of this.content.querySelectorAll('.vtv-table-wrap')) {
+            const table = wrap.querySelector('table'), first = wrap._index;
+            if (!table || first === undefined || !this.paragraphs[first]?.cell) continue;
+            const box = table.getBoundingClientRect();
+            if (e.clientY < box.top - SELECTOR_REACH || e.clientY > box.bottom) continue;
+            const rows = [...table.rows];
+            const within = (rect, x, y) => (x === null || (x >= rect.left && x < rect.right)) &&
+                (y === null || (y >= rect.top && y < rect.bottom));
+            if (e.clientY <= box.top + SELECTOR_INSIDE && e.clientX >= box.left && e.clientX <= box.right && rows[0]) {
+                const cells = [...rows[0].children].filter((cell) => cell.tagName === 'TD');
+                const column = cells.findIndex((cell) => within(cell.getBoundingClientRect(), e.clientX, null));
+                if (column >= 0) return { first, column };
+            }
+            if (e.clientX >= box.left - SELECTOR_REACH && e.clientX <= box.left + SELECTOR_INSIDE && e.clientY >= box.top) {
+                const row = rows.findIndex((tr) => within(tr.getBoundingClientRect(), null, e.clientY));
+                if (row >= 0) return { first, row };
+            }
+        }
+        return null;
+    }
+
+    // Over a selector, the pointer is an arrow: right for a row, down for a column.
+    _onSelectorHover(e) {
+        const at = e.buttons ? null : this._tableSelectorAt(e);
+        this.host.classList.toggle('vtv-on-row-selector', at?.row !== undefined);
+        this.host.classList.toggle('vtv-on-column-selector', at?.column !== undefined);
+    }
+
+    // A press on a selector selects its row, or its column. True if there was one there.
+    _pressTableSelector(e) {
+        const at = this._tableSelectorAt(e);
+        if (!at) return false;
+        e.preventDefault();
+        this.focus();
+        if (at.row !== undefined) this._selectRow(at.first + at.row * this.paragraphs[at.first].cell.table.columns);
+        else this._selectColumn(at.first, at.column);
+        return true;
+    }
+
     // The line between two columns of a table that the pointer of `e` is on (`columnResizing`): the table, the column on
     // its right, and the cells of the row there. Null where nothing may be dragged.
     _columnLineAt(e) {
@@ -2783,15 +2922,19 @@ export class VirtualTextView extends EventTarget {
         const selection = this.selection;
         // (or Vim's block, its part of each line: drawn as a selection is, though nothing is the selection)
         const block = !selection ? this._vim?.blockRanges() ?? [] : [];
-        toPage(selection ? this._rectsOfRanges([selection], true) : this._rectsOfRanges(block), this.documentStyle.selectionColor,
-            this._selectionPool, 'vtv-selection');
+        // (or a table's column selected: its cells, whole)
+        const column = this.selectedTableColumn;
+        const cells = column ? column.cells.map((i) => this._boxOf(i)?.closest('td')?.getBoundingClientRect()).filter(Boolean)
+            : null;
+        toPage(selection ? this._rectsOfRanges([selection], true) : cells ?? this._rectsOfRanges(block),
+            this.documentStyle.selectionColor, this._selectionPool, 'vtv-selection');
         // (the band behind the caret's line, where the document's style has one: the raw Markdown view's)
         const band = this.documentStyle.currentLineColor;
         const line = band && this.caret ? this._caretRect(this.caret) : null;
         this.currentLine.style.cssText = line
             ? `display:block;top:${line.top}px;height:${line.height}px;background:${band};`
             : '';
-        const showCaret = this.caret && this._focused && (!this._readOnly || selection);
+        const showCaret = this.caret && this._focused && !column && (!this._readOnly || selection);
         const rect = showCaret ? line ?? this._caretRect(this.caret) : null;
         if (rect && !this._composing) {
             this.caretElement.style.display = '';
@@ -2875,7 +3018,10 @@ export class VirtualTextView extends EventTarget {
             }),
             on(this.scroller, 'mousedown', (e) => this._onMouseDown(e)),
             on(this.scroller, 'mousemove', (e) => this._onLinkHover(e)),
-            on(this.scroller, 'mousemove', (e) => this._onColumnHover(e)),
+            on(this.scroller, 'mousemove', (e) => {
+                this._onColumnHover(e);
+                this._onSelectorHover(e);
+            }),
             on(this.scroller, 'mouseleave', () => this._hideLinkTip()),
             // (Ctrl pressed or let go over a link: asked again)
             on(window, 'keydown', (e) => this._hover && this._onLinkHover({ ...this._hover, ctrlKey: e.ctrlKey,
@@ -2985,6 +3131,22 @@ export class VirtualTextView extends EventTarget {
         // Tab is else the view's)
         const escaped = this._escaped;
         this._escaped = false;
+        // (a table's column selected: Delete, Backspace and Shift+Delete empty its cells, the clipboard's keys are the
+        // clipboard events', and any other key lets it go, the caret at the start of its first cell -- MaxPad's)
+        if (this.selectedTableColumn && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+            if (e.key === 'Backspace' || (e.key === 'Delete' && !e.shiftKey)) {
+                e.preventDefault();
+                this._emptySelectedCells();
+                return;
+            }
+            if (e.key === 'Delete' && e.shiftKey) {
+                e.preventDefault();
+                this.cut();
+                return;
+            }
+            const clipboardKey = (e.ctrlKey || e.metaKey) && ['c', 'x', 'insert'].includes(e.key.toLowerCase());
+            if (!clipboardKey && !(e.shiftKey && e.key === 'Insert')) this._dropColumnSelection();
+        }
         const chord = keyChord(e);
         const keyEvent = new CustomEvent('key', { cancelable: true, detail: { chord, event: e } });
         this.dispatchEvent(keyEvent);
@@ -3147,6 +3309,12 @@ export class VirtualTextView extends EventTarget {
     // What a copy of the selection puts on the clipboard, `{ text, html, markdown }` (null for none): the host's to say,
     // the 'copy' command's `result` (its text, or those three), else the selection's text. Null with no selection.
     _copied() {
+        const column = this.selectedTableColumn;
+        if (column) { // (a column selected: its cells' text, one to a line)
+            const texts = column.cells.map((i) =>
+                textBetween(this.paragraphs, pos(i, 0), pos(i, paragraphLength(this.paragraphs[i]))));
+            return { text: texts.join('\n').replaceAll(SOFT_BREAK, ' '), html: null, markdown: null };
+        }
         const selection = this.selection;
         if (!selection) return null;
         const event = new CustomEvent('editcommand', {
@@ -3194,7 +3362,8 @@ export class VirtualTextView extends EventTarget {
         if (copied.html) e.clipboardData?.setData('text/html', copied.html);
         if (copied.markdown !== null) e.clipboardData?.setData(MARKDOWN_TYPE, copied.markdown);
         if (this.clipboard) this._writeClipboard(copied);
-        if (cut) this._command('cut', copied.text, { written: true });
+        if (cut && this.selectedTableColumn) this._emptySelectedCells();
+        else if (cut) this._command('cut', copied.text, { written: true });
     }
 
     _onPaste(e) {
@@ -3226,6 +3395,8 @@ export class VirtualTextView extends EventTarget {
             return;
         }
         if (e.button === 0 && this._beginColumnDrag(e)) return;
+        if (e.button === 0) this._dropColumnSelection();
+        if (e.button === 0 && this._pressTableSelector(e)) return;
         if (e.button === 2 && !this._onScrollBar(e)) {
             e.preventDefault(); // (the focus stays in the text area: the menu that follows is its, `_onContextMenu`)
             this.focus();
@@ -3534,6 +3705,7 @@ export class VirtualTextView extends EventTarget {
     _command(command, text = null, extra = {}) {
         if (!this.caret) return;
         if (this._readOnly) return;
+        if (command !== 'emptyCells') this._dropColumnSelection(); // (typing, a paste: from the column's first cell)
         const selection = this.selection ?? { start: this.caret, end: this.caret };
         const event = new CustomEvent('editcommand', {
             cancelable: true,
@@ -3544,6 +3716,11 @@ export class VirtualTextView extends EventTarget {
         switch (command) {
             case 'insertText':
                 return this._insert(text, 'typing');
+            case 'emptyCells': // (a column's cells emptied, where no host does it)
+                for (const i of [...extra.cells].reverse()) {
+                    this._edit(pos(i, 0), pos(i, paragraphLength(this.paragraphs[i])), '', null, 'delete');
+                }
+                return undefined;
             case 'paste':
                 if (text) this._insert(text.replace(/\r\n?/g, '\n'), 'paste');
                 return;

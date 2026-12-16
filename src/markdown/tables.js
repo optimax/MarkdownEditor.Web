@@ -3,7 +3,8 @@
 // commands.js do. A table is taken as its lines -- the header row, the delimiter row and the body rows, each with what
 // holds it in front of its first pipe (a quote's markers, a list item's indent) -- and a command writes lines of it again.
 // These are Part 1's of "Table commands, in parts" (`documents/how-the-editor-works.md`, section 15): rows and columns
-// put in and taken out, a column aligned, the table deleted; and Part 2's: text made a table, and a table text.
+// put in and taken out, a column aligned, the table deleted; Part 2's: text made a table, and a table text; and Part
+// 3's: a whole table selected replaced, and a column's cells emptied.
 
 const ordered = ({ anchor, caret }) => [Math.min(anchor, caret), Math.max(anchor, caret)];
 
@@ -327,4 +328,54 @@ export function convertTableToText(state, selection) {
     return {
         source: source.slice(0, table.start) + written + source.slice(table.end), caret: table.start, anchor: table.start,
     };
+}
+
+// ---- Selecting (Part 3: MaxPad's ReplaceSelectedTable and EmptyCells) -----------------------------------------------
+
+/**
+ * The table the selection is, whole -- what Select Table selects, from its first cell's start to its last cell's end --
+ * as `{ start, end }`, its lines in the source; null for any other selection (MaxPad's `SelectedTableSource`).
+ */
+export function selectedTable(state, selection) {
+    const [a, b] = ordered(selection);
+    if (a === b) return null;
+    const ps = state.paragraphs, i = state.paragraphIndexAt(a), j = state.paragraphIndexAt(b);
+    const first = ps[i], last = ps[j];
+    if (!first?.cell || !last?.cell || first.cell.table !== last.cell.table) return null;
+    if (ps[i - 1]?.cell?.table === first.cell.table || ps[j + 1]?.cell?.table === last.cell.table) return null;
+    if (a > first.start || b < last.end) return null;
+    const table = tableAt(state, a);
+    return table && { start: table.start, end: table.end };
+}
+
+/**
+ * A whole table selected replaced whole by `text`, what is typed or pasted, or nothing (Backspace, Delete, Cut), not
+ * emptied cell by cell as a selection across cells would be (MaxPad's `ReplaceSelectedTable`). Nothing in its place
+ * leaves one empty paragraph where it was, not two: where a blank line and more follow, the line ending after it goes too.
+ * Null if the selection is not a whole table.
+ */
+export function replaceSelectedTable(state, selection, text) {
+    const table = selectedTable(state, selection);
+    if (!table) return null;
+    const source = state.source, put = text.replace(/\r\n?/g, '\n');
+    let end = table.end;
+    const next = source.indexOf('\n', end + 1), line = source.slice(end + 1, next < 0 ? source.length : next);
+    if (!put && source[end] === '\n' && end + 1 < source.length && !/\S/.test(line)) end++;
+    const caret = table.start + put.length;
+    return { source: source.slice(0, table.start) + put + source.slice(end), caret, anchor: caret };
+}
+
+/**
+ * A column's cells emptied (Delete, Backspace or Cut with a table's column selected, the view's 'emptyCells' command:
+ * `indexes` are its cells' paragraphs), as one edit, their pipes staying; the caret at the start of the first. Null where
+ * every one of them is empty already.
+ */
+export function emptyCells(state, selection, indexes) {
+    const ps = state.paragraphs;
+    const cells = indexes.map((i) => ps[i]).filter((p) => p?.kind === 'cell' && !p.cell.missing && p.end > p.start);
+    if (!cells.length) return null;
+    let source = state.source;
+    for (const p of [...cells].sort((x, y) => y.start - x.start)) source = source.slice(0, p.start) + source.slice(p.end);
+    const caret = ps[indexes[0]]?.start ?? cells[0].start;
+    return { source, caret, anchor: caret };
 }

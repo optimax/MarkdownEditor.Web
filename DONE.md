@@ -2461,3 +2461,25 @@ Guessed: "a selection that ends at the start of a paragraph does not reach into 
 Tried in WebMark: four paragraphs selected, Table > Convert Text to Table... with 2 columns (a table of a header and a row, the caret in its first cell), then Table > Convert Table to Text (the very text there was). Not tried: Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js`. Every suite passed (261), with `?steps=150` and `?minified`.
+
+## [DONE] Table Commands, Part 3: Selecting
+
+From "Table Commands" (Claude, 2026-12-15). Select Table, Select Table Row and Select Table Column, a click beside a row or above a column selecting it, and what such a selection does (MaxMark's manual, "Tables").
+
+Done (Claude, 2026-12-15), as MaxMark's `SelectTable`, `VirtualTextView.ColumnSelection.cs` and `ReplaceSelectedTable`: the view gains `selectTable`, `selectTableRow`, `selectTableColumn` and `selectedTableColumn`. A column is a selection of its own: its cells drawn whole, no caret, Copy one cell to a line, Delete, Backspace, Cut and Shift+Delete emptying them as one edit (the new 'emptyCells' command, done by the controller), any other key, typing, Paste or a press letting it go. A press just left of a row selects the row, and one just above a column the column, the pointer an arrow there. `tables.js` gains `selectedTable`, `replaceSelectedTable` (a whole table typed over, or taken away by Backspace, Delete and Cut, as one step) and `emptyCells`; the editor has `selectTable()`, `selectTableRow()` and `selectTableColumn()` (additions to the public API); WebMark's Table menu and its right-click submenu have the three items in MaxMark's place.
+
+Changed on the way: the formatting bar no longer shows over a column selected, which has no text to format (the view's `hasSelection` is true for it, as MaxMark's `HasSelection` is).
+
+Tried in WebMark, with real presses and keys: Select Table Column from the editor (the column drawn selected); a press just left of a row (the pointer an arrow; the row selected); a press just above a column (the column selected); Delete (its cells emptied, the header's too, the column still selected, no formatting bar); typing "Total" (into the column's first cell, the selection let go). Not tried: Select Table typed over by hand (the tests do it); Firefox, Safari, a phone, a touch screen.
+
+Tests: `test/commands.test.js` and `test/editor.test.js`. Every suite passed (263), with `?steps=150` and `?minified`.
+
+## [DONE] Table Commands
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38; WebMark's About box), and in `handoff.md`, next steps.
+
+MaxMark's Table menu (MaxMark's manual, "Tables"; MarkPad has the same items): Convert Text to Table and Convert Table to Text, Insert Table Row Above and Below, Insert Table Column Left and Right, Delete Row (Ctrl+Shift+Backspace), Delete Column and Delete Table, Align Column Left, Center and Right, Select Table, Row and Column, and a click beside a row or above a column selecting it. WebMark has Insert Table alone.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Table commands, in parts", defines them.
+
+Done (Claude, 2026-12-15): its three parts landed, each in `DONE.md` under its own title ("Table Commands, Part 1: Rows, Columns and Alignment", "Part 2: Converting", "Part 3: Selecting"); WebMark's Table menu is now MaxMark's, item for item.

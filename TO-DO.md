@@ -32,20 +32,6 @@ From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > Open
 
 **Recommended: (a). It takes one click for all of them, never shows a text that may be out of date, and comes closest to MaxMark, whose documents open as their files hold them. Assumed until you answer: (a).**
 
-## [IDLE] Table Commands
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38; WebMark's About box), and in `handoff.md`, next steps.
-
-MaxMark's Table menu (MaxMark's manual, "Tables"; MarkPad has the same items): Convert Text to Table and Convert Table to Text, Insert Table Row Above and Below, Insert Table Column Left and Right, Delete Row (Ctrl+Shift+Backspace), Delete Column and Delete Table, Align Column Left, Center and Right, Select Table, Row and Column, and a click beside a row or above a column selecting it. WebMark has Insert Table alone.
-
-Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Table commands, in parts", defines them.
-
-Waiting (Claude, 2026-12-15) for its parts: "Table Commands, Part 1: Rows, Columns and Alignment" to "Table Commands, Part 3: Selecting".
-
-## Table Commands, Part 3: Selecting
-
-From "Table Commands" (Claude, 2026-12-15). Select Table, Select Table Row and Select Table Column, a click beside a row or above a column selecting it, and what such a selection does (MaxMark's manual, "Tables").
-
 ## Highlighted Code
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit, and in `handoff.md`, next steps.

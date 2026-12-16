@@ -900,14 +900,15 @@ export class MarkdownEditor extends EventTarget {
         this.view.addEventListener('blur', () => this.formatBar.close());
         this.body.addEventListener('wheel', () => this.formatBar.close(), { passive: true }); // (the text scrolls away)
         this.controller.addEventListener('selectionchange', () => {
-            if (!this.view.hasSelection) this.formatBar.close();
+            if (!this.view.selection) this.formatBar.close(); // (nor a column's cells: no text selected)
         });
     }
 
     // The formatting bar shown just above (`clientX`, `clientY`), where a selection was let go: if there is one, and the
     // bar is on, in the formatted view of a document that can be changed, with no picture chosen.
     _showSelectionBar(clientX, clientY) {
-        if (!this.selectionBar || this.raw.isOn || this.readOnly || !this.view.hasSelection || this.view.chosenPicture) {
+        // (not over a table's column selected: there is no text selected to format)
+        if (!this.selectionBar || this.raw.isOn || this.readOnly || !this.view.selection || this.view.chosenPicture) {
             this.formatBar.close();
             return;
         }
@@ -1735,6 +1736,25 @@ export class MarkdownEditor extends EventTarget {
 
     get tableConversions() {
         return this._canFormat ? this.controller.tableConversions() : { textToTable: false, tableToText: false };
+    }
+
+    /**
+     * Select Table, Select Table Row and Select Table Column (MaxPad's Table menu; "Table commands, in parts", Part 3),
+     * of the caret's table; false outside one, and in the raw view. A whole table selected is replaced whole by what is
+     * typed or pasted, and taken away by Backspace, Delete and Cut; Copy copies its Markdown. A row is the ordinary
+     * selection from its first cell to its last. A column is a selection of the view's own (`view.selectedTableColumn`):
+     * Copy copies its cells, one to a line; Delete, Backspace and Cut empty them; typing, a click or a move lets it go.
+     */
+    selectTable() {
+        return !this.raw.isOn && this.view.selectTable();
+    }
+
+    selectTableRow() {
+        return !this.raw.isOn && this.view.selectTableRow();
+    }
+
+    selectTableColumn() {
+        return !this.raw.isOn && this.view.selectTableColumn();
     }
 
     /**

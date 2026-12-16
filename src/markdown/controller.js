@@ -961,6 +961,28 @@ export class MarkdownController extends EventTarget {
             this.view.batch(() => this._showSelection(true));
             if (command === 'backspace' || command === 'deleteWordBack') return undefined;
         }
+        // (a whole table selected -- Select Table -- replaced whole by what is typed or pasted, or taken away by
+        // Backspace, Delete and Cut, as one step: MaxPad's ReplaceSelectedTable; and a column's cells emptied)
+        const deletes = ['backspace', 'deleteWordBack', 'delete', 'deleteWordForward', 'cut'];
+        if (command === 'insertText' || command === 'paste' || deletes.includes(command)) {
+            const put = command === 'insertText' ? text ?? ''
+                : command === 'paste' ? this._copiedMarkdown(event.detail, text) ?? text ?? '' : '';
+            const replaced = tables.replaceSelectedTable(this.state, this.selection, put);
+            if (replaced) {
+                this.history.seal();
+                const kind = command === 'insertText' ? 'typing' : command === 'paste' ? 'paste' : 'delete-selection';
+                this.apply(replaced, kind);
+                return this.history.seal();
+            }
+        } else if (command === 'emptyCells') {
+            const emptied = tables.emptyCells(this.state, this.selection, event.detail.cells ?? []);
+            if (emptied) {
+                this.history.seal();
+                this.apply(emptied, 'delete-selection');
+                this.history.seal();
+            }
+            return undefined;
+        }
         // (Auto-correct: the word a character ends put right with it, one step, which Undo takes back whole; before
         // Enter, Shift+Enter and Tab, a step of its own)
         if (command === 'insertText') {
