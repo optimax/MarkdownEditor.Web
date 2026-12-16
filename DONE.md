@@ -2692,3 +2692,21 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 Waiting (Claude, 2026-12-15) for its parts: Part 1 is done; "Highlighted Code, Part 2: Languages of the User's Own" waits for the answer to its question.
 
 Done (Claude, 2026-12-16): its two parts, each a task of its own above, as `documents/how-the-editor-works.md`, section 15, "Highlighted code, in parts", defines them.
+
+## [DONE] Exporting RTF, Word and E-Books
+
+From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text asked for a browser: a web page, and printing through the browser's own (whose dialog saves a PDF). MaxMark's Export As also writes RTF, Word (`.docx`) and an e-book (`.epub`), and through Pandoc more (MaxMark's manual, "Exporting as a web page, RTF or Word").
+
+Question (Claude, 2026-12-15): should WebMark export as RTF, Word and an e-book too?
+
+A browser can make these files itself, with no library: RTF is text, and Word and e-book files are zip archives of XML, which a small writer of our own (no compression) can put together. That is a fair amount of work, about as much as the web page and printing together, three times over. Pandoc's kinds cannot be done in a page (Pandoc is a program).
+
+- (a) Yes, all three: RTF, Word and an e-book, each with its pictures, as MaxMark's.
+- (b) Only RTF and Word, which mail and office programs take; no e-book.
+- (c) None: the web page and printing are enough for a page, and Word opens a web page.
+
+Recommended: (c) for now. A web page opens in Word and in every office program, and printing gives a PDF, so most of what the three give is there already; (a) or (b) can come later as their own task. Assumed until you answer: (c), nothing begun.
+
+A: (c)
+
+Done (Claude, 2026-12-16), after the answer (c): nothing built. The decision is recorded in `documents/how-the-editor-works.md`, section 11.1, "File > Export As...", and the user manual says it (chapter 2, of Export As, and chapter 38): a web page and the browser's printing are what is exported; RTF, Word and e-books are not. A change to documents alone: no tests run.
