@@ -1168,6 +1168,12 @@ yet (chapter 38).
 Markdown also takes lines indented by four spaces as code, without fences. The editor reads
 and keeps them.
 
+### 16.3 Highlighted code
+
+A fenced block of code is shown in the colors of its language, as in MaxMark and MarkPad: its keywords, strings, comments, numbers and the like each in a color of their own. The language is the first word after the opening fence, in any case: ` ```cs `, ` ~~~ python `, ` ```{.json} `. A block that names no language, or one the editor does not know, and a block indented instead of fenced, stay in one color. Only the view changes: the Markdown is as you wrote it.
+
+The editor knows MaxMark's languages: C#, C++ (and C), CSS, Java (and Kotlin), JavaScript, JSON, Markdown, Pascal (and Delphi), PowerShell, Python, Shell (Bash), SQL, TypeScript, XML (and HTML, XAML) and YAML, each by its usual names (`cs`, `csharp`, `py`, `js`, `html`, `sh`...). The colors are those of Visual Studio's light theme, and in the dark theme MaxMark's dark ones for keywords, strings, comments, numbers and functions; a page restyles them with the stylesheet's classes `mde-content-token-keyword` and the others (appendix B). Languages of your own are not done yet.
+
 ## 17. Links
 
 ### 17.1 Making a link
@@ -2719,7 +2725,6 @@ WebMark does so. Each file of `dist` has a source map, which shows a browser's d
   them is there. On a Mac, Cmd should do what Ctrl does, and Cmd with the arrows, Backspace
   and Delete what a Mac's do (chapter 26); that has been tried only by a test, not on a Mac.
   Screen reader mode (chapter 8) has been tried by tests, not yet with a screen reader.
-- **Code is not colored** by its language.
 - **Vim keys** (chapter 26) are MaxMark's and MarkPad's: no named registers, marks, macros or indenting (`m`, `q`, `@`, `"`, `>`, `<`), no `=`, `!`, `&`, `K` or `U` in Normal mode; `:s` does not ask about each replacement (`c`), nor change the case or break the line in its replacement, nor match across lines, nor take `\zs`, `\ze` or `\@`. A search and the `:` line's other commands are the page's to do (WebMark does them); `:e` opens what you pick, not a file it names.
 - **Pictures** cannot be pasted or dropped in; text cannot be dragged and dropped. A file
   dropped on the editor is refused, so that the browser does not open it in place of the
@@ -2918,6 +2923,7 @@ In quotes and lists, a paragraph also has:
 | `.mde-content-code` | inline code |
 | `.mde-content-underline` | underlined |
 | `.mde-content-highlight` | highlighted (on `--mde-mark-background`) |
+| `.mde-content-token-keyword`, `-type`, `-string`, `-comment`, `-number`, `-function`, `-constant`, `-preprocessor`, `-attribute`, `-tag`, `-property`, `-variable`, `-operator` | a token of highlighted code (chapter 16.3), in MaxMark's and MarkPad's colors |
 | `.mde-content-strike` | struck through |
 | `.mde-content-sub`, `.mde-content-sup` | subscript, superscript |
 | `.mde-content-html` | inline HTML |

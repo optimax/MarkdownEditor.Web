@@ -40,11 +40,7 @@ MaxMark colors a block of code by its language, with languages of the user's own
 
 Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Highlighted code, in parts", defines them. MaxMark's highlighter is its own (its `d476083`), so it is ported, with nothing taken from another highlighter.
 
-Waiting (Claude, 2026-12-15) for its parts: "Highlighted Code, Part 1: The Built-In Languages" and "Highlighted Code, Part 2: Languages of the User's Own".
-
-## Highlighted Code, Part 1: The Built-In Languages
-
-From "Highlighted Code" (Claude, 2026-12-15). A fenced block's code in the colors of its language, as MaxMark's `CodeHighlighter` does it, with MaxMark's fifteen languages and its colors, light and dark (MaxMark's manual, "Highlighted code").
+Waiting (Claude, 2026-12-15) for its parts: Part 1 is done; "Highlighted Code, Part 2: Languages of the User's Own" waits for the answer to its question.
 
 ## [QUESTION] Highlighted Code, Part 2: Languages of the User's Own
 

@@ -186,6 +186,25 @@ ${calloutKinds()}
 .mde-content-code { font-family: var(--mde-code-font-family); background-color: var(--mde-inline-code-background);
   font-size: 0.92em; border-radius: 0.2em; padding: 0 0.125em; }
 .mde-content-highlight { background-color: var(--mde-mark-background); }
+/* (highlighted code's tokens: MaxPad's built-in colors, Visual Studio's light theme's; in the dark theme, those its built-in
+   dark stylesheet gives five of them, the others as they are) */
+.mde-content-token-keyword { color: #0000ff; }
+.mde-content-token-type { color: #2b91af; }
+.mde-content-token-string { color: #a31515; }
+.mde-content-token-comment { color: #008000; }
+.mde-content-token-number { color: #098658; }
+.mde-content-token-function { color: #795e26; }
+.mde-content-token-constant { color: #0070c1; }
+.mde-content-token-preprocessor { color: #808080; }
+.mde-content-token-attribute { color: #e50000; }
+.mde-content-token-tag { color: #800000; }
+.mde-content-token-property, .mde-content-token-variable { color: #001080; }
+.mde-content-token-operator { color: #000000; }
+.mde-dark .mde-content-token-function { color: #bd933b; }
+.mde-dark .mde-content-token-comment { color: #00cf00; }
+.mde-dark .mde-content-token-string { color: #ff4e00; }
+.mde-dark .mde-content-token-keyword { color: #00e0ff; }
+.mde-dark .mde-content-token-number { color: #00d587; }
 .mde-content-underline { text-decoration-line: underline; }
 .mde-content-strike { text-decoration-line: line-through; }
 .mde-content-underline.mde-content-strike { text-decoration-line: underline line-through; }

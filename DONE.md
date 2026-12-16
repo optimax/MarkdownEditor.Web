@@ -2483,3 +2483,19 @@ MaxMark's Table menu (MaxMark's manual, "Tables"; MarkPad has the same items): C
 Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Table commands, in parts", defines them.
 
 Done (Claude, 2026-12-15): its three parts landed, each in `DONE.md` under its own title ("Table Commands, Part 1: Rows, Columns and Alignment", "Part 2: Converting", "Part 3: Selecting"); WebMark's Table menu is now MaxMark's, item for item.
+
+## [DONE] Highlighted Code, Part 1: The Built-In Languages
+
+From "Highlighted Code" (Claude, 2026-12-15). A fenced block's code in the colors of its language, as MaxMark's `CodeHighlighter` does it, with MaxMark's fifteen languages and its colors, light and dark (MaxMark's manual, "Highlighted code").
+
+Done (Claude, 2026-12-15), as MaxMark's `Highlighting` (its `CodeHighlighter`, `CodeLanguage`, `CodeLanguages`, its own since its `d476083`, so ported, with nothing of another highlighter's): two new modules, `src/markdown/highlighting.js` (the engine, `highlighterFor`, `languageNameIn`) and `src/markdown/codeLanguages.js` (MaxMark's fifteen language files, as they are). The projection gives a fenced block's code lines runs of their tokens, a span carried down the block; the view's style `token-` and the name, the stylesheet's class `mde-content-token-` and the name. The colors are MaxMark's: Visual Studio's light theme's, and in the dark theme those of MaxMark's built-in dark stylesheet for keyword, string, comment, number and function.
+
+Where the browser differs: a JavaScript regular expression cannot be stopped, so MaxMark's twentieth of a second for each pattern is not kept; the built-in patterns are quick, and languages of the user's own (Part 2) will be trusted to be.
+
+Found, not changed (MaxMark's own, ported as it is): in the dark theme the tokens MaxMark's dark stylesheet leaves at their light colors are hard to read on the dark block: operator (black), property and variable (navy), tag (dark red). MaxMark's dark theme has the same. Whether to give them dark colors is for the user to decide.
+
+Also fixed: WebMark's About box said "Find in Files and regular expressions, the recent documents", a slip of the table commands' change; it is a sentence again, without highlighted code.
+
+Tried in WebMark: a C# block (a comment, keywords, types, a function, a string, a block comment over two lines, a number) and a Python block, in the dark theme and the light. Not tried: Firefox, Safari, a phone.
+
+Tests: `test/projection.test.js`, and `test/incremental.test.js` with a document of block comments and their pieces. Every suite passed (264), with `?steps=150` and `?minified`.

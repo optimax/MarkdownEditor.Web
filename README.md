@@ -300,4 +300,4 @@ chapter 37.12).
 ## Not done yet
 
 - find and replace of the editor's own (WebMark, the example page `demo/webmark.html`, has its own, made of what the view gives a page), spelling.
-- Code highlighting by language, pasting pictures.
+- Languages of your own for highlighted code (the built-in ones are MaxMark's), pasting pictures.

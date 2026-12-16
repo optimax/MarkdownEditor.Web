@@ -3133,8 +3133,8 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
-        'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'recent documents, and merging a file another program changed.');
+        'stylesheets and languages of your own for code, comparing, spelling, bookmarks, Find in Files and regular ' +
+        'expressions, recent documents, and merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

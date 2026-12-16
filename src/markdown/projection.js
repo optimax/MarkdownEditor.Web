@@ -17,6 +17,7 @@ import { isEmphasis } from './inlines.js';
 import { htmlImage } from './htmlImage.js';
 import { calloutLook, calloutTitle } from './callouts.js';
 import { wikiLink, wikiShownText, wikiAddress } from './wikiLinks.js';
+import { highlighterFor, tokenClassName } from './highlighting.js';
 
 export const SOFT_BREAK = '\u2028';
 
@@ -504,7 +505,10 @@ class Projector {
             }));
         };
         fenceLine(leaf.openLine, 'fence', 'code-fence');
-        for (const entry of leaf.lines) this.codeLine(leaf, entry, 'code', quotes, lists);
+        // (its code in the colors of the language its info string names, a line at a time, a span such as a block
+        // comment carried from line to line: MaxPad's AddCodeLine, its CodeHighlighter)
+        const highlighter = highlighterFor(leaf.info), state = { open: -1 };
+        for (const entry of leaf.lines) this.codeLine(leaf, entry, 'code', quotes, lists, highlighter, state);
         if (leaf.closeLine !== undefined) fenceLine(leaf.closeLine, 'fence-close', 'code-fence-close');
     }
 
@@ -513,10 +517,16 @@ class Projector {
         for (const entry of leaf.lines) this.codeLine(leaf, entry, 'code-indented', quotes, lists);
     }
 
-    codeLine(leaf, entry, style, quotes, lists) {
+    codeLine(leaf, entry, style, quotes, lists, highlighter = null, state = null) {
         const { start, end } = this.lines[entry.line];
         const builder = this.builder(start, end);
-        builder.shown(Math.min(entry.contentStart, end), end, 0, null);
+        const content = Math.min(entry.contentStart, end);
+        builder.shown(content, end, 0, null);
+        if (highlighter) {
+            for (const token of highlighter.line(this.source.slice(content, end), state)) {
+                builder.token(content + token.start, content + token.start + token.length, tokenClassName(token.token));
+            }
+        }
         this.add(builder.finish({
             kind: 'code', styleId: styleIdOf(style, quotes, lists), block: leaf, firstLine: entry.line,
             lastLine: entry.line, contentStart: Math.min(entry.contentStart, end),
@@ -800,6 +810,12 @@ class Builder {
         this.task = null;
     }
 
+    // [from, to) a token of highlighted code (`keyword`, `string`...): a run of its own, its style `token-` and its name.
+    token(from, to, name) {
+        this.tokens ??= new Array(this.end - this.start).fill(null);
+        for (let at = Math.max(from, this.start); at < Math.min(to, this.end); at++) this.tokens[at - this.start] = name;
+    }
+
     // [from, to) stays what it is now, whatever is said of it later: what a line starts with, its line's syntax.
     keep(from, to) {
         this.kept ??= new Uint8Array(this.end - this.start);
@@ -962,15 +978,19 @@ class Builder {
         let k = 0;
         while (k < length) {
             const owner = this.owner[k], format = this.format[k], link = this.link[k];
+            const token = this.tokens?.[k] ?? null;
             let j = k + 1;
             if (!this.images.has(k) && !this.notes.has(k)) { // (an image's "!" is a run of its own, drawn after it)
                 while (j < length && !this.images.has(j) && !this.notes.has(j) && !this.befores.has(j) &&
-                    this.owner[j] === owner && this.format[j] === format && this.link[j] === link) j++;
+                    this.owner[j] === owner && this.format[j] === format && this.link[j] === link &&
+                    (this.tokens?.[j] ?? null) === token) j++;
             }
             let text = '';
             for (let at = k; at < j; at++) text += this.display[at] ?? this.source[this.start + at];
-            runs.push({ text, start: k, owner, format, link, image: this.images.get(k) ?? null,
-                note: this.notes.get(k) ?? null, before: this.befores.get(k) ?? null });
+            const run = { text, start: k, owner, format, link, image: this.images.get(k) ?? null,
+                note: this.notes.get(k) ?? null, before: this.befores.get(k) ?? null };
+            if (token) run.token = token; // (a token of highlighted code)
+            runs.push(run);
             k = j;
         }
         return new ProjectedParagraph({
@@ -1013,7 +1033,7 @@ export class ProjectedParagraph {
             !!this.startsCollapsed, this.cell ? [this.cell.row,
             this.cell.column, this.cell.align, this.cell.table.columns, this.cell.table.proportions ?? null] : null, this.runs.map((run) => [run.text,
             run.owner ? 1 : 0, run.format, run.link?.target ?? null, run.note?.number ?? null, run.note?.text ?? null,
-            run.before?.text ?? null,
+            run.before?.text ?? null, run.token ?? null,
             run.image?.src ?? null, run.image?.width ?? null,
             run.image?.height ?? null])]);
     }
@@ -1131,6 +1151,7 @@ export function viewRunsOf(paragraph, caret, doc, options = {}) {
         const revealed = reveal && run.owner !== null && isRevealed(run.owner, caret, doc);
         const styles = [];
         for (const [flag, name] of STYLE_NAMES) if (run.format & flag) styles.push(name);
+        if (run.token) styles.push('token-' + run.token); // (highlighted code's: the stylesheet's mde-content-token-...)
         const formatStyle = styles.length ? styles.join('+') : null;
         let hidden = false;
         if (run.owner !== null) {

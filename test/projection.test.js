@@ -4,6 +4,8 @@ import { test, equal, ok } from './harness.js';
 import { parseMarkdown } from '../src/markdown/parser.js';
 import { project, viewRunsOf } from '../src/markdown/projection.js';
 import { htmlImage } from '../src/markdown/htmlImage.js';
+import { CodeHighlighter, highlighterFor, languageNameIn } from '../src/markdown/highlighting.js';
+import { BUILT_IN_LANGUAGES } from '../src/markdown/codeLanguages.js';
 
 const projected = (source, caret = null) => {
     const doc = parseMarkdown(source);
@@ -309,4 +311,36 @@ test('Obsidian\'s links: "[[Note#Heading|text]]" its text, else its note and its
         linkOf('[[Notes|n]]').target], ['Notes.md#section', 'Notes.md#^sum', '#^sum', 'Notes.md']);
     const picture = project(parseMarkdown('![see [[Notes#Plan]]](p.png)')).paragraphs[0].runs.find((run) => run.image);
     equal(picture.image.alt, 'see Notes > Plan', 'a picture\'s description: what it shows');
+});
+
+test('highlighted code: a fenced block in the colors of its language, a line at a time, a span carried from line to ' +
+    'line (MaxPad\'s CodeHighlighter and its languages)', () => {
+    equal([languageNameIn(' cs'), languageNameIn('python extra'), languageNameIn('{.json}'), languageNameIn('')],
+        ['cs', 'python', 'json', ''], 'the first word of the info string, braces and a dot taken off');
+    ok(highlighterFor('CS') && highlighterFor('csharp') === highlighterFor('C#'), 'by its name or an alias, in any case');
+    equal([highlighterFor('nope'), highlighterFor('')], [null, null], 'none for a language not known, or none named');
+    for (const language of BUILT_IN_LANGUAGES) {
+        const highlighter = new CodeHighlighter(language);
+        ok(Array.isArray(highlighter.line('a = "b" // c 12', { open: -1 })), `${language.name}: its patterns compile`);
+    }
+    const cs = highlighterFor('cs');
+    const text = (line, tokens) => tokens.map(({ start, length, token }) => [line.substr(start, length), token]);
+    const line = 'var s = "a"; // note';
+    const tokens = text(line, cs.line(line, { open: -1 }));
+    ok(tokens.some(([t, k]) => t === '"a"' && k === 'string') && tokens.some(([t, k]) => t === '// note' && k === 'comment'),
+        'a string and a comment');
+    const state = { open: -1 };
+    equal(text('x /* a', cs.line('x /* a', state)), [['/* a', 'comment']], 'a block comment begun');
+    ok(state.open >= 0, 'and left open');
+    equal(text('b */ y', cs.line('b */ y', state))[0], ['b */', 'comment'], 'carried to the next line, to its end');
+    equal(state.open, -1, 'and closed');
+    const parse = (source) => {
+        const doc = parseMarkdown(source);
+        return { doc, paragraphs: project(doc).paragraphs };
+    };
+    const js = parse('```js\nlet a = 1; // b\n```');
+    ok(js.paragraphs[1].runs.some((run) => run.token === 'keyword' && run.text === 'let'), 'a run of a token');
+    ok(viewRunsOf(js.paragraphs[1], null, js.doc).runs.some((run) => run.styleId === 'token-keyword'), 'its style');
+    ok(!parse('    let a = 1;').paragraphs[0].runs.some((run) => run.token), 'not a block indented');
+    ok(!parse('```\nlet a = 1;\n```').paragraphs[1].runs.some((run) => run.token), 'nor one that names no language');
 });

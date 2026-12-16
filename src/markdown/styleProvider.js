@@ -185,7 +185,9 @@ export class MarkdownStyleProvider {
     }
 
     getCharacterStyle(styleId) {
-        const classes = styleId.split('+').map((name) => RUNS[name]).filter(Boolean);
+        // (a token of highlighted code, `token-keyword`: its class, `mde-content-token-keyword`)
+        const classes = styleId.split('+').map((name) => RUNS[name] ?? (name.startsWith('token-') ? 'mde-content-' + name
+            : null)).filter(Boolean);
         return { className: classes.join(' ') };
     }
 }
