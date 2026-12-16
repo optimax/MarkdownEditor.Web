@@ -6,7 +6,7 @@ import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import * as textCommands from '../src/markdown/textCommands.js';
 import * as tables from '../src/markdown/tables.js';
-import { sequenceSpans, lineChanges, within } from '../src/markdown/diff.js';
+import { sequenceSpans, lineChanges, within, mergeTexts } from '../src/markdown/diff.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
@@ -1526,4 +1526,16 @@ test('Compare\'s differences: line by line, a changed line paired with the one m
     const edited = many.filter((_, k) => k % 7).concat(['end']);
     const kinds = lineChanges(many, edited);
     equal(kinds.filter((c) => c.kind === 'same').length, edited.length - 1, 'a long text: every line it kept found');
+});
+
+test('Merge: two versions of a text made from one, what either took out gone and what either put in there, both kept ' +
+    'where both changed the same words (MaxPad\'s TextMerge)', () => {
+    const original = 'One.\nTwo.\nThree.\n';
+    equal(mergeTexts(original, 'One!\nTwo.\nThree.\n', 'One.\nTwo.\nThree?\n'), 'One!\nTwo.\nThree?\n', 'different lines');
+    equal(mergeTexts(original, 'One.\nTwo.\nThree.\n', 'One.\nThree.\n'), 'One.\nThree.\n', 'one version\'s alone');
+    equal(mergeTexts('A red fox.\n', 'A big red fox.\n', 'A red fox ran.\n'), 'A big red fox ran.\n',
+        'the same line, word by word');
+    equal(mergeTexts('A fox.\n', 'A cat.\n', 'A dog.\n'), 'A cat dog.\n', 'the same words: both kept, the first\'s first');
+    equal(mergeTexts(original, 'One.\nTwo, more.\nThree.\n', 'One.\nTwo, more.\nThree.\n'), 'One.\nTwo, more.\nThree.\n',
+        'the same change, once');
 });

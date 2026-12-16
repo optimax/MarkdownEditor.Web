@@ -2583,3 +2583,13 @@ MaxMark compares a document with its saved version, another file, another open d
 Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Comparing, in parts", defines them. Earlier versions (MaxMark's Alt+Up and Alt+Down through the versions it keeps of a file) have no counterpart in a page, which keeps no versions.
 
 Done (Claude, 2026-12-15): its two parts landed, each in `DONE.md` under its own title ("Comparing, Part 1: Compare with Saved Version" and "Part 2: Compare with a File or Another Tab").
+
+## [DONE] Recovery, AutoSave and Recent Documents, Part 5: Merge
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). The third answer to a file changed by another program while its document has changes of its own: Merge keeps both, and shows what the merge changed as a comparison against the text before it (MaxMark's manual, "When another program changes the file"); after "Comparing", whose comparison it shows.
+
+Done (Claude, 2026-12-15), as MaxMark's Merge (its `MergeWithFile` and `TextMerge`): `diff.js` gains `mergeTexts` (diff3's way: lines, then words where both changed the same lines, both kept where both changed the same words, the same change once), exported from `src/index.js` with `lineChanges` and `within`. WebMark's question about a file changed outside, for a document with unsaved changes whose saved text is known, has MaxMark's three answers and words: Merge (first), Read Again, Keep Mine. Merge is one step of Undo; the file's text is the saved one after it, so Save writes over it without asking; the merge is shown against the text before it (Compare), with a notice.
+
+Tried in WebMark, with a stand-in file: the first paragraph changed here, the last outside; the question with its three answers; Merge (both changes in the text, compared with "your text before the merge"). Not tried: a real file changed by another program, Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js`. Every suite passed (270), with `?minified`.

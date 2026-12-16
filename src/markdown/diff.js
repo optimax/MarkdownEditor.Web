@@ -222,3 +222,74 @@ function stretches(pieces, marked) {
     });
     return out;
 }
+
+// ---- Merging (MaxPad's TextMerge, after StackEdit's) ----------------------------------------------------------------
+
+/**
+ * Two versions of a text merged, each made from `original` by edits of its own (MaxPad's `TextMerge.Merge`): what either
+ * took out of the original is gone, and what either put in is there; no conflicts, no markers. Where the two changed
+ * different lines, each line is the one that changed it's; where both changed the same lines, those are merged word by
+ * word; where both changed the same words, both are kept, the first's before the second's (once, where both made the
+ * same change).
+ */
+export function mergeTexts(original, first, second) {
+    if (first === second || second === original) return first;
+    if (first === original) return second;
+    const lines = (text) => text.match(/[^\r\n]*(\r\n|\r|\n)|[^\r\n]+$/g) ?? [];
+    const pieces = (text) => piecesOf(text).map((piece) => text.substr(piece.start, piece.length));
+    return mergeSequences(lines(original), lines(first), lines(second), (o, a, b) =>
+        mergeSequences(pieces(o.join('')), pieces(a.join('')), pieces(b.join('')), bothKept)).join('');
+}
+
+// Where both changed the same words: the one whose change begins or ends with the other's whole change; else the
+// first's and the second's after it, a space between two words that would otherwise run together.
+function bothKept(original, first, second) {
+    if (holds(second, first)) return second;
+    if (holds(first, second)) return first;
+    const both = [...first];
+    if (first.length && second.length && /[\p{L}\p{N}]$/u.test(first[first.length - 1]) && /^[\p{L}\p{N}]/u.test(second[0])) {
+        both.push(' ');
+    }
+    return both.concat(second);
+}
+
+const holds = (longer, shorter) => shorter.length <= longer.length &&
+    (shorter.every((item, k) => item === longer[k]) ||
+        shorter.every((item, k) => item === longer[longer.length - shorter.length + k]));
+
+// The three-way merge of sequences, as diff3 does it (MaxPad's): each version's edits as stretches of the original it
+// replaced; edits whose stretches overlap a group, one version's alone its text there, both versions' theirs where they
+// agree, else what `conflict` makes of the three.
+function mergeSequences(original, first, second, conflict) {
+    const edits = [];
+    [first, second].forEach((version, side) => {
+        for (const span of sequenceSpans(original, version)) if (span.kind !== 'same') edits.push({ side, span });
+    });
+    edits.sort((x, y) => x.span.oldStart - y.span.oldStart || (x.span.oldCount > 0) - (y.span.oldCount > 0) ||
+        x.side - y.side);
+    const overlaps = (start, end, span) => (span.oldCount > 0 ? start < end && span.oldStart < end
+        : (start < span.oldStart && span.oldStart < end) || (start === end && span.oldStart === start));
+    const merged = [], moved = [0, 0];
+    let at = 0;
+    for (let i = 0; i < edits.length;) {
+        const start = edits[i].span.oldStart;
+        let end = edits[i].span.oldStart + edits[i].span.oldCount, sides = 0, j = i;
+        const grown = [0, 0];
+        for (; j < edits.length && (j === i || overlaps(start, end, edits[j].span)); j++) {
+            end = Math.max(end, edits[j].span.oldStart + edits[j].span.oldCount);
+            sides |= 1 << edits[j].side;
+            grown[edits[j].side] += edits[j].span.newCount - edits[j].span.oldCount;
+        }
+        merged.push(...original.slice(at, start));
+        const a = first.slice(start + moved[0], end + moved[0] + grown[0]);
+        const b = second.slice(start + moved[1], end + moved[1] + grown[1]);
+        merged.push(...(sides === 1 ? a : sides === 2 ? b
+            : a.length === b.length && a.every((item, k) => item === b[k]) ? a : conflict(original.slice(start, end), a, b)));
+        moved[0] += grown[0];
+        moved[1] += grown[1];
+        at = end;
+        i = j;
+    }
+    merged.push(...original.slice(at));
+    return merged;
+}

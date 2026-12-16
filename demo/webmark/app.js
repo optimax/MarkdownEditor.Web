@@ -16,7 +16,7 @@
 
 import {
     MarkdownEditor, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
-    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph, readableHtml,
+    CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph, readableHtml, mergeTexts,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -859,6 +859,19 @@ async function checkFile(doc) {
         return;
     }
     doc.asking = true;
+    // (with unsaved changes and the file as it was known, a third answer, the first: Merge keeps both -- MaxMark's)
+    if (isDirty(doc) && doc.savedText !== null && !doc.editor.readOnly && !doc.table) {
+        const answer = await choose(APP_NAME, `${doc.name} has changed outside ${APP_NAME}, and you have unsaved changes ` +
+            'here.\n\nMerge keeps both: the file\'s changes and yours, shown against your text to keep or to undo. Read ' +
+            'Again takes the file as it is, and your changes are lost. Keep Mine keeps your text, to save over the file ' +
+            'later.',
+        [{ label: 'Merge', value: 'merge' }, { label: 'Read Again', value: 'read' }, { label: 'Keep Mine', value: '' }]);
+        doc.asking = false;
+        if (answer === 'merge') await mergeWithFile(doc);
+        else if (answer === 'read') await readAgain(doc);
+        else doc.stamp = (await files.stampOf(handle)) ?? doc.stamp;
+        return;
+    }
     const question = isDirty(doc)
         ? `${doc.name} has changed outside ${APP_NAME}, and you have unsaved changes here.\n\n` +
             'Read it again and lose your changes?'
@@ -867,6 +880,30 @@ async function checkFile(doc) {
     doc.asking = false;
     if (answer === 'yes') await readAgain(doc);
     else doc.stamp = (await files.stampOf(handle)) ?? doc.stamp; // (the file as it is now, whatever was written meanwhile)
+}
+
+// Merge (MaxMark's MergeWithFile, its TextMerge): from the file as it was last read or saved, what either took out is
+// gone and what either put in is there, as one step of Undo; the document then has the file's changes, so Save writes
+// over it without asking, and the merge is shown against the text before it (Compare), until it is turned off.
+async function mergeWithFile(doc) {
+    let read;
+    try {
+        read = await files.readFile(doc.handle);
+    } catch (error) {
+        await tell('Merge', `${APP_NAME} could not read ${doc.name} to merge it.\n\n${error?.message ?? error}`);
+        return;
+    }
+    const lines = (text) => text.replace(/\r\n?/g, '\n');
+    const mine = lines(doc.editor.value), theirs = lines(decodeBytes(read.bytes).text);
+    const merged = mergeTexts(lines(doc.savedText), mine, theirs);
+    doc.editor.controller.replace(0, doc.editor.controller.state.source.length, merged);
+    doc.savedText = theirs;
+    doc.stamp = read.stamp;
+    doc.keptOutside = false;
+    compareDoc(doc, { kind: 'merge' }, mine, 'your text before the merge');
+    doc.notice = `${doc.name} was changed outside ${APP_NAME}: its changes and yours are merged, shown against your text.`;
+    if (doc === active) showNotice(doc);
+    refresh();
 }
 
 async function checkFiles() {
@@ -3380,8 +3417,8 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, exporting as RTF, Word or an e-book, importing, ' +
-        'stylesheets and languages of your own for code, earlier versions, spelling, bookmarks, recent documents, ' +
-        'and merging a file another program changed.');
+        'stylesheets and languages of your own for code, earlier versions, spelling, bookmarks, and recent ' +
+        'documents.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------
