@@ -1561,6 +1561,33 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * The Text menu's commands (MaxPad's; "The Text menu, in parts", Part 1), each one step of Undo, false where nothing
+     * changed or in the raw view or a read-only document: Join Paragraphs (those the selection touches, or the caret's and
+     * the next, a space for each break), Wrap at Column (`column`: those broken where a line would run past it, at a
+     * space, as Enter breaks), Convert Soft Line Breaks to Paragraph Breaks, Delete and Insert Empty Paragraphs (in the
+     * selection, or the whole document with none).
+     */
+    joinParagraphs() {
+        return this._canFormat && this.controller.textCommand('joinParagraphs');
+    }
+
+    wrapAtColumn(column) {
+        return this._canFormat && this.controller.textCommand('wrapAtColumn', Math.floor(Number(column)));
+    }
+
+    convertSoftLineBreaks() {
+        return this._canFormat && this.controller.textCommand('convertSoftLineBreaks');
+    }
+
+    deleteEmptyParagraphs() {
+        return this._canFormat && this.controller.textCommand('deleteEmptyParagraphs');
+    }
+
+    insertEmptyParagraphs() {
+        return this._canFormat && this.controller.textCommand('insertEmptyParagraphs');
+    }
+
+    /**
      * A heading dragged in an outline: its section (the heading at the view's paragraph `paragraph`) moved before the
      * heading at paragraph `before` (the paragraph count: to the end), its headings keeping their levels; one step of
      * Undo. False where it cannot: into itself, or a heading in a quote or a list.

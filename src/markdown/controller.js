@@ -31,6 +31,7 @@ const EMBED_LIMIT = 50;
 
 const PENDING_ORDER = ['strike', 'highlight', 'underline', 'strong', 'em', 'sup', 'sub', 'code'];
 import * as blocks from './blocks.js';
+import * as textCommands from './textCommands.js';
 import { shownLine, headingSlug, wikiLink, wikiShownText, headingIndex, blockParagraphs } from './wikiLinks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
 import { readableText, readableHtml } from './readable.js';
@@ -398,6 +399,19 @@ export class MarkdownController extends EventTarget {
     makeParagraph() {
         this._syncFromView();
         this._run(() => blocks.makeParagraph(this.state, this.selection), 'block');
+    }
+
+    /**
+     * A command of the Text menu (textCommands.js: 'joinParagraphs', 'wrapAtColumn', 'convertSoftLineBreaks',
+     * 'deleteEmptyParagraphs', 'insertEmptyParagraphs'), with its arguments, one step. False where nothing changed.
+     */
+    textCommand(name, ...args) {
+        if (this.view.readOnly || typeof textCommands[name] !== 'function') return false;
+        this._syncFromView();
+        const result = textCommands[name](this.state, this.selection, ...args);
+        if (!result) return false;
+        this._run(() => result, 'block');
+        return true;
     }
 
     /**

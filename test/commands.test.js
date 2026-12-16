@@ -4,6 +4,7 @@ import { test, equal, ok } from './harness.js';
 import { MarkdownState } from '../src/markdown/state.js';
 import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
+import * as textCommands from '../src/markdown/textCommands.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
@@ -1341,6 +1342,28 @@ test('the outline\'s section commands: Promote and Demote a section, Move Up and
         ['## Z\n\nz.\n\n## X\n\nx.\n\n## Y\n\ny.\n', '## Y\n\ny.\n\n## Z\n\nz.\n\n## X\n\nx.\n'],
         'a heading dragged: before another, or to the end');
     equal(moveSectionBefore(state, none, b, b1), null, 'not into itself');
+});
+
+test('the Text menu, part 1: Join Paragraphs, Wrap at Column, Delete and Insert Empty Paragraphs, Convert Soft Line ' +
+    'Breaks to Paragraph Breaks (MaxPad\'s MarkdownViewController.Breaks.cs and Blank.cs)', () => {
+    const run = (name, source, anchor = 0, caret = anchor, ...args) =>
+        textCommands[name](new MarkdownState(source), { anchor, caret }, ...args)?.source ?? null;
+    equal(run('joinParagraphs', 'One.\n\nTwo.\n\nThree.'), 'One. Two.\n\nThree.', 'Join: the caret\'s and the next');
+    equal(run('joinParagraphs', 'One.\n\nTwo.\n\nThree.', 0, 17), 'One. Two. Three.', 'those the selection touches');
+    equal([run('joinParagraphs', '- a\n- b'), run('joinParagraphs', '# H\n\nText.')], ['- a b', '# H Text.'],
+        'an item\'s marker and a heading\'s hashes go');
+    equal(run('joinParagraphs', 'Text.\n\n```\ncode\n```'), null, 'not code');
+    equal(run('joinParagraphs', 'Text.\n\n> Quoted.'), null, 'not a paragraph and a quote\'s');
+    equal(run('wrapAtColumn', 'one two three four', 0, 0, 9), 'one two\n\nthree\n\nfour', 'Wrap at Column: at spaces');
+    equal(run('wrapAtColumn', 'one **two three** four', 0, 0, 9), 'one\n\n**two three**\n\nfour', 'not inside emphasis');
+    equal(run('wrapAtColumn', 'short', 0, 0, 9), null, 'nothing to wrap');
+    equal(run('deleteEmptyParagraphs', 'A\n\n\n\nB'), 'A\n\nB', 'Delete Empty Paragraphs');
+    equal(run('insertEmptyParagraphs', 'A\n\nB'), 'A\n\n\nB', 'Insert Empty Paragraphs');
+    equal(run('insertEmptyParagraphs', '- a\n- b'), null, 'not inside a list');
+    equal(run('convertSoftLineBreaks', 'one\ntwo\nthree'), 'one\n\ntwo\n\nthree', 'Convert Soft Line Breaks');
+    equal(run('convertSoftLineBreaks', 'a  \nb\\\nc'), 'a\n\nb\n\nc', 'a hard break\'s spaces and backslash go');
+    equal(run('convertSoftLineBreaks', '> a\n> b'), '> a\n>\n> b', 'in a quote, the quote\'s blank line');
+    equal(run('convertSoftLineBreaks', '# Heading\n\nText'), null, 'none to change');
 });
 
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {

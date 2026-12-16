@@ -829,8 +829,19 @@ async function goTo() {
  * view's, where each line is a paragraph, is typed over.
  */
 function changeCase(kind) {
-    const editor = ed(), view = editor.view, selection = view.selection;
-    if (!selection || !canEdit()) return;
+    const editor = ed(), view = editor.view;
+    if (!canEdit()) return;
+    // (with nothing selected, the word the caret is in: MaxMark's)
+    if (!view.selection && view.caret) {
+        const text = view.getParagraphText(view.caret.paragraph), isWord = (c) => /[\p{L}\p{N}_']/u.test(c ?? '');
+        let from = view.caret.index, to = from;
+        while (from > 0 && isWord(text[from - 1])) from--;
+        while (to < text.length && isWord(text[to])) to++;
+        if (from === to) return;
+        view.select(pos(view.caret.paragraph, from), pos(view.caret.paragraph, to));
+    }
+    const selection = view.selection;
+    if (!selection) return;
     const raw = editor.rawMode;
     const source = raw ? null : editor.value.replace(/\r\n?/g, '\n');
     // (where the text changes: offsets in the Markdown, or in the raw view places of the view)
@@ -1959,8 +1970,20 @@ const theme = (label, name) => item(label, () => {
     keep({ theme: name });
     applyTheme();
 }, { checked: () => settings.theme === name });
-const letterCase = (label, kind) => item(label, () => changeCase(kind),
-    { enabled: () => canEdit() && ed().view.hasSelection });
+const letterCase = (label, kind) => item(label, () => changeCase(kind), { enabled: canEdit });
+// (Wrap at Column's: the column asked for last, offered next, as MaxMark's)
+let wrapColumn = 80;
+async function askWrapColumn() {
+    const answer = await ask('Break lines longer than this many characters', String(wrapColumn), 'Wrap at Column');
+    if (answer === null) return;
+    const column = Number(answer.trim());
+    if (!Number.isInteger(column) || column < 1) {
+        await tell('Wrap at Column', `"${answer}" is not a column: give a whole number from 1.`);
+        return;
+    }
+    wrapColumn = column;
+    ed().wrapAtColumn(column);
+}
 const lineEnding = (label, ending) => item(label, () => setLineEnding(ending),
     { checked: () => endingOf(active) === ending });
 const hasSelection = () => ed().view.hasSelection;
@@ -2130,6 +2153,12 @@ const MENUS = [
             letterCase('_UPPERCASE', 'upper'), letterCase('_lowercase', 'lower'), letterCase('_Title Case', 'title'),
             letterCase('_rEVERSE cASE', 'reverse'),
         ] },
+        // (MaxMark's Text menu, "The Text menu, in parts", Part 1: each one step of Undo)
+        item('_Join Paragraphs', () => ed().joinParagraphs(), { enabled: canFormat }),
+        item('_Wrap at Column...', askWrapColumn, { enabled: canFormat }),
+        item('_Delete Empty Paragraphs', () => ed().deleteEmptyParagraphs(), { enabled: canFormat }),
+        item('_Insert Empty Paragraphs', () => ed().insertEmptyParagraphs(), { enabled: canFormat }),
+        item('Convert _Soft Line Breaks to Paragraph Breaks', () => ed().convertSoftLineBreaks(), { enabled: canFormat }),
         '-',
         { label: '_EOL Conversion', items: [
             lineEnding('_Windows (CRLF)', '\r\n'), lineEnding('_Unix (LF)', '\n'), lineEnding('_Macintosh (CR)', '\r'),

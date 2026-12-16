@@ -2359,3 +2359,15 @@ Differences from MaxMark: the documents are WebMark's open tabs, by their names 
 Tried in WebMark: a tab "Plans" with "Read the tour first." typed in it; on the tour, View > Backlinks (by a click on the menu) listed it under Unlinked mentions; Link (clicked from the page, as the hidden pane drew it below its frame) made it "Read the [tour](tour.md) first." in Plans, the tour still in front, and the pane listed it under Linked mentions. Not tried: Firefox, Safari, a phone.
 
 Tests: `test/webmark.test.js` (`backlinksOf`). Every suite passed (253) on the minified modules; nothing of the editor changed.
+
+## [DONE] The Text Menu, Part 1: Joining and Breaking
+
+From "The Text Menu" (Claude, 2026-12-15). Join Paragraphs, Wrap at Column, Convert Soft Line Breaks to Paragraph Breaks, Delete and Insert Empty Paragraphs, and Convert Case on the word at the caret where nothing is selected (MaxMark's manual, "The Text menu").
+
+Done (Claude, 2026-12-15), as MaxMark's (its `MarkdownViewController.Breaks.cs` and `Blank.cs`): a new module, `src/markdown/textCommands.js`, of pure functions, run by the controller's `textCommand` and the editor's new methods (additions to the public API): `joinParagraphs` (the paragraphs the selection touches, or the caret's and the next, a space for each break, what is in front of the second going; only paragraphs and headings with text, of one block or as deep in quotes, MaxMark's `CanJoin`), `wrapAtColumn(column)` (at the last space within the column, not inside a construct, each break what Enter makes there), `deleteEmptyParagraphs` and `insertEmptyParagraphs` (in the selection or the whole document; not inside a list, a quote or a table, nor after front matter), `convertSoftLineBreaks` (each line ending a paragraph break, a hard break's spaces or backslash gone, a quote's blank line, a lazy line given the quote's markers; not in code spans). WebMark's Text menu has them (Wrap at Column asks for the column, 80 at first, the last given offered next), and its Convert Case works on the word at the caret where nothing is selected, as MaxMark's.
+
+Guessed: Wrap at Column counts a line's characters in the text as it is shown (MaxMark's: the text the user sees), and breaks a word longer than the column after it.
+
+Tried in WebMark: Join Paragraphs on the tour's first paragraph, whose next is a callout's (nothing joined, as MaxMark's rule has it); Convert Case to UPPERCASE with the caret in "whole" ("WHOLE"). Not tried: Wrap at Column and the others by hand (the tests cover them); Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js`. Every suite passed (254), with `?steps=150` and `?minified`.
