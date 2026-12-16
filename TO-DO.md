@@ -18,7 +18,7 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: Parts 1, 2, 4 and 5 are done; "Part 3: Recent Documents" waits for the answer to its question.
 
-## [QUESTION] Recovery, AutoSave and Recent Documents, Part 3: Recent Documents
+## Recovery, AutoSave and Recent Documents, Part 3: Recent Documents
 
 From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > Open Recent, Reopen All Recent Files, Clear Recent Files, and Tools > Reopen last document at startup, where the browser keeps a file's handle (MaxMark's manual, "Opening and saving").
 
@@ -32,6 +32,8 @@ From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > Open
 
 **Recommended: (a). It takes one click for all of them, never shows a text that may be out of date, and comes closest to MaxMark, whose documents open as their files hold them. Assumed until you answer: (a).**
 
+A: (a)
+
 ## [IDLE] Highlighted Code
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit, and in `handoff.md`, next steps.
@@ -42,7 +44,7 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: Part 1 is done; "Highlighted Code, Part 2: Languages of the User's Own" waits for the answer to its question.
 
-## [QUESTION] Highlighted Code, Part 2: Languages of the User's Own
+## Highlighted Code, Part 2: Languages of the User's Own
 
 From "Highlighted Code" (Claude, 2026-12-15). Languages of the user's own, in MaxMark's JSON form, one of a built-in's name taking its place (MaxMark's manual, "Your own languages").
 
@@ -56,7 +58,9 @@ From "Highlighted Code" (Claude, 2026-12-15). Languages of the user's own, in Ma
 
 **Recommended: (a). It comes closest to MaxMark's folder and menu, files are where a language is written, and a downloaded built-in is the same start MaxMark gives. WebMark has no Styles menu yet: Code Languages would begin it, and the task "Stylesheets" would add to it. Assumed until you answer: (a), not begun.**
 
-## [QUESTION] Exporting RTF, Word and E-Books
+A: (a)
+
+## Exporting RTF, Word and E-Books
 
 From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text asked for a browser: a web page, and printing through the browser's own (whose dialog saves a PDF). MaxMark's Export As also writes RTF, Word (`.docx`) and an e-book (`.epub`), and through Pandoc more (MaxMark's manual, "Exporting as a web page, RTF or Word").
 
@@ -70,7 +74,9 @@ From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text
 
 **Recommended: (c) for now. A web page opens in Word and in every office program, and printing gives a PDF, so most of what the three give is there already; (a) or (b) can come later as their own task. Assumed until you answer: (c), nothing begun.**
 
-## [QUESTION] Pictures Pasted or Dropped
+A: (c)
+
+## Pictures Pasted or Dropped
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38).
 
@@ -86,6 +92,8 @@ MaxMark puts in a picture pasted or dropped on a document (MaxMark's manual, "Do
 
 **Recommended: (a). Where its files live is the page's to say (most pages upload them), the Markdown stays readable, and no page finds `data:` addresses in its documents unasked. Assumed until you answer: (a), nothing begun.**
 
+A: (a) but the function is a callback that receives the bytes and can decide whatever it wants to do with it. It's up to the page to upload or save to storage, or whatever.
+
 **Question 2 (Claude, 2026-12-16): where should WebMark keep a picture pasted or dropped on a document?**
 
 **WebMark can write the file it opened (in Chrome and Edge), but not the folder the file is in, unless you pick that folder once and let the page edit it, which Chrome asks you about.**
@@ -96,7 +104,9 @@ MaxMark puts in a picture pasted or dropped on a document (MaxMark's manual, "Do
 
 **Recommended: (a). It is MaxMark's own way, the file stays Markdown that other programs show, and the picture is a file you can see beside the document. Assumed until you answer: (a), nothing begun.**
 
-## [QUESTION] Stylesheets
+A: (a)
+
+## Stylesheets
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
 
@@ -112,7 +122,9 @@ MaxMark's stylesheets set the look of a document, its fonts and its styles, with
 
 **Recommended: (a). One stylesheet then works in all three editors, as MaxMark's and MarkPad's already share theirs, and the view's paragraph styles are already the WPF control's. It is a large task, to be split in parts. Assumed until you answer: (c), nothing begun.**
 
-## [QUESTION] Bookmarks Kept Between Visits
+A: This is a web component - don't introduce local dependencies. Everything must be negotiated between the component and its host page. The host page provides the stylesheet that covers the editor.
+
+## Bookmarks Kept Between Visits
 
 From "Bookmarks" (Claude, 2026-12-16), which made them in WebMark for as long as a tab is open, and kept them through Reload from Disk. MaxMark and MarkPad keep a file's bookmarks with the file, in a stream of its own that other programs do not see, so that opening the file again brings them back (MaxMark's manual, "The bookmarks panel"; MaxMark's did not keep them until its user asked, on 2026-12-03).
 
@@ -126,7 +138,9 @@ From "Bookmarks" (Claude, 2026-12-16), which made them in WebMark for as long as
 
 **Recommended: (a). It comes closest to MaxMark's, whose bookmarks are the file's own, and a name alone mixes up files of one name. Either way they stay in that browser, on that computer. Assumed until you answer: (c), as now, nothing begun.**
 
-## [QUESTION] Selecting With a Finger
+A: No bookmarks. Document this as a known difference with the other editors.
+
+## Selecting With a Finger
 
 From "Ctrl+Insert, Shift+Insert and the Formatting Bar by Touch" (Claude, 2026-12-16). In MaxMark and MarkPad a finger drawn over the text selects it, as the mouse does, and the formatting bar shows beside it (MaxMark's `SelectionBar`: "a selection made with the mouse, a pen or a finger"). In the editor on the web a finger drawn over the text moves the page, as on any web page, and a tap puts the caret: nothing selects with a finger, so the bar never shows for one (`documents/user-manual.md`, chapter 38).
 
@@ -137,4 +151,6 @@ From "Ctrl+Insert, Shift+Insert and the Formatting Bar by Touch" (Claude, 2026-1
 **- (c) Nothing: a finger puts the caret and moves the page, and the keyboard selects, as now.**
 
 **Recommended: (a). It is what people do on a phone or a tablet, in every text box, and a finger still moves the page; (b) would surprise them there. Neither can be tried in the browser pane here, which has no touch: it needs a touch screen. Assumed until you answer: (c), as now, nothing begun.**
+
+A: (a)
 
