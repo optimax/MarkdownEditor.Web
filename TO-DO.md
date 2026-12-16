@@ -8,11 +8,41 @@ Title: TO-DO
 >
 ---
 
-## Recovery, AutoSave and Recent Documents
+## [IDLE] Recovery, AutoSave and Recent Documents
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 MaxMark recovers unsaved changes after a crash, saves by itself (AutoSave), lists recent documents, reopens the last ones and notices a file that another program changed (MaxMark's manual, "Recovering unsaved changes", "AutoSave", "When another program changes the file"; MarkPad's `MarkPad.AutoSave.pas`). In WebMark: unsaved changes can be kept in the browser's storage; the rest only where Chrome's File System Access keeps a file's handle, and a page is never told that a file changed. WebMark's About box and `documents/how-the-editor-works.md`, section 11.1, say what it leaves out now.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Recovery, AutoSave and recent documents, in parts", defines them; Part 5 after "Comparing".
+
+Waiting (Claude, 2026-12-15) for its parts: "Recovery, AutoSave and Recent Documents, Part 1: Recovering Unsaved Changes" to "Part 5: Merge".
+
+## Recovery, AutoSave and Recent Documents, Part 1: Recovering Unsaved Changes
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). Every two minutes, and when the page is hidden, each tab's unsaved changes kept in the browser's storage with its file's name and handle; saving or closing a document takes its copy away, and so does leaving the page properly; the next visit offers what a page that did not close properly left: Yes opens each in a tab, unsaved; No lets them go (MaxMark's manual, "Recovering unsaved changes").
+
+## Recovery, AutoSave and Recent Documents, Part 2: AutoSave
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > AutoSave, off at first, remembered: a document with a file saved by itself ten seconds after typing stops, at a change of tab, when the page is left and when its tab is closed; not a document with no file, a read-only one, one in the raw view, one made from a CSV until saved once, nor one whose file the page may not write yet; a failure said once (MaxMark's manual, "AutoSave").
+
+## [QUESTION] Recovery, AutoSave and Recent Documents, Part 3: Recent Documents
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > Open Recent, Reopen All Recent Files, Clear Recent Files, and Tools > Reopen last document at startup, where the browser keeps a file's handle (MaxMark's manual, "Opening and saving").
+
+**Question (Claude, 2026-12-15): what should WebMark do at start with the documents of the last visit, when Chrome will not let it read their files without asking?**
+
+**MaxMark opens the documents you had open when it last closed. WebMark can keep each file's handle in the browser, but on a new visit Chrome lets a page read a file again only after asking you, and it may ask only right after a click or a key (unless you once chose "Allow on every visit" for the site). So when WebMark starts, it may be unable to read the last documents' files by itself. Files Chrome already lets it read open at once in every choice below; the question is about the others.**
+
+**- (a) A bar at the top of the page: "Reopen the 3 documents of your last visit", with a button. One click asks Chrome, and opens them.**
+**- (b) Their tabs open at once, each empty but for its file's name and a button "Read the file", which asks Chrome and reads it.**
+**- (c) Their tabs open at once, with the text they had at the end of the last visit (kept in the browser), and the file read again, asking Chrome, at a click on a bar in the tab or at the first Save.**
+
+**Recommended: (a). It takes one click for all of them, never shows a text that may be out of date, and comes closest to MaxMark, whose documents open as their files hold them. Assumed until you answer: (a).**
+
+## Recovery, AutoSave and Recent Documents, Part 4: Files Changed by Another Program
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). Each open file looked at when the page is shown or focused again and every few seconds while it is in front; Tools > Read changed files again without asking, on at first: a document with no unsaved changes read again, Reloaded in the status bar and a notice; one with changes asks, Read Again or Keep Mine; Save asks before writing over changes made outside; a file deleted or moved said so (MaxMark's manual, "When another program changes the file").
 
 ## Table Commands
 
@@ -43,6 +73,11 @@ MaxMark exports a web page, RTF or Word, and prints (MaxMark's manual, "Exportin
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
 
 MaxMark compares a document with its saved version, another file, another open document or an earlier version, with F6, F7, Alt+Up and Alt+Down (MaxMark's manual, "Comparing with the saved version"; MarkPad has the same items). In WebMark: with the file as it was opened or saved last, and with another open tab.
+
+
+## Recovery, AutoSave and Recent Documents, Part 5: Merge
+
+From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). The third answer to a file changed by another program while its document has changes of its own: Merge keeps both, and shows what the merge changed as a comparison against the text before it (MaxMark's manual, "When another program changes the file"); after "Comparing", whose comparison it shows.
 
 ## Bookmarks
 
