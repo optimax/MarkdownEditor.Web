@@ -8,11 +8,23 @@ Title: TO-DO
 >
 ---
 
-## The Outline's Commands
+## [IDLE] The Outline's Commands
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
 
 MaxMark's outline is an outliner: Promote and Demote a heading with its section, move a section up and down or drag it, Select, Copy, Cut and Delete Section, Fold Current Level (MaxMark's manual, "The outline"; MarkPad has the same items). WebMark's Outline pane lists the headings and goes to them. A large task: split it into parts when it is taken up.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "The Outline's commands, in parts", defines them.
+
+Waiting (Claude, 2026-12-15) for its parts: "The Outline's Commands, Part 1: Section Commands" and "The Outline's Commands, Part 2: The Outline as an Outliner".
+
+## The Outline's Commands, Part 1: Section Commands
+
+From "The Outline's Commands" (Claude, 2026-12-15). The editor's commands on a heading's section, as changes of the Markdown, each one step of Undo: Promote and Demote with its section, Move Up and Move Down, Select, Copy, Cut and Delete Section, Copy Heading Text (MaxMark's rules: not a top-level heading promoted, nor a section with a Heading 6 demoted, nor a heading in a quote or a list moved); WebMark's Outline gets a right-click menu with them, Go to Heading and Generate Internal Link, and Alt+Shift+Left, Right, Up and Down in the pane.
+
+## The Outline's Commands, Part 2: The Outline as an Outliner
+
+From "The Outline's Commands" (Claude, 2026-12-15). WebMark's Outline takes the keyboard (Up, Down, Enter, Part 1's keys); several headings selected (Ctrl+click, Shift+click, Shift+Up and Down) for Promote, Demote, Copy, Cut and Delete; a heading dragged to move its section; Edit Headline (F2, a second click); Expand All, Collapse All, Fold and Unfold Current Level in the tree; beside each heading how many are under it, and its paragraph's number.
 
 ## Backlinks Across Open Tabs
 
