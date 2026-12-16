@@ -30,9 +30,14 @@ async function bytesOf(file) {
     return new Uint8Array(await file.arrayBuffer());
 }
 
+// What tells a file as it is now from the same file changed (a page is never told that a file changed: it looks):
+// when it was last written, and how long it is.
+const stampOfFile = (file) => ({ lastModified: file.lastModified, size: file.size });
+
 /**
- * Asks for files to open: `[{ name, bytes, handle }]` (`handle` null where a file cannot be saved back), none if
- * cancelled. `kind`: 'documents' (Markdown, text and tables, several), or 'shortcuts' (a file of keyboard shortcuts).
+ * Asks for files to open: `[{ name, bytes, handle, stamp }]` (`handle` null where a file cannot be saved back; `stamp`
+ * the file's as it was read, see `stampOf`), none if cancelled. `kind`: 'documents' (Markdown, text and tables,
+ * several), or 'shortcuts' (a file of keyboard shortcuts).
  */
 export async function pickFiles(kind = 'documents') {
     const { open, multiple, accept } = KINDS[kind];
@@ -44,8 +49,10 @@ export async function pickFiles(kind = 'documents') {
             if (cancelled(error)) return [];
             throw error;
         }
-        return Promise.all(handles.map(
-            async (handle) => ({ name: handle.name, bytes: await bytesOf(await handle.getFile()), handle })));
+        return Promise.all(handles.map(async (handle) => {
+            const file = await handle.getFile();
+            return { name: handle.name, bytes: await bytesOf(file), handle, stamp: stampOfFile(file) };
+        }));
     }
     const input = document.createElement('input');
     input.type = 'file';
@@ -73,7 +80,8 @@ export async function filesOfDrop(dataTransfer) {
     return Promise.all(out.map(async ({ file, asked }) => {
         const handle = await asked;
         if (handle && handle.kind !== 'file') return null;
-        return file ? { name: file.name, bytes: await bytesOf(file), handle: handle ?? null } : null;
+        return file ? { name: file.name, bytes: await bytesOf(file), handle: handle ?? null, stamp: stampOfFile(file) }
+            : null;
     })).then((list) => list.filter(Boolean));
 }
 
@@ -94,6 +102,29 @@ export async function mayWrite(handle) {
 export async function readHandle(handle) {
     return bytesOf(await handle.getFile());
 }
+
+/** An open file as it is on the disk now: `{ bytes, stamp }`. */
+export async function readFile(handle) {
+    const file = await handle.getFile();
+    return { bytes: await bytesOf(file), stamp: stampOfFile(file) };
+}
+
+/**
+ * An open file's stamp as it is now, to tell whether another program changed it: `{ lastModified, size }`,
+ * `{ gone: true }` where it has been deleted or moved, or null where it cannot be looked at now (the browser no longer
+ * lets the page read it, or it is busy).
+ */
+export async function stampOf(handle) {
+    try {
+        return stampOfFile(await handle.getFile());
+    } catch (error) {
+        return error?.name === 'NotFoundError' ? { gone: true } : null;
+    }
+}
+
+/** Whether two stamps are of a file as it was: the same time and length, or gone both. */
+export const sameStamp = (a, b) => !!a && !!b && (a.gone || b.gone ? !!a.gone && !!b.gone
+    : a.lastModified === b.lastModified && a.size === b.size);
 
 /** Whether two handles are of one file. */
 export async function sameFile(a, b) {

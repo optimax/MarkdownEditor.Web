@@ -11,6 +11,7 @@ import {
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
+import { stampOf, sameStamp, readFile } from '../demo/webmark/files.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
 const hidden = { hidden: true };
@@ -344,4 +345,29 @@ test('AutoSave: the document in front saved once still for the delay, the wait b
     equal(still.tick(a, 2, 20999), false);
     equal(still.tick(b, 7, 21000), false, 'another tab in front');
     equal(still.tick(b, 7, 31000), true);
+});
+
+test('a file changed by another program: told by its time and length, gone where it was deleted or moved, nothing ' +
+    'where it cannot be looked at (MaxMark\'s ExternalChanges)', async () => {
+    let text = 'One.', time = 1000, error = null;
+    const handle = {
+        name: 'one.md',
+        getFile: async () => {
+            if (error) throw new DOMException('Not there', error);
+            return new File([text], 'one.md', { lastModified: time });
+        },
+    };
+    const read = await readFile(handle);
+    equal([new TextDecoder().decode(read.bytes), read.stamp], ['One.', { lastModified: 1000, size: 4 }]);
+    ok(sameStamp(await stampOf(handle), read.stamp), 'as it was read');
+    time = 2000;
+    ok(!sameStamp(await stampOf(handle), read.stamp), 'written again, the same length');
+    [time, text] = [1000, 'Two..'];
+    ok(!sameStamp(await stampOf(handle), read.stamp), 'another length, the same time');
+    error = 'NotFoundError';
+    equal(await stampOf(handle), { gone: true }, 'deleted or moved');
+    ok(sameStamp({ gone: true }, { gone: true }) && !sameStamp({ gone: true }, read.stamp), 'gone, and gone still');
+    error = 'NotAllowedError';
+    equal(await stampOf(handle), null, 'not to be read now');
+    ok(!sameStamp(null, read.stamp), 'nothing known');
 });

@@ -53,7 +53,7 @@ const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
-    frontMatter: false, focus: false, vim: false, keys: null, autoSave: false,
+    frontMatter: false, focus: false, vim: false, keys: null, autoSave: false, reloadWithoutAsking: true,
 };
 const settings = { ...DEFAULTS };
 // (Edit > Go Back and Go Forward: where the user was before each link followed to a place, in any tab, and before each
@@ -127,7 +127,8 @@ function applyViewSettings(editor) {
 
 /** Opens a document in a tab of its own, and brings it to the front. */
 function createDoc(file) {
-    const { name, text = '', handle = null, encoding = 'UTF-8', readOnly = false, imageBase = null, source = null } = file;
+    const { name, text = '', handle = null, encoding = 'UTF-8', readOnly = false, imageBase = null, source = null,
+        stamp = null } = file;
     const host = el('div', 'doc');
     $('documents').append(host);
     const editor = new MarkdownEditor(host, {
@@ -149,6 +150,7 @@ function createDoc(file) {
     const doc = {
         name, handle, encoding, source, imageBase, editor, host, ending: null, savedEnding: null,
         savedVersion: editor.version, id: crypto.randomUUID(), copied: null,
+        stamp, keptOutside: false, reloaded: null, notice: null, // (its file as last read or written: Part 4's)
     };
     const mine = (handler) => () => {
         if (doc === active && !busy) handler();
@@ -249,6 +251,8 @@ function activate(doc) {
     refresh();
     later(0);
     if (previous) saveByItself(previous); // (another tab come to the front: AutoSave)
+    if (doc.notice) showNotice(doc); // (what was read again while it was behind, said now)
+    checkFile(doc); // (and what waited for it to come to the front, asked)
 }
 
 function newDoc() {
@@ -316,11 +320,13 @@ async function openPicked(list) {
             // a239087)
             const doc = createDoc({ name: file.name.replace(/\.[^.]+$/, '.md'), text: tableMarkdown(text, kind) });
             doc.table = { handle: file.handle, kind };
+            doc.stamp = file.handle ? file.stamp ?? null : null;
             doc.savedVersion = -1;
             refresh();
         } else {
             // (a file that is not UTF-8 is not saved back into itself: it is saved as UTF-8, where the user says)
-            createDoc({ name: file.name, text, encoding, handle: encoding === 'Windows-1252' ? null : file.handle });
+            const handle = encoding === 'Windows-1252' ? null : file.handle;
+            createDoc({ name: file.name, text, encoding, handle, stamp: handle ? file.stamp ?? null : null });
         }
         if (empty) await closeDoc(empty);
         if (encoding === 'Windows-1252') {
@@ -348,8 +354,15 @@ function saved(doc, version = doc.editor.version, ending = doc.ending) {
     if (!SAVED_ENCODINGS.includes(doc.encoding)) doc.encoding = 'UTF-8';
     doc.autoSaveLeft = false;
     doc.recovered = false;
+    doc.keptOutside = false; // (the file is the document's now: a change made outside was saved over)
+    doc.reloaded = null;
     if (!isDirty(doc)) letCopyGo(doc);
     refresh();
+}
+
+// The file a document was written to, as it is now: so that a change made outside after this one is told from it.
+async function stampWritten(doc, handle) {
+    doc.stamp = (await files.stampOf(handle)) ?? doc.stamp;
 }
 
 async function writeTo(doc, handle) {
@@ -365,8 +378,13 @@ async function writeTo(doc, handle) {
 /** Saves a document into its file, or asks where when it has none. True when it was saved. */
 async function save(doc = active) {
     if (!doc.handle) return saveAs(doc);
+    // (MaxMark's ConfirmOverwrite: the file changed outside since it was read or saved, whether to write over it)
+    if ((doc.keptOutside || await changedOutside(doc)) && await choose(APP_NAME,
+        `${doc.name} has been changed outside ${APP_NAME} since it was read or saved.\n\nSave over those changes?`,
+        [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]) !== 'yes') return false;
     const { version } = doc.editor, { ending } = doc;
     if (!(await writeTo(doc, doc.handle))) return false;
+    await stampWritten(doc, doc.handle);
     saved(doc, version, ending);
     return true;
 }
@@ -381,6 +399,7 @@ async function saveAs(doc = active) {
         doc.name = handle.name;
         doc.source = null;
         doc.table = null;
+        await stampWritten(doc, handle);
     } else {
         files.download(name, bytesFor(doc)); // (this browser saves no file in place: it is downloaded)
         doc.name = name;
@@ -580,20 +599,40 @@ async function closeAll() {
 
 async function reload() {
     const doc = active;
-    const table = !doc.handle && doc.table?.handle ? doc.table : null; // (a CSV opened: the CSV read again)
-    if (!doc.handle && !table) return;
+    if (!watchedHandle(doc)) return;
     if (isDirty(doc)) {
         const answer = await choose('Reload from Disk', `Read ${doc.name} again, and lose the changes made here?`,
             [{ label: 'Reload', value: 'reload' }, { label: 'Cancel', value: '' }]);
         if (answer !== 'reload') return;
     }
-    const { text, encoding } = decodeBytes(await files.readHandle(doc.handle ?? table.handle));
+    await readAgain(doc);
+}
+
+// The file a document is read from (a CSV opened: the CSV, which Reload from Disk reads again), or null.
+const watchedHandle = (doc) => doc.handle ?? doc.table?.handle ?? null;
+
+/** A document's file read again, as it is now: the document is the file's, and nothing is unsaved. False if not read. */
+async function readAgain(doc) {
+    const table = !doc.handle && doc.table?.handle ? doc.table : null;
+    let read;
+    try {
+        read = await files.readFile(doc.handle ?? table.handle);
+    } catch (error) {
+        await tell('Not read', `${doc.name} could not be read: ${error?.message ?? error}`);
+        return false;
+    }
+    const { text, encoding } = decodeBytes(read.bytes);
     doc.editor.value = table ? tableMarkdown(text, table.kind) : text;
     doc.encoding = table ? 'UTF-8' : encoding;
     doc.ending = doc.savedEnding = null;
     doc.savedVersion = table ? -1 : doc.editor.version;
+    doc.stamp = read.stamp;
+    doc.keptOutside = false;
+    doc.reloaded = null;
+    if (!isDirty(doc)) letCopyGo(doc);
     refresh();
     later(0);
+    return true;
 }
 
 async function openHelp(name, address, readOnly) {
@@ -691,7 +730,7 @@ function keepCopies() {
         doc.copied = copyVersion(doc);
         recovery.write({
             id: doc.id, name: doc.name, text: doc.editor.value, ending: doc.ending, encoding: doc.encoding,
-            handle: doc.handle ?? null, source: doc.source ?? null, imageBase: doc.imageBase ?? null,
+            handle: doc.handle ?? null, source: doc.source ?? null, imageBase: doc.imageBase ?? null, stamp: doc.stamp,
         });
     }
 }
@@ -714,6 +753,105 @@ window.addEventListener('pagehide', (event) => {
     if (!event.persisted) recovery?.endSession();
 });
 
+// ---- Files changed by another program (MaxMark's ExternalChanges) ---------------------------------------------------
+
+// A page is never told that a file changed, so each document's file is looked at (`files.stampOf`: its time and length)
+// every two seconds, and when the page is shown or given the focus again. A file changed where nothing here can be lost
+// (the document has no unsaved changes) is read again at once, with Tools > Read changed files again without asking,
+// even behind another tab or another program: Reloaded in the status bar, and a notice that fades. Anything else -- a
+// question, a file deleted or moved -- waits until the page has the focus and the document is in front (MaxMark's
+// `ReadsInTheBackground`). A change not read again is kept (`keptOutside`): the next ones are only taken note of, Save
+// asks before writing over it, and AutoSave leaves the document, until the file is read again or saved over.
+const CHECK_SECONDS = 2;
+const NOTICE_SECONDS = 3; // (MaxMark's AlertFadeSeconds, as they are at first)
+let checking = false;
+
+/** Whether a document's file has changed outside since it was last read or written (not when it is gone). */
+async function changedOutside(doc) {
+    const handle = watchedHandle(doc);
+    if (!handle || !doc.stamp) return false;
+    const now = await files.stampOf(handle);
+    return !!now && !now.gone && !files.sameStamp(now, doc.stamp);
+}
+
+const inFront = (doc) => doc === active && document.visibilityState === 'visible' && document.hasFocus();
+
+/** Looks at a document's file, and does what a change of it calls for, as MaxMark's `CheckExternalChange` does. */
+async function checkFile(doc) {
+    const handle = watchedHandle(doc);
+    if (!handle || !doc.stamp || doc.closing || doc.asking || !docs.includes(doc)) return;
+    const now = await files.stampOf(handle);
+    if (!now || files.sameStamp(now, doc.stamp) || doc.asking) return;
+    const kind = now.gone ? 'deleted' : 'changed';
+    if (doc.keptOutside && kind === 'changed') { // (told once: the next ones are only taken note of)
+        doc.stamp = now;
+        return;
+    }
+    const background = kind === 'changed' && !isDirty(doc) && settings.reloadWithoutAsking;
+    if (dialogOpen() || (!inFront(doc) && !background)) return; // (later: when it can be asked)
+    doc.stamp = now;
+    if (kind === 'deleted') {
+        await tell(APP_NAME, `${doc.name} has been deleted or moved outside ${APP_NAME}.`);
+        return;
+    }
+    doc.keptOutside = true; // (until it is read again: meanwhile Save asks, and AutoSave leaves it)
+    if (background) {
+        if (await readAgain(doc)) {
+            doc.reloaded = doc.editor.version;
+            doc.notice = `${doc.name} was changed outside ${APP_NAME} and has been reloaded.`;
+            if (doc === active) showNotice(doc);
+            refresh();
+        }
+        return;
+    }
+    doc.asking = true;
+    const question = isDirty(doc)
+        ? `${doc.name} has changed outside ${APP_NAME}, and you have unsaved changes here.\n\n` +
+            'Read it again and lose your changes?'
+        : `${doc.name} has changed outside ${APP_NAME}. Read it again?`;
+    const answer = await choose(APP_NAME, question, [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]);
+    doc.asking = false;
+    if (answer === 'yes') await readAgain(doc);
+    else doc.stamp = (await files.stampOf(handle)) ?? doc.stamp; // (the file as it is now, whatever was written meanwhile)
+}
+
+async function checkFiles() {
+    if (checking) return;
+    checking = true;
+    try {
+        for (const doc of [...docs]) await checkFile(doc);
+    } finally {
+        checking = false;
+    }
+}
+
+/** Says over the document in front what its notice says; it fades away once the page has the focus, or at its X. */
+function showNotice(doc) {
+    const message = doc.notice;
+    doc.notice = null;
+    $('documents').querySelector('.notice')?.remove();
+    const notice = el('div', 'notice');
+    const close = el('button', null, '\u00d7');
+    close.type = 'button';
+    close.title = 'Close';
+    close.addEventListener('mousedown', (event) => event.preventDefault()); // (the caret stays in the text)
+    close.addEventListener('click', () => notice.remove());
+    notice.append(el('span', null, message), close);
+    $('documents').append(notice);
+    const fade = () => setTimeout(() => {
+        notice.classList.add('fading');
+        setTimeout(() => notice.remove(), 700);
+    }, NOTICE_SECONDS * 1000);
+    if (document.hasFocus()) fade();
+    else window.addEventListener('focus', fade, { once: true });
+}
+
+setInterval(checkFiles, CHECK_SECONDS * 1000);
+window.addEventListener('focus', checkFiles);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkFiles();
+});
+
 // ---- AutoSave (MaxMark's AutoSaveService) --------------------------------------------------------------------------
 
 // While File > AutoSave is on, the document in front is saved by itself ten seconds after it last changed, when another
@@ -729,12 +867,14 @@ const stillness = new Stillness(AUTOSAVE_SECONDS * 1000);
 let autoSaving = false; // (one at a time: a message of one's failure up is no time for another)
 
 const canSaveUnasked = (doc) => settings.autoSave && files.savesInPlace && isDirty(doc) && !!doc.handle &&
-    !doc.editor.readOnly && !doc.editor.rawMode && !doc.autoSaveLeft && !doc.closing && !doc.recovered;
+    !doc.editor.readOnly && !doc.editor.rawMode && !doc.autoSaveLeft && !doc.closing && !doc.recovered &&
+    !doc.keptOutside;
 
 /** Saves a document by itself, if AutoSave is on and saving it asks nothing. True if it was saved. */
 async function saveByItself(doc) {
     if (!canSaveUnasked(doc) || autoSaving || dialogOpen() || !(await files.mayWrite(doc.handle))) return false;
-    if (!canSaveUnasked(doc) || autoSaving) return false; // (as it is once the browser has answered)
+    // (as it is once the browser has answered; nor one whose file changed outside: Save asks about that)
+    if (!canSaveUnasked(doc) || autoSaving || await changedOutside(doc)) return false;
     autoSaving = true;
     const { version } = doc.editor, { ending } = doc;
     try {
@@ -747,6 +887,7 @@ async function saveByItself(doc) {
         return false;
     }
     autoSaving = false;
+    await stampWritten(doc, doc.handle);
     saved(doc, version, ending);
     return true;
 }
@@ -781,6 +922,7 @@ async function offerRecovery() {
             doc.ending = copy.ending ?? null;
             doc.savedVersion = -1; // (unsaved)
             doc.recovered = true; // (not saved by itself: its file may have changed since; Save asks first)
+            doc.stamp = copy.stamp ?? null; // (its file as the page that left it knew it: a change since is told)
         }
         recovery.delete(copy.id);
     }
@@ -1870,7 +2012,8 @@ function refresh() {
     typeBox.querySelector('option[value="callout"]').disabled = !editor.hasMarks('callout'); // (nor callouts)
     $('replace-one').disabled = $('replace-all').disabled = replaceText.disabled = !canEdit();
 
-    $('status-modified').textContent = dirty ? 'Modified' : '';
+    // (Reloaded where it would say nothing, until the document changes: its file read again, changed outside)
+    $('status-modified').textContent = dirty ? 'Modified' : doc.reloaded === editor.version ? 'Reloaded' : '';
     $('status-vim').textContent = editor.vimStatus;
     const caret = view.caret;
     let where = '';
@@ -2349,6 +2492,9 @@ const MENUS = [
     ] },
     // (MaxMark's Tools menu: what changes how the keyboard and the window work)
     { label: 'Too_ls', items: [ // (L: the menus' T and O are Table's and Format's)
+        // (MaxMark's: a file another program changed read again, where nothing here is lost; no access key, as there)
+        item('Read changed files again without asking', () => keep({ reloadWithoutAsking: !settings.reloadWithoutAsking }),
+            { checked: () => settings.reloadWithoutAsking, enabled: () => files.savesInPlace }),
         // (MaxMark's Tools > Vim Keys: for every tab, remembered; their mode in the status bar)
         switchOf('_Vim Keys', 'vim'),
         '-',
@@ -2943,7 +3089,7 @@ function about() {
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
         'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'table commands beyond Insert Table, recent documents, and noticing a file another program changed.');
+        'table commands beyond Insert Table, recent documents, and merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

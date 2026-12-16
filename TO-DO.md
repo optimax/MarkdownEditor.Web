@@ -16,7 +16,7 @@ MaxMark recovers unsaved changes after a crash, saves by itself (AutoSave), list
 
 Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Recovery, AutoSave and recent documents, in parts", defines them; Part 5 after "Comparing".
 
-Waiting (Claude, 2026-12-15) for its parts: "Recovery, AutoSave and Recent Documents, Part 1: Recovering Unsaved Changes" to "Part 5: Merge".
+Waiting (Claude, 2026-12-15) for its parts: Parts 1, 2 and 4 are done; "Part 3: Recent Documents" waits for the answer to its question, and "Part 5: Merge" for "Comparing".
 
 ## [QUESTION] Recovery, AutoSave and Recent Documents, Part 3: Recent Documents
 
@@ -31,10 +31,6 @@ From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). File > Open
 **- (c) Their tabs open at once, with the text they had at the end of the last visit (kept in the browser), and the file read again, asking Chrome, at a click on a bar in the tab or at the first Save.**
 
 **Recommended: (a). It takes one click for all of them, never shows a text that may be out of date, and comes closest to MaxMark, whose documents open as their files hold them. Assumed until you answer: (a).**
-
-## Recovery, AutoSave and Recent Documents, Part 4: Files Changed by Another Program
-
-From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). Each open file looked at when the page is shown or focused again and every few seconds while it is in front; Tools > Read changed files again without asking, on at first: a document with no unsaved changes read again, Reloaded in the status bar and a notice; one with changes asks, Read Again or Keep Mine; Save asks before writing over changes made outside; a file deleted or moved said so (MaxMark's manual, "When another program changes the file").
 
 ## Table Commands
 
