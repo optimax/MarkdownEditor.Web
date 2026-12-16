@@ -142,7 +142,7 @@ What a page reads and calls:
 | `makeParagraph()` | What the caret is in made an ordinary paragraph, whatever its type (Ctrl+0). |
 | `insertFootnote()` | A reference to a new footnote at the caret, its note at the end of the document, the caret there. |
 | `makeCallout(kind)`, `calloutKind` | The selection made a callout of a kind (`'note'`, `'tip'`...), or the callout's kind changed; the kind of the one the caret is in. |
-| `insertTableRow(above)`, `insertTableColumn(right)`, `alignTableColumn(alignment)`, `deleteTableRows()`, `deleteTableColumn()`, `deleteTable()`, `tableInfo` | The Table menu's commands on the caret's table, one step of Undo each, and what it asks of the table. |
+| `insertTableRow(above)`, `insertTableColumn(right)`, `alignTableColumn(alignment)`, `deleteTableRows()`, `deleteTableColumn()`, `deleteTable()`, `tableInfo`, `convertTextToTable(columns)`, `convertTableToText()`, `tableConversions` | The Table menu's commands on the caret's table, one step of Undo each, and what it asks of the table. |
 | `insertTable()` | Also `insertRule()`, `insertCodeBlock()`, `insertLink(url)`, |
 | `insertToc()` | A table of contents, `[TOC]`, after the paragraph: shown as the list of the headings, each a link. |
 | `showFrontMatter`, `editFrontMatter()` | Front matter shown or hidden; Paragraph > Front Matter: shown, the caret in it, some made where there is none. |
@@ -301,4 +301,4 @@ chapter 37.12).
 
 - find and replace of the editor's own (WebMark, the example page `demo/webmark.html`, has its own, made of what the view gives a page), spelling.
 - Code highlighting by language, pasting pictures.
-- Converting text to a table and back, and selecting a whole table, row or column.
+- Selecting a whole table, row or column.

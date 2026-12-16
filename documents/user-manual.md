@@ -1411,7 +1411,9 @@ A column's alignment is written in the `---` row: `:---` to the left, `:---:` ce
 | Butter | 3.15 |
 ```
 
-**Rows, columns and alignment**, as MaxMark and MarkPad have them: a page has them as the editor's methods (chapter 29), and WebMark in its **Table** menu and in the **Table** submenu of the right-click menu, for the cell clicked. **Insert Table Row Above** and **Below** put in an empty row beside the caret's, with the caret in it (nothing goes above the header row). **Insert Table Column Left** and **Right** put in an empty column beside the caret's. **Align Column Left**, **Center** and **Right** align the caret's column, and **Align Column by Style** takes its alignment away, its cells aligned as the stylesheet says; the column keeps its width (`---` becomes `:-:`). **Delete Row** (Ctrl+Shift+Backspace in WebMark) takes away the rows the selection touches, never the header row; **Delete Column** the caret's column, never the last one; **Delete Table** the whole table. Each is one step of Undo. Converting text to a table and back, and selecting a row or a column, are not done yet (chapter 38).
+**Rows, columns and alignment**, as MaxMark and MarkPad have them: a page has them as the editor's methods (chapter 29), and WebMark in its **Table** menu and in the **Table** submenu of the right-click menu, for the cell clicked. **Insert Table Row Above** and **Below** put in an empty row beside the caret's, with the caret in it (nothing goes above the header row). **Insert Table Column Left** and **Right** put in an empty column beside the caret's. **Align Column Left**, **Center** and **Right** align the caret's column, and **Align Column by Style** takes its alignment away, its cells aligned as the stylesheet says; the column keeps its width (`---` becomes `:-:`). **Delete Row** (Ctrl+Shift+Backspace in WebMark) takes away the rows the selection touches, never the header row; **Delete Column** the caret's column, never the last one; **Delete Table** the whole table. Each is one step of Undo.
+
+**Convert Text to Table...** makes the paragraphs the selection touches (the caret's, without one) the cells of a table with the columns you ask for, row by row: the first row is its header, and empty cells fill the last row. A cell is a paragraph's text as it is written, its lines joined; a heading keeps its words. Paragraphs in a list, a quote or a table are not converted. **Convert Table to Text** does the opposite: each cell of the caret's table becomes a paragraph again, row by row, and an empty cell makes none, so that after Convert Text to Table it gives back the very text there was; a table in a list or a quote is left as it is. A page has them as the editor's `convertTextToTable(columns)` and `convertTableToText()`. Selecting a whole table, row or column is not done yet (chapter 38).
 
 ### 19.4 Column widths
 
@@ -1895,6 +1897,7 @@ document or in the raw Markdown view.
 | `tableInfo` | The caret's table: `{ row, column, rows, columns, alignment, canDeleteRows, canDeleteColumn }`, `row` 0 for the header, or null outside one (chapter 19.3). |
 | `insertTableRow(above)`, `insertTableColumn(right)` | An empty row below the caret's (above it), an empty column left of it (right of it). |
 | `alignTableColumn(alignment)` | The caret's column aligned: `'left'`, `'center'`, `'right'`, or `''` by the stylesheet. |
+| `convertTextToTable(columns)`, `convertTableToText()`, `tableConversions` | The paragraphs the selection touches made the cells of a table, row by row; the caret's table made paragraphs again; and whether each can be done here, `{ textToTable, tableToText }`. |
 | `deleteTableRows()`, `deleteTableColumn()`, `deleteTable()` | The rows the selection touches (never the header), the caret's column (never the last), the whole table. |
 | `insertRule()` | A horizontal line after the paragraph. |
 | `insertToc()` | A table of contents, `[TOC]` (or `[TOC 2]` under a title), after the paragraph (chapter 20). |
@@ -2713,7 +2716,7 @@ WebMark does so. Each file of `dist` has a source map, which shows a browser's d
   them is there. On a Mac, Cmd should do what Ctrl does, and Cmd with the arrows, Backspace
   and Delete what a Mac's do (chapter 26); that has been tried only by a test, not on a Mac.
   Screen reader mode (chapter 8) has been tried by tests, not yet with a screen reader.
-- **Tables:** no Convert Text to Table or Table to Text, and no selecting a whole table, row or column, as MaxMark and MarkPad have.
+- **Tables:** no selecting a whole table, row or column, as MaxMark and MarkPad have.
 - **Code is not colored** by its language.
 - **Vim keys** (chapter 26) are MaxMark's and MarkPad's: no named registers, marks, macros or indenting (`m`, `q`, `@`, `"`, `>`, `<`), no `=`, `!`, `&`, `K` or `U` in Normal mode; `:s` does not ask about each replacement (`c`), nor change the case or break the line in its replacement, nor match across lines, nor take `\zs`, `\ze` or `\@`. A search and the `:` line's other commands are the page's to do (WebMark does them); `:e` opens what you pick, not a file it names.
 - **Pictures** cannot be pasted or dropped in; text cannot be dragged and dropped. A file

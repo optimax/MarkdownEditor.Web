@@ -3,7 +3,7 @@
 // commands.js do. A table is taken as its lines -- the header row, the delimiter row and the body rows, each with what
 // holds it in front of its first pipe (a quote's markers, a list item's indent) -- and a command writes lines of it again.
 // These are Part 1's of "Table commands, in parts" (`documents/how-the-editor-works.md`, section 15): rows and columns
-// put in and taken out, a column aligned, the table deleted.
+// put in and taken out, a column aligned, the table deleted; and Part 2's: text made a table, and a table text.
 
 const ordered = ({ anchor, caret }) => [Math.min(anchor, caret), Math.max(anchor, caret)];
 
@@ -213,4 +213,118 @@ export function deleteTable(state, selection) {
     while (source[end] === '\n') end++;
     if (end === source.length) while (start > 0 && source[start - 1] === '\n') start--;
     return { source: source.slice(0, start) + source.slice(end), caret: start, anchor: start };
+}
+
+// ---- Converting (Part 2: MaxPad's ConvertTextToTable and ConvertTableToText) ----------------------------------------
+
+// Whether the text up to a place ends with a blank line (two line endings, or nothing but one); whether what follows a
+// place is a blank line, or nothing at all (MaxPad's `EndsBlank` and `StartsBlank`).
+const endsBlank = (text, at) => text[at - 1] === '\n' && (at - 1 === 0 || text[at - 2] === '\n');
+const startsBlank = (text, at) => (text[at] === '\n' ? at + 1 >= text.length || text[at + 1] === '\n' : at >= text.length);
+
+// The source of a block's inlines: its text as it is written, without a heading's marks.
+function inlineText(source, block) {
+    const inlines = block?.inlines ?? [];
+    return inlines.length ? source.slice(inlines[0].start, inlines[inlines.length - 1].end) : '';
+}
+
+/**
+ * A paragraph's or a heading's text as a cell of a table has it (MaxPad's `CellText`): as it is written, without a
+ * heading's marks, its lines trimmed and joined by a space (a row is one line, so a break at a line's end goes) and a
+ * pipe of the text escaped, which would otherwise end the cell.
+ */
+export function cellText(source, block) {
+    const lines = inlineText(source, block).split('\n').map((line, k, all) => {
+        const trimmed = line.trim();
+        return k < all.length - 1 && trimmed.endsWith('\\') ? trimmed.slice(0, -1).trimEnd() : trimmed;
+    });
+    return lines.filter((line) => line).join(' ').replace(/(?<!\\)\|/g, '\\|'); // (a pipe not escaped already)
+}
+
+// The paragraphs Convert Text to Table makes cells of (MaxPad's `TextToConvert`): those from the selection's first to
+// its last (not one it ends at the start of the text of, which it does not reach into), or the caret's; each a paragraph
+// or a heading of the document's own, not in a list, a quote or a table; the blank ones between are only gaps. Null if
+// one is anything else, or there is none.
+function textToConvert(state, selection) {
+    const [a, b] = ordered(selection), ps = state.paragraphs;
+    if (!ps.length) return null;
+    const first = state.paragraphIndexAt(a);
+    let last = state.paragraphIndexAt(b);
+    if (a !== b && last > first && b <= ps[last].contentStart) last--;
+    const chosen = [];
+    for (let i = first; i <= last; i++) {
+        const p = ps[i];
+        if (p.kind === 'blank') continue;
+        if ((p.kind !== 'paragraph' && p.kind !== 'heading') || p.cell || p.block?.parent?.type !== 'document') return null;
+        chosen.push(p);
+    }
+    return chosen.length ? chosen : null;
+}
+
+/** Whether Convert Text to Table can make a table of what the selection touches. */
+export function canConvertTextToTable(state, selection) {
+    return !!textToConvert(state, selection);
+}
+
+/**
+ * Convert Text to Table (MaxPad's): the paragraphs the selection touches made a table `columns` wide, each one a cell in
+ * their order, row by row, the first row its header; empty cells fill a last row they leave short. A gap is left on
+ * either side where there is none; the caret goes to the first cell.
+ */
+export function convertTextToTable(state, selection, columns) {
+    const chosen = columns >= 1 ? textToConvert(state, selection) : null;
+    if (!chosen) return null;
+    const source = state.source;
+    const start = chosen[0].start, end = state.lineEnd(chosen[chosen.length - 1].lastLine);
+    const cells = chosen.map((p) => cellText(source, p.block));
+    const rows = Math.ceil(cells.length / columns);
+    while (cells.length < rows * columns) cells.push('');
+    const lines = [];
+    for (let row = 0; row < rows; row++) {
+        lines.push('| ' + cells.slice(row * columns, (row + 1) * columns).join(' | ') + ' |');
+        if (row === 0) lines.push('| ' + Array(columns).fill('---').join(' | ') + ' |');
+    }
+    // (without a gap after it, a line of text after the table would be a row of it)
+    const before = start === 0 || endsBlank(source, start) ? '' : '\n';
+    const after = startsBlank(source, end) ? '' : '\n';
+    const caret = start + before.length + 2;
+    return { source: source.slice(0, start) + before + lines.join('\n') + after + source.slice(end), caret, anchor: caret };
+}
+
+// The table Convert Table to Text makes paragraphs of: the caret's, if it is one of the document's own -- not inside a
+// list or a quote, whose marks its paragraphs would have to carry.
+function tableToConvert(state, selection) {
+    const table = tableAt(state, selection.caret);
+    const leaf = table && state.paragraphAt(selection.caret).cell.table.block;
+    return table && leaf.parent?.type === 'document' ? { table, leaf } : null;
+}
+
+/** Whether Convert Table to Text can make text of the caret's table. */
+export function canConvertTableToText(state, selection) {
+    return !!tableToConvert(state, selection);
+}
+
+/**
+ * Convert Table to Text (MaxPad's): the caret's table made paragraphs again, one of each cell, row by row, a blank line
+ * between them: the cell's text as it is written, a pipe of it unescaped. An empty cell makes none (Markdown has no empty
+ * paragraph), so after Convert Text to Table this gives back the very text there was. A gap is left after them where the
+ * table had none; the caret goes to the first paragraph.
+ */
+export function convertTableToText(state, selection) {
+    const found = tableToConvert(state, selection);
+    if (!found) return null;
+    const { table, leaf } = found, source = state.source;
+    const texts = [];
+    for (const row of leaf.rows) {
+        if (row.delimiter) continue;
+        for (const cell of row.cells) {
+            const text = source.slice(cell.start, cell.end).replace(/\\\|/g, '|').trim();
+            if (text) texts.push(text);
+        }
+    }
+    const after = startsBlank(source, table.end) ? '' : '\n';
+    const written = texts.join('\n\n') + after;
+    return {
+        source: source.slice(0, table.start) + written + source.slice(table.end), caret: table.start, anchor: table.start,
+    };
 }

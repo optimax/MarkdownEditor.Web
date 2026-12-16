@@ -1716,6 +1716,28 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * Convert Text to Table and Convert Table to Text (MaxPad's Table menu; "Table commands, in parts", Part 2), one step
+     * of Undo each and false where nothing was converted: `convertTextToTable(columns)`, the paragraphs and headings the
+     * selection touches (the caret's, with none; not in a list, a quote or a table) the cells of a table `columns` wide,
+     * row by row, the first row its header; `convertTableToText()`, each cell of the caret's table (not one in a list or
+     * a quote) a paragraph again, an empty cell none. `tableConversions`: `{ textToTable, tableToText }`, whether each
+     * can be done where the selection is (both false in a read-only document and in the raw view).
+     */
+    convertTextToTable(columns = 3) {
+        const count = Math.trunc(Number(columns));
+        return this._canFormat && this.hasMarks('table') && count >= 1 &&
+            this.controller.tableCommand('convertTextToTable', count);
+    }
+
+    convertTableToText() {
+        return this._canFormat && this.controller.tableCommand('convertTableToText');
+    }
+
+    get tableConversions() {
+        return this._canFormat ? this.controller.tableConversions() : { textToTable: false, tableToText: false };
+    }
+
+    /**
      * Insert > Footnote (MaxPad's, its d001a3e): a reference at the caret, labelled with the next number no note has, and
      * its note, empty, at the end of the document, where the caret goes; one step of Undo. In text, not in code; in
      * MaxPad's flavor only, the only one with footnotes. (MaxPad's key, Ctrl+Alt+F, is not taken: no key of the editor's

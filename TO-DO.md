@@ -42,10 +42,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "Table Commands, Part 1: Rows, Columns and Alignment" to "Table Commands, Part 3: Selecting".
 
-## Table Commands, Part 2: Converting
-
-From "Table Commands" (Claude, 2026-12-15). Convert Text to Table... and Convert Table to Text (MaxMark's manual, "Tables").
-
 ## Table Commands, Part 3: Selecting
 
 From "Table Commands" (Claude, 2026-12-15). Select Table, Select Table Row and Select Table Column, a click beside a row or above a column selecting it, and what such a selection does (MaxMark's manual, "Tables").

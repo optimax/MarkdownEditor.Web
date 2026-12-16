@@ -2449,3 +2449,15 @@ Delete Row's Ctrl+Shift+Backspace, where Delete Row does nothing, goes on to the
 Tried in WebMark: the Table menu on a table (its items, Align Column by Style checked); Insert Table Row Below (the caret in the new row); Align Column Center (`:-:`, the header centered, the item checked); Ctrl+Shift+Backspace in the new row (deleted) and at the end of the document (the period before the caret deleted, by the editor); the right-click Table submenu on a cell, and Delete Table from it, then Undo. Not tried: Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js`. Every suite passed (260), with `?steps=150` and `?minified`.
+
+## [DONE] Table Commands, Part 2: Converting
+
+From "Table Commands" (Claude, 2026-12-15). Convert Text to Table... and Convert Table to Text (MaxMark's manual, "Tables").
+
+Done (Claude, 2026-12-15), as MaxMark's `ConvertTextToTable` and `ConvertTableToText` (its `TextToConvert`, `TableToConvert`, `CellText`): `tables.js` gains `convertTextToTable(columns)` and `convertTableToText`, with `canConvertTextToTable` and `canConvertTableToText`; the editor has `convertTextToTable(columns)`, `convertTableToText()` and `tableConversions` (additions to the public API); WebMark's Table menu has Convert Text to Table... (asking for the columns, 3 at first, as Insert Table asks) and Convert Table to Text after Insert Table, as MaxMark's, and so does the right-click Table submenu. The paragraphs and headings of the document's own become cells row by row, the first row the header, a short last row filled; back, each cell a paragraph, an empty cell none, so the one undoes the other.
+
+Guessed: "a selection that ends at the start of a paragraph does not reach into it" is read as one ending at or before the start of its text (the view keeps no place before a paragraph's hidden marks, where MaxMark's index 0 is).
+
+Tried in WebMark: four paragraphs selected, Table > Convert Text to Table... with 2 columns (a table of a header and a row, the caret in its first cell), then Table > Convert Table to Text (the very text there was). Not tried: Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js`. Every suite passed (261), with `?steps=150` and `?minified`.

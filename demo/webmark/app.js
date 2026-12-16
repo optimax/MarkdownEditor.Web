@@ -975,6 +975,13 @@ const SPECIAL_CHARACTERS = [
     ['→', 'Rightwards Arrow'], ['€', 'Euro Sign'],
 ];
 
+// Table > Convert Text to Table... (MaxMark's): how many columns, as Insert Table asks.
+async function convertTextToTable() {
+    const size = await askFor('Convert Text to Table',
+        [{ name: 'columns', label: 'Columns', type: 'number', value: 3, min: 1, max: 20 }], 'Convert');
+    if (size) ed().convertTextToTable(size.columns);
+}
+
 async function insertTable() {
     const size = await askFor('Insert Table', [
         { name: 'columns', label: 'Columns', type: 'number', value: 3, min: 1, max: 20 },
@@ -1838,6 +1845,10 @@ function tableItems(keys) {
     const align = (label, alignment) => item(label, () => ed().alignTableColumn(alignment),
         { enabled: inTable, checked: () => caretTable()?.alignment === alignment });
     return [
+        item('Con_vert Text to Table...', convertTextToTable,
+            { enabled: () => hasMarks('table')() && ed().tableConversions.textToTable }),
+        item('Convert Table to Te_xt', () => ed().convertTableToText(),
+            { enabled: () => canFormat() && ed().tableConversions.tableToText }),
         '-',
         item('Insert Table Row _Above', () => ed().insertTableRow(true), { enabled: () => (caretTable()?.row ?? 0) > 0 }),
         item('Insert Table Row _Below', () => ed().insertTableRow(false), { enabled: inTable }),
@@ -3119,8 +3130,7 @@ function about() {
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
         'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'converting text and tables and selecting rows and columns, recent documents, and merging a file another ' +
-        'program changed.');
+        'selecting a table\'s rows and columns, recent documents, and merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

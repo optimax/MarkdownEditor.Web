@@ -418,12 +418,21 @@ export class MarkdownController extends EventTarget {
     /** A command of the Table menu (tables.js) on the caret's table, by its name; false where it did nothing. */
     tableCommand(name, ...args) {
         if (this.view.readOnly || !['insertRow', 'deleteRows', 'insertColumn', 'deleteColumn', 'alignColumn',
-            'deleteTable'].includes(name)) return false;
+            'deleteTable', 'convertTextToTable', 'convertTableToText'].includes(name)) return false;
         this._syncFromView();
         const result = tables[name](this.state, this.selection, ...args);
         if (!result) return false;
         this._run(() => result, 'block');
         return true;
+    }
+
+    /** Whether Convert Text to Table, and Convert Table to Text, can be done where the selection is. */
+    tableConversions() {
+        this._syncFromView();
+        return {
+            textToTable: tables.canConvertTextToTable(this.state, this.selection),
+            tableToText: tables.canConvertTableToText(this.state, this.selection),
+        };
     }
 
     /** What the Table menu asks of the caret's table (tables.js's `tableInfo`, and what can be deleted), or null. */

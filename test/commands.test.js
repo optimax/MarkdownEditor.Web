@@ -1411,6 +1411,33 @@ test('the Text menu, part 3: Remove Duplicate Paragraphs, Reverse Paragraph Orde
     equal(all.source, '> a\n\n> b', 'each paragraph the selection touches');
 });
 
+test('the Table menu, part 2: text made a table, and a table text, the one undoing the other (MaxPad\'s ' +
+    'ConvertTextToTable and ConvertTableToText)', () => {
+    const all = (source) => ({ anchor: 0, caret: source.length });
+    const at = (source, text) => ({ anchor: source.indexOf(text), caret: source.indexOf(text) });
+    const toTable = (source, selection, columns) =>
+        tables.convertTextToTable(new MarkdownState(source), selection, columns)?.source ?? null;
+    const toText = (source, text) => tables.convertTableToText(new MarkdownState(source), at(source, text))?.source ?? null;
+    const three = 'One\n\nTwo\n\nThree';
+    const table = toTable(three, all(three), 2);
+    equal(table, '| One | Two |\n| --- | --- |\n| Three |  |', 'row by row, the last filled with empty cells');
+    equal(toText(table, 'Three'), three, 'and back: an empty cell makes no paragraph');
+    equal(toTable('# Head\n\nText a|b', all('# Head\n\nText a|b'), 1), '| Head |\n| --- |\n| Text a\\|b |',
+        'a heading\'s words, a pipe escaped');
+    equal(toText('| Head |\n| --- |\n| Text a\\|b |', 'Head'), 'Head\n\nText a|b', 'a pipe unescaped');
+    equal(toTable('One\ntwo\\\nthree', at('One', 'O'), 1), '| One two three |\n| --- |', 'its lines joined, the break gone');
+    equal(toTable('- item', at('- item', 'i'), 1), null, 'not in a list');
+    const gaps = 'Before.\n\nX\n\nY\n\nAfter.';
+    equal(toTable(gaps, { anchor: gaps.indexOf('X'), caret: gaps.indexOf('Y') + 1 }, 2),
+        'Before.\n\n| X | Y |\n| --- | --- |\n\nAfter.', 'the gaps there already');
+    equal(toTable(gaps, { anchor: gaps.indexOf('X'), caret: gaps.indexOf('Y') }, 1),
+        'Before.\n\n| X |\n| --- |\n\nY\n\nAfter.', 'not a paragraph the selection ends at the start of');
+    equal(toTable('A\nB', { anchor: 0, caret: 0 }, 1), '| A B |\n| --- |', 'the caret\'s paragraph');
+    equal(toText('> | a |\n> | --- |', 'a'), null, 'not a table in a quote');
+    equal(toText('Before.\n\n| x | y |\n| --- | --- |\n| 1 |  |\n\nAfter.', '1'), 'Before.\n\nx\n\ny\n\n1\n\nAfter.',
+        'each cell a paragraph');
+});
+
 test('the Table menu, part 1: rows and columns put in and taken out, a column aligned, the table deleted ' +
     '(MaxPad\'s TableService)', () => {
     const table = '| a | b |\n| --- | --- |\n| 1 | 2 |';
