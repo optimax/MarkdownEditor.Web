@@ -2159,6 +2159,18 @@ const MENUS = [
         item('_Delete Empty Paragraphs', () => ed().deleteEmptyParagraphs(), { enabled: canFormat }),
         item('_Insert Empty Paragraphs', () => ed().insertEmptyParagraphs(), { enabled: canFormat }),
         item('Convert _Soft Line Breaks to Paragraph Breaks', () => ed().convertSoftLineBreaks(), { enabled: canFormat }),
+        // (Part 2: on each line, the Markdown's own syntax and code spans left as they are)
+        item('_Remove Redundant White Space', () => ed().blankOperation('redundant'), { enabled: canFormat }),
+        { label: '_Blank Operations', items: [
+            item('Trim _Trailing Space', () => ed().blankOperation('trimTrailing'), { enabled: canFormat }),
+            item('Trim _Leading Space', () => ed().blankOperation('trimLeading'), { enabled: canFormat }),
+            item('Trim Leading _and Trailing Space', () => ed().blankOperation('trimBoth'), { enabled: canFormat }),
+            item('_EOL to Space', () => ed().eolToSpace(false), { enabled: canFormat }),
+            item('Trim _Both and EOL to Space', () => ed().eolToSpace(true), { enabled: canFormat }),
+            item('TAB to _Space', () => ed().blankOperation('tabsToSpaces'), { enabled: canFormat }),
+            item('Space to TAB (A_ll)', () => ed().blankOperation('spacesToTabs'), { enabled: canFormat }),
+            item('Space to TAB (Lea_ding)', () => ed().blankOperation('leadingSpacesToTabs'), { enabled: canFormat }),
+        ] },
         '-',
         { label: '_EOL Conversion', items: [
             lineEnding('_Windows (CRLF)', '\r\n'), lineEnding('_Unix (LF)', '\n'), lineEnding('_Macintosh (CR)', '\r'),

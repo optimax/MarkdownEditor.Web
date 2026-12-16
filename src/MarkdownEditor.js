@@ -1588,6 +1588,21 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * Remove Redundant White Space and the Blank Operations (MaxPad's Text menu; "The Text menu, in parts", Part 2), on
+     * each line of the paragraphs the selection touches or of the whole document, the Markdown's own syntax and code
+     * spans left as they are, one step of Undo: `blankOperation(operation)`, 'trimTrailing', 'trimLeading', 'trimBoth',
+     * 'tabsToSpaces', 'spacesToTabs', 'leadingSpacesToTabs' or 'redundant'; `eolToSpace(trim)`, each line ending a
+     * space and the paragraphs joined, the lines trimmed first with `trim`. False where nothing changed.
+     */
+    blankOperation(operation) {
+        return this._canFormat && this.controller.textCommand('blankOperation', operation);
+    }
+
+    eolToSpace(trim = false) {
+        return this._canFormat && this.controller.textCommand('eolToSpace', !!trim);
+    }
+
+    /**
      * A heading dragged in an outline: its section (the heading at the view's paragraph `paragraph`) moved before the
      * heading at paragraph `before` (the paragraph count: to the end), its headings keeping their levels; one step of
      * Undo. False where it cannot: into itself, or a heading in a quote or a list.

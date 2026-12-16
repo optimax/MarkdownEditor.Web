@@ -2,7 +2,8 @@
 // the same): pure functions of the source and the selection, each giving `{ source, caret, anchor }` or null for nothing
 // to do, as the commands of commands.js do. These are Part 1's of "The Text menu, in parts"
 // (`documents/how-the-editor-works.md`, section 15): Join Paragraphs, Wrap at Column, Convert Soft Line Breaks to
-// Paragraph Breaks, Delete and Insert Empty Paragraphs.
+// Paragraph Breaks, Delete and Insert Empty Paragraphs; and Part 2's: Remove Redundant White Space and the Blank
+// Operations.
 
 import { MarkdownState } from './state.js';
 import { enter } from './commands.js';
@@ -217,6 +218,169 @@ export function convertSoftLineBreaks(state, selection) {
             }
             at += run.text.length;
         }
+    }
+    return applied(state, selection, edits);
+}
+
+// ---- White space (Part 2: MaxPad's Text > Remove Redundant White Space and Blank Operations, its BlankOperations.cs) ----
+
+const TAB_SIZE = 4; // (the tab stops: every four columns, as Notepad++ and CommonMark have them)
+const isBlank = (c) => c === ' ' || c === '\t';
+const nextStop = (column) => (Math.floor(column / TAB_SIZE) + 1) * TAB_SIZE;
+
+// The text a paragraph reads as, a character for each, and where each is in the source: its runs of text, its line
+// endings "\n"; the Markdown's own syntax (a list's indent, a quote's markers) out of it, and a code span's characters
+// in it as what they are not to be changed as (`null` places).
+function blankText(state, p) {
+    let text = '', at = 0;
+    const places = [];
+    for (const run of p.runs) {
+        if (run.owner === null) {
+            const code = (run.format & F_CODE) !== 0 || !!run.image; // (a code span and a picture: words)
+            for (let k = 0; k < run.text.length; k++) {
+                const source = p.start + at + k;
+                const c = state.source[source] === '\n' ? '\n' : run.text[k];
+                text += code && c !== '\n' ? 'x' : c;
+                places.push(code ? null : source);
+            }
+        } else if (state.source.slice(p.start + at, p.start + at + run.text.length).includes('\n')) {
+            text += '\n'; // (a line ending in the syntax: a hard break's, a quote's next line)
+            places.push(null);
+        }
+        at += run.text.length;
+    }
+    return { text, places };
+}
+
+// What an operation changes of one line of a text (MaxPad's `BlankOperations.Line`): `[start, end, text]` of the text.
+function lineChanges(text, start, end, operation, changes) {
+    let first = start;
+    while (first < end && isBlank(text[first])) first++;
+    let trailing = end;
+    while (trailing > start && isBlank(text[trailing - 1])) trailing--;
+    const add = (from, to, replacement) => (to > from || replacement) && changes.push([from, to, replacement]);
+    if (operation === 'trimLeading' || operation === 'trimBoth') add(start, first, '');
+    if ((operation === 'trimTrailing' || operation === 'trimBoth') && trailing >= first) add(trailing, end, '');
+    if (operation === 'redundant') { // (both ends, and all but the first of a run between two words: MaxPad's)
+        add(start, first, '');
+        for (let i = first; i < trailing;) {
+            if (!isBlank(text[i])) {
+                i++;
+                continue;
+            }
+            let j = i;
+            while (j < trailing && isBlank(text[j])) j++;
+            add(i + 1, j, '');
+            i = j;
+        }
+        if (trailing >= first) add(trailing, end, '');
+    }
+    if (operation === 'tabsToSpaces') {
+        for (let i = start, column = 0; i < end; i++) {
+            if (text[i] !== '\t') {
+                column++;
+                continue;
+            }
+            const stop = nextStop(column);
+            add(i, i + 1, ' '.repeat(stop - column));
+            column = stop;
+        }
+    }
+    if (operation === 'spacesToTabs') { // (a run of two spaces or more reaching a stop, and spaces before a tab, a tab)
+        for (let i = start, column = 0; i < end;) {
+            if (text[i] === '\t' || text[i] !== ' ') {
+                column = text[i] === '\t' ? nextStop(column) : column + 1;
+                i++;
+                continue;
+            }
+            const stop = nextStop(column);
+            let spaces = 0;
+            while (i + spaces < end && text[i + spaces] === ' ' && column + spaces < stop) spaces++;
+            if (column + spaces === stop && spaces >= 2) {
+                add(i, i + spaces, '\t');
+                [column, i] = [stop, i + spaces];
+            } else if (column + spaces < stop && text[i + spaces] === '\t' && i + spaces < end) {
+                add(i, i + spaces + 1, '\t');
+                [column, i] = [stop, i + spaces + 1];
+            } else {
+                [column, i] = [column + spaces, i + spaces];
+            }
+        }
+    }
+    if (operation === 'leadingSpacesToTabs') {
+        let width = 0;
+        for (let i = start; i < first; i++) width = text[i] === '\t' ? nextStop(width) : width + 1;
+        const wanted = '\t'.repeat(Math.floor(width / TAB_SIZE)) + ' '.repeat(width % TAB_SIZE);
+        if (wanted !== text.slice(start, first)) add(start, first, wanted);
+    }
+}
+
+/**
+ * The Blank Operations (MaxPad's, as Notepad++ has them) and Remove Redundant White Space, on each line of the paragraphs
+ * the selection touches, or of the whole document, lines of code too (but for Remove Redundant White Space). `operation`:
+ * 'trimTrailing', 'trimLeading', 'trimBoth', 'tabsToSpaces', 'spacesToTabs' (all), 'leadingSpacesToTabs', or 'redundant'
+ * (Remove Redundant White Space: both ends of each line, and all but the first of the spaces and tabs between two words).
+ * The Markdown's own syntax, such as a list's indent or a hard break's spaces, and code spans are left as they are.
+ */
+export function blankOperation(state, selection, operation) {
+    const [first, last] = toTidy(state, selection), edits = [];
+    // (MaxPad's: the lines of paragraphs, headings, cells and blank lines, and for the Blank Operations of code)
+    const kinds = ['paragraph', 'heading', 'cell', 'blank'].concat(operation === 'redundant' ? [] : ['code']);
+    for (let i = first; i <= last; i++) {
+        if (!kinds.includes(state.paragraphs[i].kind)) continue;
+        const { text, places } = blankText(state, state.paragraphs[i]);
+        const changes = [];
+        for (let start = 0, k = 0; k <= text.length; k++) {
+            if (k < text.length && text[k] !== '\n') continue;
+            lineChanges(text, start, k, operation, changes);
+            start = k + 1;
+        }
+        for (const [from, to, replacement] of changes) {
+            const covered = places.slice(from, Math.max(from + 1, to));
+            const at = from < places.length ? places[from] : (places[from - 1] ?? -1) + 1;
+            if (covered.some((place, k) => place === null || (k > 0 && place !== covered[k - 1] + 1))) continue;
+            if (at === null || at < 0) continue;
+            edits.push([at, to > from ? places[to - 1] + 1 : at, replacement]);
+        }
+    }
+    return applied(state, selection, edits);
+}
+
+/**
+ * EOL to Space (MaxPad's Blank Operations): each line ending of the paragraphs the selection touches (or of the whole
+ * document) made a space, a hard break's too, what holds the next line (a quote's markers, a list's indent) going with
+ * it, and the paragraphs joined as Join Paragraphs joins them; with `trim`, each line trimmed first (Trim Both and EOL to
+ * Space).
+ */
+export function eolToSpace(state, selection, trim = false) {
+    if (trim) {
+        const trimmed = blankOperation(state, selection, 'trimBoth');
+        if (trimmed) {
+            const after = eolToSpace(new MarkdownState(trimmed.source), trimmed, false);
+            return after ?? trimmed;
+        }
+    }
+    const [first, last] = toTidy(state, selection), source = state.source, edits = [];
+    for (let i = first; i <= last; i++) {
+        const p = state.paragraphs[i];
+        if (!isBreakable(p)) continue;
+        const content = []; // (where each character of its text is in the source)
+        let at = 0;
+        for (const run of p.runs) {
+            if (run.owner === null && !(run.format & F_CODE)) {
+                for (let k = 0; k < run.text.length; k++) content.push(p.start + at + k);
+            }
+            at += run.text.length;
+        }
+        for (let offset = p.start; offset < p.end; offset++) {
+            if (source[offset] !== '\n') continue;
+            let start = offset;
+            while (start > p.start && /[ \t\\]/.test(source[start - 1])) start--;
+            const next = content.find((place) => place > offset && source[place] !== '\n') ?? offset + 1;
+            edits.push([start, next, ' ']);
+        }
+        const following = state.paragraphs[i + 1];
+        if (i < last && isBreakable(following) && canJoin(p, following)) edits.push([p.end, textStartOf(following), ' ']);
     }
     return applied(state, selection, edits);
 }

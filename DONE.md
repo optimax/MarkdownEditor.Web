@@ -2371,3 +2371,13 @@ Guessed: Wrap at Column counts a line's characters in the text as it is shown (M
 Tried in WebMark: Join Paragraphs on the tour's first paragraph, whose next is a callout's (nothing joined, as MaxMark's rule has it); Convert Case to UPPERCASE with the caret in "whole" ("WHOLE"). Not tried: Wrap at Column and the others by hand (the tests cover them); Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js`. Every suite passed (254), with `?steps=150` and `?minified`.
+
+## [DONE] The Text Menu, Part 2: White Space
+
+From "The Text Menu" (Claude, 2026-12-15). Remove Redundant White Space and the Blank Operations: Trim Trailing, Leading, and Leading and Trailing Space, EOL to Space, Trim Both and EOL to Space, TAB to Space, Space to TAB (All) and (Leading), the Markdown's own syntax and code spans left as they are (MaxMark's manual, "The Text menu").
+
+Done (Claude, 2026-12-15), as MaxMark's (its `MarkdownViewController.Blank.cs` and `.WhiteSpace.cs`, `BlankOperations.cs` and `RedundantWhiteSpace.cs`): `textCommands.js` gains `blankOperation(state, selection, operation)` and `eolToSpace(state, selection, trim)`, the editor `blankOperation(operation)` and `eolToSpace(trim)` (additions to the public API), and WebMark's Text menu has Remove Redundant White Space and a Blank Operations submenu with MaxMark's eight items. Each works on each line of the text the paragraphs show (a line ends where the source's does and at a hard break), of the paragraphs the selection touches or of the whole document: paragraphs, headings, cells, blank lines, and code lines but for Remove Redundant White Space. Only spaces and tabs of the source change; the Markdown's own syntax (a hard break's spaces, a list's indent, a quote's markers) and code spans and pictures, which are words, stay. Tab stops every four columns; Space to TAB makes a tab of a run of two spaces or more that reaches a stop, and of spaces before a tab, as MaxMark's. EOL to Space makes each line ending of a paragraph or a heading a space, with a hard break's spaces or backslash and the next line's quote markers or indent, and joins the paragraphs as Join Paragraphs does (a paragraph and a list item after it too, as MaxMark's `CanJoin`).
+
+Tried in WebMark: Remove Redundant White Space on "one  two   three", a list item and two lines ("one two three", the item's marker kept), then Blank Operations > EOL to Space (every line and paragraph joined) and Undo. Not tried: the other Blank Operations by hand (the tests cover them); Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js`. Every suite passed (255), with `?steps=150` and `?minified`.

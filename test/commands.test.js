@@ -1366,6 +1366,26 @@ test('the Text menu, part 1: Join Paragraphs, Wrap at Column, Delete and Insert 
     equal(run('convertSoftLineBreaks', '# Heading\n\nText'), null, 'none to change');
 });
 
+test('the Text menu, part 2: Remove Redundant White Space and the Blank Operations, on each line, the Markdown\'s own ' +
+    'syntax and code spans left as they are (MaxPad\'s BlankOperations.cs)', () => {
+    const run = (name, source, ...args) =>
+        textCommands[name](new MarkdownState(source), { anchor: 0, caret: 0 }, ...args)?.source ?? null;
+    equal(run('blankOperation', 'one \ntwo\t\n\nthree ', 'trimTrailing'), 'one\ntwo\n\nthree', 'Trim Trailing Space');
+    equal(run('blankOperation', 'one  \ntwo', 'trimTrailing'), null, 'a hard break\'s spaces are its syntax: kept');
+    equal(run('blankOperation', 'a  b   c\n\n- x  y', 'redundant'), 'a b c\n\n- x y',
+        'Remove Redundant White Space, an item\'s marker kept');
+    equal(run('blankOperation', 'a `x  y`  b', 'redundant'), 'a `x  y` b', 'not inside a code span');
+    equal(run('blankOperation', 'a\t\tb', 'redundant'), 'a\tb', 'the first of a run kept');
+    equal(run('blankOperation', '```\nx  y \n```', 'redundant'), null, 'not in code');
+    equal(run('blankOperation', '```\nx  y \n```', 'trimTrailing'), '```\nx  y\n```', 'but Trim Trailing Space is, in code');
+    equal(run('blankOperation', 'a\tb', 'tabsToSpaces'), 'a   b', 'TAB to Space: to the next stop');
+    equal(run('blankOperation', 'ab  cd', 'spacesToTabs'), 'ab\tcd', 'Space to TAB: a run of spaces reaching a stop');
+    equal(run('blankOperation', 'plain', 'trimBoth'), null, 'nothing to change');
+    equal(run('eolToSpace', 'one\ntwo  \nthree\n\nfour'), 'one two three four', 'EOL to Space: the lines and the paragraphs');
+    equal(run('eolToSpace', '> a\n> b'), '> a b', 'a quote\'s markers go with its line ending');
+    equal(run('eolToSpace', 'one  \n  two', true), 'one two', 'Trim Both and EOL to Space');
+});
+
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {
     // (it was "Code Block" in WebMark's type box, and Ctrl+Shift+C put a code fence inside it -- 2026-12-06; MaxPad's and
     // MarkPad's type is "unknown" for it)

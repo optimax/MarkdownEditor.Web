@@ -18,10 +18,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "The Text Menu, Part 1: Joining and Breaking" to "The Text Menu, Part 3: Order and Prefixes".
 
-## The Text Menu, Part 2: White Space
-
-From "The Text Menu" (Claude, 2026-12-15). Remove Redundant White Space and the Blank Operations: Trim Trailing, Leading, and Leading and Trailing Space, EOL to Space, Trim Both and EOL to Space, TAB to Space, Space to TAB (All) and (Leading), the Markdown's own syntax and code spans left as they are (MaxMark's manual, "The Text menu").
-
 ## The Text Menu, Part 3: Order and Prefixes
 
 From "The Text Menu" (Claude, 2026-12-15). Remove Duplicate Paragraphs, Reverse Paragraph Order, Sort Paragraphs Ascending and Descending, Add and Remove Prefix and Suffix, each paragraph moved with its own Markdown and what is between them left where it is (MaxMark's manual, "The Text menu").
