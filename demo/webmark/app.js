@@ -515,16 +515,41 @@ function quickSwitcher() {
     box.append(input, list);
     document.body.append(box);
     let items = [], marked = 0;
-    const named = (doc) => doc.name.replace(/\.(md|markdown|txt|text)$/i, '');
+    const nameOf = (name) => name.replace(/\.(md|markdown|txt|text)$/i, '');
+    const named = (doc) => nameOf(doc.name);
     const close = () => {
         box.remove();
         ed().focus();
     };
+    // (after the tabs, the recent files that are not open in one, each once, as MaxMark's lists them: read as the
+    // switcher opens, the browser telling a file by its handle)
+    let recentOnes = [];
+    (async () => {
+        await null; // (after the box is drawn the first time, below)
+        const open = docs_().map((doc) => doc.handle ?? doc.table?.handle).filter(Boolean), list = [];
+        for (const entry of recent) {
+            let seen = false;
+            for (const handle of [...open, ...list.map((each) => each.handle)]) {
+                if (await files.sameFile(handle, entry.handle)) seen = true;
+            }
+            if (!seen) list.push(entry);
+        }
+        recentOnes = list;
+        if (box.isConnected) render();
+    })();
     // (a choice is a step Go Back comes back from, where it is another tab or a heading: MaxMark's SwitchTo)
     const from = here();
-    const go = (item) => {
+    const go = async (item) => {
         close();
         if (!item) return;
+        if (item.entry) {
+            // (a recent file: opened as File > Open Recent opens it)
+            const before = active;
+            await openRecent(item.entry);
+            if (active !== before) jumps.visit(from);
+            refresh();
+            return;
+        }
         activate(item.doc);
         if (item.offset !== undefined) item.doc.editor.select(item.offset);
         if (item.doc !== from.doc || item.offset !== undefined) jumps.visit(from);
@@ -544,7 +569,9 @@ function quickSwitcher() {
             })).map((item) => ({ ...item, m: switchMatch(item.label, typed.slice(hash + 1)) })).filter((item) => item.m)
                 .sort((x, y) => x.m.score - y.m.score);
         } else {
-            items = docs.map((doc) => ({ doc, label: named(doc), m: switchMatch(named(doc), typed) }))
+            items = [...docs.map((doc) => ({ doc, label: named(doc), detail: 'open' })),
+                ...recentOnes.map((entry) => ({ entry, label: nameOf(entry.name) }))]
+                .map((item) => ({ ...item, m: switchMatch(item.label, typed) }))
                 .filter((item) => item.m).sort((x, y) => (typed ? x.m.score - y.m.score : 0));
         }
         marked = Math.min(marked, Math.max(0, items.length - 1));
@@ -558,6 +585,7 @@ function quickSwitcher() {
                 span.textContent = letter;
                 row.append(span);
             });
+            if (item.detail) row.append(el('small', null, item.detail)); // (a tab's: "open", as MaxMark's)
             row.addEventListener('mousedown', (event) => event.preventDefault());
             row.addEventListener('click', () => go(item));
             return row;
@@ -574,12 +602,14 @@ function quickSwitcher() {
             marked = Math.max(0, Math.min(items.length - 1, marked + (event.key === 'ArrowDown' ? 1 : -1)));
             render();
         } else if (event.key === 'Tab') {
-            if (items[marked] && !input.value.includes('#')) input.value = named(items[marked].doc);
+            if (items[marked] && !input.value.includes('#')) input.value = items[marked].label;
             render();
         } else if (event.key === 'Enter' && event.shiftKey) {
             const name = input.value.trim();
             const same = docs_().find((doc) => named(doc).toLowerCase() === name.toLowerCase());
+            const known = recentOnes.find((entry) => nameOf(entry.name).toLowerCase() === name.toLowerCase());
             if (same) go({ doc: same });
+            else if (known) go({ entry: known });
             else if (name) {
                 close();
                 createDoc({ name: name + '.md', text: `# ${name}\n` });
