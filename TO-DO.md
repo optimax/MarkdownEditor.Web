@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Copy Picture
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Copy Picture, on a picture's menu, puts the picture itself on the clipboard (MaxMark's manual, "Pictures"; MarkPad has the same item). WebMark has none. A page can write a PNG to the clipboard (`navigator.clipboard.write`, Chrome); other formats and other browsers to check.
-
 ## A Link to Another Document Opens It in WebMark
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

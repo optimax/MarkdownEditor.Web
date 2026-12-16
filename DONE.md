@@ -2243,3 +2243,17 @@ Differences: MaxMark tells the two failures apart (no heading before the caret; 
 Tried in WebMark: the text's right-click menu, Generate Internal Link: the hidden browser pane refused the clipboard, and WebMark said so (as it does for Edit > Copy there); with the clipboard stood in for in the page, the Outline's right-click menu on "Quotes and callouts" copied `[Quotes and callouts](#quotes-and-callouts)` and the status bar said "Link copied", which a step of the caret took away. Not tried with a clipboard the browser lets the page write, nor in Firefox, Safari or on a phone.
 
 Tests: `test/editor.test.js` (the caret's part, the selection's text, the second of a name, none before the first heading or for a heading of no letters, a heading given, not in the raw view). Every suite passed (248), and with `?minified`.
+
+## [DONE] Copy Picture
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's Copy Picture, on a picture's menu, puts the picture itself on the clipboard (MaxMark's manual, "Pictures"; MarkPad has the same item). WebMark has none. A page can write a PNG to the clipboard (`navigator.clipboard.write`, Chrome); other formats and other browsers to check.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `InsertService.CopyPicture` and its picture's right-click menu, `ShowPictureMenu`): in WebMark, a right click on a picture chooses it (its handles) and selects it, and the menu is the picture's, as MaxMark's: Cut, Copy and **Copy Picture**, which puts the picture itself on the clipboard as PNG (an SVG drawn at twice its size, as MaxMark's), and the status bar says "Picture copied". A picture of another site that does not let a page read it cannot be copied, and is said so; where the browser does not let the page write the clipboard, that is said too.
+
+Differences from MaxMark: MaxMark puts a bitmap on the clipboard beside the PNG; a page can give only PNG. Rename, Relink and Delete Picture, the other items of MaxMark's picture menu, are of a picture's file, which a page has not: left out. Copy Picture is MaxMark Pro's; WebMark has no editions.
+
+Tried in WebMark: a right click on the tour's picture (`logo.svg`) showed Cut, Copy and Copy Picture with the picture chosen; Copy Picture, the clipboard stood in for in the page (the hidden browser pane refuses the clipboard), gave a 640 by 144 PNG for the 320 by 72 SVG, and the status bar said "Picture copied". Not tried: pasting it into another program; a picture of another site; Firefox, Safari, a phone.
+
+No automated test: it is the page's drawing on a canvas and its clipboard, which the suites cannot exercise without automating the browser's UI. Every suite passed (248) on the minified modules; nothing of the editor changed.

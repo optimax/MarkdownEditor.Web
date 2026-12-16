@@ -1329,6 +1329,7 @@ description there.
   picture's Markdown is written as an `<img>` of that width (`![Chart](chart.png)` becomes
   `<img src="chart.png" alt="Chart" width="320">`), one step of Undo. A key or a click
   elsewhere lets the picture go.
+- **Copy Picture**, on WebMark's right-click menu of a picture (which has Cut and Copy too, and chooses the picture), puts the picture itself on the clipboard, as PNG, so that other programs paste it as a picture (Copy puts its Markdown there); an SVG is copied drawn at twice its size. The status bar says "Picture copied". A picture of another site that does not let the page read it cannot be copied, and WebMark says so. As MaxMark's and MarkPad's, which copy it as a bitmap too.
 - Pictures cannot be pasted or dropped into the document yet (chapter 38): a picture is an
   address.
 

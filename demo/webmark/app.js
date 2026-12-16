@@ -207,10 +207,16 @@ function createDoc(file) {
         refresh();
     });
     // (a right click: the view has put the caret where it was clicked; the menu is MaxMark's and MarkPad's, not the
-    // browser's)
+    // browser's -- on a picture, the picture's, the picture chosen and selected, as MaxMark's)
     host.addEventListener('contextmenu', (event) => {
         event.preventDefault();
-        menus.openAt(event.clientX, event.clientY, contextMenu);
+        menuPicture = pictureOf(editor, event.target);
+        if (menuPicture) {
+            const { paragraph, start, after } = menuPicture;
+            editor.view.select(pos(paragraph, start), pos(paragraph, after));
+            editor.view.chosenPicture = { paragraph, after };
+        }
+        menus.openAt(event.clientX, event.clientY, menuPicture ? pictureMenu : contextMenu);
     });
     host.addEventListener('mousemove', (event) => showLinkUnder(doc, event.clientX, event.clientY));
     host.addEventListener('mouseleave', () => ($('status-link').textContent = ''));
@@ -2104,6 +2110,62 @@ function showShortcutKeys() {
     }
 }
 showShortcutKeys();
+
+// The picture a right click was on: `{ element, paragraph, start, after }`, its element, its paragraph of the view (its
+// box's), and where its run starts and ends there (the picture is drawn after it); null for none.
+let menuPicture = null;
+function pictureOf(editor, target) {
+    const element = target instanceof Element ? target.closest('.vtv-image') : null;
+    const paragraph = element?.closest('.vtv-box')?._index;
+    if (paragraph === undefined) return null;
+    let at = 0;
+    for (const run of editor.view.getParagraph(paragraph)?.runs ?? []) {
+        const after = at + run.text.length;
+        if (run.image && after === element._after) return { element, paragraph, start: at, after };
+        at = after;
+    }
+    return null;
+}
+
+// A picture's right-click menu: its commands only, after Cut and Copy, as MaxMark's (its user's of 2026-10-03: "Only the
+// picture's"); Rename, Relink and Delete Picture are of a picture's file, which a page has not.
+const pictureMenu = () => [
+    item('Cu_t', () => ed().view.cut(), { enabled: () => canEdit() && hasSelection() }),
+    item('_Copy', () => ed().view.copy(), { enabled: hasSelection }),
+    item('Copy _Picture', copyPicture, { enabled: () => !!menuPicture?.element.naturalWidth }),
+];
+
+// Copy Picture (MaxMark's, its user's TO-DO of 2026-12-01, "Copy Picture on Right-Click"): the picture itself on the
+// clipboard, as PNG, which other programs paste as a picture (Copy puts its Markdown there); an SVG drawn at twice its
+// size, as MaxMark's. The status bar says "Picture copied". A picture of another site that does not let a page read it
+// cannot be copied, and is said so.
+async function copyPicture() {
+    const image = menuPicture?.element;
+    if (!image?.naturalWidth) return;
+    const src = image.currentSrc || image.src;
+    const scale = /\.svg(?:[?#]|$)/i.test(src) || /^data:image\/svg/i.test(src) ? 2 : 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    // (made as the clipboard is asked, so that the browser takes the ask as the user's click)
+    const png = new Promise((resolve, reject) => {
+        try {
+            canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture made.'))), 'image/png');
+        } catch (error) {
+            reject(error); // (a picture of another site: the canvas may not be read)
+        }
+    });
+    try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    } catch {
+        const tainted = await png.then(() => false, () => true);
+        await tell('Copy Picture', tainted ? 'The picture is of another site, which does not let this page copy it.'
+            : 'The browser did not let this page put the picture on the clipboard.');
+        return;
+    }
+    sayState('Picture copied', src);
+}
 
 const contextMenu = () => [
     item('Cu_t', () => ed().view.cut(), { enabled: () => canEdit() && hasSelection() }),
