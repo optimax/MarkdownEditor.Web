@@ -1317,11 +1317,14 @@ function rebuildPanes() {
             editor.focus();
         });
         row.style.paddingLeft = `${10 + (heading.level - 1) * 14}px`;
-        // (its right-click menu: Generate Internal Link, for this heading -- MaxMark's Outline's)
+        // (its right-click menu, MaxMark's Outline's: the commands on this heading and its section)
         row.addEventListener('contextmenu', (event) => {
             event.preventDefault();
-            menus.openAt(event.clientX, event.clientY,
-                [item('_Generate Internal Link', () => copyInternalLink(heading.paragraph))]);
+            menus.openAt(event.clientX, event.clientY, outlineMenu(heading, () => {
+                view.setCaret(at);
+                view.scrollToLineAt(at, 12);
+                editor.focus();
+            }));
         });
         heading.row = row;
         lists.outline.append(row);
@@ -2135,6 +2138,35 @@ function showShortcutKeys() {
     }
 }
 showShortcutKeys();
+
+// The Outline's right-click menu (MaxMark's): on the heading right-clicked and its section -- the heading and what is
+// under it, down to the next heading of its level or a higher one -- each change one step of Undo (the editor's
+// section commands). Copy Section leaves the selection as it was, as MaxMark's.
+const outlineMenu = (heading, goTo) => {
+    const p = heading.paragraph;
+    return [
+        item('_Go to Heading', goTo),
+        item('_Generate Internal Link', () => copyInternalLink(p), { enabled: () => !ed().rawMode }),
+        '-',
+        item('_Promote', () => ed().promoteSection(p), { enabled: canFormat }),
+        item('_Demote', () => ed().demoteSection(p), { enabled: canFormat }),
+        item('Move _Up', () => ed().moveSection(p, -1), { enabled: canFormat }),
+        item('Move Do_wn', () => ed().moveSection(p, 1), { enabled: canFormat }),
+        '-',
+        item('_Select Section', () => {
+            ed().selectSection(p);
+            ed().focus();
+        }, { enabled: () => !ed().rawMode }),
+        item('_Copy Section', () => {
+            const was = ed().selection;
+            if (ed().selectSection(p)) ed().view.copy();
+            ed().select(was.anchor, was.caret);
+        }, { enabled: () => !ed().rawMode }),
+        item('Cu_t Section', () => ed().selectSection(p) && ed().view.cut(), { enabled: canFormat }),
+        item('De_lete Section', () => ed().deleteSection(p), { enabled: canFormat }),
+        item('Copy _Heading Text', () => navigator.clipboard.writeText(heading.text)),
+    ];
+};
 
 // The picture a right click was on: `{ element, paragraph, start, after }`, its element, its paragraph of the view (its
 // box's), and where its run starts and ends there (the picture is drawn after it); null for none.

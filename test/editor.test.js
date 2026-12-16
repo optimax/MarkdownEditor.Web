@@ -2065,6 +2065,26 @@ test('a link to a heading of the document followed, the heading at the top of th
     'goToHeading: a heading by its slug, for a page that follows another document\'s link here; no event');
 });
 
+test('the outline\'s section commands on the editor: by a heading\'s paragraph of the view, one step of Undo each; ' +
+    'Select Section; none in a read-only document (MaxPad\'s outline panel)', () => {
+    const markdown = '# A\n\n## B\n\nb.\n\n## C\n\nc.\n';
+    const editor = makeEditor(markdown);
+    const b = editor.positionAt(markdown.indexOf('## B')).paragraph;
+    const c = editor.positionAt(markdown.indexOf('## C')).paragraph;
+    equal([editor.demoteSection(b), editor.value], [true, '# A\n\n### B\n\nb.\n\n## C\n\nc.\n'], 'Demote');
+    editor.undo();
+    equal(editor.value, markdown, 'one step of Undo');
+    equal([editor.moveSection(c, -1), editor.value], [true, '# A\n\n## C\n\nc.\n\n## B\n\nb.\n'], 'Move Up');
+    editor.undo();
+    equal([editor.promoteSection(0), editor.moveSection(b, -1), editor.value], [false, false, markdown],
+        'what cannot be done');
+    equal([editor.selectSection(b), editor.selection],
+        [true, { anchor: markdown.indexOf('## B'), caret: markdown.indexOf('## C') }], 'Select Section: its lines');
+    equal([editor.deleteSection(b), editor.value], [true, '# A\n\n## C\n\nc.\n'], 'Delete Section');
+    editor.readOnly = true;
+    equal(editor.deleteSection(0), false, 'not in a read-only document');
+});
+
 test('Generate Internal Link: a link to the heading of the caret\'s part, its text the selection\'s or the heading\'s, ' +
     'the second of a name "-1"; a heading of an outline; none before the first heading, for a heading of no letters, or ' +
     'in the raw view (MaxPad\'s LinkService.CopyLinkToCaret and CopyLinkToHeading)', () => {

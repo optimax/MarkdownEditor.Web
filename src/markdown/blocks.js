@@ -623,6 +623,119 @@ function lineStartOf(source, line) {
  * with the next number no note has, and its note, empty, at the end of the document, where the caret goes to type it:
  * under the notes there, or a blank line after the text. Null where the caret is in no text (code, HTML, front matter).
  */
+// ---- The outline's commands on a section (MaxPad's ParagraphService.Outline, for its outline panel) ----------------
+
+/**
+ * The section of the heading at paragraph `index` (MaxPad's outline): `[index, end]`, from it down to the next heading of
+ * its level or a higher one, or the end of the document; null where there is no heading.
+ */
+export function sectionOf(state, index) {
+    const all = state.paragraphs;
+    if (all[index]?.kind !== 'heading') return null;
+    let end = index + 1;
+    while (end < all.length && !(all[end].kind === 'heading' && levelOf(all[end]) <= levelOf(all[index]))) end++;
+    return [index, end];
+}
+
+/**
+ * Promote (`by` -1) and Demote (1) (MaxPad's outline, its `SetLevels`): the heading at paragraph `index` and every heading
+ * of its section one level up or down, as the Paragraph menu writes a level, one step. Null where it cannot: no heading,
+ * a top-level heading promoted, a section with a Heading 6 in it demoted.
+ */
+export function stepSection(state, selection, index, by) {
+    const section = sectionOf(state, index);
+    if (!section) return null;
+    const headings = state.paragraphs.slice(section[0], section[1]).filter((p) => p.kind === 'heading');
+    if (headings.some((p) => levelOf(p) + by < 1 || levelOf(p) + by > 6)) return null;
+    return rewriteAll(state, selection, headings, (p) => typeOfLevel(levelOf(p) + by), false);
+}
+
+// A heading of the document itself, not of a quote or a list item: the one a section can be moved by (MaxPad's).
+const isTopLevelHeading = (p) => p?.kind === 'heading' && p.block.parent?.type === 'document';
+
+// Text that ends with a blank line: its last line ending, and another where there was no blank line after its last line.
+function withBlankLineAfter(text) {
+    const kept = text.replace(/\n+$/, '');
+    return text.length - kept.length >= 2 ? text : kept + '\n\n';
+}
+
+// Where the line of a paragraph starts in the source; the source's end for the paragraph count.
+const paragraphLineStart = (state, index) => (index < state.paragraphs.length
+    ? state.source.lastIndexOf('\n', state.paragraphs[index].start - 1) + 1 : state.source.length);
+
+/**
+ * Move Up (`by` -1) and Move Down (1) (MaxPad's outline, its `MoveParagraphs`): the section of the heading at paragraph
+ * `index` before the section of its level above it, or after the one below it, under the same heading -- its source
+ * moved whole, from its heading's line to the next section's, it and what it passes each ending with a blank line (so
+ * that a setext heading takes no line of text into its own), the document's end keeping one line ending; the caret
+ * with its text. Null where it cannot: no section of its level that way under the same heading, or a heading in a quote
+ * or a list.
+ */
+export function moveSection(state, selection, index, by) {
+    const all = state.paragraphs, section = sectionOf(state, index);
+    if (!section || !isTopLevelHeading(all[index])) return null;
+    const level = levelOf(all[index]);
+    let before;
+    if (by < 0) {
+        let above = index - 1;
+        while (above >= 0 && !(all[above].kind === 'heading' && levelOf(all[above]) <= level)) above--;
+        if (above < 0 || levelOf(all[above]) < level) return null; // (the heading above is the one it is under)
+        before = above;
+    } else {
+        const next = section[1];
+        if (next >= all.length || levelOf(all[next]) < level) return null;
+        before = sectionOf(state, next)[1];
+    }
+    return moveParagraphs(state, selection, index, section[1] - index, before);
+}
+
+// The source of the paragraphs from `first`, `count` of them, put before the paragraph `before` (the count: the end).
+function moveParagraphs(state, selection, first, count, before) {
+    const all = state.paragraphs, source = state.source;
+    if (count <= 0 || first < 0 || first + count > all.length || before < 0 || before > all.length ||
+        (before >= first && before <= first + count) || !isTopLevelHeading(all[first]) ||
+        (before < all.length && !isTopLevelHeading(all[before]))) return null;
+    const from = paragraphLineStart(state, first), to = paragraphLineStart(state, first + count);
+    const target = paragraphLineStart(state, before);
+    let moved = withBlankLineAfter(source.slice(from, to)), start, end, text, map;
+    if (target < from) { // (up: the moved text first, then what it passed, which ends the document if it did)
+        const passed = to === source.length ? source.slice(target, from).replace(/\n+$/, '') + '\n'
+            : withBlankLineAfter(source.slice(target, from));
+        [start, end, text] = [target, to, moved + passed];
+        map = (at) => (at < target ? at : at >= to ? at + text.length - (to - target)
+            : at >= from ? target + Math.min(at - from, moved.length)
+                : target + moved.length + Math.min(at - target, passed.length));
+    } else { // (down: what it passes first, then the moved text, which ends the document if it goes to its end)
+        const passed = withBlankLineAfter(source.slice(to, target));
+        if (target === source.length) moved = source.slice(from, to).replace(/\n+$/, '') + '\n';
+        [start, end, text] = [from, target, passed + moved];
+        map = (at) => (at < from ? at : at >= target ? at + text.length - (target - from)
+            : at >= to ? from + Math.min(at - to, passed.length) : from + passed.length + Math.min(at - from, moved.length));
+    }
+    return {
+        source: source.slice(0, start) + text + source.slice(end), caret: map(selection.caret), anchor: map(selection.anchor),
+    };
+}
+
+/** Where the section of the heading at paragraph `index` is in the source: `[from, to]`, its lines; null for none. */
+export function sectionRange(state, index) {
+    const section = sectionOf(state, index);
+    return section ? [paragraphLineStart(state, section[0]), paragraphLineStart(state, section[1])] : null;
+}
+
+/**
+ * Delete Section (MaxPad's outline, its `DeleteSections`): the section of the heading at paragraph `index` taken out, one
+ * step; a caret in it goes to what followed it. Null where there is no heading.
+ */
+export function deleteSection(state, selection, index) {
+    const range = sectionRange(state, index);
+    if (!range) return null;
+    const [from, to] = range;
+    const map = (at) => (at < from ? at : at < to ? from : at - (to - from));
+    const source = state.source.slice(0, from) + state.source.slice(to);
+    return { source, caret: map(selection.caret), anchor: map(selection.anchor) };
+}
+
 export function insertFootnote(state, selection) {
     const at = Math.max(selection.anchor, selection.caret);
     if (!['paragraph', 'heading', 'cell'].includes(state.paragraphAt(at)?.kind)) return null;

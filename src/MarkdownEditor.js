@@ -13,6 +13,7 @@ import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
+import { sectionRange } from './markdown/blocks.js';
 import { linkPreview, headingOfLink } from './markdown/linkPreview.js';
 import { textStartOf, wikiParagraph, shownLine, headingSlug } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
@@ -1532,6 +1533,38 @@ export class MarkdownEditor extends EventTarget {
     /** One heading level deeper (`by` 1: a paragraph becomes Heading 1) or shallower (-1). */
     stepHeadingLevel(by) {
         if (this._canFormat) this.controller.stepHeadingLevel(by);
+    }
+
+    /**
+     * The outline's commands on a section (MaxPad's outline panel): the heading at the view's paragraph `paragraph` (as
+     * an outline lists it) and what is under it, down to the next heading of its level or a higher one. Promote and
+     * Demote it with every heading of its section (not a top-level heading, nor a section with a Heading 6 in it); Move
+     * Up and Move Down (`by` -1 or 1) before the section of its level above it, or after the one below it, under the
+     * same heading (not a heading in a quote or a list); Delete it. One step of Undo each; false where it cannot be done
+     * (the raw view, a read-only document, no heading there).
+     */
+    promoteSection(paragraph) {
+        return this._canFormat && this.controller.sectionCommand('promote', paragraph);
+    }
+
+    demoteSection(paragraph) {
+        return this._canFormat && this.controller.sectionCommand('demote', paragraph);
+    }
+
+    moveSection(paragraph, by) {
+        return this._canFormat && this.controller.sectionCommand(by < 0 ? 'up' : 'down', paragraph);
+    }
+
+    deleteSection(paragraph) {
+        return this._canFormat && this.controller.sectionCommand('delete', paragraph);
+    }
+
+    /** Select Section: the section of the heading at the view's paragraph `paragraph` selected, its lines; false for none. */
+    selectSection(paragraph) {
+        const range = this.raw.isOn ? null : sectionRange(this.controller.state, paragraph);
+        if (!range) return false;
+        this.select(range[0], range[1]);
+        return true;
     }
 
     /** The type of the paragraph at the caret ('markdown' in the raw view). */

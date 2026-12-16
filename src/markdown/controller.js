@@ -400,6 +400,27 @@ export class MarkdownController extends EventTarget {
         this._run(() => blocks.makeParagraph(this.state, this.selection), 'block');
     }
 
+    /**
+     * The outline's commands on the section of the heading at paragraph `index` (MaxPad's): 'promote', 'demote', 'up',
+     * 'down' and 'delete' (blocks.js's `stepSection`, `moveSection`, `deleteSection`), one step each. False where it
+     * could not be done.
+     */
+    sectionCommand(name, index) {
+        if (this.view.readOnly) return false;
+        this._syncFromView();
+        const command = {
+            promote: () => blocks.stepSection(this.state, this.selection, index, -1),
+            demote: () => blocks.stepSection(this.state, this.selection, index, 1),
+            up: () => blocks.moveSection(this.state, this.selection, index, -1),
+            down: () => blocks.moveSection(this.state, this.selection, index, 1),
+            delete: () => blocks.deleteSection(this.state, this.selection, index),
+        }[name];
+        const result = command?.();
+        if (!result) return false;
+        this._run(() => result, 'block');
+        return true;
+    }
+
     /** One heading level deeper (`by` 1: a paragraph becomes Heading 1) or shallower (-1), for each paragraph. */
     stepHeadingLevel(by) {
         this._run(() => blocks.stepHeadingLevel(this.state, this.selection, by), 'block');

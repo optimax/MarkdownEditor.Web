@@ -2297,3 +2297,15 @@ Done (Claude, 2026-12-15), as MaxMark's (its `ShowOutlinePanel`, F9): WebMark's 
 Checked: Chrome gives a page F9, and it hides and shows the Outline there (tried with real keys; the setting kept, and back as it was). Not checked: Firefox, where F9 is Reader View, and Edge, where it is Immersive Reader: whether they let a page take it was not tried, as neither is here. Nor Safari, nor a phone.
 
 No automated test (a key of a menu item, which the shortcuts' tests cover as keys go). Every suite passed (250) on the minified modules.
+
+## [DONE] The Outline's Commands, Part 1: Section Commands
+
+From "The Outline's Commands" (Claude, 2026-12-15). The editor's commands on a heading's section, as changes of the Markdown, each one step of Undo: Promote and Demote with its section, Move Up and Move Down, Select, Copy, Cut and Delete Section, Copy Heading Text (MaxMark's rules: not a top-level heading promoted, nor a section with a Heading 6 demoted, nor a heading in a quote or a list moved); WebMark's Outline gets a right-click menu with them, Go to Heading and Generate Internal Link (their keys come with Part 2, when the pane takes the keyboard).
+
+Done (Claude, 2026-12-15), as MaxMark's (its `ParagraphService.Outline`: `SetLevels`, `MoveParagraphs`, `SectionsMarkdown`, `DeleteSections`, and its outline panel's menu): the editor's commands on a heading's section, by its paragraph of the view (additions to the public API): `promoteSection`, `demoteSection` (every heading of the section a level up or down, as the Paragraph menu writes a level; not a Heading 1 promoted, nor a section with a Heading 6 demoted), `moveSection(p, by)` (before the section of its level above, or after the one below, under the same heading; the section's lines moved whole, each part ending with a blank line, the document's end keeping one line ending, the caret with its text; not a heading in a quote or a list), `selectSection` and `deleteSection`, one step of Undo each (blocks.js's `sectionOf`, `stepSection`, `moveSection`, `sectionRange`, `deleteSection`; the controller's `sectionCommand`). WebMark's Outline has MaxMark's right-click menu: Go to Heading, Generate Internal Link, Promote, Demote, Move Up, Move Down, Select Section, Copy Section (the selection left as it was), Cut Section, Delete Section, Copy Heading Text.
+
+Differences: the keys (Alt+Shift+Left, Right, Up, Down) come with Part 2, when the Outline takes the keyboard; until then the menu shows none. Several sections at once (MaxMark's multiselect) are Part 2's too.
+
+Tried in WebMark: the Outline's right-click menu on "Quotes and callouts", its items as MaxMark's; Demote made it a Heading 4 and Ctrl+Z took it back. Not tried: Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js` (the section, Demote and Promote, what cannot be, Move Up and Down with the caret, under the same heading only, not in a quote, Delete Section), `test/editor.test.js` (the editor's methods, one step of Undo each, Select Section, read-only). Every suite passed (252), with `?steps=150` and `?minified`.

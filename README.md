@@ -120,6 +120,7 @@ What a page reads and calls:
 | `value` | The Markdown, in the document's own line endings; set it to load another. |
 | `version` | Counts every change: compare it with the one saved to know if it is dirty. |
 | `selection`, `select(a, c)` | The selection as offsets in the Markdown. |
+| `promoteSection(p)`, `demoteSection(p)`, `moveSection(p, by)`, `selectSection(p)`, `deleteSection(p)` | The outline's commands on the section of the heading at the view's paragraph `p`, one step of Undo each. |
 | `goToHeading(slug)` | The caret to the heading `#slug` names, at the top of the view: for a page that follows a link of another document's to this one. |
 | `internalLink(p)` | A Markdown link to the heading of the caret's part (or of the view's paragraph `p`), its text the selection's or the heading's: Generate Internal Link. |
 | `place`, `goToPlace(p)` | Where the user is (the selection and the scroll), and back to it: for a page's Go Back, with `linkfollowed`. |

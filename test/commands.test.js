@@ -7,7 +7,7 @@ import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
-    reducedLengths,
+    reducedLengths, sectionOf, stepSection, moveSection, deleteSection, sectionRange,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -1295,6 +1295,39 @@ test('Ctrl+0, MaxPad\'s Paragraph: any type made a paragraph, an item set apart,
             'the caret in the paragraph that was the item');
     }
     equal(new MarkdownState('- one\n\n\n- three').paragraphAt(7).kind, 'blank');
+});
+
+test('the outline\'s section commands: Promote and Demote a section, Move Up and Down under the same heading, Delete; ' +
+    'not a top-level heading promoted, a section with a Heading 6 demoted, nor a heading in a quote moved (MaxPad\'s ' +
+    'ParagraphService.Outline)', () => {
+    const doc = '# A\n\nIntro.\n\n## B\n\nb text.\n\n### B1\n\nb1.\n\n## C\n\nc text.\n';
+    const state = new MarkdownState(doc);
+    const at = (s, text) =>
+        s.paragraphs.findIndex((p) => p.kind === 'heading' && s.source.slice(p.start, p.end).includes(text));
+    const none = { anchor: 0, caret: 0 };
+    const [b, b1, c] = [at(state, 'B'), at(state, 'B1'), at(state, 'C')];
+    equal(sectionOf(state, b), [b, c], 'a section: down to the next heading of its level');
+    equal(sectionRange(state, b), [doc.indexOf('## B'), doc.indexOf('## C')], 'its lines in the source');
+    equal(stepSection(state, none, b, 1)?.source, doc.replace('## B', '### B').replace('### B1', '#### B1'),
+        'Demote: the heading and every heading of its section');
+    equal(stepSection(state, none, b, -1)?.source, doc.replace('## B', '# B').replace('### B1', '## B1'), 'Promote');
+    equal(stepSection(state, none, at(state, 'A'), -1), null, 'a top-level heading is not promoted');
+    const six = new MarkdownState('## X\n\n###### Y\n');
+    equal(stepSection(six, none, 0, 1), null, 'a section with a Heading 6 is not demoted');
+    const moved = '# A\n\nIntro.\n\n## C\n\nc text.\n\n## B\n\nb text.\n\n### B1\n\nb1.\n';
+    const caret = doc.indexOf('c text.') + 2;
+    const up = moveSection(state, { anchor: caret, caret }, c, -1);
+    equal([up?.source, up?.caret], [moved, moved.indexOf('c text.') + 2],
+        'Move Up: before the section above, the caret with its text');
+    equal(moveSection(state, none, b, 1)?.source, moved, 'Move Down: after the section below');
+    equal([moveSection(state, none, b, -1), moveSection(state, none, c, 1), moveSection(state, none, b1, -1)],
+        [null, null, null], 'none of its level that way under the same heading');
+    const quoted = new MarkdownState('> # Q\n\n# R\n\nr.\n');
+    equal([moveSection(quoted, none, at(quoted, 'R'), -1), moveSection(quoted, none, at(quoted, 'Q'), 1)], [null, null],
+        'not past, nor of, a heading in a quote');
+    const gone = deleteSection(state, { anchor: doc.indexOf('b1.'), caret: doc.indexOf('b1.') }, b);
+    equal([gone?.source, gone?.caret], ['# A\n\nIntro.\n\n## C\n\nc text.\n', doc.indexOf('## B')],
+        'Delete Section; a caret in it goes to what followed it');
 });
 
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {
