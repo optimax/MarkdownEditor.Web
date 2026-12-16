@@ -2549,3 +2549,15 @@ Found on the way: the document's own line endings (CRLF) made `readableHtml` rea
 Tried in WebMark, with a stand-in for the download link (no file written) and for `window.print` (no dialog): File > Export As on the tour (tour.html, "A tour of WebMark" its title, no front matter, its headings, tables, pictures and footnote); Ctrl+P (the whole document in the print area, hidden on the screen). Not tried: a real print, a PDF saved, the file picker of Chrome or Edge, Firefox and Safari, a phone.
 
 Tests: `test/webmark.test.js`. Every suite passed (267), and with `?minified`.
+
+## [DONE] Comparing, Part 1: Compare with Saved Version
+
+From "Comparing" (Claude, 2026-12-15). Compare > Compare with Saved Version (F7), the marks in the text, the status bar's count, Next and Previous Difference (Alt+Down, Alt+Up), each tab its own (MaxMark's manual, "Comparing with the saved version").
+
+Done (Claude, 2026-12-15), as MaxMark's Compare with Saved Version: `src/markdown/diff.js` ports MaxMark's own `SequenceDiff` and `TextDiff` (Myers' algorithm; a changed paragraph paired with the old one most like it; words). The editor gains `compareWith(markdown, label)`, `comparison` and `nextDifference(by)` (additions to the public API), compared again at every change and at a switch of views (the raw view compares lines); the view gains `setDiffMarks`: an added or changed paragraph on light green, its new words on a stronger green, and what was there before drawn on red before the paragraph after it, its words gone on a stronger red, where the caret never goes. WebMark's Compare menu (between Tools and Window, as MaxMark's) has Compare with Saved Version (F7), Turn Comparison Off, Next and Previous Difference (Alt+Down, Alt+Up); the status bar says what differs; the text as opened or saved last is kept (`savedText`), and saving or reading again compares with the new one.
+
+Where it differs from MaxMark: the old paragraphs on red show the Markdown they are written as, not formatted; the colors are fixed (MaxMark's stylesheet can set them). Off for a document with no file, as MaxMark's.
+
+Tried in WebMark, with a stand-in file: a paragraph changed and one replaced, F7 (the marks, "Compared with the saved version: 2 changed"), Alt+Down (to the first difference). Not tried: the raw view's comparison by hand (the code compares its lines), Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js` and `test/editor.test.js`. Every suite passed (269), with `?steps=150` and `?minified`.

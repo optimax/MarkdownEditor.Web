@@ -154,6 +154,7 @@ function createDoc(file) {
         name, handle, encoding, source, imageBase, editor, host, ending: null, savedEnding: null,
         savedVersion: editor.version, id: crypto.randomUUID(), copied: null,
         stamp, keptOutside: false, reloaded: null, notice: null, // (its file as last read or written: Part 4's)
+        savedText: handle ? text : null, // (the text as its file was opened or saved last: Compare with Saved Version)
     };
     const mine = (handler) => () => {
         if (doc === active && !busy) handler();
@@ -359,6 +360,8 @@ function saved(doc, version = doc.editor.version, ending = doc.ending) {
     doc.recovered = false;
     doc.keptOutside = false; // (the file is the document's now: a change made outside was saved over)
     doc.reloaded = null;
+    doc.savedText = doc.editor.value; // (and compared with, the file now the document: nothing marked)
+    if (doc.editor.comparison) doc.editor.compareWith(doc.savedText, 'the saved version');
     if (!isDirty(doc)) letCopyGo(doc);
     refresh();
 }
@@ -677,6 +680,8 @@ async function readAgain(doc) {
     doc.stamp = read.stamp;
     doc.keptOutside = false;
     doc.reloaded = null;
+    doc.savedText = doc.editor.value;
+    if (doc.editor.comparison) doc.editor.compareWith(doc.savedText, 'the saved version');
     if (!isDirty(doc)) letCopyGo(doc);
     refresh();
     later(0);
@@ -1500,6 +1505,28 @@ function paneRow(text, detail, title, go) {
     return row;
 }
 
+// ---- Compare (MaxMark's Compare menu) -------------------------------------------------------------------------------
+
+// Compare > Compare with Saved Version (F7; MaxMark's): the document against the text its file had when it was opened or
+// saved last (`savedText`), shown in the text by the editor (`compareWith`), each tab its own; F7 again turns it off.
+// Off for a document with no file, which has no saved version.
+function toggleCompare() {
+    const editor = ed();
+    if (editor.comparison) editor.compareWith(null);
+    else if (active.savedText !== null) editor.compareWith(active.savedText, 'the saved version');
+    refresh();
+}
+
+// What the status bar says of a comparison (MaxMark's): what it is with, and how much differs.
+function compareSaid(comparison) {
+    if (!comparison) return '';
+    const { label, changed, added, removed, endings } = comparison;
+    const counts = [[changed, 'changed'], [added, 'added'], [removed, 'removed']].filter(([n]) => n)
+        .map(([n, word]) => `${n} ${word}`);
+    return `Compared with ${label}: ` + (counts.length ? counts.join(', ')
+        : endings ? 'the same but for line endings or blank lines' : 'the same');
+}
+
 // ---- Find in Files (MaxMark's Search > Find in Files, its Find Results pane) ----------------------------------------
 
 // Search > Find in Files... (Ctrl+Shift+F): a term looked for in every open tab at once, as it is now, unsaved changes
@@ -2205,6 +2232,7 @@ function refresh() {
     typeBox.querySelector('option[value="callout"]').disabled = !editor.hasMarks('callout'); // (nor callouts)
     $('replace-one').disabled = $('replace-all').disabled = replaceText.disabled = !canEdit();
 
+    $('status-compare').textContent = compareSaid(editor.comparison);
     // (Reloaded where it would say nothing, until the document changes: its file read again, changed outside)
     $('status-modified').textContent = dirty ? 'Modified' : doc.reloaded === editor.version ? 'Reloaded' : '';
     $('status-vim').textContent = editor.vimStatus;
@@ -2702,6 +2730,15 @@ const MENUS = [
         '-',
         // (MaxMark's Tools > Keyboard Shortcuts: every command's keys, changed and kept)
         item('_Keyboard Shortcuts...', editShortcuts),
+    ] },
+    // (MaxMark's Compare menu: with the saved version here; F7 again turns it off)
+    { label: '_Compare', items: [
+        item('Compare with _Saved Version', toggleCompare,
+            { key: 'F7', enabled: () => active.savedText !== null, checked: () => !!ed().comparison }),
+        item('Turn Comparison _Off', () => ed().compareWith(null), { enabled: () => !!ed().comparison }),
+        '-',
+        item('_Next Difference', () => ed().nextDifference(1), { key: 'Alt+Down', enabled: () => !!ed().comparison }),
+        item('_Previous Difference', () => ed().nextDifference(-1), { key: 'Alt+Up', enabled: () => !!ed().comparison }),
     ] },
     { label: '_Window', items: () => docs.map((doc) => ({
         label: `${isDirty(doc) ? '* ' : ''}${doc.name}`, plain: true, checked: () => doc === active,

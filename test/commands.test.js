@@ -6,6 +6,7 @@ import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import * as textCommands from '../src/markdown/textCommands.js';
 import * as tables from '../src/markdown/tables.js';
+import { sequenceSpans, lineChanges, within } from '../src/markdown/diff.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
@@ -1504,4 +1505,25 @@ test('front matter is no block of code: a type of its own, and Code Block does n
     check(set('code'), '---\ntit¦le: x\n---\n\nText', null);
     check(set('code'), '---\n«title: x\n---\n\nTe»xt', null); // (nor a selection from it)
     check(set('bullet'), '---\ntit¦le: x\n---', null);
+});
+
+test('Compare\'s differences: line by line, a changed line paired with the one most like it, word by word inside it ' +
+    '(MaxPad\'s SequenceDiff and TextDiff, Myers\' algorithm)', () => {
+    const spans = sequenceSpans(['a', 'b', 'c'], ['a', 'x', 'c']);
+    equal(spans.map((s) => [s.kind, s.oldStart, s.oldCount, s.newStart, s.newCount]),
+        [['same', 0, 1, 0, 1], ['changed', 1, 1, 1, 1], ['same', 2, 1, 2, 1]], 'the stretches');
+    equal(sequenceSpans([], ['a']).map((s) => s.kind), ['added']);
+    equal(sequenceSpans(['a'], []).map((s) => s.kind), ['removed']);
+    const old = ['One line.', 'The quick brown fox.', 'Gone.'], next = ['One line.', 'The quick red fox.', 'New one.'];
+    const changes = lineChanges(old, next).map((c) => [c.kind, c.oldIndex, c.newIndex]);
+    equal(changes, [['same', 0, 0], ['changed', 1, 1], ['removed', 2, -1], ['added', -1, 2]],
+        'a line changed, one removed and one added: not alike enough to pair');
+    const inside = within('The quick brown fox.', 'The quick red fox.');
+    equal([inside.removed, inside.added], [[{ start: 10, length: 5 }], [{ start: 10, length: 3 }]], 'the words that differ');
+    ok(inside.similarity > 0.4 && inside.similarity < 1, 'alike, not the same');
+    equal(within('same', 'same').similarity, 1);
+    const many = Array.from({ length: 300 }, (_, k) => `line ${k}`);
+    const edited = many.filter((_, k) => k % 7).concat(['end']);
+    const kinds = lineChanges(many, edited);
+    equal(kinds.filter((c) => c.kind === 'same').length, edited.length - 1, 'a long text: every line it kept found');
 });

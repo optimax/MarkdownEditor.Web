@@ -22,6 +22,7 @@ import { symbolOf } from './markdown/symbols.js';
 import { DEFAULT_CORRECTIONS, correctionsOf, correctionOf } from './markdown/autoCorrect.js';
 import { suggestDates, dateText } from './naturalDates.js';
 import { frontMatterOf, frontMatterEdit } from './markdown/parser.js';
+import { lineChanges } from './markdown/diff.js';
 
 // A document's name as a link's address: spaces, parentheses and percent signs escaped (`Project%20Plan.md`).
 const linkAddress = (name) =>
@@ -300,6 +301,7 @@ export class MarkdownEditor extends EventTarget {
         this._bindSelectionBar();
         const changed = () => {
             this._refreshToolbar();
+            if (this._comparison) this._markComparison(); // (what is typed marked as it is typed)
             this.dispatchEvent(new Event('change'));
             this.options.onChange?.(this);
         };
@@ -422,6 +424,7 @@ export class MarkdownEditor extends EventTarget {
 
     _modeChanged() {
         this._refreshToolbar();
+        if (this._comparison) this._markComparison(); // (the other view: its paragraphs, or its lines, compared)
         this.dispatchEvent(new Event('modechange'));
     }
 
@@ -1736,6 +1739,93 @@ export class MarkdownEditor extends EventTarget {
 
     get tableConversions() {
         return this._canFormat ? this.controller.tableConversions() : { textToTable: false, tableToText: false };
+    }
+
+    /**
+     * Compare (MaxPad's; "Comparing, in parts", Part 1): the document compared with `markdown` (its saved version, for a
+     * page's Compare with Saved Version), shown in the text and marked again as it changes, until `compareWith(null)`.
+     * In the formatted view the paragraphs are compared by the Markdown they are written as, in the raw view the lines:
+     * a paragraph added on light green, one changed on light green with its new words on a stronger green, and what
+     * was there before (the old paragraph, its words gone on a stronger red, or one removed) on red before the paragraph
+     * after it, where the caret never goes. `label` names what it is compared with, for the page to say.
+     */
+    compareWith(markdown, label = '') {
+        this._comparison = markdown === null || markdown === undefined ? null
+            : { old: String(markdown).replace(/\r\n?/g, '\n'), label, counts: null, places: [] };
+        this._markComparison();
+    }
+
+    /**
+     * The comparison going on: `{ label, changed, added, removed, endings }` (`endings` true where nothing differs but
+     * the line endings or blank lines), or null.
+     */
+    get comparison() {
+        const at = this._comparison;
+        return at ? { label: at.label, ...at.counts } : null;
+    }
+
+    /** Compare > Next Difference (1) and Previous Difference (-1): the caret to the next place that differs, round. */
+    nextDifference(by = 1) {
+        const places = this._comparison?.places ?? [];
+        if (!places.length) return false;
+        const here = this.view.caret?.paragraph ?? 0;
+        const next = by > 0 ? places.find((i) => i > here) ?? places[0] : [...places].reverse().find((i) => i < here) ??
+            places[places.length - 1];
+        this.view.select({ paragraph: next, index: 0 }, { paragraph: next, index: 0 });
+        this.view.scrollToMiddle({ paragraph: next, index: 0 });
+        return true;
+    }
+
+    // The comparison worked out again and shown: the view's paragraphs (in the raw view its lines) against the old text's.
+    _markComparison() {
+        const at = this._comparison;
+        if (!at) return this.view.setDiffMarks(null);
+        const raw = this.raw.isOn;
+        let texts, indexes, oldTexts;
+        if (raw) {
+            texts = this.raw.texts();
+            indexes = texts.map((_, k) => k);
+            oldTexts = at.old.split('\n');
+        } else {
+            const state = this.controller.state, ps = state.paragraphs;
+            indexes = ps.map((_, k) => k).filter((k) => ps[k].kind !== 'blank');
+            texts = indexes.map((k) => state.source.slice(ps[k].start, ps[k].end));
+            at.oldState ??= new MarkdownState(at.old);
+            const old = at.oldState.paragraphs.filter((p) => p.kind !== 'blank');
+            oldTexts = old.map((p) => at.old.slice(p.start, p.end));
+        }
+        const paragraphs = new Map(), before = new Map(), words = [], places = new Set();
+        let pending = [], changed = 0, added = 0, removed = 0;
+        const flush = (key) => {
+            if (!pending.length) return;
+            before.set(key, pending);
+            places.add(key === 'end' ? indexes[indexes.length - 1] ?? 0 : key);
+            pending = [];
+        };
+        for (const change of lineChanges(oldTexts, texts)) {
+            if (change.kind === 'removed') {
+                pending.push({ text: oldTexts[change.oldIndex], removed: [] });
+                removed++;
+                continue;
+            }
+            const i = indexes[change.newIndex];
+            if (change.kind === 'changed') pending.push({ text: oldTexts[change.oldIndex], removed: change.inline.removed });
+            flush(i);
+            if (change.kind === 'same') continue;
+            paragraphs.set(i, change.kind);
+            places.add(i);
+            if (change.kind === 'added') added++;
+            else changed++;
+            for (const { start, length } of change.inline?.added ?? []) {
+                words.push({ start: { paragraph: i, index: start }, end: { paragraph: i, index: start + length } });
+            }
+        }
+        flush('end');
+        const same = !changed && !added && !removed;
+        at.counts = { changed, added, removed, endings: same && this.value.replace(/\r\n?/g, '\n') !== at.old };
+        at.places = [...places].sort((a, b) => a - b);
+        this.view.setDiffMarks({ paragraphs, before, words });
+        return undefined;
     }
 
     /**

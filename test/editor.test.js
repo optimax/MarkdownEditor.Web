@@ -2680,3 +2680,28 @@ test('the Table menu, part 3: a whole table selected typed over and taken away, 
     editor.undo();
     equal(value(), table, 'the cells back, in one step');
 });
+
+test('Compare with saved version: the paragraphs marked as added and changed, the new words, what was there before ' +
+    'before them, again as the document changes, and the places that differ in turn (MaxPad\'s Compare)', async () => {
+    const saved = 'Same.\n\nThe quick brown fox.\n\nGone.\n\nEnd.';
+    const editor = makeEditor('Same.\n\nThe quick red fox.\n\nNew one.\n\nEnd.');
+    editor.compareWith(saved, 'the saved version');
+    const marks = editor.view.diffMarks;
+    equal([...marks.paragraphs.entries()], [[1, 'changed'], [2, 'added']], 'a paragraph changed, one added');
+    equal(marks.words.map((w) => [w.start.paragraph, w.start.index, w.end.index]), [[1, 10, 13]], 'its new words');
+    equal(marks.before.get(1).map((b) => [b.text, b.removed]), [['The quick brown fox.', [{ start: 10, length: 5 }]]],
+        'the old paragraph before it, its words gone');
+    equal(marks.before.get(2).map((b) => b.text), ['Gone.'], 'one removed, before the paragraph after it');
+    equal(editor.comparison, { label: 'the saved version', changed: 1, added: 1, removed: 1, endings: false });
+    editor.select(0, 0);
+    ok(editor.nextDifference(1) && editor.view.caret.paragraph === 1, 'Next Difference');
+    ok(editor.nextDifference(1) && editor.view.caret.paragraph === 2, 'and the next');
+    ok(editor.nextDifference(1) && editor.view.caret.paragraph === 1, 'round the end');
+    editor.value = saved;
+    await tick();
+    equal(editor.comparison, { label: 'the saved version', changed: 0, added: 0, removed: 0, endings: false },
+        'marked again as it changes: the same');
+    equal(editor.view.diffMarks.paragraphs.size, 0, 'nothing marked');
+    editor.compareWith(null);
+    equal([editor.comparison, editor.view.diffMarks], [null, null], 'turned off');
+});

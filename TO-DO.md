@@ -80,10 +80,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "Comparing, Part 1: Compare with Saved Version" and "Comparing, Part 2: Compare with a File or Another Tab".
 
-## Comparing, Part 1: Compare with Saved Version
-
-From "Comparing" (Claude, 2026-12-15). Compare > Compare with Saved Version (F7), the marks in the text, the status bar's count, Next and Previous Difference (Alt+Down, Alt+Up), each tab its own (MaxMark's manual, "Comparing with the saved version").
-
 ## Comparing, Part 2: Compare with a File or Another Tab
 
 From "Comparing" (Claude, 2026-12-15). Compare > Compare with File... and Compare with Document, in the same marks (MaxMark's manual, "Comparing with another file").

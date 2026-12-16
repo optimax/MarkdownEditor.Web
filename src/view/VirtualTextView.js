@@ -73,6 +73,12 @@ const CSS = `
 .vtv-faded { opacity: 0.3; }
 .vtv-table-shares .vtv-box { overflow-wrap: anywhere; }
 .vtv-on-column-line, .vtv-on-column-line * { cursor: col-resize !important; }
+/* (a comparison's marks, MaxPad's: what is new on green, the new words stronger; what was there before on red) */
+.vtv-box.vtv-diff-added { background-color: rgba(46, 160, 67, 0.15) !important; }
+.vtv-diff-removed { margin: 0 0 2px; padding: 0.1em 0.3em; background: rgba(248, 81, 73, 0.15); white-space: pre-wrap;
+  overflow-wrap: break-word; user-select: none; pointer-events: none; opacity: 0.85; }
+.vtv-diff-removed-words { background: rgba(248, 81, 73, 0.35); }
+.vtv-diff-word { position: absolute; pointer-events: none; }
 /* (just left of a table's row, and just above its column: what a press there selects -- MaxPad's) */
 .vtv-on-row-selector, .vtv-on-row-selector * { cursor: ${ROW_CURSOR} !important; }
 .vtv-on-column-selector, .vtv-on-column-selector * { cursor: ${COLUMN_CURSOR} !important; }
@@ -304,6 +310,8 @@ export class VirtualTextView extends EventTarget {
         this._composing = false;
         this._typingFormat = null;
         this._highlights = [];
+        this._diff = null; // (a comparison's marks: `setDiffMarks`)
+        this._diffPool = [];
         this.caret = null;
         this.anchor = null;
         this.affinity = 'forward';
@@ -931,6 +939,41 @@ export class VirtualTextView extends EventTarget {
 
     get highlights() {
         return this._highlights;
+    }
+
+    /**
+     * A comparison's marks (MaxPad's Compare), drawn apart from the text, which they do not change: `{ paragraphs, words,
+     * before }` -- `paragraphs` a Map of paragraph indexes to 'added' or 'changed' (on light green), `words` ranges of
+     * positions (the new words, on a stronger green), `before` a Map of paragraph indexes (or 'end', after the last) to
+     * what was there before, `[{ text, removed }]` (`removed` its words gone, `{ start, length }`), drawn on red before
+     * that paragraph, where the caret never goes and a click passes through. Null clears them.
+     */
+    setDiffMarks(marks) {
+        this._diff = marks ?? null;
+        this._afterHostChange(false);
+        this._drawOverlay(); // (once laid out: the new words' places)
+    }
+
+    get diffMarks() {
+        return this._diff;
+    }
+
+    // What was there before, on red: each paragraph a line, its words gone on a stronger red.
+    _removedElement(items) {
+        const block = el('div', 'vtv-diff-removed');
+        for (const { text, removed } of items) {
+            const line = el('div');
+            let at = 0;
+            for (const { start, length } of removed ?? []) {
+                const words = el('span', 'vtv-diff-removed-words');
+                words.textContent = text.slice(start, start + length);
+                line.append(document.createTextNode(text.slice(at, start)), words);
+                at = start + length;
+            }
+            line.append(document.createTextNode(text.slice(at)));
+            block.append(line);
+        }
+        return block;
     }
 
     // ---- Formatting ---------------------------------------------------------------------------------------------
@@ -1937,6 +1980,21 @@ export class VirtualTextView extends EventTarget {
             this.measured[i] = false;
         }
         element._index = i;
+        // (a comparison's marks: the paragraph added or changed, and what was there before it, on red)
+        const mark = this._diff?.paragraphs?.get(i) ?? null;
+        const before = this._diff?.before?.get(i) ?? null;
+        const after = i === this.paragraphs.length - 1 ? this._diff?.before?.get('end') ?? null : null;
+        if (element._diffMark !== mark || element._diffBefore !== before || element._diffAfter !== after) {
+            element._box.classList.toggle('vtv-diff-added', !!mark);
+            element._diffBlock?.remove();
+            element._diffEnd?.remove();
+            element._diffBlock = before ? this._removedElement(before) : null;
+            element._diffEnd = after ? this._removedElement(after) : null;
+            if (element._diffBlock) element.prepend(element._diffBlock);
+            if (element._diffEnd) element.append(element._diffEnd);
+            [element._diffMark, element._diffBefore, element._diffAfter] = [mark, before, after];
+            this.measured[i] = false;
+        }
         // (a host's fold: its mark turned, and its box `vtv-folding` while it is collapsed, for a look of its own -- a
         // callout's box ends there -- and measured again when that changes)
         const fold = element._box._fold;
@@ -2919,6 +2977,7 @@ export class VirtualTextView extends EventTarget {
         };
         toPage(this._rectsOfRanges(this._highlights.map((h) => ({ start: h.start, end: h.end }))),
             this.documentStyle.highlightColor, this._highlightPool, 'vtv-highlight');
+        toPage(this._rectsOfRanges(this._diff?.words ?? []), 'rgba(46, 160, 67, 0.35)', this._diffPool, 'vtv-diff-word');
         const selection = this.selection;
         // (or Vim's block, its part of each line: drawn as a selection is, though nothing is the selection)
         const block = !selection ? this._vim?.blockRanges() ?? [] : [];
