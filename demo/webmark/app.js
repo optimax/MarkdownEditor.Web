@@ -15,12 +15,13 @@
 // `setHighlights` for the matches.
 
 import {
-    MarkdownEditor, keyChord, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
+    MarkdownEditor, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
     CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
 import * as files from './files.js';
+import { ShortcutAssignments, shortcutOf } from './shortcuts.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
@@ -50,7 +51,7 @@ const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
-    frontMatter: false, focus: false, vim: false,
+    frontMatter: false, focus: false, vim: false, keys: null,
 };
 const settings = { ...DEFAULTS };
 try {
@@ -1408,41 +1409,44 @@ function setType(type) {
 
 // (a format the document's flavor has not, `markdown: gfm` or `commonmark`, is off: MaxMark's "Markdown Flavor", part 2)
 const hasMarks = (name) => () => canFormat() && ed().hasMarks(name);
-const inline = (format, title, icon) => ({
-    icon, title, run: () => ed().toggleInline(format), enabled: hasMarks(format), pressed: () => ed().isInline(format),
+// (a button's `command`: the menus' command it is, whose keys its tooltip names as they are now, as MaxMark's do;
+// `note`, what the tooltip says after them)
+const inline = (format, title, icon, command) => ({
+    icon, title, command, run: () => ed().toggleInline(format), enabled: hasMarks(format),
+    pressed: () => ed().isInline(format),
 });
 const TOOLBAR = [
-    { icon: 'new', title: 'New', run: newDoc },
-    { icon: 'open', title: 'Open (Ctrl+O)', run: open },
-    { icon: 'save', title: 'Save (Ctrl+S)', run: () => save() },
+    { icon: 'new', title: 'New', command: 'File > New', run: newDoc },
+    { icon: 'open', title: 'Open', command: 'File > Open', run: open },
+    { icon: 'save', title: 'Save', command: 'File > Save', run: () => save() },
     '|',
-    { icon: 'undo', title: 'Undo (Ctrl+Z)', run: () => ed().undo(), enabled: () => canEdit() && ed().canUndo },
-    { icon: 'redo', title: 'Redo (Ctrl+Y)', run: () => ed().redo(), enabled: () => canEdit() && ed().canRedo },
+    { icon: 'undo', title: 'Undo', command: 'Edit > Undo', run: () => ed().undo(), enabled: () => canEdit() && ed().canUndo },
+    { icon: 'redo', title: 'Redo', command: 'Edit > Redo', run: () => ed().redo(), enabled: () => canEdit() && ed().canRedo },
     '|',
-    { icon: 'find', title: 'Find (Ctrl+F)', run: () => showFind(false) },
-    { icon: 'replace', title: 'Replace (Ctrl+H)', run: () => showFind(true) },
+    { icon: 'find', title: 'Find', command: 'Search > Find', run: () => showFind(false) },
+    { icon: 'replace', title: 'Replace', command: 'Search > Replace', run: () => showFind(true) },
     '|',
     'type',
-    inline('strong', 'Bold (Ctrl+B)', 'strong'),
-    inline('em', 'Italic (Ctrl+I)', 'em'),
-    inline('underline', 'Underline (Ctrl+U)', 'underline'),
-    inline('strike', 'Strikethrough (Ctrl+Shift+X)', 'strike'),
-    inline('highlight', 'Highlight (Ctrl+Shift+H)', 'highlight'),
-    inline('code', 'Inline code (Ctrl+`)', 'code'),
-    { icon: 'link', title: 'Hyperlink (Ctrl+K)', run: () => ed().promptLink(), enabled: canFormat },
+    inline('strong', 'Bold', 'strong', 'Format > Bold'),
+    inline('em', 'Italic', 'em', 'Format > Italic'),
+    inline('underline', 'Underline', 'underline', 'Format > Underline'),
+    inline('strike', 'Strikethrough', 'strike', 'Format > Strikethrough'),
+    inline('highlight', 'Highlight', 'highlight', 'Format > Highlight'),
+    inline('code', 'Inline code', 'code', 'Format > Inline code'),
+    { icon: 'link', title: 'Hyperlink', command: 'Insert > Hyperlink', run: () => ed().promptLink(), enabled: canFormat },
     {
-        icon: 'bullet', title: 'Bullet List (Ctrl+Shift+8, Ctrl+-)', run: () => ed().setBlockType('bullet'),
+        icon: 'bullet', title: 'Bullet List', command: 'Paragraph > Bullet List', run: () => ed().setBlockType('bullet'),
         enabled: canFormat,
         pressed: () => ed().blockType === 'bullet',
     },
     {
-        icon: 'number', title: 'Numbered List (Ctrl+Shift+7)', run: () => ed().setBlockType('number'), enabled: canFormat,
-        pressed: () => ed().blockType === 'number',
+        icon: 'number', title: 'Numbered List', command: 'Paragraph > Ordered List', run: () => ed().setBlockType('number'),
+        enabled: canFormat, pressed: () => ed().blockType === 'number',
     },
     '|',
     {
-        text: 'MD', title: 'Raw Markdown (Ctrl+Shift+E, Shift+F12; off: WYSIWYG)', run: () => ed().toggleRawMode(),
-        pressed: () => ed().rawMode,
+        text: 'MD', title: 'Raw Markdown', command: 'View > Raw Markdown Toggle', note: 'off: WYSIWYG',
+        run: () => ed().toggleRawMode(), pressed: () => ed().rawMode,
     },
     '|',
     {
@@ -1454,7 +1458,8 @@ const TOOLBAR = [
         pressed: () => settings.numbers,
     },
     {
-        text: '¶', title: 'Show paragraph markers (F8)', run: () => setView({ marks: !settings.marks }),
+        text: '¶', title: 'Show paragraph markers', command: 'View > Paragraph markers',
+        run: () => setView({ marks: !settings.marks }),
         pressed: () => settings.marks,
     },
     '|',
@@ -1490,6 +1495,12 @@ const TOOLBAR = [
 let typeBox = null;
 const toolbarButtons = [];
 
+// A button's tooltip: its name, and its command's keys as they are now ("Bold (Ctrl+B)"), with its note after them.
+function toolbarTitle(item) {
+    const said = [item.command ? shortcuts.keysOf(item.command).join(', ') : '', item.note ?? ''].filter(Boolean);
+    return said.length ? `${item.title} (${said.join('; ')})` : item.title;
+}
+
 function buildToolbar() {
     const bar = $('toolbar');
     for (const item of TOOLBAR) {
@@ -1512,8 +1523,8 @@ function buildToolbar() {
         } else {
             const button = el('button', item.className ?? null);
             button.type = 'button';
-            button.title = item.title;
-            button.setAttribute('aria-label', item.title);
+            button.title = toolbarTitle(item);
+            button.setAttribute('aria-label', button.title);
             if (item.icon) button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[item.icon]}</svg>`;
             else button.textContent = item.text;
             button.addEventListener('mousedown', (event) => event.preventDefault()); // (the caret stays in the text)
@@ -1902,6 +1913,9 @@ const MENUS = [
     { label: 'Too_ls', items: [ // (L: the menus' T and O are Table's and Format's)
         // (MaxMark's Tools > Vim Keys: for every tab, remembered; their mode in the status bar)
         switchOf('_Vim Keys', 'vim'),
+        '-',
+        // (MaxMark's Tools > Keyboard Shortcuts: every command's keys, changed and kept)
+        item('_Keyboard Shortcuts...', editShortcuts),
     ] },
     { label: '_Window', items: () => docs.map((doc) => ({
         label: `${isDirty(doc) ? '* ' : ''}${doc.name}`, plain: true, checked: () => doc === active,
@@ -1924,8 +1938,6 @@ const walk = (items, visit, path = []) => {
         else visit(each, [...path, name]);
     }
 };
-const KEYS = new Map();
-
 // What "/" lists after the editor's blocks (its `pageCommands`): every command of the menus, by its name, with where it is
 // and its key, as MaxMark's list has in Pro (its CommandSuggestions). Not the blocks the editor lists first, nor the
 // special characters, a list of things to put in, as MaxMark leaves its own out.
@@ -1944,13 +1956,31 @@ function menuCommands() {
     return out;
 }
 
+// Every command of the menus, for its keys (MaxMark's KeyboardShortcuts.FromMenus): known and called by its path in
+// them ("Format > Bold", without "..."), its defaults the keys its item has -- the page's own (`key`, and `alsoKey`, a
+// second one), or those the editor answers itself in the text (`shown`: `editorKeys`).
+const SHORTCUT_COMMANDS = [];
 for (const menu of MENUS) {
-    walk(menu.items, (each) => {
-        if (each.key) KEYS.set(each.key, each);
-        else if (each.shown) each.key = each.shown;
-        if (each.alsoKey) KEYS.set(each.alsoKey, each); // (a second key of the page's, not shown in the menu)
-    });
+    walk(menu.items, (each, path) => {
+        let id = path.map((name) => name.replace(/\.\.\.$/, '')).join(' > ');
+        while (SHORTCUT_COMMANDS.some((command) => command.id === id)) id += ' (2)';
+        const defaults = [...(each.key ?? each.shown ?? '').split(', '), each.alsoKey].filter(Boolean);
+        each.editorKeys = !each.key && !!each.shown;
+        SHORTCUT_COMMANDS.push({ id, text: id, defaults, item: each });
+    }, [menu.label.replace('_', '')]);
 }
+// (MaxMark's Tools > Keyboard Shortcuts: the keys a visitor gave the commands, in place of their own, kept)
+let shortcuts = new ShortcutAssignments(SHORTCUT_COMMANDS, settings.keys);
+
+// The keys the menus show beside their items, and the toolbar's tooltips: each command's as they are now.
+function showShortcutKeys() {
+    for (const command of SHORTCUT_COMMANDS) command.item.key = shortcuts.keysOf(command.id).join(', ') || undefined;
+    for (const { item, button } of toolbarButtons) {
+        button.title = toolbarTitle(item);
+        button.setAttribute('aria-label', button.title);
+    }
+}
+showShortcutKeys();
 
 const contextMenu = () => [
     item('Cu_t', () => ed().view.cut(), { enabled: () => canEdit() && hasSelection() }),
@@ -1969,13 +1999,18 @@ const contextMenu = () => [
     { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: hasMarks('table') })] },
 ];
 
+// What the shortcuts' list says of the keys it does not hold, which are not to be changed (MaxMark's KeysNotListed).
+const KEYS_NOT_LISTED = 'Not listed, and not to be changed: the arrows, Home, End, Page Up and Page Down (with Ctrl to ' +
+    'go by words and to the ends of the document, with Shift to select), Backspace and Delete (with Ctrl, a word), ' +
+    'Enter, Shift+Enter (a line break), Tab and Shift+Tab, Escape (closes the find bar), F10 (the menus), and the ' +
+    'browser\'s own keys, which a page is not given (Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+Tab).';
+
+// Help > Keyboard Shortcuts: every command's keys as they are now, to read.
 async function keyboardShortcuts() {
     const rows = [];
-    for (const menu of MENUS) {
-        walk(menu.items, (each, path) => {
-            const keys = each.alsoKey ? `${each.key}, ${each.alsoKey}` : each.key;
-            if (keys) rows.push([keys, [menu.label.replace('_', ''), ...path].join(' > ')]);
-        });
+    for (const command of SHORTCUT_COMMANDS) {
+        const keys = shortcuts.keysOf(command.id);
+        if (keys.length) rows.push([keys.join(', '), command.text]);
     }
     rows.push(
         ['Enter', 'A new paragraph; in a list, a new item'], ['Shift+Enter', 'A line break inside the paragraph'],
@@ -1986,6 +2021,140 @@ async function keyboardShortcuts() {
         title: 'Keyboard Shortcuts', wide: true, content: tableOf(['Keys', 'Command'], rows),
         buttons: [{ label: 'Close', value: 'ok' }],
     });
+}
+
+// Tools > Keyboard Shortcuts (MaxMark's, its KeyboardShortcutsDialog): every command with its keys. Select one, press
+// keys in the box (it says which command has them now), and Assign them to it: they are taken from the command that had
+// them. Remove takes a command's keys away, Reset gives it back its own, and Reset All to Defaults gives every command
+// its own again. Save As saves every command's keys in a file, and Load takes them from one. OK keeps what was changed
+// (the `keys` setting), and the menus show the keys as they are now. A command whose keys are not its own has them in
+// bold, with its own beside them under Default; Changed only lists just those.
+async function editShortcuts() {
+    const keys = shortcuts.clone();
+    const box = el('div', 'shortcuts');
+    const only = el('input');
+    only.type = 'checkbox';
+    const onlyLabel = el('label', 'shortcut-only');
+    onlyLabel.append(only, ' Changed only');
+    const list = el('div', 'shortcut-list');
+    list.tabIndex = 0;
+    const pressBox = el('input');
+    pressBox.readOnly = true;
+    pressBox.placeholder = 'Press keys here';
+    pressBox.setAttribute('aria-label', 'The keys to assign: press them');
+    const said = el('span', 'shortcut-said');
+    const button = (label, title, run) => {
+        const each = el('button', null, label);
+        each.type = 'button';
+        each.title = title;
+        each.addEventListener('click', () => act(run));
+        return each;
+    };
+    let chosen = SHORTCUT_COMMANDS[0]?.id ?? null, pressed = null;
+    const assign = button('Assign', 'Gives the keys pressed to the command selected, taking them from the one that had them',
+        () => {
+            keys.assign(chosen, pressed);
+            draw();
+        });
+    const remove = button('Remove', 'Takes every key from the command selected', () => {
+        keys.clear(chosen);
+        draw();
+    });
+    const reset = button('Reset', 'Gives the command selected its own keys again', () => {
+        keys.reset(chosen);
+        draw();
+    });
+    const resetAll = button('Reset All to Defaults', 'Gives every command its own keys again', () => {
+        keys.resetAll();
+        draw();
+    });
+    const saveAs = button('Save As...', 'Saves every command\'s keys in a file', async () => {
+        const bytes = new TextEncoder().encode(keys.toJson());
+        const name = `${APP_NAME} keyboard shortcuts.json`;
+        if (!files.savesInPlace) return files.download(name, bytes, 'application/json');
+        const handle = await files.pickSave(name, null, 'shortcuts');
+        if (handle) await files.write(handle, bytes);
+        return undefined;
+    });
+    const load = button('Load...', 'Takes every command\'s keys from a file saved here', async () => {
+        const [file] = await files.pickFiles('shortcuts');
+        if (!file) return;
+        let named;
+        try {
+            named = keys.load(decodeBytes(file.bytes).text);
+        } catch {
+            named = 0;
+        }
+        if (!named) await tell('Load', `${file.name} is not a file of ${APP_NAME}'s keyboard shortcuts.`);
+        draw();
+    });
+    const row = el('div', 'shortcut-row');
+    row.append(pressBox, said);
+    const buttons = el('div', 'shortcut-row');
+    buttons.append(assign, remove, reset, resetAll, saveAs, load);
+    box.append(onlyLabel, list, row, buttons, el('p', 'dialog-note', KEYS_NOT_LISTED));
+
+    function draw() {
+        const table = el('table', 'dialog-table');
+        const head = el('tr');
+        for (const heading of ['Command', 'Keys', 'Default']) head.append(el('th', null, heading));
+        table.append(head);
+        const shown = SHORTCUT_COMMANDS.filter((command) => !only.checked || keys.isChanged(command.id));
+        if (!shown.some((command) => command.id === chosen)) chosen = shown[0]?.id ?? null;
+        for (const command of shown) {
+            const changed = keys.isChanged(command.id);
+            const line = el('tr', [changed ? 'changed' : '', command.id === chosen ? 'chosen' : ''].join(' ').trim());
+            line.append(el('td', null, command.text), el('td', null, keys.keysOf(command.id).join(', ')),
+                el('td', null, changed ? keys.defaultKeysOf(command.id).join(', ') : ''));
+            line.addEventListener('click', () => {
+                chosen = command.id;
+                draw();
+            });
+            table.append(line);
+        }
+        const top = list.scrollTop;
+        list.replaceChildren(table);
+        list.scrollTop = top;
+        table.querySelector('tr.chosen')?.scrollIntoView({ block: 'nearest' });
+        const owner = pressed ? keys.ownerOf(pressed) : null;
+        said.textContent = !pressed ? '' : owner ? `Now: ${owner.text}` : 'Now: no command';
+        assign.disabled = !chosen || !pressed || owner?.id === chosen;
+        remove.disabled = !chosen || !keys.keysOf(chosen).length;
+        reset.disabled = !chosen || !keys.isChanged(chosen);
+        resetAll.disabled = !keys.hasChanges;
+    }
+    only.addEventListener('change', draw);
+    // (the list from the keyboard: Up and Down, Home and End)
+    list.addEventListener('keydown', (event) => {
+        const shown = SHORTCUT_COMMANDS.filter((command) => !only.checked || keys.isChanged(command.id));
+        const at = shown.findIndex((command) => command.id === chosen);
+        const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shown.length - 1 }[event.key];
+        if (to === undefined || !shown.length) return;
+        event.preventDefault();
+        chosen = shown[Math.max(0, Math.min(shown.length - 1, to))].id;
+        draw();
+    });
+    // (the box takes the keys pressed, all but Tab and Escape, which leave it and the dialog as ever)
+    pressBox.addEventListener('keydown', (event) => {
+        if ((event.key === 'Tab' || event.key === 'Escape') && !event.ctrlKey && !event.altKey && !event.metaKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(event.key)) return;
+        pressed = shortcutOf(event);
+        pressBox.value = pressed ?? '';
+        draw();
+        if (!pressed) said.textContent = 'Not a shortcut: a key with Ctrl or Alt, or a function key';
+    });
+    draw();
+    const answer = await showDialog({
+        title: 'Keyboard Shortcuts', wide: true, content: box, focus: list,
+        buttons: [{ label: 'OK', value: 'ok' }, { label: 'Cancel', value: '' }],
+    });
+    if (answer !== 'ok') return;
+    shortcuts = keys;
+    const changed = keys.overrides();
+    keep({ keys: Object.keys(changed).length ? changed : null });
+    showShortcutKeys();
 }
 
 function about() {
@@ -2012,11 +2181,15 @@ document.addEventListener('keydown', (event) => {
         hideFind();
         return;
     }
-    const bound = KEYS.get(keyChord(event));
-    if (!bound) return;
+    // (a key of the editor's own, its command's still, is left to the editor, in the text; a key of no command now,
+    // that was one's, does nothing)
+    const key = shortcutOf(event);
+    const owner = key && shortcuts.ownerOf(key);
+    if (!key || (owner ? owner.item.editorKeys && shortcuts.defaultKeysOf(owner.id).includes(key)
+        : !shortcuts.isDefaultOfAny(key))) return;
     event.preventDefault();
     event.stopPropagation();
-    if (!bound.enabled || bound.enabled()) bound.run();
+    if (owner && (!owner.item.enabled || owner.item.enabled())) owner.item.run();
 }, true);
 
 document.addEventListener('fullscreenchange', refresh);

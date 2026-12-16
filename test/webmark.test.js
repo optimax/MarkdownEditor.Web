@@ -8,6 +8,7 @@ import {
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
     extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches,
 } from '../demo/webmark/text.js';
+import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
 const hidden = { hidden: true };
@@ -60,6 +61,89 @@ test('Vim\'s ":s" in WebMark: the matches in each line of a paragraph, of the te
         'only between the indexes given');
     equal(lineMatches(bold, 0, Infinity, /x/gu, true), { matches: [], lines: 0 }, 'none');
     equal(of(lineMatches(paragraph(['']), 0, Infinity, /^/gu, false)), [1, [[0, [], '']]], 'an empty line');
+});
+
+test('WebMark\'s keyboard shortcuts: a key written as a menu shows it, and read back; which keys can be shortcuts; ' +
+    'a key event\'s (MaxMark\'s ShortcutKey)', () => {
+    for (const [text, written] of [
+        ['Ctrl+Shift+S', 'Ctrl+Shift+S'], [' ctrl+shift+s ', 'Ctrl+Shift+S'], ['Shift+Ctrl+a', 'Ctrl+Shift+A'],
+        ['Control+=', 'Ctrl+='], ['Ctrl+[', 'Ctrl+['], ['Ctrl+1', 'Ctrl+1'], ['f5', 'F5'], ['Shift+Delete', 'Shift+Delete'],
+        ['Ctrl+Shift+Backspace', 'Ctrl+Shift+Backspace'], ['Ctrl+Insert', 'Ctrl+Insert'], ['Alt+Shift+D', 'Alt+Shift+D'],
+        ['Ctrl+pagedown', 'Ctrl+PageDown'], ['Ctrl++', 'Ctrl++'], ['Ctrl+Esc', 'Ctrl+Escape'],
+    ]) {
+        equal(parseShortcut(text), written, text);
+    }
+    for (const text of ['', 'Ctrl+', 'Ctrl+A,B', 'Ctrl+65', 'Ctrl+Control', 'not a key', null]) {
+        equal(parseShortcut(text), null, `"${text}" is no key`);
+    }
+    for (const key of ['Ctrl+A', 'Alt+A', 'Shift+F3', 'F11', 'Shift+Delete', 'Shift+Insert', 'Ctrl+Alt+F5', 'Ctrl+Home']) {
+        ok(isShortcut(key), `${key} can be a shortcut`);
+    }
+    for (const key of ['A', 'Shift+A', 'Insert', 'Delete', 'Shift+Home', 'Alt+F4', 'Ctrl+Escape', 'Ctrl+Alt+L',
+        'Ctrl+Alt+Shift+X']) {
+        ok(!isShortcut(key), `${key} cannot (a key that types or moves, the system's, AltGr's)`);
+    }
+    const press = (key, code, more = {}) => shortcutOf({ key, code, ...more });
+    equal([press('b', 'KeyB', { ctrlKey: true }), press('+', 'Equal', { ctrlKey: true, shiftKey: true }),
+        press('_', 'Minus', { ctrlKey: true, shiftKey: true }), press('*', 'Digit8', { ctrlKey: true, shiftKey: true }),
+        press('F5', 'F5'), press('Delete', 'Delete', { shiftKey: true })],
+    ['Ctrl+B', 'Ctrl+Shift+=', 'Ctrl+Shift+-', 'Ctrl+Shift+8', 'F5', 'Shift+Delete'],
+    'a key event\'s: a punctuation key by its place, as without Shift');
+    equal([press('a', 'KeyA'), press('Control', 'ControlLeft', { ctrlKey: true }),
+        press('ł', 'KeyL', { ctrlKey: true, altKey: true })], [null, null, null],
+    'none for a letter alone, a modifier alone, or what AltGr types');
+});
+
+test('WebMark\'s keyboard shortcuts: each command\'s keys, its defaults until it is given others, a key taken from ' +
+    'the command that had it, Reset, what is kept, a copy, and a file of them (MaxMark\'s ShortcutAssignments)', () => {
+    const commands = () => [
+        { id: 'Bold', text: 'Format > Bold', defaults: ['Ctrl+B'] },
+        { id: 'Italic', text: 'Format > Italic', defaults: ['Ctrl+I', 'Ctrl+K'] },
+        { id: 'Plain', text: 'Format > Plain', defaults: [] },
+    ];
+    let keys = new ShortcutAssignments(commands(), { Plain: ['Ctrl+B', 'not a key', 'Shift+P'], Unknown: ['Ctrl+U'] });
+    equal([keys.keysOf('Italic'), keys.keysOf('Plain'), keys.keysOf('Bold')], [['Ctrl+I', 'Ctrl+K'], ['Ctrl+B'], []],
+        'the defaults, but a key the user gave another; what is no key left out');
+    equal([keys.ownerOf('Ctrl+B')?.id, keys.ownerOf('Ctrl+U'), keys.isDefaultOfAny('Ctrl+B'), keys.isDefaultOfAny('Ctrl+U')],
+        ['Plain', null, true, false], 'whose a key is');
+
+    keys = new ShortcutAssignments(commands());
+    equal([keys.overrides(), keys.hasChanges], [{}, false], 'nothing changed, nothing kept');
+    equal([keys.assign('Plain', 'Ctrl+K'), keys.assign('Plain', 'K'), keys.assign('Nobody', 'Ctrl+J')], [true, false, false],
+        'a key given; not one that is no shortcut, nor to no command');
+    equal([keys.keysOf('Italic'), keys.keysOf('Plain')], [['Ctrl+I'], ['Ctrl+K']], 'taken from the command that had it');
+    equal(keys.overrides(), { Italic: ['Ctrl+I'], Plain: ['Ctrl+K'] }, 'only what differs from the defaults kept');
+    equal(commands().map((command) => keys.isChanged(command.id)), [false, true, true], 'which are changed');
+    const copy = keys.clone();
+    copy.clear('Bold');
+    equal([keys.keysOf('Bold'), copy.keysOf('Bold')], [['Ctrl+B'], []], 'a copy changed without the original');
+    keys.clear('Bold');
+    equal(keys.overrides().Bold, [], 'no keys, kept as none');
+    keys.reset('Italic');
+    equal([keys.keysOf('Italic'), keys.keysOf('Plain')], [['Ctrl+I', 'Ctrl+K'], []], 'Reset takes its defaults back');
+    keys.resetAll();
+    equal([keys.overrides(), keys.keysOf('Bold'), keys.defaultKeysOf('Italic')], [{}, ['Ctrl+B'], ['Ctrl+I', 'Ctrl+K']],
+        'Reset All');
+    const heading = new ShortcutAssignments([{ id: 'Heading', text: 'Heading', defaults: ['H', 'Ctrl+H'] }]);
+    equal(heading.isChanged('Heading'), false, 'a default that can be no key does not count');
+
+    const mine = new ShortcutAssignments(commands(), { Plain: ['F9'], Bold: [] });
+    const other = new ShortcutAssignments(commands(), { Italic: ['F4'] });
+    equal(JSON.parse(mine.toJson()).keyboardShortcuts, 1, 'a file of keyboard shortcuts, as MaxMark writes one');
+    equal(other.load(mine.toJson()), 3, 'loaded: the commands it names');
+    equal([Object.keys(other.overrides()).sort(), other.keysOf('Plain'), other.keysOf('Bold'), other.keysOf('Italic')],
+        [['Bold', 'Plain'], ['F9'], [], ['Ctrl+I', 'Ctrl+K']], 'each command\'s keys as the file has them');
+    equal(other.load('{ "commands": { "Plain": ["F2", "nonsense"], "Unknown": ["F3"] } }'), 1, 'one it names');
+    equal([Object.keys(other.overrides()), other.keysOf('Plain')], [['Plain'], ['F2']], 'the others their defaults');
+    equal(other.load('{ "commands": { "Unknown": ["F3"] } }'), 0, 'another program\'s file');
+    equal(other.keysOf('Plain'), ['F2'], 'changes nothing');
+    let thrown = null;
+    try {
+        other.load('[]');
+    } catch (error) {
+        thrown = error.message;
+    }
+    equal(thrown, 'It is not a file of keyboard shortcuts.', 'text that is no such file');
 });
 
 test('WebMark: finding a term, with Match case and Whole word', () => {

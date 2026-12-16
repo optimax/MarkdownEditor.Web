@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Keyboard Shortcuts the User Can Change
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Tools > Keyboard Shortcuts assigns a command's key, resets it, saves and loads a set (MaxMark's manual, "Keyboard shortcuts"; MarkPad's `MarkPad.ShortcutService.pas`). WebMark's Help > Keyboard Shortcuts only lists the keys. In a browser it can be kept in `localStorage`; the view's `keymap` could carry it.
-
 ## Go Back and Go Forward (Alt+Left, Alt+Right)
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

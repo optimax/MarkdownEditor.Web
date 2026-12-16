@@ -12,6 +12,14 @@ const OPEN_TYPES = [{
     accept: { ...TYPES[0].accept, 'text/csv': ['.csv'], 'text/tab-separated-values': ['.tsv'] },
 }];
 
+// (a file of keyboard shortcuts: Tools > Keyboard Shortcuts' Save As and Load)
+const SHORTCUT_TYPES = [{ description: 'Keyboard shortcuts', accept: { 'application/json': ['.json'] } }];
+const KINDS = {
+    documents: { open: OPEN_TYPES, save: TYPES, multiple: true,
+        accept: '.md,.markdown,.mdown,.mkd,.txt,.csv,.tsv,text/markdown,text/plain,text/csv' },
+    shortcuts: { open: SHORTCUT_TYPES, save: SHORTCUT_TYPES, multiple: false, accept: '.json,application/json' },
+};
+
 /** Whether a file is saved back into itself here (else Save downloads it). */
 export const savesInPlace = typeof window.showOpenFilePicker === 'function' &&
     typeof window.showSaveFilePicker === 'function';
@@ -24,13 +32,14 @@ async function bytesOf(file) {
 
 /**
  * Asks for files to open: `[{ name, bytes, handle }]` (`handle` null where a file cannot be saved back), none if
- * cancelled.
+ * cancelled. `kind`: 'documents' (Markdown, text and tables, several), or 'shortcuts' (a file of keyboard shortcuts).
  */
-export async function pickFiles() {
+export async function pickFiles(kind = 'documents') {
+    const { open, multiple, accept } = KINDS[kind];
     if (savesInPlace) {
         let handles;
         try {
-            handles = await window.showOpenFilePicker({ multiple: true, types: OPEN_TYPES });
+            handles = await window.showOpenFilePicker({ multiple, types: open });
         } catch (error) {
             if (cancelled(error)) return [];
             throw error;
@@ -40,8 +49,8 @@ export async function pickFiles() {
     }
     const input = document.createElement('input');
     input.type = 'file';
-    input.multiple = true;
-    input.accept = '.md,.markdown,.mdown,.mkd,.txt,.csv,.tsv,text/markdown,text/plain,text/csv';
+    input.multiple = multiple;
+    input.accept = accept;
     const picked = await new Promise((resolve) => {
         input.addEventListener('change', () => resolve([...input.files]));
         input.addEventListener('cancel', () => resolve([]));
@@ -85,12 +94,14 @@ export async function sameFile(a, b) {
 
 /**
  * Asks where to save a file named `name`: its handle, or null if cancelled (or where there is nowhere to ask). `near`, a
- * file's handle, opens the dialog in that file's folder.
+ * file's handle, opens the dialog in that file's folder. `kind`: as `pickFiles` has it.
  */
-export async function pickSave(name, near = null) {
+export async function pickSave(name, near = null, kind = 'documents') {
     if (!savesInPlace) return null;
     try {
-        return await window.showSaveFilePicker({ suggestedName: name, types: TYPES, ...(near ? { startIn: near } : {}) });
+        return await window.showSaveFilePicker({
+            suggestedName: name, types: KINDS[kind].save, ...(near ? { startIn: near } : {}),
+        });
     } catch (error) {
         if (cancelled(error)) return null;
         throw error;
@@ -109,10 +120,10 @@ export async function write(handle, bytes) {
     await writable.close();
 }
 
-/** Gives `bytes` to the user as a file named `name`, where a file cannot be written in place. */
-export function download(name, bytes) {
+/** Gives `bytes` to the user as a file named `name` (of the MIME type `type`), where a file cannot be written in place. */
+export function download(name, bytes, type = 'text/markdown') {
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([bytes], { type: 'text/markdown' }));
+    link.href = URL.createObjectURL(new Blob([bytes], { type }));
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
