@@ -32,6 +32,7 @@ const EMBED_LIMIT = 50;
 const PENDING_ORDER = ['strike', 'highlight', 'underline', 'strong', 'em', 'sup', 'sub', 'code'];
 import * as blocks from './blocks.js';
 import * as textCommands from './textCommands.js';
+import * as tables from './tables.js';
 import { shownLine, headingSlug, wikiLink, wikiShownText, headingIndex, blockParagraphs } from './wikiLinks.js';
 import { markdownFromClipboard, markersOf } from './html.js';
 import { readableText, readableHtml } from './readable.js';
@@ -412,6 +413,27 @@ export class MarkdownController extends EventTarget {
         if (!result) return false;
         this._run(() => result, 'block');
         return true;
+    }
+
+    /** A command of the Table menu (tables.js) on the caret's table, by its name; false where it did nothing. */
+    tableCommand(name, ...args) {
+        if (this.view.readOnly || !['insertRow', 'deleteRows', 'insertColumn', 'deleteColumn', 'alignColumn',
+            'deleteTable'].includes(name)) return false;
+        this._syncFromView();
+        const result = tables[name](this.state, this.selection, ...args);
+        if (!result) return false;
+        this._run(() => result, 'block');
+        return true;
+    }
+
+    /** What the Table menu asks of the caret's table (tables.js's `tableInfo`, and what can be deleted), or null. */
+    tableInfo() {
+        this._syncFromView();
+        const info = tables.tableInfo(this.state, this.selection);
+        return info && {
+            ...info, canDeleteRows: tables.canDeleteRows(this.state, this.selection),
+            canDeleteColumn: tables.canDeleteColumn(this.state, this.selection),
+        };
     }
 
     /**

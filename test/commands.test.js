@@ -5,6 +5,7 @@ import { MarkdownState } from '../src/markdown/state.js';
 import * as commands from '../src/markdown/commands.js';
 import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import * as textCommands from '../src/markdown/textCommands.js';
+import * as tables from '../src/markdown/tables.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
@@ -1408,6 +1409,43 @@ test('the Text menu, part 3: Remove Duplicate Paragraphs, Reverse Paragraph Orde
     equal(run('affix', 'text', 'y', true, false), null, 'Remove Suffix: none to take');
     const all = textCommands.affix(new MarkdownState('a\n\nb'), { anchor: 0, caret: 4 }, '> ');
     equal(all.source, '> a\n\n> b', 'each paragraph the selection touches');
+});
+
+test('the Table menu, part 1: rows and columns put in and taken out, a column aligned, the table deleted ' +
+    '(MaxPad\'s TableService)', () => {
+    const table = '| a | b |\n| --- | --- |\n| 1 | 2 |';
+    const at = (source, text) => ({ anchor: source.indexOf(text), caret: source.indexOf(text) });
+    const run = (name, source, where, ...args) =>
+        tables[name](new MarkdownState(source), typeof where === 'string' ? at(source, where) : where, ...args)?.source
+            ?? null;
+    equal(run('insertRow', table, '1'), table + '\n|  |  |', 'a row below the caret\'s');
+    equal(run('insertRow', table, '1', true), '| a | b |\n| --- | --- |\n|  |  |\n| 1 | 2 |', 'above it');
+    equal(run('insertRow', table, 'a', true), null, 'nothing above the header');
+    equal(run('insertRow', table, 'a'), '| a | b |\n| --- | --- |\n|  |  |\n| 1 | 2 |',
+        'below the header: after the delimiter');
+    const placed = tables.insertRow(new MarkdownState(table), at(table, '1'));
+    equal(placed.caret, table.length + 3, 'the caret in the new row\'s first cell');
+    equal(run('insertRow', '> | a |\n> | --- |\n> | 1 |', '1'), '> | a |\n> | --- |\n> | 1 |\n> |  |',
+        'in a quote: its marker');
+    equal(run('insertColumn', table, 'a', true), '| a || b |\n| --- | --- | --- |\n| 1 || 2 |',
+        'a column right of the caret\'s');
+    equal(run('insertColumn', table, 'a'), '|| a | b |\n| --- | --- | --- |\n|| 1 | 2 |', 'left of it');
+    equal(run('deleteColumn', table, 'b'), '| a |\n| --- |\n| 1 |', 'the caret\'s column taken out');
+    equal(run('deleteColumn', '| a |\n| --- |', 'a'), null, 'never the last');
+    const centered = run('alignColumn', table, 'a', 'center');
+    equal(centered, '| a | b |\n| :-: | --- |\n| 1 | 2 |', 'centered, as long as it was');
+    equal(run('alignColumn', centered, 'a', ''), table, 'by style: no colons');
+    equal(run('alignColumn', table, 'b', 'right'), '| a | b |\n| --- | --: |\n| 1 | 2 |', 'right');
+    equal(run('deleteRows', table, '1'), '| a | b |\n| --- | --- |', 'the caret\'s row');
+    equal(run('deleteRows', table, 'a'), null, 'never the header');
+    equal(run('deleteRows', table + '\n| 3 | 4 |', { anchor: 2, caret: table.indexOf('1') }),
+        '| a | b |\n| --- | --- |\n| 3 | 4 |', 'from the header into the body: the body\'s rows');
+    equal(run('deleteTable', 'Before.\n\n| a |\n| --- |\n\nAfter.', 'a'), 'Before.\n\nAfter.',
+        'the table and the gap after it');
+    equal(run('deleteTable', 'Before.\n\n| a |\n| --- |', 'a'), 'Before.', 'as the last thing: the gap before it');
+    equal(run('deleteTable', 'Text.', 'T'), null, 'outside a table');
+    equal(tables.tableInfo(new MarkdownState(centered), at(centered, '2')),
+        { row: 1, column: 1, rows: 2, columns: 2, alignment: '' }, 'what the menu asks');
 });
 
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {

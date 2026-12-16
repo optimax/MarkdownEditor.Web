@@ -42,10 +42,6 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 
 Waiting (Claude, 2026-12-15) for its parts: "Table Commands, Part 1: Rows, Columns and Alignment" to "Table Commands, Part 3: Selecting".
 
-## Table Commands, Part 1: Rows, Columns and Alignment
-
-From "Table Commands" (Claude, 2026-12-15). Insert Table Row Above and Below, Insert Table Column Left and Right, Align Column Left, Center, Right and by Style, Delete Row (Ctrl+Shift+Backspace), Delete Column and Delete Table, in WebMark's Table menu and its right-click Table submenu (MaxMark's manual, "Tables"; its `TableService`).
-
 ## Table Commands, Part 2: Converting
 
 From "Table Commands" (Claude, 2026-12-15). Convert Text to Table... and Convert Table to Text (MaxMark's manual, "Tables").

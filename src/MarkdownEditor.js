@@ -1674,6 +1674,48 @@ export class MarkdownEditor extends EventTarget {
     }
 
     /**
+     * The caret's table, as the Table menu asks of it (MaxPad's TableService): `{ row, column, rows, columns, alignment,
+     * canDeleteRows, canDeleteColumn }` (`row` 0 the header, `alignment` 'left', 'center', 'right' or '' for the caret's
+     * column), or null outside a table and in the raw view.
+     */
+    get tableInfo() {
+        return this.raw.isOn ? null : this.controller.tableInfo();
+    }
+
+    /**
+     * The Table menu's commands on the caret's table (MaxPad's; "Table commands, in parts", Part 1), each one step of
+     * Undo and false where it did nothing: `insertTableRow(above)`, an empty row below the caret's (or above it; never
+     * above the header), the caret in it; `insertTableColumn(right)`, an empty column left of the caret's (or right of
+     * it); `deleteTableRows()`, the rows the selection touches, never the header; `deleteTableColumn()`, the caret's,
+     * never the last; `alignTableColumn(alignment)`, 'left', 'center', 'right' or '' (by the stylesheet), its delimiter
+     * cell as long as it was; `deleteTable()`, the whole table.
+     */
+    insertTableRow(above = false) {
+        return this._canFormat && this.controller.tableCommand('insertRow', !!above);
+    }
+
+    insertTableColumn(right = false) {
+        return this._canFormat && this.controller.tableCommand('insertColumn', !!right);
+    }
+
+    deleteTableRows() {
+        return this._canFormat && this.controller.tableCommand('deleteRows');
+    }
+
+    deleteTableColumn() {
+        return this._canFormat && this.controller.tableCommand('deleteColumn');
+    }
+
+    alignTableColumn(alignment = '') {
+        const known = ['left', 'center', 'right'].includes(alignment) ? alignment : '';
+        return this._canFormat && this.controller.tableCommand('alignColumn', known);
+    }
+
+    deleteTable() {
+        return this._canFormat && this.controller.tableCommand('deleteTable');
+    }
+
+    /**
      * Insert > Footnote (MaxPad's, its d001a3e): a reference at the caret, labelled with the next number no note has, and
      * its note, empty, at the end of the document, where the caret goes; one step of Undo. In text, not in code; in
      * MaxPad's flavor only, the only one with footnotes. (MaxPad's key, Ctrl+Alt+F, is not taken: no key of the editor's

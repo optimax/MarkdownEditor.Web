@@ -2437,3 +2437,15 @@ Where the browser differs: a page is never told that a file changed, so it looks
 Tried in WebMark, with a stand-in file whose time and text were changed as another program would (the pane has no real file pickers, and `document.hasFocus` stood in for the pane, which is out of sight): a document with no unsaved changes read again, Reloaded and the notice, which faded; one with changes asked, No kept its text, a later change not asked about, Save asked "Save over those changes?" and Yes wrote it; the file deleted, said once, the document left open; a document behind another tab read again, its notice shown when its tab came to the front. Not tried: a real file changed by another program in Chrome or Edge, Firefox and Safari (no handles there: nothing is watched), a phone.
 
 Tests: `test/webmark.test.js`. Every suite passed (259), and with `?minified`.
+
+## [DONE] Table Commands, Part 1: Rows, Columns and Alignment
+
+From "Table Commands" (Claude, 2026-12-15). Insert Table Row Above and Below, Insert Table Column Left and Right, Align Column Left, Center, Right and by Style, Delete Row (Ctrl+Shift+Backspace), Delete Column and Delete Table, in WebMark's Table menu and its right-click Table submenu (MaxMark's manual, "Tables"; its `TableService`).
+
+Done (Claude, 2026-12-15), as MaxMark's `TableService`: a new module, `src/markdown/tables.js`, of pure functions on the caret's table taken as its lines (MaxMark's `Spot`, `PipeAt`, `InsertCell`, `DeleteCell`, `Delimiter`, `AlignmentOf`): `insertRow` (above or below; nothing above the header, below the header after the delimiter), `insertColumn` (left or right), `deleteColumn` (never the last), `alignColumn` (left, center, right, or '' by style; only the delimiter cell, as long as it was), `deleteRows` (the rows the selection reaches into, never the header), `deleteTable`; the controller's `tableCommand` and `tableInfo`, and the editor's `tableInfo`, `insertTableRow(above)`, `insertTableColumn(right)`, `alignTableColumn(alignment)`, `deleteTableRows()`, `deleteTableColumn()` and `deleteTable()` (additions to the public API). WebMark's Table menu has them in MaxMark's order, with its separators and access keys, the alignment of the caret's column checked, and so does the right-click menu's Table submenu, for the cell clicked.
+
+Delete Row's Ctrl+Shift+Backspace, where Delete Row does nothing, goes on to the text (the word before the caret), as a disabled command's key does in MaxMark (WPF passes it on); WebMark's keys otherwise swallow a disabled command's key, so the item is marked `fallsThrough`, and only it.
+
+Tried in WebMark: the Table menu on a table (its items, Align Column by Style checked); Insert Table Row Below (the caret in the new row); Align Column Center (`:-:`, the header centered, the item checked); Ctrl+Shift+Backspace in the new row (deleted) and at the end of the document (the period before the caret deleted, by the editor); the right-click Table submenu on a cell, and Delete Table from it, then Undo. Not tried: Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js`. Every suite passed (260), with `?steps=150` and `?minified`.

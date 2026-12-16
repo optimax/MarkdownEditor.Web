@@ -1829,6 +1829,35 @@ function setType(type) {
 
 // (a format the document's flavor has not, `markdown: gfm` or `commonmark`, is off: MaxMark's "Markdown Flavor", part 2)
 const hasMarks = (name) => () => canFormat() && ed().hasMarks(name);
+
+// MaxMark's Table menu after Insert Table, in its order ("Table commands, in parts"), on the caret's table: the Table
+// menu's (`keys`: with Delete Row's Ctrl+Shift+Backspace) and the right-click menu's Table submenu, for the cell clicked.
+const caretTable = () => (canFormat() ? ed().tableInfo : null);
+function tableItems(keys) {
+    const inTable = () => !!caretTable();
+    const align = (label, alignment) => item(label, () => ed().alignTableColumn(alignment),
+        { enabled: inTable, checked: () => caretTable()?.alignment === alignment });
+    return [
+        '-',
+        item('Insert Table Row _Above', () => ed().insertTableRow(true), { enabled: () => (caretTable()?.row ?? 0) > 0 }),
+        item('Insert Table Row _Below', () => ed().insertTableRow(false), { enabled: inTable }),
+        item('Insert Table Column _Left', () => ed().insertTableColumn(false), { enabled: inTable }),
+        item('Insert Table Column _Right', () => ed().insertTableColumn(true), { enabled: inTable }),
+        '-',
+        align('Align Column _Left', 'left'),
+        align('Align Column _Center', 'center'),
+        align('Align Column _Right', 'right'),
+        align('Align Column b_y Style', ''),
+        '-',
+        // (its key, where it does nothing, goes on to the text, as a disabled command's does in MaxMark: Ctrl+Backspace)
+        item('_Delete Row', () => ed().deleteTableRows(), {
+            enabled: () => !!caretTable()?.canDeleteRows,
+            ...(keys ? { key: 'Ctrl+Shift+Backspace', fallsThrough: true } : {}),
+        }),
+        item('Delete _Column', () => ed().deleteTableColumn(), { enabled: () => !!caretTable()?.canDeleteColumn }),
+        item('Delete _Table', () => ed().deleteTable(), { enabled: inTable }),
+    ];
+}
 // (a button's `command`: the menus' command it is, whose keys its tooltip names as they are now, as MaxMark's do;
 // `note`, what the tooltip says after them)
 const inline = (format, title, icon, command) => ({
@@ -2432,6 +2461,7 @@ const MENUS = [
     ] },
     { label: '_Table', items: [
         item('_Insert Table...', insertTable, { enabled: hasMarks('table'), editorBlock: true }),
+        ...tableItems(true),
     ] },
     { label: 'F_ormat', items: [
         format('_Bold', 'strong', 'Ctrl+B'),
@@ -2919,7 +2949,7 @@ const contextMenu = () => [
         { enabled: () => !!linkAtCaret() }),
     item('_Generate Internal Link', () => copyInternalLink(), { enabled: () => !ed().rawMode }),
     '-',
-    { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: hasMarks('table') })] },
+    { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: hasMarks('table') }), ...tableItems(false)] },
 ];
 
 // What the shortcuts' list says of the keys it does not hold, which are not to be changed (MaxMark's KeysNotListed).
@@ -3089,7 +3119,8 @@ function about() {
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, printing and PDF, exporting, importing, ' +
         'stylesheets and highlighted code, comparing, spelling, bookmarks, Find in Files and regular expressions, the ' +
-        'table commands beyond Insert Table, recent documents, and merging a file another program changed.');
+        'converting text and tables and selecting rows and columns, recent documents, and merging a file another ' +
+        'program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------
@@ -3110,6 +3141,7 @@ document.addEventListener('keydown', (event) => {
     const owner = key && shortcuts.ownerOf(key);
     if (!key || (owner ? owner.item.editorKeys && shortcuts.defaultKeysOf(owner.id).includes(key)
         : !shortcuts.isDefaultOfAny(key))) return;
+    if (owner?.item.fallsThrough && owner.item.enabled && !owner.item.enabled()) return; // (to the text: Delete Row's)
     event.preventDefault();
     event.stopPropagation();
     if (owner && (!owner.item.enabled || owner.item.enabled())) owner.item.run();
