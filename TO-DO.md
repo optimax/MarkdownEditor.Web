@@ -70,17 +70,47 @@ From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text
 
 **Recommended: (c) for now. A web page opens in Word and in every office program, and printing gives a PDF, so most of what the three give is there already; (a) or (b) can come later as their own task. Assumed until you answer: (c), nothing begun.**
 
-## Pictures Pasted or Dropped
+## [QUESTION] Pictures Pasted or Dropped
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38).
 
 MaxMark puts in a picture pasted or dropped on a document (MaxMark's manual, "Documents and files", "Pictures"; MarkPad has the same). In a browser a pasted picture has no file: a page would have to say where it goes (a `data:` address, or an event the page answers with an address). Dragging text is not one of MaxMark's (its `Documents/maxmark-editing.md`: the control has none), though chapter 38 lists it among the web's limits.
 
-## Stylesheets
+**Question 1 (Claude, 2026-12-16): what should the editor do with a picture pasted or dropped on it?**
+
+**You paste a screenshot (Ctrl+V), or drop a picture file on the text. MaxMark saves it as a file beside the document (`notes.images/pasted.png`) and writes `![](notes.images/pasted.png)` at the caret. The editor on a web page has the picture, but no place of its own to keep it: today it refuses both, and tells the page nothing.**
+
+**- (a) The page says where pictures go: it gives the editor a function (an option, `savePicture`) that keeps the picture where the page keeps its files (its server, say) and answers with its address; the editor writes the picture there, at the caret or where it was dropped, one step of Undo. A page that gives none: refused, as now.**
+**- (b) The picture written into the Markdown itself, as a `data:` address: no help from the page, but a screenshot is tens of thousands of characters on one line of the file, and not every Markdown program shows it.**
+**- (c) (a), and (b) for a page that gives no function.**
+
+**Recommended: (a). Where its files live is the page's to say (most pages upload them), the Markdown stays readable, and no page finds `data:` addresses in its documents unasked. Assumed until you answer: (a), nothing begun.**
+
+**Question 2 (Claude, 2026-12-16): where should WebMark keep a picture pasted or dropped on a document?**
+
+**WebMark can write the file it opened (in Chrome and Edge), but not the folder the file is in, unless you pick that folder once and let the page edit it, which Chrome asks you about.**
+
+**- (a) In a folder beside the document, as MaxMark's: `notes.images/pasted.png`. The first time, WebMark asks you to pick the document's folder, and remembers it. In Chrome and Edge, for a document that has a file; elsewhere, refused.**
+**- (b) In the Markdown, as a `data:` address, in every browser and in a document with no file; its file grows by the picture's size and a third.**
+**- (c) (a) where it can, and (b) elsewhere.**
+
+**Recommended: (a). It is MaxMark's own way, the file stays Markdown that other programs show, and the picture is a file you can see beside the document. Assumed until you answer: (a), nothing begun.**
+
+## [QUESTION] Stylesheets
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
 
 MaxMark's stylesheets set the look of a document, its fonts and its styles, with Document Styles and the user's own stylesheets (MaxMark's manual, "Stylesheets"; MarkPad has the same). The web has its themes and the page's CSS. A format for them that a page loads is the user's to decide.
+
+**Question (Claude, 2026-12-16): should the editor read MaxMark's stylesheets, and what should WebMark offer for them?**
+
+**MaxMark's look is a stylesheet in JSON (`document-style.json`: fonts, sizes, colors and room for each kind of paragraph, for the formatted and the raw view, as shown and as printed), which Styles > Document Styles... edits in a dialog and Styles > Stylesheets loads and saves; MarkPad reads the same files. The editor on the web takes its look from a theme (`'light'`, `'dark'`, or an object of values such as `fontFamily` and `headingColor`) and from the page's own CSS.**
+
+**- (a) The editor reads MaxMark's stylesheet JSON (an option and a property, `stylesheet`), so that a page and WebMark use the same files as MaxMark and MarkPad; WebMark gets Styles > Stylesheets (Load Document Stylesheet..., Save Document Stylesheet As..., Save Built-In Stylesheet...), kept in the browser for each theme. The Document Styles dialog would be a task of its own after it.**
+**- (b) No new format: the page's CSS stays the editor's stylesheet; WebMark gets Styles > Load CSS... and Save CSS As..., kept in the browser.**
+**- (c) Nothing: the themes and the page's CSS are enough for a page, and WebMark leaves stylesheets out, as now.**
+
+**Recommended: (a). One stylesheet then works in all three editors, as MaxMark's and MarkPad's already share theirs, and the view's paragraph styles are already the WPF control's. It is a large task, to be split in parts. Assumed until you answer: (c), nothing begun.**
 
 ## Ctrl+Insert, Shift+Insert and the Formatting Bar by Touch
 
