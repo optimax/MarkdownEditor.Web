@@ -2561,3 +2561,25 @@ Where it differs from MaxMark: the old paragraphs on red show the Markdown they 
 Tried in WebMark, with a stand-in file: a paragraph changed and one replaced, F7 (the marks, "Compared with the saved version: 2 changed"), Alt+Down (to the first difference). Not tried: the raw view's comparison by hand (the code compares its lines), Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js` and `test/editor.test.js`. Every suite passed (269), with `?steps=150` and `?minified`.
+
+## [DONE] Comparing, Part 2: Compare with a File or Another Tab
+
+From "Comparing" (Claude, 2026-12-15). Compare > Compare with File... and Compare with Document, in the same marks (MaxMark's manual, "Comparing with another file").
+
+Done (Claude, 2026-12-15), as MaxMark's Compare with File and Compare with Open Document: WebMark's Compare menu gains Compare with File... (a Markdown file picked, not opened, read again when the page comes back if written since; one deleted said in the status bar not to be readable, the marks as they were) and Compare with Open Document (a submenu of the other tabs; that tab as it is whenever this one comes to the front). Each tab is compared with one thing at a time (`compared`); saving compares with the saved version again only where that is what it was compared with.
+
+Not here: MaxMark's Compare with Earlier Version and Restore Compared Version (a page keeps no earlier versions of a file); the About box says so.
+
+Tried in WebMark: two tabs, Compare > Compare with Open Document > tour.md ("Compared with tour.md: 1 changed, 1 added", the marks). Not tried: Compare with File by hand (the browser pane's file picker; the code uses Open's), Firefox, Safari, a phone.
+
+Tests: no new automated test (WebMark's menu and its state); every suite passed (269), with `?minified`.
+
+## [DONE] Comparing
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
+
+MaxMark compares a document with its saved version, another file, another open document or an earlier version, with F6, F7, Alt+Up and Alt+Down (MaxMark's manual, "Comparing with the saved version"; MarkPad has the same items). In WebMark: with the file as it was opened or saved last, and with another open tab.
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Comparing, in parts", defines them. Earlier versions (MaxMark's Alt+Up and Alt+Down through the versions it keeps of a file) have no counterpart in a page, which keeps no versions.
+
+Done (Claude, 2026-12-15): its two parts landed, each in `DONE.md` under its own title ("Comparing, Part 1: Compare with Saved Version" and "Part 2: Compare with a File or Another Tab").

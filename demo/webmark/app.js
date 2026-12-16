@@ -256,6 +256,7 @@ function activate(doc) {
     later(0);
     if (previous) saveByItself(previous); // (another tab come to the front: AutoSave)
     if (doc.notice) showNotice(doc); // (what was read again while it was behind, said now)
+    if (doc.compared) recompare(doc); // (the tab or the file it is compared with, as it is now)
     checkFile(doc); // (and what waited for it to come to the front, asked)
 }
 
@@ -361,7 +362,7 @@ function saved(doc, version = doc.editor.version, ending = doc.ending) {
     doc.keptOutside = false; // (the file is the document's now: a change made outside was saved over)
     doc.reloaded = null;
     doc.savedText = doc.editor.value; // (and compared with, the file now the document: nothing marked)
-    if (doc.editor.comparison) doc.editor.compareWith(doc.savedText, 'the saved version');
+    if (doc.compared?.kind === 'saved') doc.editor.compareWith(doc.savedText, 'the saved version');
     if (!isDirty(doc)) letCopyGo(doc);
     refresh();
 }
@@ -681,7 +682,7 @@ async function readAgain(doc) {
     doc.keptOutside = false;
     doc.reloaded = null;
     doc.savedText = doc.editor.value;
-    if (doc.editor.comparison) doc.editor.compareWith(doc.savedText, 'the saved version');
+    if (doc.compared?.kind === 'saved') doc.editor.compareWith(doc.savedText, 'the saved version');
     if (!isDirty(doc)) letCopyGo(doc);
     refresh();
     later(0);
@@ -901,6 +902,7 @@ function showNotice(doc) {
 
 setInterval(checkFiles, CHECK_SECONDS * 1000);
 window.addEventListener('focus', checkFiles);
+window.addEventListener('focus', () => active?.compared?.kind === 'file' && recompare(active));
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkFiles();
 });
@@ -1512,9 +1514,57 @@ function paneRow(text, detail, title, go) {
 // Off for a document with no file, which has no saved version.
 function toggleCompare() {
     const editor = ed();
-    if (editor.comparison) editor.compareWith(null);
-    else if (active.savedText !== null) editor.compareWith(active.savedText, 'the saved version');
+    if (editor.comparison) stopComparing(active);
+    else if (active.savedText !== null) compareDoc(active, { kind: 'saved' }, active.savedText, 'the saved version');
     refresh();
+}
+
+// A tab compared with one thing at a time (`compared`: { kind: 'saved' | 'file' | 'tab', handle, stamp, other }).
+function compareDoc(doc, compared, text, label) {
+    doc.compared = { ...compared, text };
+    doc.editor.compareWith(text, label);
+}
+
+function stopComparing(doc) {
+    doc.compared = null;
+    doc.editor.compareWith(null);
+    refresh();
+}
+
+// Compare > Compare with File... (MaxMark's): a Markdown file picked and compared with, not opened; its name in the
+// status bar. Written while compared with, it is read again when the page comes back (`recompare`).
+async function compareWithFile() {
+    const [file] = await files.pickFiles('documents');
+    if (!file) return;
+    compareDoc(active, { kind: 'file', handle: file.handle, stamp: file.stamp ?? null, name: file.name },
+        decodeBytes(file.bytes).text, file.name);
+    refresh();
+}
+
+// Compare > Compare with Open Document (MaxMark's): another tab, as it is now, compared with again whenever this one
+// comes to the front.
+function compareWithTab(other) {
+    compareDoc(active, { kind: 'tab', other }, other.editor.value, other.name);
+    refresh();
+}
+
+// What a tab is compared with, again as it is now: another tab's text, or a file written since (one that cannot be read
+// said so in the status bar, the marks as they were).
+async function recompare(doc) {
+    const compared = doc.compared;
+    if (compared?.kind === 'tab' && docs.includes(compared.other)) {
+        doc.editor.compareWith(compared.other.editor.value, compared.other.name);
+    } else if (compared?.kind === 'file' && compared.handle) {
+        const now = await files.stampOf(compared.handle);
+        if (now?.gone || now === null) {
+            doc.editor.compareWith(compared.text, `${compared.name} (it cannot be read)`);
+        } else if (!files.sameStamp(now, compared.stamp)) {
+            compared.stamp = now;
+            compared.text = decodeBytes(await files.readHandle(compared.handle)).text;
+            doc.editor.compareWith(compared.text, compared.name);
+        }
+    }
+    if (doc === active) refresh();
 }
 
 // What the status bar says of a comparison (MaxMark's): what it is with, and how much differs.
@@ -2735,7 +2785,10 @@ const MENUS = [
     { label: '_Compare', items: [
         item('Compare with _Saved Version', toggleCompare,
             { key: 'F7', enabled: () => active.savedText !== null, checked: () => !!ed().comparison }),
-        item('Turn Comparison _Off', () => ed().compareWith(null), { enabled: () => !!ed().comparison }),
+        item('Compare with _File...', compareWithFile),
+        { label: 'Compare with Open _Document', items: () => docs.filter((doc) => doc !== active)
+            .map((doc) => item(doc.name, () => compareWithTab(doc))) },
+        item('Turn Comparison _Off', () => stopComparing(active), { enabled: () => !!ed().comparison }),
         '-',
         item('_Next Difference', () => ed().nextDifference(1), { key: 'Alt+Down', enabled: () => !!ed().comparison }),
         item('_Previous Difference', () => ed().nextDifference(-1), { key: 'Alt+Up', enabled: () => !!ed().comparison }),
@@ -3327,8 +3380,8 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, exporting as RTF, Word or an e-book, importing, ' +
-        'stylesheets and languages of your own for code, comparing, spelling, bookmarks, recent documents, and ' +
-        'merging a file another program changed.');
+        'stylesheets and languages of your own for code, earlier versions, spelling, bookmarks, recent documents, ' +
+        'and merging a file another program changed.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

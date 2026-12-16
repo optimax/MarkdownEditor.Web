@@ -70,20 +70,6 @@ From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text
 
 **Recommended: (c) for now. A web page opens in Word and in every office program, and printing gives a PDF, so most of what the three give is there already; (a) or (b) can come later as their own task. Assumed until you answer: (c), nothing begun.**
 
-## [IDLE] Comparing
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
-
-MaxMark compares a document with its saved version, another file, another open document or an earlier version, with F6, F7, Alt+Up and Alt+Down (MaxMark's manual, "Comparing with the saved version"; MarkPad has the same items). In WebMark: with the file as it was opened or saved last, and with another open tab.
-
-Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Comparing, in parts", defines them. Earlier versions (MaxMark's Alt+Up and Alt+Down through the versions it keeps of a file) have no counterpart in a page, which keeps no versions.
-
-Waiting (Claude, 2026-12-15) for its parts: "Comparing, Part 1: Compare with Saved Version" and "Comparing, Part 2: Compare with a File or Another Tab".
-
-## Comparing, Part 2: Compare with a File or Another Tab
-
-From "Comparing" (Claude, 2026-12-15). Compare > Compare with File... and Compare with Document, in the same marks (MaxMark's manual, "Comparing with another file").
-
 ## Recovery, AutoSave and Recent Documents, Part 5: Merge
 
 From "Recovery, AutoSave and Recent Documents" (Claude, 2026-12-15). The third answer to a file changed by another program while its document has changes of its own: Merge keeps both, and shows what the merge changed as a comparison against the text before it (MaxMark's manual, "When another program changes the file"); after "Comparing", whose comparison it shows.
