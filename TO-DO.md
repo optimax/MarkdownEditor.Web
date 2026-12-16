@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Backlinks Across Open Tabs
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's View > Backlinks lists the other documents that link to the one being read, as Obsidian's backlinks do (MaxMark's manual, "The outline", the backlinks panel; MarkPad's `MarkPad.Backlinks.pas`). In WebMark, only among its open tabs.
-
 ## The Text Menu
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

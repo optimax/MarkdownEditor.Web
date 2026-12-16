@@ -2345,3 +2345,17 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 Waiting (Claude, 2026-12-15) for its parts: "The Outline's Commands, Part 1: Section Commands" to "The Outline's Commands, Part 3: The Outline's Tree" (Part 2 split in two, 2026-12-15).
 
 Done (Claude, 2026-12-15): its three parts have landed, the last "The Outline's Commands, Part 3: The Outline's Tree", and `documents/how-the-editor-works.md`, section 15, "The Outline's commands, in parts", marks each done.
+
+## [DONE] Backlinks Across Open Tabs
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's View > Backlinks lists the other documents that link to the one being read, as Obsidian's backlinks do (MaxMark's manual, "The outline", the backlinks panel; MarkPad's `MarkPad.Backlinks.pas`). In WebMark, only among its open tabs.
+
+Done (Claude, 2026-12-15), as MaxMark's View > Backlinks (as Obsidian's): WebMark's View > Backlinks shows a pane that lists, for the tab in front, the other open tabs' links to it under Linked mentions (a Markdown link whose address is its file, an Obsidian link, an embed) and the places that name it without a link under Unlinked mentions (its name without the extension, a whole word, any capitals, outside links and code), each by its tab's name with its line (`backlinksOf`, in `demo/webmark/text.js`). A click goes there, a step Go Back comes back from; Link makes an unlinked mention a link to this document in that tab, one step of Undo there, this tab staying in front. Off at first, remembered.
+
+Differences from MaxMark: the documents are WebMark's open tabs, by their names (a page reads no folder), not the files of the book or folder; MaxMark's "first 1,000 documents" limit does not arise. The access key of Back_links is L, which View's Collapse All has too (every letter of the word is taken in that menu).
+
+Tried in WebMark: a tab "Plans" with "Read the tour first." typed in it; on the tour, View > Backlinks (by a click on the menu) listed it under Unlinked mentions; Link (clicked from the page, as the hidden pane drew it below its frame) made it "Read the [tour](tour.md) first." in Plans, the tour still in front, and the pane listed it under Linked mentions. Not tried: Firefox, Safari, a phone.
+
+Tests: `test/webmark.test.js` (`backlinksOf`). Every suite passed (253) on the minified modules; nothing of the editor changed.

@@ -6,7 +6,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, findIn, convertCase, countsOf, countsSaid, withLineEnding,
     decodeBytes,
     encodeText, parseDay, withTaskStart, taskStartOf, dayOf, csvRows, tableFileKind,
-    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf,
+    extractName, fileNameOf, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf, backlinksOf,
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 
@@ -154,6 +154,24 @@ test('a link to another Markdown file in WebMark: its name and its heading, and 
         { name: 'Notes/Plan.markdown', heading: null }], 'a Markdown file, its heading, its %20 a space, in a folder');
     equal(['https://example.com/a.md', '#plan', 'cat.png', 'mailto:a@b.md', 'notes.txt', '', null].map(markdownFileOf),
         [null, null, null, null, null, null, null], 'the web, a heading of this document, a picture, an e-mail, another file');
+});
+
+test('Backlinks in WebMark: the other documents\' links to one, Markdown and Obsidian\'s, and where they name it ' +
+    'without a link, outside links and code (MaxMark\'s View > Backlinks)', () => {
+    const docs = [
+        { id: 1, name: 'Notes.md',
+            source: 'See [the plan](Project%20Plan.md#goals).\n\nAnd [[Project Plan|it]], ![[project plan]].' },
+        { id: 2, name: 'Other.md',
+            source: 'The project plan is late.\n\n`Project Plan` in code, [x](https://a/Project%20Plan.md).' },
+        { id: 3, name: 'Project Plan.md', source: '[[Project Plan]]' },
+    ];
+    const { linked, unlinked } = backlinksOf('Project Plan.md', docs);
+    equal(linked.map((m) => [m.id, m.text]).sort(),
+        [[1, '![[project plan]]'], [1, '[[Project Plan|it]]'], [1, '[the plan](Project%20Plan.md#goals)']],
+        'a Markdown link to its file, an Obsidian link and an embed; not the document itself');
+    equal(unlinked.map((m) => [m.id, m.text, m.line]), [[2, 'project plan', 'The project plan is late.']],
+        'its name as a whole word, any capitals; not in code, nor in a link, nor the web\'s');
+    equal(backlinksOf('', docs), { linked: [], unlinked: [] }, 'no name');
 });
 
 test('Go Back and Go Forward in WebMark: the places left, back and forward, a jump after going back forgetting what was ' +

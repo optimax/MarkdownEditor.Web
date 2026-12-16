@@ -26,6 +26,7 @@ import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
     tableFileKind, extractName, linkToFile, slidesOf, switchMatch, lineMatches, NavigationHistory, markdownFileOf,
+    backlinksOf,
 } from './text.js';
 
 const APP_NAME = 'WebMark';
@@ -50,7 +51,7 @@ const SETTINGS_KEY = 'webmark-settings-2';
 const DEFAULTS = {
     theme: 'dark', width: 800, centered: true, zoom: 1, toolbar: true, statusBar: true, outline: true, links: false,
     images: false, marks: false, numbers: true, types: true, outlineMarks: true, matchCase: false, wholeWord: false,
-    sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true,
+    sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
     frontMatter: false, focus: false, vim: false, keys: null,
 };
 const settings = { ...DEFAULTS };
@@ -1257,7 +1258,7 @@ async function hideUntil(task) {
 function rebuildPanes() {
     const editor = ed(), view = editor.view, raw = editor.rawMode;
     const lists = { outline: $('outline-list'), links: $('links-list'), images: $('images-list'),
-        tasks: $('tasks-list'), footnotes: $('footnotes-list') };
+        tasks: $('tasks-list'), footnotes: $('footnotes-list'), backlinks: $('backlinks-list') };
     for (const list of Object.values(lists)) list.replaceChildren();
     headings = [];
     if (raw) {
@@ -1360,12 +1361,56 @@ function rebuildPanes() {
         lists.tasks.append(taskRow(task));
     }
     if (settings.footnotes) for (const row of footnoteRows(editor)) lists.footnotes.append(row);
+    if (settings.backlinks) lists.backlinks.append(...backlinkRows());
     const none = { outline: 'No headings.', links: 'No links.', images: 'No pictures.', tasks: 'No tasks.',
-        footnotes: 'No footnotes.' };
+        footnotes: 'No footnotes.', backlinks: 'No other tab links to this one.' };
     for (const name of Object.keys(lists)) {
         if (settings[name] && !lists[name].firstChild) lists[name].append(el('div', 'pane-note', none[name]));
     }
     markCurrentHeading();
+}
+
+// The Backlinks pane (MaxMark's View > Backlinks, as Obsidian's): the other open tabs that link to the one in front,
+// under Linked mentions, and those that name it without a link, under Unlinked mentions, each by its tab's name with the
+// line it is on (`backlinksOf`); a click goes to it there; Link makes an unlinked mention a link to this document, in
+// that tab, one step of Undo there, this tab staying in front. A page reads no folder: the open tabs are the documents.
+function backlinkRows() {
+    const others = docs.filter((doc) => doc !== active)
+        .map((doc) => ({ id: doc, name: doc.name, source: doc.editor.controller.state.source }));
+    const { linked, unlinked } = backlinksOf(active.name, others);
+    const rows = [];
+    const rowOf = (mention, link) => {
+        const row = paneRow(mention.id.name, mention.line, mention.line, () => {
+            const from = here();
+            activate(mention.id);
+            mention.id.editor.select(mention.start, mention.end);
+            jumps.visit(from);
+            refresh();
+        });
+        if (link) {
+            const button = el('button', 'pane-link', 'Link');
+            button.type = 'button';
+            button.title = `Makes "${mention.text}" a link to ${active.name} there`;
+            button.addEventListener('mousedown', (event) => event.preventDefault());
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const address = linkToFile(active.name).replace(/^\[.*\]/, '');
+                const text = mention.text.replace(/([[\]\\])/g, '\\$1');
+                mention.id.editor.controller.replace(mention.start, mention.end, `[${text}]${address}`);
+                rebuildPanes();
+                refresh();
+            });
+            row.prepend(button);
+        }
+        return row;
+    };
+    if (linked.length) {
+        rows.push(el('div', 'pane-title', 'Linked mentions'), ...linked.map((mention) => rowOf(mention, false)));
+    }
+    if (unlinked.length) {
+        rows.push(el('div', 'pane-title', 'Unlinked mentions'), ...unlinked.map((mention) => rowOf(mention, canEdit())));
+    }
+    return rows;
 }
 
 // The heading the caret is under, marked in the outline.
@@ -1637,7 +1682,9 @@ function layoutWindow() {
     $('pane-images').hidden = !settings.images;
     $('pane-tasks').hidden = !settings.tasks;
     $('pane-footnotes').hidden = !settings.footnotes;
-    const side = settings.outline || settings.links || settings.images || settings.tasks || settings.footnotes;
+    $('pane-backlinks').hidden = !settings.backlinks;
+    const side = settings.outline || settings.links || settings.images || settings.tasks || settings.footnotes ||
+        settings.backlinks;
     $('side').hidden = $('splitter').hidden = !side;
     $('side').style.width = `${settings.sideWidth}px`;
 }
@@ -1995,6 +2042,8 @@ const MENUS = [
         switchOf('Ima_ges', 'images'),
         switchOf('Tas_ks', 'tasks'),
         switchOf('Foot_notes', 'footnotes'),
+        // (MaxMark's View > Backlinks: the other tabs that link to this one, or name it)
+        switchOf('Back_links', 'backlinks'),
         '-',
         switchOf('Paragraph t_ypes', 'types'),
         switchOf('Paragraph _numbers', 'numbers'),

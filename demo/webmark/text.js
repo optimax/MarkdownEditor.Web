@@ -78,6 +78,63 @@ export function linkToFile(fileName) {
     return `[${name.replace(/([[\]\\])/g, '\\$1')}](${encodeURI(fileName).replace(/\(/g, '%28').replace(/\)/g, '%29')})`;
 }
 
+// ---- Backlinks ----------------------------------------------------------------------------------------------------
+
+// A document's name as a link names it: the last part of a path, with no extension, in capitals or not.
+const noteKey = (name) => String(name ?? '').split(/[\\/]/).pop().replace(/\.(md|markdown|mdown|mkd|txt|text)$/i, '')
+    .trim().toLowerCase();
+
+/**
+ * Backlinks (MaxMark's View > Backlinks, as Obsidian's): where other documents link to the one called `name`, and where
+ * they name it without a link. `documents`: `[{ id, name, source }]`, the others' sources (one of that name is left
+ * out). `linked`: a Markdown link whose address is its file (`[the plan](Project%20Plan.md#goals)`), an Obsidian link
+ * (`[[Project Plan]]`) or an embed (`![[Project Plan]]`); `unlinked`: its name without the extension, as a whole word, in
+ * any capitals, outside links and code. Each `{ id, start, end, text, line }`: where it is in the source, what it is,
+ * and the line it is on.
+ */
+export function backlinksOf(name, documents) {
+    const own = noteKey(name), linked = [], unlinked = [];
+    if (!own) return { linked, unlinked };
+    const word = new RegExp(`(?<![\\p{L}\\p{N}_])${own.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'giu');
+    for (const doc of documents) {
+        if (noteKey(doc.name) === own) continue;
+        const source = doc.source, code = [], links = [];
+        for (const m of source.matchAll(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n {0,3}\1[^\n]*(?=\n|$)|$)/g)) {
+            code.push([m.index, m.index + m[0].length]);
+        }
+        for (const m of source.matchAll(/`[^`\n]+`/g)) code.push([m.index, m.index + m[0].length]);
+        const inCode = (at) => code.some(([a, b]) => at >= a && at < b);
+        const mention = (list, start, end) => {
+            const lineStart = source.lastIndexOf('\n', start - 1) + 1, lineEnd = source.indexOf('\n', end);
+            list.push({ id: doc.id, start, end, text: source.slice(start, end),
+                line: source.slice(lineStart, lineEnd < 0 ? source.length : lineEnd).trim() });
+        };
+        for (const m of source.matchAll(/!?\[\[([^\]\n]+)\]\]/g)) {
+            links.push([m.index, m.index + m[0].length]);
+            if (!inCode(m.index) && noteKey(m[1].split('|')[0].split('#')[0]) === own) {
+                mention(linked, m.index, m.index + m[0].length);
+            }
+        }
+        for (const m of source.matchAll(/!?\[(?:[^\]\\\n]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g)) {
+            links.push([m.index, m.index + m[0].length]);
+            let address = m[1].split('#')[0];
+            try {
+                address = decodeURIComponent(address);
+            } catch {
+                // (as it is written)
+            }
+            const file = /\.(md|markdown|mdown|mkd|txt|text)$/i.test(address) && !/^[a-z][a-z0-9+.-]*:/i.test(address);
+            if (!inCode(m.index) && file && noteKey(address) === own) mention(linked, m.index, m.index + m[0].length);
+        }
+        for (const m of source.matchAll(word)) {
+            if (!inCode(m.index) && !links.some(([a, b]) => m.index >= a && m.index < b)) {
+                mention(unlinked, m.index, m.index + m[0].length);
+            }
+        }
+    }
+    return { linked, unlinked };
+}
+
 // ---- What a paragraph shows ---------------------------------------------------------------------------------------
 
 // A run of the view that is Markdown syntax: hidden, or shown at the caret in the syntax's style.
