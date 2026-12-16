@@ -2767,3 +2767,21 @@ Recommended: (a). One stylesheet then works in all three editors, as MaxMark's a
 A: This is a web component - don't introduce local dependencies. Everything must be negotiated between the component and its host page. The host page provides the stylesheet that covers the editor.
 
 Done (Claude, 2026-12-16), after the answer: nothing built. The editor's look stays its stylesheet in the page, which the page's own CSS covers (as decided on 2026-11-03); MaxMark's and MarkPad's stylesheet files are not read, and WebMark offers none. The decision is recorded in `documents/how-the-editor-works.md`, sections 10 and 15, and the user manual says it (chapter 35). WebMark's About box already lists stylesheets among what it leaves out. A change to documents alone: no tests run.
+
+## [DONE] Bookmarks Kept Between Visits
+
+From "Bookmarks" (Claude, 2026-12-16), which made them in WebMark for as long as a tab is open, and kept them through Reload from Disk. MaxMark and MarkPad keep a file's bookmarks with the file, in a stream of its own that other programs do not see, so that opening the file again brings them back (MaxMark's manual, "The bookmarks panel"; MaxMark's did not keep them until its user asked, on 2026-12-03).
+
+Question (Claude, 2026-12-16): should WebMark keep a document's bookmarks between visits, and how should it know the file again?
+
+Say you mark "Costs" in `plan.md`, close the page, and open `plan.md` again tomorrow: today the bookmark is gone. A page cannot write MaxMark's stream, nor anything beside a file. It can keep the bookmarks in the browser's own storage, and find them again by the words of their lines when the file is opened, as MaxMark finds them in its stream.
+
+- (a) Kept in the browser, by the file itself where Chrome or Edge give the page a handle to it (File > Open there), and by its name elsewhere (Firefox, a dropped file).
+- (b) Kept in the browser, by the file's name alone, in every browser: two files of one name in different folders share their bookmarks.
+- (c) Not kept: they last while the tab is open, as now.
+
+Recommended: (a). It comes closest to MaxMark's, whose bookmarks are the file's own, and a name alone mixes up files of one name. Either way they stay in that browser, on that computer. Assumed until you answer: (c), as now, nothing begun.
+
+A: No bookmarks. Document this as a known difference with the other editors.
+
+Done (Claude, 2026-12-16), after the answer: nothing built. Read as (c): WebMark's bookmarks last while the tab is open (and through Reload from Disk), as they did, and are not kept between visits. The known difference from MaxMark and MarkPad, which keep them beside the file, is recorded in `documents/how-the-editor-works.md`, sections 11.1 and 15, and in the user manual, chapters 2 and 38. A change to documents alone: no tests run.
