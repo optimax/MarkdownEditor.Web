@@ -17,7 +17,7 @@
 import {
     MarkdownEditor, lineEndingOf, pos, comparePositions, samePosition, SOFT_BREAK, pipeTable, withFlavor, flavorIn,
     CALLOUT_KINDS, calloutTitle, textStartOf, wikiParagraph, readableHtml, mergeTexts, headingSlug, keptBookmarks,
-    placedBookmarks,
+    placedBookmarks, parseCodeLanguage, builtInLanguageFiles,
 } from '../../src/index.js';
 import { Menus } from './menus.js';
 import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './dialogs.js';
@@ -143,7 +143,7 @@ function createDoc(file) {
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
-        vimKeys: settings.vim,
+        vimKeys: settings.vim, codeLanguages: languageTexts,
         pageCommands: () => menuCommands(),
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
@@ -2182,6 +2182,120 @@ function backlinkRows() {
     return rows;
 }
 
+// ---- Code languages of one's own (MaxMark's Styles > Code Languages) ---------------------------------------------
+
+// MaxMark's languages folder, as a page can have one (the user's answer (a) of 2026-12-16 to "Languages of the User's
+// Own"): Styles > Code Languages > Add Language File... takes languages' JSON files, as MaxMark's are written, which
+// WebMark keeps in the browser's storage (`localStorage`, `webmark-languages`: each file's name and text, in the order
+// of their names, as MaxMark reads its folder) and lists, each with Remove; a file of the name of one kept already
+// takes its place, once the user says so, and one that is no language is said so, with why, and left out. Every tab's
+// editor is given their texts (`codeLanguages`), one of a built-in language's name taking its place. Save Built-In
+// Language gives one of the built-in languages as its file, to start one of one's own from.
+const LANGUAGES_KEY = 'webmark-languages';
+let ownLanguages = []; // ([{ fileName, json, name }]: the files kept, each with its language's name)
+let languageTexts = []; // (their texts, as the editors are given them)
+
+/** The languages kept taken up: `list` of `{ fileName, json }`, those that are languages, in their files' order. */
+function takeLanguages(list) {
+    const named = [];
+    for (const file of list) {
+        try {
+            named.push({ fileName: file.fileName, json: file.json, name: parseCodeLanguage(file.json).name });
+        } catch {
+            // (no language: never kept, so none is here unless the storage was changed by another hand)
+        }
+    }
+    ownLanguages = named.sort((a, b) => (a.fileName.toLowerCase() < b.fileName.toLowerCase() ? -1 : 1));
+    languageTexts = ownLanguages.map((file) => file.json);
+}
+
+try {
+    const kept = JSON.parse(localStorage.getItem(LANGUAGES_KEY) ?? '[]');
+    if (Array.isArray(kept)) takeLanguages(kept.filter((file) => typeof file?.fileName === 'string' &&
+        typeof file?.json === 'string'));
+} catch {
+    // (none kept, or a page allowed no storage: the built-in languages alone)
+}
+
+/** Keeps `list` as the languages of one's own, and gives them to every tab; false (and said) where it cannot be kept. */
+async function keepLanguages(list) {
+    try {
+        localStorage.setItem(LANGUAGES_KEY, JSON.stringify(list.map(({ fileName, json }) => ({ fileName, json }))));
+    } catch (error) {
+        await tell('Code Languages', `The browser did not let ${APP_NAME} keep the languages: ${error?.message ?? error}`);
+        return false;
+    }
+    takeLanguages(list);
+    for (const doc of docs) doc.editor.codeLanguages = languageTexts;
+    refresh();
+    return true;
+}
+
+/** Styles > Code Languages > Add Language File...: languages' files picked, each kept where it is a language. */
+async function addLanguageFile() {
+    const picked = await files.pickFiles('language');
+    if (!picked.length) return;
+    let list = [...ownLanguages];
+    const problems = [];
+    for (const file of picked) {
+        const json = decodeBytes(file.bytes).text;
+        try {
+            parseCodeLanguage(json);
+        } catch (error) {
+            problems.push(`${file.name}: ${error.message}`);
+            continue;
+        }
+        const same = list.find((own) => own.fileName.toLowerCase() === file.name.toLowerCase());
+        if (same && same.json !== json && await choose('Code Languages',
+            `You have a language file named ${file.name} already (${same.name}). Replace it with this one?`,
+            [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]) !== 'yes') continue;
+        list = [...list.filter((own) => own !== same), { fileName: file.name, json }];
+    }
+    await keepLanguages(list);
+    if (problems.length) {
+        await tell('Code Languages', (problems.length === 1 ? 'This file is no language, and is left out:'
+            : 'These files are no languages, and are left out:') + '\n\n' + problems.join('\n'));
+    }
+}
+
+/** A language of one's own let go (its file, wherever it came from, as it is). */
+function removeLanguage(file) {
+    return keepLanguages(ownLanguages.filter((own) => own !== file));
+}
+
+/**
+ * Styles > Code Languages > Save Built-In Language > (a language): the built-in language's file as MaxMark has it
+ * (`csharp.json`), saved where the user says, or downloaded where the browser saves no file in place.
+ */
+async function saveBuiltInLanguage(file) {
+    const bytes = new TextEncoder().encode(file.json);
+    if (!files.savesInPlace) {
+        files.download(file.fileName, bytes, 'application/json');
+        return;
+    }
+    const handle = await files.pickSave(file.fileName, null, 'language');
+    if (!handle) return;
+    try {
+        await files.write(handle, bytes);
+    } catch (error) {
+        await tell('Code Languages', `${file.fileName} could not be written: ${error?.message ?? error}`);
+    }
+}
+
+/** Styles > Code Languages' items: Add, the built-in ones to save, and those of one's own, each with Remove. */
+function languageItems() {
+    return [
+        item('_Add Language File...', addLanguageFile),
+        { label: '_Save Built-In Language', items: () => builtInLanguageFiles()
+            .map((file) => item(file.language.name, () => saveBuiltInLanguage(file), { plain: true })) },
+        '-',
+        ...(ownLanguages.length ? ownLanguages.map((file) => ({
+            label: `${file.name} (${file.fileName})`, plain: true,
+            items: [item('_Remove', () => removeLanguage(file))],
+        })) : [item('(none of your own)', () => {}, { enabled: () => false })]),
+    ];
+}
+
 // ---- Bookmarks (MaxMark's View > Bookmarks and Insert > Bookmark...) ---------------------------------------------
 
 // The Bookmarks pane (MaxMark's BookmarkService): the document's bookmarks (the editor's `bookmarks`), each by its
@@ -3148,6 +3262,10 @@ const MENUS = [
             lineEnding('_Windows (CRLF)', '\r\n'), lineEnding('_Unix (LF)', '\n'), lineEnding('_Macintosh (CR)', '\r'),
         ] },
     ] },
+    // (MaxMark's Styles menu, of which a page has the languages of code: Y, as the menus' S is Search's)
+    { label: 'St_yles', items: [
+        { label: '_Code Languages', items: languageItems },
+    ] },
     // (MaxMark's Tools menu: what changes how the keyboard and the window work)
     { label: 'Too_ls', items: [ // (L: the menus' T and O are Table's and Format's)
         // (MaxMark's: the documents of the last visit opened again; no access key, as there)
@@ -3761,7 +3879,7 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, exporting as RTF, Word or an e-book, importing, ' +
-        'stylesheets and languages of your own for code, earlier versions, spelling, and bookmarks kept with a file.');
+        'stylesheets, earlier versions, spelling, and bookmarks kept with a file.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------

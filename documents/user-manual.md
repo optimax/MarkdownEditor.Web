@@ -1184,7 +1184,26 @@ and keeps them.
 
 A fenced block of code is shown in the colors of its language, as in MaxMark and MarkPad: its keywords, strings, comments, numbers and the like each in a color of their own. The language is the first word after the opening fence, in any case: ` ```cs `, ` ~~~ python `, ` ```{.json} `. A block that names no language, or one the editor does not know, and a block indented instead of fenced, stay in one color. Only the view changes: the Markdown is as you wrote it.
 
-The editor knows MaxMark's languages: C#, C++ (and C), CSS, Java (and Kotlin), JavaScript, JSON, Markdown, Pascal (and Delphi), PowerShell, Python, Shell (Bash), SQL, TypeScript, XML (and HTML, XAML) and YAML, each by its usual names (`cs`, `csharp`, `py`, `js`, `html`, `sh`...). The colors are those of Visual Studio's light theme, and in the dark theme MaxMark's dark ones for keywords, strings, comments, numbers and functions; a page restyles them with the stylesheet's classes `mde-content-token-keyword` and the others (appendix B). Languages of your own are not done yet.
+The editor knows MaxMark's languages: C#, C++ (and C), CSS, Java (and Kotlin), JavaScript, JSON, Markdown, Pascal (and Delphi), PowerShell, Python, Shell (Bash), SQL, TypeScript, XML (and HTML, XAML) and YAML, each by its usual names (`cs`, `csharp`, `py`, `js`, `html`, `sh`...). The colors are those of Visual Studio's light theme, and in the dark theme MaxMark's dark ones for keywords, strings, comments, numbers and functions; a page restyles them with the stylesheet's classes `mde-content-token-keyword` and the others (appendix B).
+
+**Languages of your own** are given by the page, in MaxMark's and MarkPad's form: a language is a JSON file, as MaxMark's languages folder has them, its name, the other names a fence may give it, whether its case matters, its rules (a token and a regular expression, or a list of words) and its spans (a token, a beginning and an end, across lines, such as a block comment). One of yours with the name of one of the editor's takes its place. In WebMark, **Styles > Code Languages > Add Language File...** takes such files (several at once), keeps them in the browser and lists them under the menu's line, each with **Remove**; a file that is not a language is said so, with what is wrong with it, and left out, and one with the name of a file you have already replaces it once you say so. **Save Built-In Language** saves one of the editor's languages as its file (`csharp.json`), a good place to start one of your own from. A page gives them with the option `codeLanguages` (chapter 27).
+
+```json
+{
+  "name": "Toy",
+  "aliases": ["toy", "ty"],
+  "ignoreCase": false,
+  "spans": [
+    { "token": "comment", "begin": "/\\*", "end": "\\*/" }
+  ],
+  "rules": [
+    { "token": "comment", "pattern": "//.*" },
+    { "token": "string", "pattern": "\"[^\"]*\"" },
+    { "token": "keyword", "words": ["if", "else", "return"] },
+    { "token": "number", "pattern": "\\b\\d+\\b" }
+  ]
+}
+```
 
 ## 17. Links
 
@@ -1816,6 +1835,7 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `screenReader` | `'auto'` | Screen reader mode (chapter 8): `'on'`, `'off'`, or `'auto'`, on with a mouse and off on a touch screen. Also a property. |
 | `typewriterScrolling` | `false` | The caret's line held at the middle as you type (chapter 25). Also a property. |
 | `focusMode` | `false` | Every paragraph but the one being written faded (chapter 25). Also a property. |
+| `codeLanguages` | none | Languages of the page's own for blocks of code (chapter 16.3), a list, each in MaxMark's and MarkPad's JSON form: the text of one of their language files (comments and trailing commas allowed, as they read them), or the object it is, `{ name, aliases, ignoreCase, rules, spans }`. One of the name of a built-in language takes its place. Also a property: setting it shows the code again in them, and throws for one that is no language (a `TypeError` in MaxMark's words, a `SyntaxError` for a pattern that is no regular expression), keeping the languages it had. `parseCodeLanguage(json)` tells whether a file is a language, and `builtInLanguageFiles()` gives the built-in ones as their files (`{ fileName, json, language }`), both exported. |
 | `vimKeys` | `false` | The keys of the Vim editor (chapter 26). Also a property; `vimMode` and `vimStatus` say where they are, and the `vimstatuschange` event tells of a change. A search, the commands of the `:` line and `:s`'s replacing are the page's: the `vimsearch`, `vimcommand` and `vimsubstitute` events (chapter 30). |
 | `showFrontMatter` | `false` | Front matter shown: off, its lines are folded away and the caret steps over them (chapter 20). Also a property. |
 | `rawMode` | `false` | Start in the raw Markdown view. |

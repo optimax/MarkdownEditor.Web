@@ -2657,3 +2657,38 @@ Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-
 Waiting (Claude, 2026-12-15) for its parts: Parts 1, 2, 4 and 5 are done; "Part 3: Recent Documents" waits for the answer to its question.
 
 Done (Claude, 2026-12-16): its five parts, each a task of its own above, as `documents/how-the-editor-works.md`, section 15, "Recovery, AutoSave and recent documents, in parts", defines them.
+
+## [DONE] Highlighted Code, Part 2: Languages of the User's Own
+
+From "Highlighted Code" (Claude, 2026-12-15). Languages of the user's own, in MaxMark's JSON form, one of a built-in's name taking its place (MaxMark's manual, "Your own languages").
+
+Question (Claude, 2026-12-15): what should WebMark offer in place of MaxMark's languages folder?
+
+MaxMark reads languages of your own from a folder of JSON files, and its Styles > Code Languages menu has Open Languages Folder and Save Built-In Language (a built-in language saved into the folder, to start one of your own from). A web page has no such folder. A page will be able to give the editor languages through an option, in MaxMark's JSON form, whatever you choose here; the question is what WebMark itself offers.
+
+- (a) Styles > Code Languages > Add Language File... picks a JSON file, which WebMark keeps in the browser's storage and lists, each with Remove; Save Built-In Language downloads one of the built-in languages as a JSON file to start from.
+- (b) Nothing in WebMark: languages of your own only for pages, through the editor's option.
+- (c) A dialog in WebMark where a language's JSON is pasted, kept in the browser's storage.
+
+Recommended: (a). It comes closest to MaxMark's folder and menu, files are where a language is written, and a downloaded built-in is the same start MaxMark gives. WebMark has no Styles menu yet: Code Languages would begin it, and the task "Stylesheets" would add to it. Assumed until you answer: (a), not begun.
+
+A: (a)
+
+Done (Claude, 2026-12-16), after the answer (a): languages of one's own for highlighted code, as MaxMark's (`documents/how-the-editor-works.md`, section 11, "Languages of a page's own for code", and section 11.1, "Styles > Code Languages"; the user manual, chapter 16.3).
+
+- **The editor**: the option and property `codeLanguages`, a list of languages in MaxMark's JSON form, each a file's text (its comments and trailing commas allowed, as MaxMark's JSON reader allows them) or the object it is; a page's language first, one of a built-in's name taking its place, aliases and all, as MaxMark's `CodeLanguages`. Setting it shows the code again, the selection and the history kept; one that is no language throws, in MaxMark's words, and the languages stay as they were. `parseCodeLanguage` and `builtInLanguageFiles()` are exported (`src/markdown/highlighting.js`); the projection and the document state carry the languages (`languages`), so an edit read again in part highlights as a whole reading does.
+- **WebMark**: Styles > Code Languages (MaxMark's menu, between Text and Tools; St_yles, as S is Search's): Add Language File... (several at once), kept in the browser and listed in the order of their files' names, as MaxMark reads its folder, each with Remove; Save Built-In Language, each built-in language saved as its file, as MaxMark's (`csharp.json`), or downloaded where the browser saves no file in place.
+- Guessed: a file added with the name of one kept already asks, and takes its place, as a file of MaxMark's folder would (two files are two only by their names). A file that is no language is said as MaxMark says one of its folder ("This file is no language, and is left out:", its name and why). MaxMark's Open Languages Folder has no counterpart.
+- Tried in the browser pane, WebMark in a frame with stand-in pickers handing it files of the page's own storage: a document's block in the language added colored at once, the bad file refused ("bad.json: A language needs a name."), the language kept for the next visit, a file of the same name asked about and replaced, Remove, and C# saved as `csharp.json` in MaxMark's form; the menu seen. Tests: 279 (2 new), all passing, with `?steps=150` and on the minified modules. Not tried: Firefox, Safari, Edge.
+
+## [DONE] Highlighted Code
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit, and in `handoff.md`, next steps.
+
+MaxMark colors a block of code by its language, with languages of the user's own (MaxMark's manual, "Highlighted code"; MarkPad has the same). The web shows code in one color. Anything taken from another highlighter is a dependency, which the user decides first (`implementation.md`, sections 2 and 8).
+
+Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Highlighted code, in parts", defines them. MaxMark's highlighter is its own (its `d476083`), so it is ported, with nothing taken from another highlighter.
+
+Waiting (Claude, 2026-12-15) for its parts: Part 1 is done; "Highlighted Code, Part 2: Languages of the User's Own" waits for the answer to its question.
+
+Done (Claude, 2026-12-16): its two parts, each a task of its own above, as `documents/how-the-editor-works.md`, section 15, "Highlighted code, in parts", defines them.

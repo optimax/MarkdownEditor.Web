@@ -67,6 +67,8 @@ function calloutOf(block) {
 /**
  * Projects a parsed document. `options.caret` (a source offset) is where the caret is: a table cell with nothing but
  * spaces between its text and the caret shows them, so that a space typed at the end of a cell's text can be seen.
+ * `options.languages` (a `CodeLanguages`, highlighting.js) are the languages its blocks of code are highlighted in: the
+ * built-in ones where there are none.
  */
 export function project(doc, options = {}) {
     return new Projector(doc, options).run();
@@ -163,6 +165,7 @@ class Projector {
         this.source = doc.source;
         this.lines = doc.lines;
         this.caret = options.caret ?? -1;
+        this.languages = options.languages ?? null;
         this.out = [];
         this.lineOwners = [];
         this.tables = 0;
@@ -507,7 +510,7 @@ class Projector {
         fenceLine(leaf.openLine, 'fence', 'code-fence');
         // (its code in the colors of the language its info string names, a line at a time, a span such as a block
         // comment carried from line to line: MaxPad's AddCodeLine, its CodeHighlighter)
-        const highlighter = highlighterFor(leaf.info), state = { open: -1 };
+        const highlighter = highlighterFor(leaf.info, this.languages), state = { open: -1 };
         for (const entry of leaf.lines) this.codeLine(leaf, entry, 'code', quotes, lists, highlighter, state);
         if (leaf.closeLine !== undefined) fenceLine(leaf.closeLine, 'fence-close', 'code-fence-close');
     }

@@ -2743,6 +2743,49 @@ test('Compare with saved version: the paragraphs marked as added and changed, th
     equal([editor.comparison, editor.view.diffMarks], [null, null], 'turned off');
 });
 
+test('codeLanguages: a page\'s own languages for its blocks of code, given at the start or set, one of a built-in\'s ' +
+    'name in its place, the selection and the history kept, one that is no language refused (MaxPad\'s languages ' +
+    'folder)', async () => {
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const toy = { name: 'Toy', aliases: ['toy'], rules: [{ token: 'keyword', words: ['return'] }] };
+    const editor = new MarkdownEditor(stage, {
+        markdown: '```toy\nreturn 1\n```\n\nText.\n\n```cs\nclass frob\n```', toolbar: false, codeLanguages: [toy],
+    });
+    editor.focus();
+    const view = editor.view;
+    const at = (text) => {
+        for (let i = 0; i < view.paragraphCount; i++) if (view.getParagraphText(i) === text) return i;
+        return -1;
+    };
+    const tokens = (text) => view.getParagraph(at(text)).runs.filter((run) => /^token-/.test(run.styleId ?? ''))
+        .map((run) => [run.text, run.styleId]);
+    equal(tokens('return 1'), [['return', 'token-keyword']], 'given at the start');
+    equal(tokens('class frob'), [['class', 'token-keyword']], 'the built-in ones as ever');
+    equal(editor.codeLanguages, [toy]);
+    editor.select(editor.value.indexOf('Text'), editor.value.indexOf('Text') + 2);
+    await type(editor, 'N');
+    const selection = editor.selection, canUndo = editor.canUndo;
+    const own = '{ "name": "c#", "aliases": ["cs"], "rules": [ { "token": "keyword", "words": ["frob"] }, ] }';
+    editor.codeLanguages = [toy, own];
+    equal(tokens('class frob'), [['frob', 'token-keyword']], 'set: one of a built-in\'s name in its place');
+    equal([editor.selection, editor.canUndo, editor.value.includes('Nxt.')], [selection, canUndo, true],
+        'the selection and the history as they were');
+    let error = null;
+    try {
+        editor.codeLanguages = [{ aliases: ['x'] }];
+    } catch (thrown) {
+        error = thrown;
+    }
+    equal([error?.name, error?.message], ['TypeError', 'A language needs a name.'], 'one that is no language refused');
+    equal(editor.codeLanguages.length, 2, 'and the languages as they were');
+    editor.rawMode = true;
+    editor.codeLanguages = [];
+    editor.rawMode = false;
+    equal([tokens('class frob'), tokens('return 1')], [[['class', 'token-keyword']], []], 'set in the raw view, taken up');
+    editor.destroy();
+});
+
 test('Bookmarks: places that move with the text as it is typed, undone and edited in the raw view, a ribbon left of ' +
     'the first line of each paragraph with one, saying their names, and none for a document loaded (MaxPad\'s)',
 async () => {

@@ -24,6 +24,7 @@ import { suggestDates, dateText } from './naturalDates.js';
 import { frontMatterOf, frontMatterEdit } from './markdown/parser.js';
 import { lineChanges } from './markdown/diff.js';
 import { SourceBookmarks } from './markdown/bookmarks.js';
+import { CodeLanguages } from './markdown/highlighting.js';
 
 // A document's name as a link's address: spaces, parentheses and percent signs escaped (`Project%20Plan.md`).
 const linkAddress = (name) =>
@@ -245,7 +246,8 @@ export class MarkdownEditor extends EventTarget {
      *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]` and a link's
      *   preview: `readNote`),
      *   vimKeys (Vim's keys: `vimKeys`; false by default), pageCommands (the page's commands, which "/" lists
-     *   after the blocks in place of the editor's others: `pageCommands`) }
+     *   after the blocks in place of the editor's others: `pageCommands`), codeLanguages (languages of the page's own
+     *   for blocks of code, in MaxPad's JSON form: `codeLanguages`) }
      */
     constructor(target, options = {}) {
         super();
@@ -286,6 +288,8 @@ export class MarkdownEditor extends EventTarget {
             copyBase: () => (this._imageBase ? new URL(this._imageBase, location.href).href : null),
             // (an Obsidian note embedded, `![[Note]]`: its Markdown, as the page gives it)
             readNote: (name) => (typeof this.options.readNote === 'function' ? this.options.readNote(name) : null),
+            // (the languages its blocks of code are highlighted in: the page's own and the built-in ones)
+            languages: this.options.codeLanguages?.length ? new CodeLanguages(this.options.codeLanguages) : null,
         });
         // (the bookmarks: places in the source, moved with its text, marked beside their paragraphs)
         this._bookmarks = new SourceBookmarks();
@@ -1522,6 +1526,27 @@ export class MarkdownEditor extends EventTarget {
      * than as Obsidian does ("> [!tip]"): MaxPad's Tools > Options > Editing, "CalloutForm". False by default, as MaxPad's.
      * GitHub shows only its own kinds as callouts (note, tip, important, warning, caution), and none with a title.
      */
+    /**
+     * Languages of the page's own for highlighted code (MaxPad's languages folder, its manual's "Your own languages"):
+     * a list, each a language in MaxPad's JSON form -- the text of one of its files (comments and trailing commas
+     * allowed, as MaxPad reads them), or the object it is: `{ name, aliases, ignoreCase, rules, spans }`. A block is
+     * highlighted in the first whose name or alias its fence names, the page's before the built-in ones; one with the
+     * name of a built-in language takes its place. Setting it shows the document's code again in them; one that is no
+     * language throws (a TypeError, in MaxPad's words: "A language needs a name."; a SyntaxError for a pattern that is
+     * no regular expression), and the languages stay as they were. `parseCodeLanguage` tells whether a file is one, and
+     * `builtInLanguageFiles()` gives the built-in ones as files, to start one of one's own from.
+     */
+    get codeLanguages() {
+        return [...(this.options.codeLanguages ?? [])];
+    }
+
+    set codeLanguages(list) {
+        const own = [...(list ?? [])];
+        const languages = own.length ? new CodeLanguages(own) : null;
+        this.options.codeLanguages = own;
+        this.controller.setLanguages(languages);
+    }
+
     get githubCallouts() {
         return this.options.githubCallouts === true;
     }

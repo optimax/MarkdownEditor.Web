@@ -16,11 +16,14 @@ const OPEN_TYPES = [{
 const SHORTCUT_TYPES = [{ description: 'Keyboard shortcuts', accept: { 'application/json': ['.json'] } }];
 // (a web page written by Export As: MaxMark's)
 const PAGE_TYPES = [{ description: 'Web page', accept: { 'text/html': ['.html', '.htm'] } }];
+// (a language of code: Styles > Code Languages' Add Language File and Save Built-In Language, MaxMark's JSON files)
+const LANGUAGE_TYPES = [{ description: 'Code language', accept: { 'application/json': ['.json'] } }];
 const KINDS = {
     documents: { open: OPEN_TYPES, save: TYPES, multiple: true,
         accept: '.md,.markdown,.mdown,.mkd,.txt,.csv,.tsv,text/markdown,text/plain,text/csv' },
     shortcuts: { open: SHORTCUT_TYPES, save: SHORTCUT_TYPES, multiple: false, accept: '.json,application/json' },
     page: { open: PAGE_TYPES, save: PAGE_TYPES, multiple: false, accept: '.html,.htm,text/html' },
+    language: { open: LANGUAGE_TYPES, save: LANGUAGE_TYPES, multiple: true, accept: '.json,application/json' },
 };
 
 /** Whether a file is saved back into itself here (else Save downloads it). */
@@ -40,7 +43,7 @@ const stampOfFile = (file) => ({ lastModified: file.lastModified, size: file.siz
 /**
  * Asks for files to open: `[{ name, bytes, handle, stamp }]` (`handle` null where a file cannot be saved back; `stamp`
  * the file's as it was read, see `stampOf`), none if cancelled. `kind`: 'documents' (Markdown, text and tables,
- * several), or 'shortcuts' (a file of keyboard shortcuts).
+ * several), 'shortcuts' (a file of keyboard shortcuts), or 'language' (languages of code, several).
  */
 export async function pickFiles(kind = 'documents') {
     const { open, multiple, accept } = KINDS[kind];

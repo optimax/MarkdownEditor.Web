@@ -71,6 +71,8 @@ export class MarkdownController extends EventTarget {
         // (Auto-correct: what a word typed becomes, or null -- the editor's, from its list; null, none: `_autoCorrection`)
         this.autoCorrect = null;
         this.suspended = false; // (while the view shows something else: the raw Markdown view)
+        // (the languages its blocks of code are highlighted in: highlighting.js's `CodeLanguages`, or the built-in ones)
+        this.languages = options.languages ?? null;
         // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
         this.copyMarkdown = this.options.copyMarkdown === true;
         const listen = (type, handler) => view.addEventListener(type, (event) => {
@@ -122,7 +124,7 @@ export class MarkdownController extends EventTarget {
             });
             this.history.seal();
             const old = this.state.source;
-            this.state = new MarkdownState(source, { caret });
+            this.state = new MarkdownState(source, { caret, languages: this.languages });
             this._sourceEdited(change.start, old.slice(change.start, change.start + change.removed.length),
                 change.inserted);
         }
@@ -136,11 +138,27 @@ export class MarkdownController extends EventTarget {
 
     // ---- The document ------------------------------------------------------------------------------------------------
 
+    /**
+     * The languages the document's blocks of code are highlighted in (highlighting.js's `CodeLanguages`; null, the
+     * built-in ones): the document projected again in them, its selection and its history as they were. In the raw view,
+     * shown when it is left.
+     */
+    setLanguages(languages) {
+        this.languages = languages ?? null;
+        this._embeds.clear();
+        this.state = new MarkdownState(this.state.source, { caret: this.selection.caret, languages: this.languages });
+        if (this.suspended) return; // (`resume` shows the document as it is then)
+        this._break = null;
+        this._revealed = [];
+        this.view.setParagraphs(this.state.paragraphs.map((p) => this._viewParagraph(p)));
+        this._showSelection(false);
+    }
+
     /** Loads a new document (no history); the caret at its start. */
     load(markdown) {
         this.lineEnding = lineEndingOf(markdown);
         const source = markdown.replace(/\r\n?/g, '\n');
-        this.state = new MarkdownState(source, { caret: 0 });
+        this.state = new MarkdownState(source, { caret: 0, languages: this.languages });
         this.history.clear();
         this._revealed = [];
         this._break = null;
@@ -594,7 +612,7 @@ export class MarkdownController extends EventTarget {
         const old = this.state;
         caret = Math.max(0, Math.min(caret, source.length));
         anchor = Math.max(0, Math.min(anchor, source.length));
-        this.state = MarkdownState.edited(old, source, change, { caret });
+        this.state = MarkdownState.edited(old, source, change, { caret, languages: this.languages });
         if (change) {
             this._sourceEdited(change.start, old.source.slice(change.start, change.start + change.removed),
                 source.slice(change.start, change.start + change.inserted));
@@ -687,7 +705,7 @@ export class MarkdownController extends EventTarget {
     // The view's paragraphs of a note's part (MaxPad's `NoteParts`): from the heading named to the next of its level or a
     // higher one, the block named, or the whole note; no front matter and no comment; an embed in it by its address.
     _notePart(markdown, headings, block) {
-        const state = new MarkdownState(markdown);
+        const state = new MarkdownState(markdown, { languages: this.languages });
         const all = state.paragraphs;
         let [from, to] = [0, all.length];
         const level = (p) => Number(/^h([1-6])$/.exec(parseStyleId(p.styleId).kind)?.[1] ?? 0);

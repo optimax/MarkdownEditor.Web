@@ -4,7 +4,9 @@ import { test, equal, ok } from './harness.js';
 import { parseMarkdown } from '../src/markdown/parser.js';
 import { project, viewRunsOf } from '../src/markdown/projection.js';
 import { htmlImage } from '../src/markdown/htmlImage.js';
-import { CodeHighlighter, highlighterFor, languageNameIn } from '../src/markdown/highlighting.js';
+import {
+    CodeHighlighter, highlighterFor, languageNameIn, CodeLanguages, parseCodeLanguage, builtInLanguageFiles,
+} from '../src/markdown/highlighting.js';
 import { BUILT_IN_LANGUAGES } from '../src/markdown/codeLanguages.js';
 
 const projected = (source, caret = null) => {
@@ -343,4 +345,72 @@ test('highlighted code: a fenced block in the colors of its language, a line at 
     ok(viewRunsOf(js.paragraphs[1], null, js.doc).runs.some((run) => run.styleId === 'token-keyword'), 'its style');
     ok(!parse('    let a = 1;').paragraphs[0].runs.some((run) => run.token), 'not a block indented');
     ok(!parse('```\nlet a = 1;\n```').paragraphs[1].runs.some((run) => run.token), 'nor one that names no language');
+});
+
+test('languages of one\'s own: MaxPad\'s JSON form, its comments and trailing commas, what is no language said in ' +
+    'MaxPad\'s words, the page\'s first and one of a built-in\'s name in its place (MaxPad\'s CodeLanguage and ' +
+    'CodeLanguages)', () => {
+    const toy = `{
+  // MaxPad's manual's example, "Your own languages"
+  "name": "Toy",
+  "aliases": ["toy", "ty",],
+  "ignoreCase": false,
+  "spans": [ { "token": "comment", "begin": "/\\\\*", "end": "\\\\*/" } ],
+  "rules": [
+    { "token": "comment", "pattern": "//.*" },
+    { "token": "string", "pattern": "\\"[^\\"]*\\"" }, /* a string, "with quotes" */
+    { "token": "keyword", "words": ["if", "else", "return"] },
+    { "token": "number", "pattern": "\\\\b\\\\d+\\\\b", "colour": "red" },
+  ],
+  "author": "someone",
+}`;
+    const language = parseCodeLanguage(toy);
+    equal(language, {
+        name: 'Toy', aliases: ['toy', 'ty'],
+        rules: [{ token: 'comment', pattern: '//.*' }, { token: 'string', pattern: '"[^"]*"' },
+            { token: 'keyword', words: ['if', 'else', 'return'] }, { token: 'number', pattern: '\\b\\d+\\b' }],
+        spans: [{ token: 'comment', begin: '/\\*', end: '\\*/' }],
+    }, 'read, comments and trailing commas passed over, what is not of a language left out');
+    const thrown = (value) => {
+        try {
+            parseCodeLanguage(value);
+            return null;
+        } catch (error) {
+            return [error.name, error.message];
+        }
+    };
+    equal(thrown('{ "aliases": ["x"] }'), ['TypeError', 'A language needs a name.']);
+    equal(thrown({ name: 'X', rules: [{ token: 'keyword' }] }),
+        ['TypeError', 'Each rule needs a token, and a pattern or words.']);
+    equal(thrown({ name: 'X', spans: [{ token: 'comment', begin: '/\\*' }] }),
+        ['TypeError', 'Each span needs a token, a beginning and an end.']);
+    equal(thrown('{ "name": "X", ')?.[0], 'TypeError', 'not JSON');
+    equal(thrown({ name: 'X', rules: [{ token: 'keyword', pattern: '(' }] })?.[0], 'SyntaxError',
+        'a pattern that is no regular expression');
+    const languages = new CodeLanguages([toy, { name: 'c#', rules: [{ token: 'keyword', words: ['frob'] }] }]);
+    const tokens = (info, line) => languages.find(info).line(line, { open: -1 }).map(({ start, length, token }) =>
+        [line.substr(start, length), token]);
+    equal(tokens('ty', 'if x return 12 // done'),
+        [['if', 'keyword'], ['return', 'keyword'], ['12', 'number'], ['// done', 'comment']], 'the page\'s, by an alias');
+    equal(tokens('C#', 'class frob'), [['frob', 'keyword']], 'one of a built-in\'s name (any case) in its place');
+    equal(languages.find('cs'), null, 'the built-in one gone, its aliases with it');
+    ok(languages.find('python') === highlighterFor('python'), 'the other built-in ones as they are');
+    equal([languages.find('nope'), languages.find('')], [null, null]);
+    const parse = (source) => {
+        const doc = parseMarkdown(source);
+        return project(doc, { languages }).paragraphs;
+    };
+    ok(parse('```toy\nreturn 1\n```')[1].runs.some((run) => run.token === 'keyword' && run.text === 'return'),
+        'a block in the page\'s language');
+    ok(!project(parseMarkdown('```toy\nreturn 1\n```')).paragraphs[1].runs.some((run) => run.token),
+        'not without it');
+    const files = builtInLanguageFiles();
+    equal(files.length, 15);
+    equal(files.slice(0, 3).map((file) => [file.fileName, file.language.name]),
+        [['csharp.json', 'C#'], ['c.json', 'C++'], ['css.json', 'CSS']], 'in the order of their names, with their files');
+    ok(files.every((file) => JSON.stringify(parseCodeLanguage(file.json)) ===
+        JSON.stringify(parseCodeLanguage(file.language))),
+        'each file\'s text read back the language it is');
+    ok(files.find((file) => file.fileName === 'csharp.json').json.startsWith('{\n  "name": "C#",\n  "aliases": [\n'),
+        'written as MaxPad\'s files are');
 });

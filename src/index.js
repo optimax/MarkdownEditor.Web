@@ -20,6 +20,7 @@ export { htmlToMarkdown, markdownFromClipboard, markersOf } from './markdown/htm
 export { readableText, readableHtml } from './markdown/readable.js';
 export { lineChanges, within, mergeTexts } from './markdown/diff.js';
 export { SourceBookmarks, keptBookmarks, placedBookmarks } from './markdown/bookmarks.js';
+export { CodeLanguages, parseCodeLanguage, builtInLanguageFiles } from './markdown/highlighting.js';
 export { pipeTable, rowsOf } from './markdown/commands.js';
 export { project, viewRunsOf, styleIdOf, parseStyleId } from './markdown/projection.js';
 export { MarkdownState } from './markdown/state.js';

@@ -3,6 +3,12 @@
 // `name`, its `aliases`, whether it `ignoreCase`, its `rules` (a `token`, and a `pattern` or `words`) and its `spans` (a
 // `token`, a `begin` and an `end`, across lines): MaxPad's manual, "Your own languages".
 
+/** The names of the built-in languages' files, in the order of `BUILT_IN_LANGUAGES`. */
+export const BUILT_IN_FILE_NAMES = [
+    'csharp.json', 'c.json', 'css.json', 'java.json', 'javascript.json', 'json.json', 'markdown.json', 'pascal.json',
+    'powershell.json', 'python.json', 'shell.json', 'sql.json', 'typescript.json', 'xml.json', 'yaml.json',
+];
+
 export const BUILT_IN_LANGUAGES = [
 // (csharp.json)
 {

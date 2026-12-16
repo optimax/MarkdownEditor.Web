@@ -8,32 +8,6 @@ Title: TO-DO
 >
 ---
 
-## [IDLE] Highlighted Code
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit, and in `handoff.md`, next steps.
-
-MaxMark colors a block of code by its language, with languages of the user's own (MaxMark's manual, "Highlighted code"; MarkPad has the same). The web shows code in one color. Anything taken from another highlighter is a dependency, which the user decides first (`implementation.md`, sections 2 and 8).
-
-Split into parts (Claude, 2026-12-15), each a task below, as `documents/how-the-editor-works.md`, section 15, "Highlighted code, in parts", defines them. MaxMark's highlighter is its own (its `d476083`), so it is ported, with nothing taken from another highlighter.
-
-Waiting (Claude, 2026-12-15) for its parts: Part 1 is done; "Highlighted Code, Part 2: Languages of the User's Own" waits for the answer to its question.
-
-## Highlighted Code, Part 2: Languages of the User's Own
-
-From "Highlighted Code" (Claude, 2026-12-15). Languages of the user's own, in MaxMark's JSON form, one of a built-in's name taking its place (MaxMark's manual, "Your own languages").
-
-**Question (Claude, 2026-12-15): what should WebMark offer in place of MaxMark's languages folder?**
-
-**MaxMark reads languages of your own from a folder of JSON files, and its Styles > Code Languages menu has Open Languages Folder and Save Built-In Language (a built-in language saved into the folder, to start one of your own from). A web page has no such folder. A page will be able to give the editor languages through an option, in MaxMark's JSON form, whatever you choose here; the question is what WebMark itself offers.**
-
-**- (a) Styles > Code Languages > Add Language File... picks a JSON file, which WebMark keeps in the browser's storage and lists, each with Remove; Save Built-In Language downloads one of the built-in languages as a JSON file to start from.**
-**- (b) Nothing in WebMark: languages of your own only for pages, through the editor's option.**
-**- (c) A dialog in WebMark where a language's JSON is pasted, kept in the browser's storage.**
-
-**Recommended: (a). It comes closest to MaxMark's folder and menu, files are where a language is written, and a downloaded built-in is the same start MaxMark gives. WebMark has no Styles menu yet: Code Languages would begin it, and the task "Stylesheets" would add to it. Assumed until you answer: (a), not begun.**
-
-A: (a)
-
 ## Exporting RTF, Word and E-Books
 
 From "Exporting, Printing and PDF" (Claude, 2026-12-15), which did what its text asked for a browser: a web page, and printing through the browser's own (whose dialog saves a PDF). MaxMark's Export As also writes RTF, Word (`.docx`) and an e-book (`.epub`), and through Pandoc more (MaxMark's manual, "Exporting as a web page, RTF or Word").

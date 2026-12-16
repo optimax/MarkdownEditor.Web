@@ -9,8 +9,9 @@ export class MarkdownState {
     constructor(source, options = {}) {
         this.source = source;
         this.caret = options.caret ?? null; // (where the caret was when it was projected: a cell's padding typed shows)
+        this.languages = options.languages ?? null; // (its code's languages: highlighting.js's `CodeLanguages`, or none)
         this.doc = options.doc ?? parseMarkdown(source);
-        this.projection = options.projection ?? project(this.doc, { caret: options.caret });
+        this.projection = options.projection ?? project(this.doc, { caret: options.caret, languages: this.languages });
         this._cover = this.projection.cover ?? null;
     }
 
@@ -18,19 +19,21 @@ export class MarkdownState {
      * The state of `source`, which is `old.source` with `change` made (`{ start, removed, inserted }`: where, and how many
      * characters went and came), read again only where the change can have made a difference (`reparseMarkdown`,
      * `reproject`), or whole when that cannot be told. `old` is not to be used afterwards: what was kept of it is the new
-     * state's. (`MarkdownState.incremental = false` reads every source whole.)
+     * state's. (`MarkdownState.incremental = false` reads every source whole.) Its code's languages are `old`'s,
+     * unless `options` gives others.
      */
     static edited(old, source, change, options = {}) {
+        const languages = options.languages ?? old?.languages ?? null;
         if (MarkdownState.incremental && old && change) {
             const reread = reparseMarkdown(old.doc, source, change);
             if (reread) {
-                const projection = reproject(old.projection, reread.doc, reread.window, { caret: options.caret });
-                const state = new MarkdownState(source, { ...options, doc: reread.doc, projection });
+                const projection = reproject(old.projection, reread.doc, reread.window, { caret: options.caret, languages });
+                const state = new MarkdownState(source, { ...options, languages, doc: reread.doc, projection });
                 state.window = reread.window;
                 return state;
             }
         }
-        return new MarkdownState(source, options);
+        return new MarkdownState(source, { ...options, languages });
     }
 
     get lines() {
