@@ -1967,7 +1967,7 @@ const MENUS = [
         item('Ne_xt Tab', () => stepTab(1), { enabled: () => docs.length > 1 }),
         item('Previous Ta_b', () => stepTab(-1), { enabled: () => docs.length > 1 }),
         '-',
-        switchOf('O_utline', 'outline'),
+        switchOf('O_utline', 'outline', { key: 'F9' }), // (MaxMark's F9)
         switchOf('Link_s', 'links'),
         switchOf('Ima_ges', 'images'),
         switchOf('Tas_ks', 'tasks'),

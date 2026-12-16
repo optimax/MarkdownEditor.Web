@@ -2285,3 +2285,15 @@ Differences from MaxMark: a page reads no file, so a document is previewed only 
 Tried in WebMark: a tab "Plans.md" made with the quick switcher and a line typed in it; from the tour, the tooltips of `Plans.md`, `Plans.md#plans` and `[[Plans]]` (asked of the view as its Ctrl hover asks) gave its text as it was. Not tried: the tooltip drawn under a real pointer with Ctrl held (the hidden browser pane); Firefox, Safari, a phone.
 
 Tests: `test/editor.test.js` (a file's beginning and its heading's part, an Obsidian link's note, heading and block, none where nothing is given, the editor's tooltip from `readNote`). Every suite passed (250), and with `?minified`; the long random test was not needed.
+
+## [DONE] F9 for the Outline
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's View > Outline is F9 (`MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas`). WebMark's View > Outline has no key. F9 is Firefox's Reader view and Edge's Immersive Reader: check whether a page may take it.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `ShowOutlinePanel`, F9): WebMark's View > Outline is F9, a key of the page's that Tools > Keyboard Shortcuts lists and can change.
+
+Checked: Chrome gives a page F9, and it hides and shows the Outline there (tried with real keys; the setting kept, and back as it was). Not checked: Firefox, where F9 is Reader View, and Edge, where it is Immersive Reader: whether they let a page take it was not tried, as neither is here. Nor Safari, nor a phone.
+
+No automated test (a key of a menu item, which the shortcuts' tests cover as keys go). Every suite passed (250) on the minified modules.

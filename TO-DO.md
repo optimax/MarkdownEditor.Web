@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## F9 for the Outline
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's View > Outline is F9 (`MaxMark/MaxMarkCommands.cs`; MarkPad's `MarkPad.Commands.pas`). WebMark's View > Outline has no key. F9 is Firefox's Reader view and Edge's Immersive Reader: check whether a page may take it.
-
 ## The Outline's Commands
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
