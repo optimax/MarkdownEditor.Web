@@ -120,6 +120,7 @@ What a page reads and calls:
 | `value` | The Markdown, in the document's own line endings; set it to load another. |
 | `version` | Counts every change: compare it with the one saved to know if it is dirty. |
 | `selection`, `select(a, c)` | The selection as offsets in the Markdown. |
+| `internalLink(p)` | A Markdown link to the heading of the caret's part (or of the view's paragraph `p`), its text the selection's or the heading's: Generate Internal Link. |
 | `place`, `goToPlace(p)` | Where the user is (the selection and the scroll), and back to it: for a page's Go Back, with `linkfollowed`. |
 | `undo()`, `redo()` | Unlimited, of the Markdown; a word typed is one step. |
 | `inOneStep(edits)` | Several edits, made in the function `edits`, as one step of undo (a page's Replace All). |

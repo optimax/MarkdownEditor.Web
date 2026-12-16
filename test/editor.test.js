@@ -2062,6 +2062,32 @@ test('a link to a heading of the document followed, the heading at the top of th
     equal([editor.selection, editor.view.scroller.scrollTop], [{ anchor: 10, caret: 14 }, before.scrollTop], 'gone back to');
 });
 
+test('Generate Internal Link: a link to the heading of the caret\'s part, its text the selection\'s or the heading\'s, ' +
+    'the second of a name "-1"; a heading of an outline; none before the first heading, for a heading of no letters, or ' +
+    'in the raw view (MaxPad\'s LinkService.CopyLinkToCaret and CopyLinkToHeading)', () => {
+    const markdown = 'Before.\n\n# Top\n\nIntro.\n\n## The **plan**\n\nStep one and [two].\n\n## The plan\n\nAgain.\n\n' +
+        '## !!!\n\nNone.';
+    const editor = makeEditor(markdown);
+    const at = (text, length = 0) => {
+        const offset = editor.value.indexOf(text);
+        editor.select(offset, offset + length);
+        return editor.internalLink();
+    };
+    equal([at('Intro.'), at('Step'), at('Again.')], ['[Top](#top)', '[The plan](#the-plan)', '[The plan](#the-plan-1)'],
+        'the heading the caret\'s part is under, by its text as it reads; the second of a name "-1"');
+    equal([at('The **plan**'), at('The **plan**', 3)], ['[The plan](#the-plan)', '[The](#the-plan)'],
+        'on the heading itself: its text, or the part selected');
+    equal(at('one and', 7), '[one and](#the-plan)', 'the selected text as the link\'s');
+    equal(at('and [two]', 9), '[and \\[two\\]](#the-plan)', 'its brackets escaped');
+    equal(at('Step', 30), '[The plan](#the-plan)', 'a selection over paragraphs: the heading\'s text');
+    equal([at('Before.'), at('None.')], [null, null], 'none before the first heading, nor for one of no letters or digits');
+    const second = editor.positionAt(editor.value.indexOf('## The plan')).paragraph;
+    equal([editor.internalLink(second), editor.internalLink(0)], ['[The plan](#the-plan-1)', null],
+        'a heading given by its paragraph, as an outline has it; not a paragraph that is none');
+    editor.rawMode = true;
+    equal(at('Intro.'), null, 'not in the raw view');
+});
+
 test('a link previewed: with Ctrl over it, a heading\'s part, in a tooltip of the view\'s own that fades away', async () => {
     // (MaxPad's LinkServiceTests.ALinksTip_IsItsPreview_WithCtrl, its a0d863f)
     const source = 'See [the plan](#the-plan) and [web](https://example.com).\n\n## The Plan!\n\nFirst **step**.\n\n' +

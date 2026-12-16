@@ -1286,6 +1286,12 @@ function rebuildPanes() {
             editor.focus();
         });
         row.style.paddingLeft = `${10 + (heading.level - 1) * 14}px`;
+        // (its right-click menu: Generate Internal Link, for this heading -- MaxMark's Outline's)
+        row.addEventListener('contextmenu', (event) => {
+            event.preventDefault();
+            menus.openAt(event.clientX, event.clientY,
+                [item('_Generate Internal Link', () => copyInternalLink(heading.paragraph))]);
+        });
         heading.row = row;
         lists.outline.append(row);
     }
@@ -1585,6 +1591,13 @@ function layoutWindow() {
 function refresh() {
     if (!active) return;
     const doc = active, editor = doc.editor, view = editor.view, dirty = isDirty(doc);
+    // (what the status bar's state said, "Link copied", until the caret moves or the document changes: MaxMark's)
+    if (stateSaid && (stateSaid.doc !== doc || stateSaid.version !== editor.version ||
+        stateSaid.caret !== editor.selection.caret)) {
+        stateSaid = null;
+        $('status-state').textContent = '';
+        $('status-state').title = '';
+    }
     document.title = `${dirty ? '* ' : ''}${doc.name}${editor.readOnly ? ' [Read-Only]' : ''} — ${APP_NAME}`;
     for (const each of docs) {
         const text = `${isDirty(each) ? '* ' : ''}${each.name}`;
@@ -1620,6 +1633,38 @@ function refresh() {
     $('status-encoding').textContent = `${doc.encoding} / ${ENDING_NAMES[endingOf(doc)]}`;
     $('status-file').textContent = doc.name;
     $('status-file').title = doc.handle ? 'A file on this computer' : 'Not saved in a file yet';
+}
+
+// (what the status bar's state says, and where: `sayState`)
+let stateSaid = null;
+
+/** Says what a command did where the status bar says the state ("Link copied"), until the caret moves or the text changes. */
+function sayState(text, title = '') {
+    const editor = ed();
+    stateSaid = { doc: active, version: editor.version, caret: editor.selection.caret };
+    $('status-state').textContent = text;
+    $('status-state').title = title;
+}
+
+// Generate Internal Link (MaxMark's, on the text's right-click menu and the Outline's): a Markdown link to the heading of
+// the part the caret is in, or to the heading of the Outline right-clicked (`paragraph`), its text the selected text or
+// the heading's, on the clipboard (the editor's `internalLink`); the status bar says "Link copied".
+async function copyInternalLink(paragraph = null) {
+    const link = ed().internalLink(paragraph);
+    if (!link) {
+        await tell('Generate Internal Link', paragraph !== null
+            ? 'This heading has no letters or digits to name it by, so no link can go to it.'
+            : 'There is no heading before the caret to link to (a link in Markdown goes to a heading), or it has no ' +
+                'letters or digits to name it by.');
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(link);
+    } catch {
+        await tell('The clipboard could not be used', 'The browser did not let this page put the link on the clipboard.');
+        return;
+    }
+    sayState('Link copied', link);
 }
 
 // (the document's words, counted a little after the last change, and the selection's counts, or null)
@@ -2073,6 +2118,7 @@ const contextMenu = () => [
     item('_Hyperlink...', () => ed().promptLink(), { enabled: canFormat }),
     item('Copy Link _Address', () => navigator.clipboard.writeText(linkAddressAtCaret()),
         { enabled: () => !!linkAtCaret() }),
+    item('_Generate Internal Link', () => copyInternalLink(), { enabled: () => !ed().rawMode }),
     '-',
     { label: '_Table', items: [item('Insert Table...', insertTable, { enabled: hasMarks('table') })] },
 ];

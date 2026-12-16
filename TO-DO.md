@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Generate Internal Link
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Generate Internal Link, on the text's right-click menu and the Outline's, copies a link to the heading of the part the caret is in, with the selected text, or else the heading's, as its text (MaxMark's manual, "Links"; MarkPad has the same item). WebMark has no such command; the editor has the headings' slugs it follows.
-
 ## Copy Picture
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

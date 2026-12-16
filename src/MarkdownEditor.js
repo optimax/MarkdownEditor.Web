@@ -1974,6 +1974,54 @@ export class MarkdownEditor extends EventTarget {
         return { anchor, caret, scrollTop: this.view.scroller.scrollTop };
     }
 
+    /**
+     * Generate Internal Link (MaxPad's LinkService.CopyLinkToCaret and CopyLinkToHeading): a Markdown link to the heading
+     * of the part the caret is in -- the heading it is on, or the last one before it -- its text the selected text (in
+     * one paragraph), or else the heading's: `[The plan](#the-plan)`, its address the heading's slug as GitHub names it
+     * (the second of a name "-1"). Given `paragraph`, the index of a heading's paragraph in the view (as an outline
+     * lists it), a link to that heading with its text. Null in the raw view, with no heading before the caret, or for a
+     * heading with no letters or digits to name it by. The page puts it on the clipboard.
+     */
+    internalLink(paragraph = null) {
+        if (this.raw.isOn) return null;
+        const state = this.controller.state, paragraphs = state.paragraphs;
+        let heading = paragraph, text = '';
+        if (paragraph === null) {
+            const { anchor, caret } = this.controller.selection;
+            const [start, end] = [Math.min(anchor, caret), Math.max(anchor, caret)];
+            const from = state.projection.toView(start), to = state.projection.toView(end);
+            heading = from.paragraph;
+            while (heading >= 0 && paragraphs[heading]?.kind !== 'heading') heading--;
+            // (what the selection shows, its syntax left out, in one line)
+            if (start !== end && from.paragraph === to.paragraph) {
+                let at = 0;
+                for (const run of paragraphs[from.paragraph].runs) {
+                    if (run.owner === null) text += run.text.slice(Math.max(0, from.index - at), Math.max(0, to.index - at));
+                    at += run.text.length;
+                }
+                text = text.replace(/\s+/g, ' ').trim(); // (a line ending, U+2028, a space)
+            }
+        }
+        if (paragraphs[heading]?.kind !== 'heading') return null;
+        // (the slugs of the headings in order, a second of the same name "-1": as following a link counts them)
+        const seen = new Map();
+        let slug = '';
+        for (let i = 0; i <= heading; i++) {
+            if (paragraphs[i].kind !== 'heading') continue;
+            const own = headingSlug(shownLine(paragraphs[i]));
+            if (!own) {
+                if (i === heading) slug = '';
+                continue;
+            }
+            const count = seen.get(own) ?? 0;
+            seen.set(own, count + 1);
+            if (i === heading) slug = count ? `${own}-${count}` : own;
+        }
+        if (!slug) return null;
+        const shown = text || shownLine(paragraphs[heading]);
+        return `[${shown.replace(/[[\]\\]/g, '\\$&')}](#${slug})`;
+    }
+
     /** Back at a place (`place`'s): the selection where it was, the text scrolled as it was, the keyboard in it. */
     goToPlace(place) {
         const length = this.value.replace(/\r\n?/g, '\n').length; // (in either view)
