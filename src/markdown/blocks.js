@@ -637,15 +637,30 @@ export function sectionOf(state, index) {
     return [index, end];
 }
 
+// The sections of the headings at paragraphs `indexes` (one, or several), in order, none inside another's (MaxPad's
+// outline's several headings selected): `[[first, end], ...]`; null where one is no heading, or, with `own`, a heading of
+// a quote or a list (MaxPad's `AreSections`).
+function sectionsOf(state, indexes, own = false) {
+    const sections = [];
+    for (const index of [...new Set([].concat(indexes))].sort((a, b) => a - b)) {
+        const section = sectionOf(state, index);
+        if (!section || (own && !isTopLevelHeading(state.paragraphs[index]))) return null;
+        const last = sections[sections.length - 1];
+        if (!last || section[0] >= last[1]) sections.push(section);
+    }
+    return sections.length ? sections : null;
+}
+
 /**
- * Promote (`by` -1) and Demote (1) (MaxPad's outline, its `SetLevels`): the heading at paragraph `index` and every heading
- * of its section one level up or down, as the Paragraph menu writes a level, one step. Null where it cannot: no heading,
- * a top-level heading promoted, a section with a Heading 6 in it demoted.
+ * Promote (`by` -1) and Demote (1) (MaxPad's outline, its `SetLevels`): the heading at paragraph `index` (or each of
+ * several) and every heading of its section one level up or down, as the Paragraph menu writes a level, one step. Null
+ * where it cannot: no heading, a top-level heading promoted, a section with a Heading 6 in it demoted.
  */
 export function stepSection(state, selection, index, by) {
-    const section = sectionOf(state, index);
-    if (!section) return null;
-    const headings = state.paragraphs.slice(section[0], section[1]).filter((p) => p.kind === 'heading');
+    const sections = sectionsOf(state, index);
+    if (!sections) return null;
+    const headings = sections.flatMap(([first, end]) => state.paragraphs.slice(first, end))
+        .filter((p) => p.kind === 'heading');
     if (headings.some((p) => levelOf(p) + by < 1 || levelOf(p) + by > 6)) return null;
     return rewriteAll(state, selection, headings, (p) => typeOfLevel(levelOf(p) + by), false);
 }
@@ -724,16 +739,49 @@ export function sectionRange(state, index) {
 }
 
 /**
- * Delete Section (MaxPad's outline, its `DeleteSections`): the section of the heading at paragraph `index` taken out, one
- * step; a caret in it goes to what followed it. Null where there is no heading.
+ * Copy Sections (MaxPad's outline, its `SectionsMarkdown`): the Markdown of the sections of the headings at paragraphs
+ * `indexes`, apart from one another or not, one after another, a blank line between two. Null where one is no heading
+ * of the document itself.
+ */
+export function sectionsMarkdown(state, indexes) {
+    const sections = sectionsOf(state, indexes, true);
+    if (!sections) return null;
+    return sections.map(([first, end]) => state.source.slice(paragraphLineStart(state, first), paragraphLineStart(state, end))
+        .replace(/\n+$/, '')).join('\n\n') + '\n';
+}
+
+/**
+ * Delete Section (MaxPad's outline, its `DeleteSections`): the section of the heading at paragraph `index`, or of each of
+ * several, taken out, one step -- what is between them staying as it is written, each part of it ending with a blank
+ * line so that it stays apart from the heading after it, the document's end keeping one line ending; a caret in a
+ * section goes to what followed it. Null where one is no heading of the document itself.
  */
 export function deleteSection(state, selection, index) {
-    const range = sectionRange(state, index);
-    if (!range) return null;
-    const [from, to] = range;
-    const map = (at) => (at < from ? at : at < to ? from : at - (to - from));
-    const source = state.source.slice(0, from) + state.source.slice(to);
-    return { source, caret: map(selection.caret), anchor: map(selection.anchor) };
+    const sections = sectionsOf(state, index, true);
+    if (!sections) return null;
+    const source = state.source, start = (i) => paragraphLineStart(state, i);
+    const from = start(sections[0][0]), to = start(sections[sections.length - 1][1]);
+    let kept = '', at = from;
+    const pieces = []; // (what stays of the stretch: where it was, and where it goes in `kept`)
+    for (const [first, end] of sections) {
+        if (start(first) > at) {
+            pieces.push([at, start(first), kept.length]);
+            kept += withBlankLineAfter(source.slice(at, start(first)));
+        }
+        at = start(end);
+    }
+    const text = to === source.length && kept ? kept.replace(/\n+$/, '') + '\n' : kept;
+    const map = (offset) => {
+        if (offset < from) return offset;
+        if (offset >= to) return offset + text.length - (to - from);
+        for (const [oldStart, oldEnd, newStart] of pieces) {
+            if (offset < oldStart) return from + newStart; // (in a section taken out: where what followed it is now)
+            if (offset < oldEnd) return from + newStart + (offset - oldStart);
+        }
+        return from + text.length;
+    };
+    const written = source.slice(0, from) + text + source.slice(to);
+    return { source: written, caret: map(selection.caret), anchor: map(selection.anchor) };
 }
 
 export function insertFootnote(state, selection) {

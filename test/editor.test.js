@@ -2080,6 +2080,10 @@ test('the outline\'s section commands on the editor: by a heading\'s paragraph o
         'what cannot be done');
     equal([editor.selectSection(b), editor.selection],
         [true, { anchor: markdown.indexOf('## B'), caret: markdown.indexOf('## C') }], 'Select Section: its lines');
+    equal([editor.selectSection([b, c]), editor.selection],
+        [true, { anchor: markdown.indexOf('## B'), caret: markdown.length }], 'several that follow one another');
+    equal([editor.selectSection([0, c]), editor.sectionsMarkdown([b, c])], [true, '## B\n\nb.\n\n## C\n\nc.\n'],
+        'a heading inside another\'s section, its section once; the Markdown of several');
     equal([editor.deleteSection(b), editor.value], [true, '# A\n\n## C\n\nc.\n'], 'Delete Section');
     editor.readOnly = true;
     equal(editor.deleteSection(0), false, 'not in a read-only document');

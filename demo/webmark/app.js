@@ -1309,22 +1309,17 @@ function rebuildPanes() {
         view.scrollToMiddle(to);
         editor.focus();
     };
+    // (the headings picked that are headings still)
+    outline.picked = new Set([...outline.picked].filter((p) => headings.some((heading) => heading.paragraph === p)));
     for (const heading of headings) {
-        const at = pos(heading.paragraph, 0);
-        const row = paneRow(heading.text, null, heading.text, () => {
-            view.setCaret(at);
-            view.scrollToLineAt(at, 12);
-            editor.focus();
-        });
+        const row = paneRow(heading.text, null, heading.text, (event) => pickHeading(heading, event));
         row.style.paddingLeft = `${10 + (heading.level - 1) * 14}px`;
-        // (its right-click menu, MaxMark's Outline's: the commands on this heading and its section)
+        row.classList.toggle('picked', outline.picked.has(heading.paragraph));
+        // (its right-click menu, MaxMark's Outline's: the commands on the headings picked, this one if it is not)
         row.addEventListener('contextmenu', (event) => {
             event.preventDefault();
-            menus.openAt(event.clientX, event.clientY, outlineMenu(heading, () => {
-                view.setCaret(at);
-                view.scrollToLineAt(at, 12);
-                editor.focus();
-            }));
+            if (!outline.picked.has(heading.paragraph)) pickOnly(heading.paragraph);
+            menus.openAt(event.clientX, event.clientY, outlineMenu(heading));
         });
         heading.row = row;
         lists.outline.append(row);
@@ -2139,34 +2134,218 @@ function showShortcutKeys() {
 }
 showShortcutKeys();
 
-// The Outline's right-click menu (MaxMark's): on the heading right-clicked and its section -- the heading and what is
-// under it, down to the next heading of its level or a higher one -- each change one step of Undo (the editor's
-// section commands). Copy Section leaves the selection as it was, as MaxMark's.
-const outlineMenu = (heading, goTo) => {
-    const p = heading.paragraph;
+// The Outline's right-click menu (MaxMark's): on the headings picked and their sections -- a heading and what is under
+// it, down to the next heading of its level or a higher one -- each change one step of Undo (the editor's section
+// commands). Several: Promote, Demote, Copy, Cut and Delete take them all, Select when they follow one another, Move one.
+const outlineMenu = (heading) => {
+    const one = () => outline.picked.size === 1;
     return [
-        item('_Go to Heading', goTo),
-        item('_Generate Internal Link', () => copyInternalLink(p), { enabled: () => !ed().rawMode }),
+        item('_Go to Heading', () => toHeading(heading, true), { key: 'Enter' }),
+        item('_Edit Headline', () => editHeadline(heading), { key: 'F2', enabled: () => one() && canFormat() }),
+        item('_Generate Internal Link', () => copyInternalLink(heading.paragraph), { enabled: () => !ed().rawMode }),
         '-',
-        item('_Promote', () => ed().promoteSection(p), { enabled: canFormat }),
-        item('_Demote', () => ed().demoteSection(p), { enabled: canFormat }),
-        item('Move _Up', () => ed().moveSection(p, -1), { enabled: canFormat }),
-        item('Move Do_wn', () => ed().moveSection(p, 1), { enabled: canFormat }),
+        item('_Promote', () => sectionLevels(-1), { key: 'Alt+Shift+Left', enabled: canFormat }),
+        item('_Demote', () => sectionLevels(1), { key: 'Alt+Shift+Right', enabled: canFormat }),
+        item('Move _Up', () => moveSections(-1), { key: 'Alt+Shift+Up', enabled: () => one() && canFormat() }),
+        item('Move Do_wn', () => moveSections(1), { key: 'Alt+Shift+Down', enabled: () => one() && canFormat() }),
         '-',
         item('_Select Section', () => {
-            ed().selectSection(p);
+            ed().selectSection(picked());
             ed().focus();
         }, { enabled: () => !ed().rawMode }),
-        item('_Copy Section', () => {
-            const was = ed().selection;
-            if (ed().selectSection(p)) ed().view.copy();
-            ed().select(was.anchor, was.caret);
-        }, { enabled: () => !ed().rawMode }),
-        item('Cu_t Section', () => ed().selectSection(p) && ed().view.cut(), { enabled: canFormat }),
-        item('De_lete Section', () => ed().deleteSection(p), { enabled: canFormat }),
+        item('_Copy Section', () => copySections(false), { key: 'Ctrl+C', enabled: () => !ed().rawMode }),
+        item('Cu_t Section', () => copySections(true), { key: 'Ctrl+X', enabled: canFormat }),
+        item('De_lete Section', () => ed().deleteSection(picked()), { enabled: canFormat }),
         item('Copy _Heading Text', () => navigator.clipboard.writeText(heading.text)),
     ];
 };
+
+// ---- The Outline as an outliner (MaxMark's outline panel; "The Outline's commands, in parts", Part 2) -----------------
+
+// The headings picked in the Outline (their paragraphs), the one its keys move from, the one Shift picks from, and the
+// heading whose text is being edited there.
+const outline = { picked: new Set(), cursor: null, anchor: null, editTimer: 0, editing: null };
+const outlineList = $('outline-list');
+outlineList.tabIndex = 0;
+
+const picked = () => [...outline.picked].sort((a, b) => a - b);
+
+function showPicked() {
+    for (const heading of headings) heading.row?.classList.toggle('picked', outline.picked.has(heading.paragraph));
+}
+
+function pickOnly(paragraph) {
+    outline.picked = new Set([paragraph]);
+    outline.cursor = outline.anchor = paragraph;
+    showPicked();
+}
+
+// To a heading from the Outline: the caret at it, the text scrolled to it; the keyboard in the Outline, or with `focus`
+// in the text (MaxMark's: a click, and the arrows, keep it in the outline; Enter takes it to the text).
+function toHeading(heading, focus = false) {
+    const editor = ed(), at = pos(heading.paragraph, 0);
+    editor.view.setCaret(at);
+    editor.view.scrollToLineAt(at, 12);
+    if (focus) editor.focus();
+    else outlineList.focus();
+}
+
+// A click on a heading of the Outline: it picked, and gone to; with Ctrl, picked or not besides the others; with Shift,
+// the headings from the one picked last to it. A second click on the one picked, not a double click, edits it.
+function pickHeading(heading, event) {
+    const p = heading.paragraph;
+    clearTimeout(outline.editTimer);
+    if (event.ctrlKey || event.metaKey) {
+        if (outline.picked.has(p) && outline.picked.size > 1) outline.picked.delete(p);
+        else outline.picked.add(p);
+        outline.anchor = p;
+    } else if (event.shiftKey && outline.anchor !== null) {
+        const [a, b] = [outline.anchor, p].sort((x, y) => x - y);
+        outline.picked = new Set(headings.filter((each) => each.paragraph >= a && each.paragraph <= b)
+            .map((each) => each.paragraph));
+    } else {
+        const again = outline.picked.size === 1 && outline.picked.has(p) && event.detail === 1;
+        outline.picked = new Set([p]);
+        outline.anchor = p;
+        if (again) outline.editTimer = setTimeout(() => editHeadline(heading), 450);
+    }
+    outline.cursor = p;
+    showPicked();
+    toHeading(heading);
+}
+
+// The Outline's keys (MaxMark's): Up and Down from heading to heading, the text with them (Shift: the headings between
+// picked), Home and End, Enter to the text, F2 Edit Headline, Alt+Shift+Left and Right Promote and Demote, Alt+Shift+Up
+// and Down Move, Ctrl+C and Ctrl+X Copy and Cut Section, Ctrl+Z and Ctrl+Y the document's Undo and Redo.
+outlineList.addEventListener('keydown', (event) => {
+    if (outline.editing || dialogOpen() || menus.isOpen) return;
+    const at = headings.findIndex((heading) => heading.paragraph === outline.cursor), key = event.key;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[key];
+    const moving = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
+    const control = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (moving && (key === 'ArrowLeft' || key === 'ArrowRight')) act(() => sectionLevels(key === 'ArrowLeft' ? -1 : 1));
+    else if (moving && step) act(() => moveSections(step));
+    else if (!event.altKey && !control && (step || key === 'Home' || key === 'End')) {
+        if (!headings.length) return;
+        const to = key === 'Home' ? 0 : key === 'End' ? headings.length - 1
+            : Math.max(0, Math.min(headings.length - 1, at < 0 ? 0 : at + step));
+        const target = headings[to];
+        outline.cursor = target.paragraph;
+        if (event.shiftKey && outline.anchor !== null) {
+            const [a, b] = [outline.anchor, target.paragraph].sort((x, y) => x - y);
+            outline.picked = new Set(headings.filter((each) => each.paragraph >= a && each.paragraph <= b)
+                .map((each) => each.paragraph));
+        } else {
+            outline.picked = new Set([target.paragraph]);
+            outline.anchor = target.paragraph;
+        }
+        showPicked();
+        toHeading(target);
+        target.row?.scrollIntoView({ block: 'nearest' });
+    } else if (key === 'Enter' && at >= 0) toHeading(headings[at], true);
+    else if (key === 'F2' && at >= 0) editHeadline(headings[at]);
+    else if (control && /^[cx]$/i.test(key)) act(() => copySections(key.toLowerCase() === 'x'));
+    else if (control && /^[zy]$/i.test(key)) act(() => (key.toLowerCase() === 'z' ? ed().undo() : ed().redo()));
+    else return;
+    event.preventDefault();
+});
+
+// Promote (`by` -1) and Demote (1) the headings picked, each with its section.
+function sectionLevels(by) {
+    const list = picked();
+    if (list.length) return by < 0 ? ed().promoteSection(list) : ed().demoteSection(list);
+    return false;
+}
+
+// Move Up (`by` -1) or Down (1) the heading picked, with its section; it stays picked, where it is now.
+function moveSections(by) {
+    const list = picked();
+    if (list.length !== 1) return;
+    const editor = ed();
+    editor.view.setCaret(pos(list[0], 0)); // (the caret with the heading, which goes with its text)
+    if (editor.moveSection(list[0], by)) pickOnly(editor.view.caret.paragraph);
+}
+
+// Copy Section and Cut Section on the headings picked: one, as a copy or a cut of it selected would (the selection left
+// as it was after a copy, MaxMark's); several, their Markdown one after another (MaxMark's SectionsMarkdown), the cut
+// deleting them once the clipboard has them.
+async function copySections(cut) {
+    const editor = ed(), list = picked();
+    if (!list.length) return;
+    if (list.length === 1) {
+        const was = editor.selection;
+        if (!editor.selectSection(list[0])) return;
+        if (cut) editor.view.cut();
+        else {
+            editor.view.copy();
+            editor.select(was.anchor, was.caret);
+        }
+        return;
+    }
+    const markdown = editor.sectionsMarkdown(list);
+    if (!markdown) return;
+    try {
+        await navigator.clipboard.writeText(markdown);
+    } catch {
+        await tell('The clipboard could not be used', 'The browser did not let this page put the sections on the clipboard.');
+        return;
+    }
+    if (cut && canFormat()) editor.deleteSection(list);
+}
+
+// Edit Headline (MaxMark's: F2, or a second click on the heading picked): its text in a box in its row; Enter, or a click
+// elsewhere, puts the change in the document as if typed there -- only what changed is replaced, so that the rest keeps
+// its formatting -- one step of Undo; Escape leaves it as it was.
+function editHeadline(heading) {
+    if (!canFormat() || outline.editing || !heading.row) return;
+    const input = el('input', 'outline-edit');
+    input.value = heading.text === '(no text)' ? '' : heading.text;
+    input.setAttribute('aria-label', 'The heading\'s text');
+    outline.editing = heading;
+    heading.row.replaceChildren(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = (keep) => {
+        if (done) return;
+        done = true;
+        outline.editing = null;
+        if (keep) renameHeading(heading, input.value);
+        rebuildPanes();
+        outlineList.focus();
+    };
+    input.addEventListener('keydown', (event) => {
+        event.stopPropagation();
+        if (event.key === 'Enter' || event.key === 'Escape') {
+            event.preventDefault();
+            finish(event.key === 'Enter');
+        }
+    });
+    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('mousedown', (event) => event.stopPropagation());
+    input.addEventListener('click', (event) => event.stopPropagation());
+}
+
+// A heading's text made `typed`: the part that differs, between what the two begin and end with alike, typed over it.
+function renameHeading(heading, typed) {
+    const view = ed().view, paragraph = view.getParagraph(heading.paragraph);
+    if (!paragraph) return;
+    const shown = shownOf(paragraph), whole = shown.text;
+    const lead = whole.length - whole.trimStart().length, text = whole.trim(), now = typed.trim();
+    if (now === text || !now) return;
+    let a = 0;
+    while (a < text.length && a < now.length && text[a] === now[a]) a++;
+    let b = 0;
+    while (b < text.length - a && b < now.length - a && text[text.length - 1 - b] === now[now.length - 1 - b]) b++;
+    const from = lead + a, to = lead + text.length - b, middle = now.slice(a, now.length - b);
+    const stretches = stretchesOf(shown, from, to);
+    const piece = shown.pieces.find((each) => from >= each.at && from <= each.at + each.length);
+    const index = piece ? piece.start + from - piece.at : paragraph.runs.reduce((sum, run) => sum + run.text.length, 0);
+    allAtOnce(() => {
+        if (stretches.length) replaceMatch(view, { paragraph: heading.paragraph, stretches }, middle);
+        else view.typeOver(pos(heading.paragraph, index), pos(heading.paragraph, index), middle);
+    });
+}
 
 // The picture a right click was on: `{ element, paragraph, start, after }`, its element, its paragraph of the view (its
 // box's), and where its run starts and ends there (the picture is drawn after it); null for none.

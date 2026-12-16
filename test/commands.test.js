@@ -7,7 +7,7 @@ import { toggleInline, isInline } from '../src/markdown/formatting.js';
 import {
     setBlockType, blockTypeAt, setHeadingLevel, stepHeadingLevel, makeParagraph, insertTable, insertLink, insertImage,
     insertRule, insertCodeBlock, resizePicture, makeCallout, calloutKindAt, insertFootnote, resizeColumns,
-    reducedLengths, sectionOf, stepSection, moveSection, deleteSection, sectionRange,
+    reducedLengths, sectionOf, stepSection, moveSection, deleteSection, sectionRange, sectionsMarkdown,
 } from '../src/markdown/blocks.js';
 
 function parse(marked) {
@@ -1328,6 +1328,15 @@ test('the outline\'s section commands: Promote and Demote a section, Move Up and
     const gone = deleteSection(state, { anchor: doc.indexOf('b1.'), caret: doc.indexOf('b1.') }, b);
     equal([gone?.source, gone?.caret], ['# A\n\nIntro.\n\n## C\n\nc text.\n', doc.indexOf('## B')],
         'Delete Section; a caret in it goes to what followed it');
+    // (several, MaxPad's outline's headings picked: apart from one another or not)
+    const three = new MarkdownState('## X\n\nx.\n\n## Y\n\ny.\n\n## Z\n\nz.\n');
+    const [x, y, z] = [at(three, 'X'), at(three, 'Y'), at(three, 'Z')];
+    equal(stepSection(three, none, [x, z], 1)?.source, '### X\n\nx.\n\n## Y\n\ny.\n\n### Z\n\nz.\n', 'several demoted');
+    equal(stepSection(state, none, [b, b1], 1)?.source, doc.replace('## B', '### B').replace('### B1', '#### B1'),
+        'a heading picked inside another\'s section: one level, once');
+    equal(sectionsMarkdown(three, [x, z]), '## X\n\nx.\n\n## Z\n\nz.\n', 'Copy Sections: apart, one after another');
+    equal(deleteSection(three, none, [x, z])?.source, '## Y\n\ny.\n', 'Delete Sections apart: what is between stays');
+    equal(sectionsMarkdown(quoted, [at(quoted, 'Q')]), null, 'not of a heading in a quote');
 });
 
 test('front matter is no block of code: a type of its own, and Code Block does nothing in it', () => {

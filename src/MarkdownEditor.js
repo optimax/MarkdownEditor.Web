@@ -13,7 +13,7 @@ import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
-import { sectionRange } from './markdown/blocks.js';
+import { sectionRange, sectionsMarkdown } from './markdown/blocks.js';
 import { linkPreview, headingOfLink } from './markdown/linkPreview.js';
 import { textStartOf, wikiParagraph, shownLine, headingSlug } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
@@ -1540,8 +1540,9 @@ export class MarkdownEditor extends EventTarget {
      * an outline lists it) and what is under it, down to the next heading of its level or a higher one. Promote and
      * Demote it with every heading of its section (not a top-level heading, nor a section with a Heading 6 in it); Move
      * Up and Move Down (`by` -1 or 1) before the section of its level above it, or after the one below it, under the
-     * same heading (not a heading in a quote or a list); Delete it. One step of Undo each; false where it cannot be done
-     * (the raw view, a read-only document, no heading there).
+     * same heading (not a heading in a quote or a list); Delete it. Promote, Demote and Delete take several headings too
+     * (`paragraph` a list), their sections apart or not. One step of Undo each; false where it cannot be done (the raw
+     * view, a read-only document, no heading there).
      */
     promoteSection(paragraph) {
         return this._canFormat && this.controller.sectionCommand('promote', paragraph);
@@ -1559,12 +1560,28 @@ export class MarkdownEditor extends EventTarget {
         return this._canFormat && this.controller.sectionCommand('delete', paragraph);
     }
 
-    /** Select Section: the section of the heading at the view's paragraph `paragraph` selected, its lines; false for none. */
+    /**
+     * Select Section: the section of the heading at the view's paragraph `paragraph` selected, its lines; of several
+     * (a list), when they follow one another. False for none.
+     */
     selectSection(paragraph) {
-        const range = this.raw.isOn ? null : sectionRange(this.controller.state, paragraph);
-        if (!range) return false;
-        this.select(range[0], range[1]);
+        if (this.raw.isOn) return false;
+        const ranges = [].concat(paragraph).sort((a, b) => a - b).map((p) => sectionRange(this.controller.state, p));
+        if (!ranges.length || ranges.some((range) => !range)) return false;
+        // (none inside another's)
+        const runs = ranges.filter((range, i) => !ranges.slice(0, i).some((other) => range[0] < other[1]));
+        if (runs.some((range, i) => i > 0 && range[0] !== runs[i - 1][1])) return false; // (apart: not one stretch)
+        this.select(runs[0][0], runs[runs.length - 1][1]);
         return true;
+    }
+
+    /**
+     * Copy Sections: the Markdown of the sections of the headings at the view's paragraphs `paragraph` (one, or a list:
+     * apart or not, one after another, a blank line between two); null in the raw view or for a heading that is none of
+     * the document itself. The page puts it on the clipboard.
+     */
+    sectionsMarkdown(paragraph) {
+        return this.raw.isOn ? null : sectionsMarkdown(this.controller.state, paragraph);
     }
 
     /** The type of the paragraph at the caret ('markdown' in the raw view). */

@@ -99,6 +99,11 @@
   .pane-row.current { background: var(--selected); }
   .pane-row small { color: var(--quiet); margin-left: 8px; font-size: inherit; }
   .pane-note { padding: 8px 10px; color: var(--quiet); }
+  .pane-list:focus { outline: none; }
+  .pane-row.picked { box-shadow: inset 3px 0 var(--accent); }
+  .pane-list:focus .pane-row.picked { background: var(--pressed); }
+  .outline-edit { box-sizing: border-box; width: 100%; padding: 0 4px; font: inherit; color: var(--text);
+    background: var(--window); border: 1px solid var(--accent); border-radius: 3px; }
   .task-row { display: flex; align-items: center; gap: 6px; }
   .task-row input { margin: 0; flex: none; }
   .task-row span { overflow: hidden; text-overflow: ellipsis; }

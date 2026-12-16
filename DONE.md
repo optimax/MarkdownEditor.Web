@@ -2309,3 +2309,15 @@ Differences: the keys (Alt+Shift+Left, Right, Up, Down) come with Part 2, when t
 Tried in WebMark: the Outline's right-click menu on "Quotes and callouts", its items as MaxMark's; Demote made it a Heading 4 and Ctrl+Z took it back. Not tried: Firefox, Safari, a phone.
 
 Tests: `test/commands.test.js` (the section, Demote and Promote, what cannot be, Move Up and Down with the caret, under the same heading only, not in a quote, Delete Section), `test/editor.test.js` (the editor's methods, one step of Undo each, Select Section, read-only). Every suite passed (252), with `?steps=150` and `?minified`.
+
+## [DONE] The Outline's Commands, Part 2: The Outline as an Outliner
+
+From "The Outline's Commands" (Claude, 2026-12-15). WebMark's Outline takes the keyboard (Up, Down, Enter, Part 1's keys: Alt+Shift+Left, Right, Up and Down); several headings selected (Ctrl+click, Shift+click, Shift+Up and Down) for Promote, Demote, Copy, Cut and Delete, and Select when they follow one another; Edit Headline (F2, a second click).
+
+Done (Claude, 2026-12-15), as MaxMark's outline panel: WebMark's Outline takes the keyboard. A click picks a heading and goes to it, the keyboard staying in the pane; Up and Down go from heading to heading, the text with them, Home and End too, Enter to the text; Ctrl+click picks several, Shift+click and Shift+Up and Down a run. Alt+Shift+Left and Right Promote and Demote, Alt+Shift+Up and Down Move, Ctrl+C and Ctrl+X Copy and Cut Section; the right-click menu shows those keys and acts on the headings picked: Promote, Demote, Copy, Cut and Delete take them all, apart or not (several copied as their Markdown, one after another, MaxMark's `SectionsMarkdown`), Select when they follow one another, Move one. Edit Headline (F2, or a second click on the heading picked, not a double click) edits its text in its row, Enter or a click elsewhere putting in only what changed, as typed, one step of Undo; Escape leaves it. The editor's section commands take a list of headings (`sectionsMarkdown` new), blocks.js's `deleteSection` keeping what is between sections apart as MaxMark's `DeleteSections` does.
+
+Guessed: Ctrl+Z and Ctrl+Y in the Outline undo and redo the document (MaxMark's window-wide keys; WebMark's are the editor's, which the Outline does not hold otherwise). Part 2 was split in two (2026-12-15): dragging, folding the tree and the counts are "The Outline's Commands, Part 3: The Outline's Tree".
+
+Tried in WebMark with real keys: a click on "Quotes and callouts" (picked, the keyboard in the Outline), Down to "Code" (the caret there), Alt+Shift+Right (### to ####), F2, End, " blocks", Enter ("#### Code blocks", the keyboard back in the Outline), Shift+Up (both picked), Alt+Shift+Left (both promoted). Not tried: Ctrl+C with a real clipboard (the hidden pane refuses it), Firefox, Safari, a phone.
+
+Tests: `test/commands.test.js` (several demoted, one inside another's section once, Copy Sections apart, Delete Sections apart, not of a heading in a quote), `test/editor.test.js` (several selected, a section once, their Markdown). Every suite passed (252), with `?steps=150` and `?minified`.
