@@ -979,11 +979,21 @@ function writtenAmpersands(text) {
  * the address is written as a link's.
  */
 export function insertImage(state, selection, address, description = '') {
+    return insertImages(state, selection, [{ address, text: description }]);
+}
+
+/**
+ * Pictures, `[{ address, text }]`, at the caret in place of the selection, one after another, as `insertImage` writes
+ * each (MaxPad's `PastePicture` and `InsertImage` of pictures pasted or dropped); the caret after them.
+ */
+export function insertImages(state, selection, pictures) {
     const [a, b] = order(selection);
-    const text = String(description ?? '').replace(/[\\[\]]/g, '\\$&');
-    const image = `![${text}](${writtenDestination(String(address))})`;
-    const source = state.replaced(a, b, image);
-    return { source, caret: a + image.length, anchor: a + image.length };
+    const images = pictures.map(({ address, text }) => {
+        const shown = String(text ?? '').replace(/[\r\n]+/g, ' ').replace(/[\\[\]]/g, '\\$&');
+        return `![${shown}](${writtenDestination(String(address))})`;
+    }).join('');
+    const source = state.replaced(a, b, images);
+    return { source, caret: a + images.length, anchor: a + images.length };
 }
 
 export { MarkdownState };

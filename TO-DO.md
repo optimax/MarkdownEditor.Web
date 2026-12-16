@@ -8,36 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Pictures Pasted or Dropped
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38).
-
-MaxMark puts in a picture pasted or dropped on a document (MaxMark's manual, "Documents and files", "Pictures"; MarkPad has the same). In a browser a pasted picture has no file: a page would have to say where it goes (a `data:` address, or an event the page answers with an address). Dragging text is not one of MaxMark's (its `Documents/maxmark-editing.md`: the control has none), though chapter 38 lists it among the web's limits.
-
-**Question 1 (Claude, 2026-12-16): what should the editor do with a picture pasted or dropped on it?**
-
-**You paste a screenshot (Ctrl+V), or drop a picture file on the text. MaxMark saves it as a file beside the document (`notes.images/pasted.png`) and writes `![](notes.images/pasted.png)` at the caret. The editor on a web page has the picture, but no place of its own to keep it: today it refuses both, and tells the page nothing.**
-
-**- (a) The page says where pictures go: it gives the editor a function (an option, `savePicture`) that keeps the picture where the page keeps its files (its server, say) and answers with its address; the editor writes the picture there, at the caret or where it was dropped, one step of Undo. A page that gives none: refused, as now.**
-**- (b) The picture written into the Markdown itself, as a `data:` address: no help from the page, but a screenshot is tens of thousands of characters on one line of the file, and not every Markdown program shows it.**
-**- (c) (a), and (b) for a page that gives no function.**
-
-**Recommended: (a). Where its files live is the page's to say (most pages upload them), the Markdown stays readable, and no page finds `data:` addresses in its documents unasked. Assumed until you answer: (a), nothing begun.**
-
-A: (a) but the function is a callback that receives the bytes and can decide whatever it wants to do with it. It's up to the page to upload or save to storage, or whatever.
-
-**Question 2 (Claude, 2026-12-16): where should WebMark keep a picture pasted or dropped on a document?**
-
-**WebMark can write the file it opened (in Chrome and Edge), but not the folder the file is in, unless you pick that folder once and let the page edit it, which Chrome asks you about.**
-
-**- (a) In a folder beside the document, as MaxMark's: `notes.images/pasted.png`. The first time, WebMark asks you to pick the document's folder, and remembers it. In Chrome and Edge, for a document that has a file; elsewhere, refused.**
-**- (b) In the Markdown, as a `data:` address, in every browser and in a document with no file; its file grows by the picture's size and a third.**
-**- (c) (a) where it can, and (b) elsewhere.**
-
-**Recommended: (a). It is MaxMark's own way, the file stays Markdown that other programs show, and the picture is a file you can see beside the document. Assumed until you answer: (a), nothing begun.**
-
-A: (a)
-
 ## Stylesheets
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.

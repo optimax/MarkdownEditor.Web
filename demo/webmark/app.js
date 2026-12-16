@@ -144,6 +144,8 @@ function createDoc(file) {
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
         vimKeys: settings.vim, codeLanguages: languageTexts,
+        // (a picture pasted or dropped: kept beside the document, as MaxMark keeps it)
+        savePicture: (picture) => keepPicture(docs.find((each) => each.editor === editor), picture),
         pageCommands: () => menuCommands(),
         // ("[[" lists the other open tabs, and their headings, as MaxMark's lists the documents of the folder)
         linkDocuments: () => docs.filter((other) => other.editor !== editor)
@@ -2180,6 +2182,102 @@ function backlinkRows() {
         rows.push(el('div', 'pane-title', 'Unlinked mentions'), ...unlinked.map((mention) => rowOf(mention, canEdit())));
     }
     return rows;
+}
+
+// ---- Pictures pasted or dropped (MaxMark's pictures' folder) -----------------------------------------------------
+
+// A picture pasted or dropped on a document is kept as MaxMark keeps it (the user's answer (a) of 2026-12-16 to the
+// second question of "Pictures Pasted or Dropped"): a file in the document's pictures' folder, beside it and named
+// after it (`notes.md` has `notes.images`), `pasted.png` (or `pasted-2.png`...) for a picture of the clipboard, and a
+// file by its own name (`shot-2.png` where `shot.png` is there); the document points at it, `notes.images/pasted.png`,
+// and shows it from its bytes while it is open (a page cannot load a file by its address). A page may write only in a
+// folder the user picks, so the first time WebMark asks for the document's folder, and remembers it: the browser's
+// storage keeps the folders picked (`'folders'` of the places), and a document in one of them, or in a folder under
+// one, needs no asking again. Only where the browser lets a page write files (Chrome and Edge), and for a document with
+// a file: one never saved is asked to be saved first, as MaxMark asks; elsewhere a picture is refused, and said so.
+const PICTURE_FOLDERS = 20; // (the folders picked kept, the last first)
+let pictureFolders = null; // (as the storage keeps them: read the first time they are needed)
+
+async function keptFolders() {
+    if (!pictureFolders) {
+        const list = await (await placesOpened)?.read('folders', []) ?? [];
+        pictureFolders = Array.isArray(list) ? list.filter((folder) => folder?.kind === 'directory') : [];
+    }
+    return pictureFolders;
+}
+
+/** The folder a document's file is in, as the page may write it: one picked before, or one the user picks now. */
+async function folderOf(doc) {
+    if (doc.folder && await files.folderHolding(doc.folder, doc.handle) && await files.mayWriteFolder(doc.folder)) {
+        return doc.folder;
+    }
+    for (const folder of await keptFolders()) {
+        const holding = await files.folderHolding(folder, doc.handle);
+        if (holding && await files.mayWriteFolder(folder)) return (doc.folder = holding);
+    }
+    const stem = doc.handle.name.replace(/\.[^.]*$/, '');
+    const answer = await choose('Pictures', `A picture goes into ${stem}.images, a folder beside ${doc.name}. A page ` +
+        `may write only in a folder you pick: pick the folder ${doc.name} is in (or one round it), which ${APP_NAME} ` +
+        'remembers.', [{ label: 'Pick Folder...', value: 'pick' }, { label: 'Cancel', value: '' }]);
+    if (answer !== 'pick') return null;
+    const folder = await files.pickFolder(doc.handle);
+    if (!folder) return null;
+    const holding = await files.folderHolding(folder, doc.handle);
+    if (!holding) {
+        await tell('Pictures', `${doc.name} is not in ${folder.name}, nor in a folder under it. Pick the folder it is in.`);
+        return null;
+    }
+    const kept = [];
+    for (const other of await keptFolders()) if (!(await files.sameFile(other, folder))) kept.push(other);
+    pictureFolders = [folder, ...kept].slice(0, PICTURE_FOLDERS);
+    (await placesOpened)?.write('folders', pictureFolders);
+    return (doc.folder = holding);
+}
+
+const PICTURE_EXTENSIONS = { 'image/jpeg': '.jpg', 'image/svg+xml': '.svg', 'image/x-icon': '.ico' };
+
+/**
+ * A picture pasted or dropped on a document (the editor's `savePicture`): written into its pictures' folder, and its
+ * address, its text and the URL it is shown from given back; null, said where it is not for the user's own choice,
+ * where it cannot be kept.
+ */
+async function keepPicture(doc, picture) {
+    if (!doc) return null;
+    if (!files.writesFolders) {
+        await tell('Pictures', `A picture is kept in a folder beside its document, as MaxMark and MarkPad keep it, and ` +
+            'this browser does not let a page write there: pictures can be pasted or dropped in Chrome and Edge.');
+        return null;
+    }
+    if (!doc.handle) {
+        // (MaxMark's PictureFolderOrSave: a document never saved has no folder for its pictures)
+        if (await choose(APP_NAME, 'This document has no file yet, and its pictures are saved beside it.\n\nSave it now?',
+            [{ label: 'Yes', value: 'yes' }, { label: 'No', value: '' }]) !== 'yes' || !(await saveAs(doc)) || !doc.handle) {
+            return null;
+        }
+    }
+    const folder = await folderOf(doc);
+    if (!folder) return null;
+    const stem = doc.handle.name.replace(/\.[^.]*$/, '');
+    // (a picture of the clipboard, which the browser names "image.png": pasted.png, as MaxMark's; a file by its name)
+    const own = !(picture.kind === 'paste' && /^image\.\w+$/i.test(picture.name ?? ''));
+    const dot = own ? picture.name.lastIndexOf('.') : -1;
+    const name = own ? (dot > 0 ? picture.name.slice(0, dot) : picture.name) : 'pasted';
+    const extension = own && dot > 0 ? picture.name.slice(dot)
+        : PICTURE_EXTENSIONS[picture.type] ?? '.' + (picture.type.split('/')[1] ?? 'png').replace(/\W.*/, '');
+    try {
+        const pictures = await folder.getDirectoryHandle(stem + '.images', { create: true });
+        const file = await files.newFileIn(pictures, name, extension);
+        await files.write(file, picture.bytes);
+        return {
+            address: `${stem}.images/${file.name}`,
+            // (what a reader sees: the name of the picture dropped, of the copy for one of the clipboard -- MaxMark's)
+            text: own ? name : file.name.replace(/\.[^.]*$/, ''),
+            url: URL.createObjectURL(new Blob([picture.bytes], { type: picture.type })),
+        };
+    } catch (error) {
+        await tell('Pictures', `The picture could not be saved in ${stem}.images.\n\n${error?.message ?? error}`);
+        return null;
+    }
 }
 
 // ---- Code languages of one's own (MaxMark's Styles > Code Languages) ---------------------------------------------

@@ -100,6 +100,7 @@ of one). The options, all optional:
 | `focusMode` | Every paragraph but the one being written faded, as MaxMark's and MarkPad's View > Focus Mode (off). |
 | `vimKeys` | The keys of the Vim editor: Normal mode's motions and operators, Insert, Replace and the Visual modes, a block, search and the `:` line, `:s` (off; `vimMode`, `vimStatus`, and the events below). |
 | `readNote` | `(name) => markdown`: a note's Markdown by its name, for Obsidian's embedded notes, `![[Notes]]`, shown in a box. |
+| `savePicture` | `async ({ bytes, type, name, kind }) => address`: a picture pasted or dropped, kept where the page keeps its files (uploaded, say); the answer its address (or `{ address, text, url }`), put in at the caret or where it was dropped. Without it, pictures are refused. |
 | `codeLanguages` | Languages of the page's own for blocks of code, in MaxMark's JSON form (a file's text, or the object): one of a built-in's name takes its place. Also a property; `parseCodeLanguage` and `builtInLanguageFiles()` are exported. |
 | `slashCommands` | `/` at the start of a line or after a space lists the blocks and commands, narrowed as you type (on). |
 | `pageCommands` | The page's own commands for the `/` list, after the blocks in place of the editor's others: `[{ label, detail, also, run(editor), enabled() }]`, or a function giving them. |
@@ -304,4 +305,3 @@ chapter 37.12).
 ## Not done yet
 
 - find and replace of the editor's own (WebMark, the example page `demo/webmark.html`, has its own, made of what the view gives a page), spelling.
-- Pasting pictures.

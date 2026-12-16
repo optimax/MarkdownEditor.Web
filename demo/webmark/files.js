@@ -30,6 +30,9 @@ const KINDS = {
 export const savesInPlace = typeof window.showOpenFilePicker === 'function' &&
     typeof window.showSaveFilePicker === 'function';
 
+/** Whether a folder can be picked here, and written in (the pictures beside a document). */
+export const writesFolders = savesInPlace && typeof window.showDirectoryPicker === 'function';
+
 const cancelled = (error) => error?.name === 'AbortError';
 
 async function bytesOf(file) {
@@ -173,6 +176,64 @@ export async function pickSave(name, near = null, kind = 'documents') {
     } catch (error) {
         if (cancelled(error)) return null;
         throw error;
+    }
+}
+
+/**
+ * Asks for a folder the page may write in: its handle, or null if cancelled (or where there is none to ask for). `near`,
+ * a file's handle, opens the dialog in that file's folder.
+ */
+export async function pickFolder(near = null) {
+    if (!writesFolders) return null;
+    try {
+        return await window.showDirectoryPicker({ mode: 'readwrite', ...(near ? { startIn: near } : {}) });
+    } catch (error) {
+        if (cancelled(error)) return null;
+        throw error;
+    }
+}
+
+/**
+ * Whether the page may write in a folder picked before (one kept from an earlier visit asks the browser, which asks the
+ * user, only at a click or a key).
+ */
+export async function mayWriteFolder(folder) {
+    try {
+        if ((await folder.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+        return (await folder.requestPermission({ mode: 'readwrite' })) === 'granted';
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The folder under `folder` that holds the file of `handle`, as deep as it is, or null where it is not under it.
+ */
+export async function folderHolding(folder, handle) {
+    try {
+        const path = await folder.resolve(handle);
+        if (!path) return null;
+        let at = folder;
+        for (const part of path.slice(0, -1)) at = await at.getDirectoryHandle(part);
+        return at;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * A new file in `folder` (made there, empty): `name` and `extension` where nothing is in the way, else `name-2`,
+ * `name-3`... (MaxMark's `FreeName`).
+ */
+export async function newFileIn(folder, name, extension) {
+    for (let copy = 1; ; copy++) {
+        const fileName = (copy === 1 ? name : `${name}-${copy}`) + extension;
+        try {
+            await folder.getFileHandle(fileName);
+        } catch (error) {
+            if (error?.name !== 'NotFoundError') throw error;
+            return folder.getFileHandle(fileName, { create: true });
+        }
     }
 }
 

@@ -558,6 +558,11 @@ export class MarkdownController extends EventTarget {
         if (address) this._run(() => blocks.insertImage(this.state, this.selection, address, description), 'block');
     }
 
+    /** Pictures (`[{ address, text }]`) put in at the caret, in place of the selection: one step, as a paste is. */
+    insertImages(pictures) {
+        if (pictures.length) this._run(() => blocks.insertImages(this.state, this.selection, pictures), 'paste');
+    }
+
     /**
      * The link the caret (or the whole of the selection) is inside of, the one `insertLink` changes: { destination,
      * title, start, end } (source offsets), or null.

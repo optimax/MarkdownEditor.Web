@@ -2710,3 +2710,40 @@ Recommended: (c) for now. A web page opens in Word and in every office program, 
 A: (c)
 
 Done (Claude, 2026-12-16), after the answer (c): nothing built. The decision is recorded in `documents/how-the-editor-works.md`, section 11.1, "File > Export As...", and the user manual says it (chapter 2, of Export As, and chapter 38): a web page and the browser's printing are what is exported; RTF, Word and e-books are not. A change to documents alone: no tests run.
+
+## [DONE] Pictures Pasted or Dropped
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already as a limit (`documents/user-manual.md`, chapter 38).
+
+MaxMark puts in a picture pasted or dropped on a document (MaxMark's manual, "Documents and files", "Pictures"; MarkPad has the same). In a browser a pasted picture has no file: a page would have to say where it goes (a `data:` address, or an event the page answers with an address). Dragging text is not one of MaxMark's (its `Documents/maxmark-editing.md`: the control has none), though chapter 38 lists it among the web's limits.
+
+Question 1 (Claude, 2026-12-16): what should the editor do with a picture pasted or dropped on it?
+
+You paste a screenshot (Ctrl+V), or drop a picture file on the text. MaxMark saves it as a file beside the document (`notes.images/pasted.png`) and writes `![](notes.images/pasted.png)` at the caret. The editor on a web page has the picture, but no place of its own to keep it: today it refuses both, and tells the page nothing.
+
+- (a) The page says where pictures go: it gives the editor a function (an option, `savePicture`) that keeps the picture where the page keeps its files (its server, say) and answers with its address; the editor writes the picture there, at the caret or where it was dropped, one step of Undo. A page that gives none: refused, as now.
+- (b) The picture written into the Markdown itself, as a `data:` address: no help from the page, but a screenshot is tens of thousands of characters on one line of the file, and not every Markdown program shows it.
+- (c) (a), and (b) for a page that gives no function.
+
+Recommended: (a). Where its files live is the page's to say (most pages upload them), the Markdown stays readable, and no page finds `data:` addresses in its documents unasked. Assumed until you answer: (a), nothing begun.
+
+A: (a) but the function is a callback that receives the bytes and can decide whatever it wants to do with it. It's up to the page to upload or save to storage, or whatever.
+
+Question 2 (Claude, 2026-12-16): where should WebMark keep a picture pasted or dropped on a document?
+
+WebMark can write the file it opened (in Chrome and Edge), but not the folder the file is in, unless you pick that folder once and let the page edit it, which Chrome asks you about.
+
+- (a) In a folder beside the document, as MaxMark's: `notes.images/pasted.png`. The first time, WebMark asks you to pick the document's folder, and remembers it. In Chrome and Edge, for a document that has a file; elsewhere, refused.
+- (b) In the Markdown, as a `data:` address, in every browser and in a document with no file; its file grows by the picture's size and a third.
+- (c) (a) where it can, and (b) elsewhere.
+
+Recommended: (a). It is MaxMark's own way, the file stays Markdown that other programs show, and the picture is a file you can see beside the document. Assumed until you answer: (a), nothing begun.
+
+A: (a)
+
+Done (Claude, 2026-12-16), after the answers (a), with a callback, and (a): `documents/how-the-editor-works.md`, section 11, "Pictures pasted or dropped", and section 11.1, its WebMark bullet; the user manual, chapters 2, 27, 33 and 38.
+
+- **The editor**: `savePicture`, an option and a property: an async function given each picture pasted (a paste with pictures and no text) or dropped (files that are all pictures), `{ bytes, type, name, kind }`, which does with it what the page will and answers with its address, or `{ address, text, url }`, or null. The pictures are put in at the caret, or where they were dropped, one after another, one step of Undo, as `![text](address)`, in the raw view too; a URL given is where the picture is shown from while the document is open. Without it, as before: a paste of a picture does nothing, and a drop is refused.
+- **WebMark**: the picture written into the document's pictures' folder, as MaxMark's (`notes.md` has `notes.images`): a picture of the clipboard as `pasted.png`, `pasted-2.png`..., a file dropped by its own name; the first time WebMark asks for the document's folder and remembers it (in the browser's storage, with the twenty picked last), and a document never saved is asked to be saved first, in MaxMark's words; Chrome and Edge only, elsewhere refused and said so. The picture shows from its bytes while the document is open.
+- Guessed: a picture of the clipboard is told from a file by the name Chrome gives it ("image.png"), as a page is given no other sign; a picture copied as files in Explorer is saved by its name. Undo takes the picture out of the text and leaves its file (MaxMark's deletes the file it saved): a page is told nothing of an undo, so the editor cannot say. Pictures already in a document still do not show in WebMark (a page cannot load a file by its address), only those pasted or dropped while it is open.
+- Tried in the browser pane, WebMark in a frame with stand-in pickers and the page's own storage as the disk: a paste asked for the folder once, wrote `notes.images/pasted.png` and `pasted-2.png` and showed both; a drop put `![shot](notes.images/shot.png)` where it was dropped, and opened no tab; the next visit wrote `pasted-3.png` without asking; an unsaved document asked to be saved first, and No left it. Not tried: Chrome's real folder picker and its prompts, a real screenshot, a real drag from Explorer, Firefox, Safari. Tests: 280 (1 new), all passing, with `?steps=150` and on the minified modules.

@@ -2743,6 +2743,104 @@ test('Compare with saved version: the paragraphs marked as added and changed, th
     equal([editor.comparison, editor.view.diffMarks], [null, null], 'turned off');
 });
 
+test('savePicture: a picture pasted or dropped given to the page, which keeps it and answers with its address, put in ' +
+    'at the caret or where it was dropped, one step; refused without it, and a paste with text the text\'s (MaxPad\'s ' +
+    'PastePicture and pictures dropped)', async () => {
+    const editor = makeEditor('One two.\n\nThree.');
+    const given = [];
+    let answer = (picture) => `pictures/${picture.name}`;
+    editor.savePicture = async (picture) => {
+        given.push({ ...picture, bytes: [...picture.bytes] });
+        return answer(picture);
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    const data = (...files) => {
+        const transfer = new DataTransfer();
+        for (const file of files) transfer.items.add(file);
+        return transfer;
+    };
+    const png = (name) => new File([new Uint8Array([137, 80, 78, 71])], name, { type: 'image/png' });
+    const paste = (transfer) => editor.view.input.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+    editor.select(4, 7);
+    paste(data(png('image.png')));
+    await settle();
+    equal(given, [{ bytes: [137, 80, 78, 71], type: 'image/png', name: 'image.png', kind: 'paste' }], 'given to the page');
+    equal(editor.value, 'One ![image](pictures/image.png).\n\nThree.', 'put in for the selection, its name the text');
+    equal(editor.selection.caret, 'One ![image](pictures/image.png)'.length, 'the caret after it');
+    editor.undo();
+    equal(editor.value, 'One two.\n\nThree.', 'one step of Undo');
+    const url = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42' +
+        'mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    answer = () => ({ address: 'my shots/a.png', text: 'A [shot]', url });
+    editor.select(0);
+    paste(data(png('a.png'), png('b.png')));
+    await settle();
+    equal(editor.value.split('\n')[0], '![A \\[shot\\]](<my shots/a.png>)![A \\[shot\\]](<my shots/a.png>)One two.',
+        'several, one after another; the text the page gives, its brackets escaped; an address with a space in <>');
+    editor.select(editor.value.length); // (the caret away: the pictures drawn)
+    await settle();
+    const shown = [...editor.view.host.querySelectorAll('img')].map((image) => image.getAttribute('src'));
+    ok(shown.includes(url), 'shown from the URL the page gave');
+    editor.undo();
+    const count = given.length;
+    const textAndPicture = data(png('c.png'));
+    textAndPicture.setData('text/plain', 'words');
+    editor.select(0);
+    paste(textAndPicture);
+    await settle();
+    equal([editor.value.slice(0, 5), given.length], ['words', count], 'a paste with text: the text');
+    editor.undo();
+    answer = () => null;
+    paste(data(png('d.png')));
+    await settle();
+    equal(editor.value, 'One two.\n\nThree.', 'nothing where the page answers nothing');
+    // a drop: where it was dropped; not a file that is no picture
+    answer = (picture) => `pictures/${picture.name}`;
+    const at = editor.view.getCaretRect({ paragraph: 1, index: 3 });
+    const point = { clientX: at.left + 1, clientY: at.top + at.height / 2 };
+    const drag = (type, transfer) => {
+        const event = new DragEvent(type, { dataTransfer: transfer, bubbles: true, cancelable: true, ...point });
+        editor.view.host.dispatchEvent(event);
+        return event;
+    };
+    // (the page round the editor, which may take files dropped: told of a drag only where the editor does not take it;
+    // a browser lets no script but its own drag's set what a drop does, `dropEffect`)
+    let page = 0;
+    const stage = document.getElementById('stage');
+    const toPage = () => page++;
+    stage.addEventListener('dragover', toPage);
+    ok(drag('dragover', data(png('e.png'))).defaultPrevented && page === 0, 'a picture dragged over: taken');
+    const text = new File(['# x'], 'notes.md', { type: 'text/markdown' });
+    drag('dragover', data(text));
+    equal(page, 1, 'a file that is no picture: left to the page');
+    drag('drop', data(png('e.png')));
+    await settle();
+    equal([editor.value, given.at(-1).kind], ['One two.\n\nThr![e](pictures/e.png)ee.', 'drop'], 'where it was dropped');
+    editor.undo();
+    // the raw view: its Markdown typed in
+    editor.rawMode = true;
+    editor.view.setCaret({ paragraph: 0, index: 3 });
+    paste(data(png('f.png')));
+    await settle();
+    editor.rawMode = false;
+    equal(editor.value, 'One![f](pictures/f.png) two.\n\nThree.', 'in the raw view');
+    // read-only, and without the page's function: refused, as before
+    editor.value = 'Plain.';
+    editor.readOnly = true;
+    drag('drop', data(png('g.png')));
+    await settle();
+    editor.readOnly = false;
+    editor.savePicture = null;
+    editor.select(0);
+    paste(data(png('h.png')));
+    drag('dragover', data(png('h.png')));
+    stage.removeEventListener('dragover', toPage);
+    equal(page, 2, 'no drop without it');
+    await settle();
+    equal([editor.value, editor.savePicture], ['Plain.', null], 'refused read-only, and without the page\'s function');
+});
+
 test('codeLanguages: a page\'s own languages for its blocks of code, given at the start or set, one of a built-in\'s ' +
     'name in its place, the selection and the history kept, one that is no language refused (MaxPad\'s languages ' +
     'folder)', async () => {

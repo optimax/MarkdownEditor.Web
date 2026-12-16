@@ -6,14 +6,14 @@
 //   const editor = new MarkdownEditor(document.querySelector('#editor'), { markdown: '# Hello', theme: 'dark' });
 //   editor.addEventListener('change', () => save(editor.value));
 
-import { VirtualTextView, GutterContent, refuseDrops } from './view/VirtualTextView.js';
+import { VirtualTextView, GutterContent, refuseDrops, picturesIn } from './view/VirtualTextView.js';
 import { MarkdownController } from './markdown/controller.js';
 import { MarkdownStyleProvider, RawStyleProvider } from './markdown/styleProvider.js';
 import { RawMode, rawToSource, rawFromSource } from './markdown/rawView.js';
 import { SuggestionList } from './suggest.js';
 import { SHORTEST, loadEmoji, loadedEmoji, suggestEmoji, usedEmoji } from './emojiNames.js';
 import { MarkdownState } from './markdown/state.js';
-import { sectionRange, sectionsMarkdown } from './markdown/blocks.js';
+import { sectionRange, sectionsMarkdown, insertImages } from './markdown/blocks.js';
 import { linkPreview, headingOfLink } from './markdown/linkPreview.js';
 import { textStartOf, wikiParagraph, shownLine, headingSlug } from './markdown/wikiLinks.js';
 import { SelectionBar } from './selectionBar.js';
@@ -247,7 +247,8 @@ export class MarkdownEditor extends EventTarget {
      *   preview: `readNote`),
      *   vimKeys (Vim's keys: `vimKeys`; false by default), pageCommands (the page's commands, which "/" lists
      *   after the blocks in place of the editor's others: `pageCommands`), codeLanguages (languages of the page's own
-     *   for blocks of code, in MaxPad's JSON form: `codeLanguages`) }
+     *   for blocks of code, in MaxPad's JSON form: `codeLanguages`), savePicture (an async function given a picture
+     *   pasted or dropped, which keeps it where the page keeps its files and answers with its address: `savePicture`) }
      */
     constructor(target, options = {}) {
         super();
@@ -263,7 +264,11 @@ export class MarkdownEditor extends EventTarget {
         this.root.append(this.body);
         // (a file dropped on the toolbar is not opened in place of the page either: the view refuses drops on itself)
         for (const [type, handler] of refuseDrops()) this.root.addEventListener(type, handler);
+        // (but pictures, where the page keeps them: `savePicture`)
+        this.root.addEventListener('dragover', (event) => this._onPictureDrag(event));
+        this.root.addEventListener('drop', (event) => this._onPictureDrop(event));
         host.append(this.root);
+        this._pictureUrls = new Map(); // (the pictures the page gave a URL to show them from: `savePicture`)
 
         this.styles = new MarkdownStyleProvider(this.options.theme ?? 'light');
         this.styles.hideFrontMatter = this.options.showFrontMatter !== true;
@@ -280,7 +285,16 @@ export class MarkdownEditor extends EventTarget {
             foldHiddenParagraphs: true, // (front matter's lines, while they are hidden: `showFrontMatter`)
             columnResizing: true, // (a table's columns dragged wider or narrower: the controller writes the dashes)
         });
+        this.view.imageResolver = (src) => this._pictureUrl(src);
         if (this.options.imageBase) this.imageBase = this.options.imageBase;
+        // (a paste of pictures and no text, where the page keeps pictures: before the controller and the raw view see it)
+        this.view.addEventListener('editcommand', (event) => {
+            const { command, text, pictures } = event.detail;
+            if (command !== 'paste' || text || !pictures?.length || typeof this.options.savePicture !== 'function') return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            this._putPictures(pictures, 'paste');
+        });
         this.controller = new MarkdownController(this.view, {
             markdown: this.options.markdown ?? '', revealSyntax: this.options.revealSyntax !== false,
             revealUnfocused: this.options.revealUnfocused === true, copyMarkdown: this.options.copyMarkdown === true,
@@ -492,13 +506,94 @@ export class MarkdownEditor extends EventTarget {
     /** Where relative picture addresses are loaded from (a URL). */
     set imageBase(base) {
         this._imageBase = base;
-        this.view.imageResolver = (src) => {
-            try {
-                return new URL(src, new URL(base, location.href)).href;
-            } catch {
-                return src;
-            }
-        };
+        this.view.imageResolver = (src) => this._pictureUrl(src); // (the pictures drawn again)
+    }
+
+    // Where a picture is loaded from: the URL a page gave it as it kept it (`savePicture`), or its address, relative ones
+    // read from `imageBase`.
+    _pictureUrl(src) {
+        const given = this._pictureUrls.get(src);
+        if (given) return given;
+        if (!this._imageBase) return src;
+        try {
+            return new URL(src, new URL(this._imageBase, location.href)).href;
+        } catch {
+            return src;
+        }
+    }
+
+    /**
+     * Pictures pasted or dropped (MaxPad's `PastePicture` and the pictures dropped on its window, which it copies into the
+     * document's pictures' folder): a page that keeps them gives this async function, which is called with each picture,
+     * `{ bytes, type, name, kind }` -- its bytes (a Uint8Array), its MIME type, its file's name (as the browser gives it:
+     * "image.png" for a picture that had none, a screenshot's), and how it came, `'paste'` or `'drop'` -- and does with
+     * them what it will: uploads them, keeps them in its storage, writes them beside the document. It answers with the
+     * picture's address, as the Markdown is to point at it, or `{ address, text, url }`: with the text a reader sees in
+     * its place (else the name of its file, without its extension) and a URL to show it from while the document is open
+     * (a `blob:` one, say, where the address cannot be loaded from here); null, or nothing, leaves it out. The pictures
+     * are put in at the caret, in place of the selection, or where they were dropped, one after another, one step of
+     * Undo (which takes them out of the text and leaves what the page made of them). A paste with text is the text's, as
+     * ever. Without it (the default) pictures are refused, as are other files dropped, which the page may take.
+     */
+    get savePicture() {
+        return this.options.savePicture ?? null;
+    }
+
+    set savePicture(save) {
+        this.options.savePicture = typeof save === 'function' ? save : null;
+    }
+
+    // Whether a drag's or a drop's data is pictures alone, which the page keeps (`savePicture`), in a document that can
+    // be changed.
+    _takesPictures(data) {
+        const items = [...(data?.items ?? [])];
+        return typeof this.options.savePicture === 'function' && !this.readOnly && items.length > 0 &&
+            items.every((item) => item.kind === 'file' && /^image\//.test(item.type));
+    }
+
+    _onPictureDrag(event) {
+        if (!this._takesPictures(event.dataTransfer)) return;
+        event.preventDefault();
+        event.stopPropagation(); // (the page's own drop, a file opened, is not this)
+        event.dataTransfer.dropEffect = 'copy';
+    }
+
+    _onPictureDrop(event) {
+        if (!this._takesPictures(event.dataTransfer)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const pictures = picturesIn(event.dataTransfer);
+        const at = this.view.positionFromPoint(event.clientX, event.clientY);
+        if (at) this.select(this.offsetAt(at)); // (where it was dropped)
+        this.focus();
+        this._putPictures(pictures, 'drop');
+    }
+
+    // Pictures (Files) given to the page to keep (`savePicture`), and those it answers for put in at the selection as it
+    // is then, one step. A page's function that throws is the page's error: nothing is put in.
+    async _putPictures(files, kind) {
+        const save = this.options.savePicture;
+        if (typeof save !== 'function' || this.readOnly) return;
+        const pictures = [];
+        for (const file of files) {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const answer = await save({ bytes, type: file.type, name: file.name, kind });
+            const address = typeof answer === 'string' ? answer : answer?.address;
+            if (typeof address !== 'string' || !address) continue;
+            const text = typeof answer?.text === 'string' ? answer.text
+                : (file.name || address.split(/[\\/]/).pop()).replace(/\.[^.]*$/, '');
+            if (typeof answer?.url === 'string' && answer.url) this._pictureUrls.set(address, answer.url);
+            pictures.push({ address, text });
+        }
+        if (!pictures.length || this.readOnly) return;
+        if (this.raw.isOn) {
+            // (the raw view's own text: the pictures' Markdown typed in, as the view types)
+            const view = this.view, { start, end } = view.selection ?? { start: view.caret, end: view.caret };
+            const markdown = insertImages(new MarkdownState(''), { anchor: 0, caret: 0 }, pictures).source;
+            view.typeOver(start, end, markdown);
+        } else {
+            this.controller.insertImages(pictures);
+        }
     }
 
     get imageBase() {

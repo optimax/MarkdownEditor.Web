@@ -178,16 +178,27 @@ export function typesWithAltGr(event) {
 // formats, where `ClipboardItem.supports` says so).
 const MARKDOWN_TYPE = 'text/markdown', WEB_MARKDOWN_TYPE = 'web text/markdown';
 
-// The clipboard's text, HTML and Markdown, as the Async Clipboard API's read() gives them: the first item's of each.
+// The clipboard's text, HTML and Markdown, as the Async Clipboard API's read() gives them: the first item's of each; and
+// its pictures, each a File, as a paste event's are ("image.png", as Chrome names a picture that has no name).
 async function readClipboard(clipboard) {
     let text = null, html = null, markdown = null;
+    const pictures = [];
     const read = async (item, type) => (item.types.includes(type) ? (await item.getType(type)).text() : null);
     for (const item of await clipboard.read()) {
         text ??= await read(item, 'text/plain');
         html ??= await read(item, 'text/html');
         markdown ??= await read(item, WEB_MARKDOWN_TYPE);
+        const type = item.types.find(isPictureType);
+        if (type) pictures.push(new File([await item.getType(type)], 'image.' + type.slice(6).replace(/\+.*/, ''), { type }));
     }
-    return { text: text ?? '', html, markdown };
+    return { text: text ?? '', html, markdown, pictures };
+}
+
+const isPictureType = (type) => /^image\//.test(type ?? '');
+
+/** The pictures of a paste's or a drop's data (`DataTransfer`): its files that are pictures. */
+export function picturesIn(data) {
+    return [...(data?.files ?? [])].filter((file) => isPictureType(file.type));
 }
 
 // What a copy puts on the Async Clipboard API's clipboard: its text, its HTML and its Markdown, those it has.
@@ -1117,13 +1128,13 @@ export class VirtualTextView extends EventTarget {
      */
     async paste({ plain = false } = {}) {
         if (!this.caret || this._readOnly) return;
-        let text, html = null, markdown = null;
+        let text, html = null, markdown = null, pictures = [];
         try {
             const clipboard = this.clipboard ?? navigator.clipboard;
             if (!clipboard?.readText) throw new Error('No clipboard to read.');
             if (!plain && clipboard.read) {
                 try {
-                    ({ text, html, markdown } = await readClipboard(clipboard));
+                    ({ text, html, markdown, pictures } = await readClipboard(clipboard));
                 } catch {
                     text = await clipboard.readText(); // (read() refused where readText() is not: the text alone)
                 }
@@ -1133,7 +1144,8 @@ export class VirtualTextView extends EventTarget {
             return;
         }
         // (no text on the clipboard: null, as a paste event's)
-        this._command('paste', text || null, { html: plain ? null : html || null, markdown: plain ? null : markdown, plain });
+        this._command('paste', text || null,
+            { html: plain ? null : html || null, markdown: plain ? null : markdown, plain, pictures: plain ? [] : pictures });
     }
 
     // ---- The rules of a delete, for a host that does its own --------------------------------------------------
@@ -3529,10 +3541,11 @@ export class VirtualTextView extends EventTarget {
         e.preventDefault();
         if (this._readOnly || !this.caret) return;
         // (a clipboard that holds no text -- a picture, a file -- gives '' for it: null says that there is none; and its
-        // HTML and its Markdown, for the host to make of them what it can)
+        // HTML, its Markdown and its pictures, for the host to make of them what it can)
         const html = e.clipboardData?.getData('text/html') || null;
         const markdown = e.clipboardData?.types.includes(MARKDOWN_TYPE) ? e.clipboardData.getData(MARKDOWN_TYPE) : null;
-        this._command('paste', e.clipboardData?.getData('text/plain') || null, { html, markdown, plain: false });
+        this._command('paste', e.clipboardData?.getData('text/plain') || null,
+            { html, markdown, plain: false, pictures: picturesIn(e.clipboardData) });
     }
 
     // ---- Mouse ----------------------------------------------------------------------------------------------------
