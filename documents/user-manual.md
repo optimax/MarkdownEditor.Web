@@ -2331,8 +2331,7 @@ editButton.addEventListener('click', () => {
 
 ## 35. Looks: themes and stylesheets
 
-The look of the document comes from a stylesheet the editor puts in the page. There are
-three ways to change it, from the simplest:
+The look of the document comes from a stylesheet the editor puts in the page, which the page's own stylesheet covers: MaxMark's and MarkPad's stylesheet files are not read, the page's CSS being the editor's stylesheet. There are three ways to change it, from the simplest:
 
 1. **A theme**: `'light'`, `'dark'`, or an object of values over one of them.
 2. **Custom properties** in your own CSS: `--mde-heading-color` and the rest.

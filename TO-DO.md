@@ -8,24 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Stylesheets
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
-
-MaxMark's stylesheets set the look of a document, its fonts and its styles, with Document Styles and the user's own stylesheets (MaxMark's manual, "Stylesheets"; MarkPad has the same). The web has its themes and the page's CSS. A format for them that a page loads is the user's to decide.
-
-**Question (Claude, 2026-12-16): should the editor read MaxMark's stylesheets, and what should WebMark offer for them?**
-
-**MaxMark's look is a stylesheet in JSON (`document-style.json`: fonts, sizes, colors and room for each kind of paragraph, for the formatted and the raw view, as shown and as printed), which Styles > Document Styles... edits in a dialog and Styles > Stylesheets loads and saves; MarkPad reads the same files. The editor on the web takes its look from a theme (`'light'`, `'dark'`, or an object of values such as `fontFamily` and `headingColor`) and from the page's own CSS.**
-
-**- (a) The editor reads MaxMark's stylesheet JSON (an option and a property, `stylesheet`), so that a page and WebMark use the same files as MaxMark and MarkPad; WebMark gets Styles > Stylesheets (Load Document Stylesheet..., Save Document Stylesheet As..., Save Built-In Stylesheet...), kept in the browser for each theme. The Document Styles dialog would be a task of its own after it.**
-**- (b) No new format: the page's CSS stays the editor's stylesheet; WebMark gets Styles > Load CSS... and Save CSS As..., kept in the browser.**
-**- (c) Nothing: the themes and the page's CSS are enough for a page, and WebMark leaves stylesheets out, as now.**
-
-**Recommended: (a). One stylesheet then works in all three editors, as MaxMark's and MarkPad's already share theirs, and the view's paragraph styles are already the WPF control's. It is a large task, to be split in parts. Assumed until you answer: (c), nothing begun.**
-
-A: This is a web component - don't introduce local dependencies. Everything must be negotiated between the component and its host page. The host page provides the stylesheet that covers the editor.
-
 ## Bookmarks Kept Between Visits
 
 From "Bookmarks" (Claude, 2026-12-16), which made them in WebMark for as long as a tab is open, and kept them through Reload from Disk. MaxMark and MarkPad keep a file's bookmarks with the file, in a stream of its own that other programs do not see, so that opening the file again brings them back (MaxMark's manual, "The bookmarks panel"; MaxMark's did not keep them until its user asked, on 2026-12-03).

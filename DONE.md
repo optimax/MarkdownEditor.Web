@@ -2747,3 +2747,23 @@ Done (Claude, 2026-12-16), after the answers (a), with a callback, and (a): `doc
 - **WebMark**: the picture written into the document's pictures' folder, as MaxMark's (`notes.md` has `notes.images`): a picture of the clipboard as `pasted.png`, `pasted-2.png`..., a file dropped by its own name; the first time WebMark asks for the document's folder and remembers it (in the browser's storage, with the twenty picked last), and a document never saved is asked to be saved first, in MaxMark's words; Chrome and Edge only, elsewhere refused and said so. The picture shows from its bytes while the document is open.
 - Guessed: a picture of the clipboard is told from a file by the name Chrome gives it ("image.png"), as a page is given no other sign; a picture copied as files in Explorer is saved by its name. Undo takes the picture out of the text and leaves its file (MaxMark's deletes the file it saved): a page is told nothing of an undo, so the editor cannot say. Pictures already in a document still do not show in WebMark (a page cannot load a file by its address), only those pasted or dropped while it is open.
 - Tried in the browser pane, WebMark in a frame with stand-in pickers and the page's own storage as the disk: a paste asked for the folder once, wrote `notes.images/pasted.png` and `pasted-2.png` and showed both; a drop put `![shot](notes.images/shot.png)` where it was dropped, and opened no tab; the next visit wrote `pasted-3.png` without asking; an unsaved document asked to be saved first, and No left it. Not tried: Chrome's real folder picker and its prompts, a real screenshot, a real drag from Explorer, Firefox, Safari. Tests: 280 (1 new), all passing, with `?steps=150` and on the minified modules.
+
+## [DONE] Stylesheets
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all"). Recorded already in WebMark's About box.
+
+MaxMark's stylesheets set the look of a document, its fonts and its styles, with Document Styles and the user's own stylesheets (MaxMark's manual, "Stylesheets"; MarkPad has the same). The web has its themes and the page's CSS. A format for them that a page loads is the user's to decide.
+
+Question (Claude, 2026-12-16): should the editor read MaxMark's stylesheets, and what should WebMark offer for them?
+
+MaxMark's look is a stylesheet in JSON (`document-style.json`: fonts, sizes, colors and room for each kind of paragraph, for the formatted and the raw view, as shown and as printed), which Styles > Document Styles... edits in a dialog and Styles > Stylesheets loads and saves; MarkPad reads the same files. The editor on the web takes its look from a theme (`'light'`, `'dark'`, or an object of values such as `fontFamily` and `headingColor`) and from the page's own CSS.
+
+- (a) The editor reads MaxMark's stylesheet JSON (an option and a property, `stylesheet`), so that a page and WebMark use the same files as MaxMark and MarkPad; WebMark gets Styles > Stylesheets (Load Document Stylesheet..., Save Document Stylesheet As..., Save Built-In Stylesheet...), kept in the browser for each theme. The Document Styles dialog would be a task of its own after it.
+- (b) No new format: the page's CSS stays the editor's stylesheet; WebMark gets Styles > Load CSS... and Save CSS As..., kept in the browser.
+- (c) Nothing: the themes and the page's CSS are enough for a page, and WebMark leaves stylesheets out, as now.
+
+Recommended: (a). One stylesheet then works in all three editors, as MaxMark's and MarkPad's already share theirs, and the view's paragraph styles are already the WPF control's. It is a large task, to be split in parts. Assumed until you answer: (c), nothing begun.
+
+A: This is a web component - don't introduce local dependencies. Everything must be negotiated between the component and its host page. The host page provides the stylesheet that covers the editor.
+
+Done (Claude, 2026-12-16), after the answer: nothing built. The editor's look stays its stylesheet in the page, which the page's own CSS covers (as decided on 2026-11-03); MaxMark's and MarkPad's stylesheet files are not read, and WebMark offers none. The decision is recorded in `documents/how-the-editor-works.md`, sections 10 and 15, and the user manual says it (chapter 35). WebMark's About box already lists stylesheets among what it leaves out. A change to documents alone: no tests run.
