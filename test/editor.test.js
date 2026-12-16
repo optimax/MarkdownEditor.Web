@@ -2356,6 +2356,43 @@ test('Shift+Enter at the end of a paragraph: the break waits for what is typed n
     checkView(editor);
 });
 
+test('Ctrl+Insert and Shift+Insert left to the browser, which copies and pastes with them as with Ctrl+C and Ctrl+V ' +
+    '(Windows\' own keys, MaxPad\'s too); a pen\'s selection, made by the mouse events the browser sends for a pen, ' +
+    'gets the formatting bar as a mouse\'s does', async () => {
+    const editor = makeEditor('One two three');
+    const view = editor.view;
+    editor.select(4, 7);
+    const taken = (key, modifiers) => {
+        const event = new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true, ...modifiers });
+        view.input.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+    equal([taken('Insert', { ctrlKey: true }), taken('Insert', { shiftKey: true })], [false, false], 'not taken');
+    equal([editor.overwrite, editor.value, editor.selection], [false, 'One two three', { anchor: 4, caret: 7 }],
+        'nothing done with them: not overwrite mode, as Insert alone');
+    const copied = new DataTransfer();
+    view.input.dispatchEvent(new ClipboardEvent('copy', { clipboardData: copied, bubbles: true, cancelable: true }));
+    equal(copied.getData('text/plain'), 'two', 'the copy the browser makes of Ctrl+Insert, as of Ctrl+C');
+    const pasted = new DataTransfer();
+    pasted.setData('text/plain', 'six');
+    view.input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: pasted, bubbles: true, cancelable: true }));
+    equal(editor.value, 'One six three', 'and its paste of Shift+Insert, as of Ctrl+V');
+    // (a pen: its pointer events, and the mouse events the browser sends after them, which the view selects with)
+    const a = view.getCaretRect(editor.positionAt(0)), b = view.getCaretRect(editor.positionAt(3)), y = a.top + a.height / 2;
+    const pen = (target, type, x, buttons) => target.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(
+        type, { clientX: x, clientY: y, button: 0, buttons, detail: 1, pointerType: 'pen', pointerId: 2, isPrimary: true,
+            bubbles: true, cancelable: true }));
+    pen(view.scroller, 'pointerdown', a.left + 1, 1);
+    pen(view.scroller, 'mousedown', a.left + 1, 1);
+    pen(view.scroller, 'pointermove', b.left, 1);
+    pen(window, 'mousemove', b.left, 1);
+    pen(view.scroller, 'pointerup', b.left, 0);
+    pen(window, 'mouseup', b.left, 0);
+    await tick();
+    equal([editor.selection.anchor, editor.selection.caret, !!editor.body.querySelector('.mde-selection-bar')], [0, 3, true],
+        'a word drawn over with a pen: selected, and the bar');
+});
+
 test('a formatting bar beside a selection let go with the mouse: its formats run, it fades, a key puts it away', async () => {
     // (MaxPad's MainWindowTests.SelectionBar, its 8a5ed4c)
     const editor = makeEditor('First.\n\nSecond.\n\nThird.\n\nOne two three\n\nAfter.');

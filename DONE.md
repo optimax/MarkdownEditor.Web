@@ -2609,3 +2609,16 @@ Done (Claude, 2026-12-16), as MaxMark's `SourceBookmarks`, `BookmarkService` and
 - Also: README and the manual's chapter 29 now list `compareWith`, `comparison` and `nextDifference`, which "Comparing" had left out of them.
 - Tests: 273 (3 new: MaxMark's `SourceBookmarksTests` and `BookmarkStreamTests` cases, and the editor's), all passing, with `?steps=150` and `?minified`.
 - Tried in WebMark in Chrome (the browser pane): Ctrl+Shift+F5 opens New Bookmark (no reload), the name offered from the text, two bookmarks listed with their text, their ribbons between the paragraph numbers and the text, a click on one going to it, an edit before them moving them, a ribbon's name on the pointer, Rename refusing two words, Delete, and Clear All asking. Not tried: Reload from Disk with a real file (the pane opens no file with a handle; `keptBookmarks` and `placedBookmarks` are tested on their own), Firefox, Safari, a phone.
+
+## [DONE] Ctrl+Insert, Shift+Insert and the Formatting Bar by Touch
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+Not tried in the audit: Ctrl+Insert (Copy) and Shift+Insert (Paste), which MaxMark and MarkPad have, and which the web neither handles nor documents (they probably work through Chrome's own keys); and the formatting bar after a selection made with a finger or a pen, which MaxMark shows and the web shows after a mouse's only (`src/MarkdownEditor.js`). Try them, and make them work where they do not.
+
+Done (Claude, 2026-12-16):
+
+- **Ctrl+Insert and Shift+Insert** (Windows' own Copy and Paste, MaxMark's and MarkPad's): the view leaves them to the browser, as it does Ctrl+C and Ctrl+V; Chrome and Firefox make them Copy and Paste on Windows and Linux, and the view takes the copy and paste events that follow as Ctrl+C's and Ctrl+V's. Shift+Delete, the third, the view already handled (Cut). Nothing in the source changed: a test now checks that the view does not take them (nor turn on overwrite mode, as Insert alone does) and that it answers the copy and paste they give; the manual's chapter 26 and the README's keys list them.
+- **The formatting bar after a pen's selection**: the view selects with the mouse events a browser sends after a pen's pointer events, and the bar follows the same events, so a pen's selection gets it as a mouse's does; a test now draws a selection with those events. Nothing changed in the source.
+- **A finger**: drawn over the text it moves the page, as on any web page, and a tap puts the caret; nothing selects with a finger, so the bar never shows for one. Recorded in the manual's chapter 38 and in `documents/how-the-editor-works.md`; how a finger should select is a question of its own: the new task "Selecting With a Finger".
+- Not tried: the browser's own mapping of Ctrl+Insert and Shift+Insert (key presses sent to the browser pane run no copy or paste, not even Ctrl+C's), a real pen, a touch screen, Firefox, Safari. Tests: 274 (1 new), all passing, and on the minified modules.

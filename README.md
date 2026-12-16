@@ -251,6 +251,7 @@ The document is centered in the editor and at most 720 px wide (at 100%): the pa
 | Ctrl+Shift+Q, C, L | Quote, code block, horizontal line |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+V, Ctrl+Shift+V | Paste (a web page's or Word's formatted text as Markdown, a spreadsheet's rows as a table), paste as plain text |
+| Ctrl+Insert, Shift+Insert, Shift+Delete | Copy, paste, cut: Windows' own keys for them (the first two the browser's) |
 | Ctrl+Shift+R, Shift+F12 | The raw Markdown view on or off |
 | Alt+F10 | To the toolbar: Left and Right in it, Escape back |
 | Shift+Alt+F1 | Screen reader mode on or off |

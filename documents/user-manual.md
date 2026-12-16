@@ -470,7 +470,7 @@ list above), `> `.
 
 ### 8.2 The formatting bar
 
-When you select text with the mouse, a small bar shows just above where you let go: **Bold**, **Italic**, **Link**, **Heading 2** and **Bullet list**, as the toolbar has them. Move the pointer to it and click; the selection stays, so you can use more than one. Moving the pointer away fades it, and it is gone when the pointer is far; a key, a click in the text, or the mouse wheel puts it away at once. It is not shown in the raw Markdown view or a read-only document. A page can turn it off (`selectionBar: false`, chapter 27). MaxMark and MarkPad have the same bar, which their Tools > Options > Editing turns off.
+When you select text with the mouse or a pen, a small bar shows just above where you let go: **Bold**, **Italic**, **Link**, **Heading 2** and **Bullet list**, as the toolbar has them. Move the pointer to it and click; the selection stays, so you can use more than one. Moving the pointer away fades it, and it is gone when the pointer is far; a key, a click in the text, or the mouse wheel puts it away at once. It is not shown in the raw Markdown view or a read-only document. A page can turn it off (`selectionBar: false`, chapter 27). MaxMark and MarkPad have the same bar, which their Tools > Options > Editing turns off. A finger on a touch screen does not select text here (chapter 38), so the bar is not shown for one.
 
 ## 9. Moving, selecting and deleting
 
@@ -1692,6 +1692,7 @@ on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
 | Ctrl+Y, Ctrl+Shift+Z | Redo |
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut (the text as it reads, formatted, and its Markdown), paste (as Markdown; formatted text made Markdown) |
 | Shift+Delete | Cut |
+| Ctrl+Insert, Shift+Insert | Copy, paste: Windows' own keys for them, as MaxMark's and MarkPad's (the browser makes them Copy and Paste, on Windows and Linux) |
 | Ctrl+Shift+V | Paste as plain text |
 
 **Moving and viewing**
@@ -2738,6 +2739,7 @@ WebMark does so. Each file of `dist` has a source map, which shows a browser's d
   and Delete what a Mac's do (chapter 26); that has been tried only by a test, not on a Mac.
   Screen reader mode (chapter 8) has been tried by tests, not yet with a screen reader.
 - **Vim keys** (chapter 26) are MaxMark's and MarkPad's: no named registers, marks, macros or indenting (`m`, `q`, `@`, `"`, `>`, `<`), no `=`, `!`, `&`, `K` or `U` in Normal mode; `:s` does not ask about each replacement (`c`), nor change the case or break the line in its replacement, nor match across lines, nor take `\zs`, `\ze` or `\@`. A search and the `:` line's other commands are the page's to do (WebMark does them); `:e` opens what you pick, not a file it names.
+- **Touch screens:** a finger puts the caret where it taps, and moves the page when it is drawn over the text, as on any web page: it does not select text, as it does in MaxMark and MarkPad, so the formatting bar is not shown for it. A pen selects as the mouse does. Neither has been tried on a touch screen or with a pen: the pen only by the events a browser sends for one.
 - **Pictures** cannot be pasted or dropped in; text cannot be dragged and dropped. A file
   dropped on the editor is refused, so that the browser does not open it in place of the
   page. A page that takes drops on the editor itself (to upload a picture, say) listens for
