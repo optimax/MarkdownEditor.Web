@@ -101,6 +101,24 @@ export async function mayWrite(handle) {
     }
 }
 
+/**
+ * A file of a handle kept from before (File > Open Recent, the documents of the last visit), as `pickFiles` gives it:
+ * where the browser has not let the page read it yet, it is asked first when `ask` is true (which it does only at a
+ * click or a key); null where it does not let it, or the file cannot be read, and `{ gone: true }` where the file has
+ * been deleted or moved.
+ */
+export async function reopen(handle, ask = true) {
+    try {
+        let state = await handle.queryPermission({ mode: 'read' });
+        if (state !== 'granted' && ask) state = await handle.requestPermission({ mode: 'read' });
+        if (state !== 'granted') return null;
+        const file = await handle.getFile();
+        return { name: handle.name, bytes: await bytesOf(file), handle, stamp: stampOfFile(file) };
+    } catch (error) {
+        return error?.name === 'NotFoundError' ? { gone: true } : null;
+    }
+}
+
 /** The bytes of an open file as they are on the disk now. */
 export async function readHandle(handle) {
     return bytesOf(await handle.getFile());

@@ -11,7 +11,8 @@ import {
 } from '../demo/webmark/text.js';
 import { parseShortcut, isShortcut, shortcutOf, ShortcutAssignments } from '../demo/webmark/shortcuts.js';
 import { openDatabase, RecoveryStore } from '../demo/webmark/recovery.js';
-import { stampOf, sameStamp, readFile } from '../demo/webmark/files.js';
+import { stampOf, sameStamp, readFile, reopen } from '../demo/webmark/files.js';
+import { withRecent, withoutRecent, missingText, reopenText, PlacesStore, RECENT_FILES } from '../demo/webmark/recent.js';
 
 const paragraph = (...runs) => ({ runs: runs.map(([text, more]) => ({ text, ...more })) });
 const hidden = { hidden: true };
@@ -331,6 +332,100 @@ test('recovery: the copies of a page that did not close properly offered, never 
         here.release();
         other.release();
         db.close();
+        indexedDB.deleteDatabase(name);
+    }
+});
+
+test('recent files: each put first, once, by its file and not its name, fifteen at most, the newest first (MaxMark\'s ' +
+    'RecentFiles)', async () => {
+    const file = (name, id) => ({ name, handle: { name, id } });
+    const same = async (a, b) => a.id === b.id;
+    const [a, b, c] = [file('a.md', 1), file('b.md', 2), file('a.md', 3)];
+    let list = await withRecent([], a, same);
+    list = await withRecent(list, b, same);
+    equal(list.map((entry) => entry.handle.id), [2, 1], 'the newest first');
+    list = await withRecent(list, file('a.md', 1), same);
+    equal(list.map((entry) => entry.handle.id), [1, 2], 'one opened again put first, once');
+    list = await withRecent(list, c, same);
+    equal(list.map((entry) => entry.handle.id), [3, 1, 2], 'two files of one name both kept');
+    equal((await withoutRecent(list, { id: 1 }, same)).map((entry) => entry.handle.id), [3, 2], 'one taken off');
+    let many = [];
+    for (let id = 1; id <= 20; id++) many = await withRecent(many, file(`${id}.md`, id), same);
+    equal(RECENT_FILES, 15);
+    equal([many.length, many[0].handle.id, many[14].handle.id], [15, 20, 6], 'the oldest dropped');
+    equal((await withRecent(many, a, same, 0)).length, 1, 'one kept at least');
+    equal(missingText(['a.md']), 'a.md no longer exists, and is taken off the list.');
+    equal(missingText(['a.md', 'b.md']), 'These files no longer exist, and are taken off the list:\n\na.md\nb.md');
+    equal(reopenText(['plan.md']), 'Reopen plan.md, the document of your last visit');
+    equal(reopenText(['a.md', 'b.md', 'c.md']), 'Reopen the 3 documents of your last visit');
+});
+
+test('a file kept from before read again: where the browser lets the page, asked first only when the page may ask, ' +
+    'gone where it was deleted or moved (WebMark\'s Open Recent)', async () => {
+    let state = 'granted', answer = 'granted', error = null, asked = 0;
+    const handle = {
+        name: 'plan.md',
+        queryPermission: async ({ mode }) => (mode === 'read' ? state : 'denied'),
+        requestPermission: async () => {
+            asked++;
+            if (answer === 'throw') throw new DOMException('No click', 'SecurityError');
+            return answer;
+        },
+        getFile: async () => {
+            if (error) throw new DOMException('Not there', error);
+            return new File(['# Plan'], 'plan.md', { lastModified: 5 });
+        },
+    };
+    const read = await reopen(handle, false);
+    equal([read.name, new TextDecoder().decode(read.bytes), read.handle === handle, read.stamp],
+        ['plan.md', '# Plan', true, { lastModified: 5, size: 6 }], 'let: read, not asked');
+    state = 'prompt';
+    equal([await reopen(handle, false), asked], [null, 0], 'not let, and not to ask: left');
+    equal((await reopen(handle, true))?.name, 'plan.md', 'asked, and let');
+    answer = 'denied';
+    equal([await reopen(handle, true), asked], [null, 2], 'asked, and refused');
+    answer = 'throw';
+    equal(await reopen(handle, true), null, 'asked where the browser takes no asking (no click)');
+    [state, error] = ['granted', 'NotFoundError'];
+    equal(await reopen(handle, false), { gone: true }, 'deleted or moved');
+    error = 'NotReadableError';
+    equal(await reopen(handle, false), null, 'not to be read now');
+});
+
+test('the places kept in WebMark\'s database: the recent files and the last visit\'s documents, real handles of files ' +
+    'too, a database of the version before given its places (PlacesStore)', async () => {
+    const name = 'webmark-test-' + crypto.randomUUID();
+    await new Promise((resolve) => { // (a database as the version before made it: copies, no places)
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('recovery', { keyPath: 'id' });
+        request.onsuccess = () => {
+            request.result.close();
+            resolve();
+        };
+    });
+    const db = await openDatabase(name);
+    let folder = null;
+    try {
+        ok(db && [...db.objectStoreNames].includes('places') && [...db.objectStoreNames].includes('recovery'),
+            'the places put in, the copies kept');
+        const places = new PlacesStore(db);
+        equal(await places.read('recent', []), [], 'none at first');
+        const last = { documents: [{ name: 'a.md', handle: null, place: { anchor: 3, caret: 5, scrollTop: 40 } }], front: 0 };
+        ok(await places.write('last', last), 'written');
+        equal(await places.read('last'), last, 'and read again');
+        ok(!(await places.write('recent', [{ name: 'x', handle: { open: () => {} } }])), 'what cannot be kept: not written');
+        if (navigator.storage?.getDirectory) {
+            // (a real handle, of a file of the page's own storage, kept and known again)
+            folder = await navigator.storage.getDirectory();
+            const handle = await folder.getFileHandle(name + '.md', { create: true });
+            ok(await places.write('recent', [{ name: handle.name, handle }]), 'a real handle written');
+            const [kept] = await places.read('recent', []);
+            ok(kept.handle !== handle && await kept.handle.isSameEntry(handle), 'read again, the same file');
+            equal((await reopen(kept.handle, false))?.name, name + '.md', 'and read');
+        }
+    } finally {
+        await folder?.removeEntry(name + '.md').catch(() => {});
+        db?.close();
         indexedDB.deleteDatabase(name);
     }
 });

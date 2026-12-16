@@ -24,6 +24,7 @@ import { showDialog, tell, choose, ask, askFor, tableOf, dialogOpen } from './di
 import * as files from './files.js';
 import { ShortcutAssignments, shortcutOf } from './shortcuts.js';
 import { openDatabase, RecoveryStore } from './recovery.js';
+import { PlacesStore, withRecent, withoutRecent, missingText, reopenText } from './recent.js';
 import {
     shownOf, stretchesOf, stretchesBetween, shownBefore, isSyntax, findIn, convertCase, countsOf, countsSaid, ENDING_NAMES,
     withLineEnding, decodeBytes, encodeText, SAVED_ENCODINGS, taskStartOf, parseDay, withTaskStart, dayOf, csvRows,
@@ -58,6 +59,7 @@ const DEFAULTS = {
     sideWidth: 260, typewriter: false, wordCount: true, tasks: true, githubCallouts: false, footnotes: true, backlinks: false,
     results: false, bookmarks: false,
     frontMatter: false, focus: false, vim: false, keys: null, autoSave: false, reloadWithoutAsking: true,
+    reopenLast: true, // (MaxMark's Reopen last document at startup, on to begin with)
 };
 const settings = { ...DEFAULTS };
 // (Edit > Go Back and Go Forward: where the user was before each link followed to a place, in any tab, and before each
@@ -246,6 +248,7 @@ function activate(doc) {
     const previous = active;
     if (active) {
         active.editor.view.setHighlights(null);
+        active.place = active.editor.place; // (where it is, while it is behind: the last visit's documents)
         active.editor.disconnect();
         active.host.remove();
     }
@@ -255,6 +258,7 @@ function activate(doc) {
     doc.editor.refreshEmbeds(); // (the notes it embeds as their tabs are now)
     doc.editor.zoom = settings.zoom;
     doc.editor.focus();
+    goBackTo(doc);
     refresh();
     later(0);
     if (previous) saveByItself(previous); // (another tab come to the front: AutoSave)
@@ -283,6 +287,7 @@ async function closeDoc(doc) {
     const index = docs.indexOf(doc);
     if (index < 0) return true;
     doc.closing = true; // (its changes saved or let go: never saved by itself as it goes)
+    putFirst(doc.handle); // (the file closed last at the top of the recent files: MaxMark's PutFirstInRecentFiles)
     docs.splice(index, 1);
     doc.tab.remove();
     doc.host.remove();
@@ -307,7 +312,12 @@ function tableMarkdown(text, kind) {
     return rows.length ? pipeTable(rows) + '\n' : '';
 }
 
-async function openPicked(list) {
+/**
+ * Opens files as `files.pickFiles` gives them, each in a tab of its own, or brings its tab to the front where it is open
+ * already; each opened put first in the recent files, unless `remember` is false. The documents, one for each file.
+ */
+async function openPicked(list, remember = true) {
+    const shown = [];
     for (const file of list) {
         let open = null;
         for (const doc of docs) {
@@ -315,6 +325,7 @@ async function openPicked(list) {
         }
         if (open) {
             activate(open);
+            shown.push(open);
             continue;
         }
         const { text, encoding } = decodeBytes(file.bytes);
@@ -331,17 +342,20 @@ async function openPicked(list) {
             doc.stamp = file.handle ? file.stamp ?? null : null;
             doc.savedVersion = -1;
             refresh();
+            shown.push(doc);
         } else {
             // (a file that is not UTF-8 is not saved back into itself: it is saved as UTF-8, where the user says)
             const handle = encoding === 'Windows-1252' ? null : file.handle;
-            createDoc({ name: file.name, text, encoding, handle, stamp: handle ? file.stamp ?? null : null });
+            shown.push(createDoc({ name: file.name, text, encoding, handle, stamp: handle ? file.stamp ?? null : null }));
         }
+        if (remember) putFirst(file.handle);
         if (empty) await closeDoc(empty);
         if (encoding === 'Windows-1252') {
             await tell('Not a UTF-8 file', `${file.name} is not UTF-8, so it was read as Windows-1252.\n\n` +
                 'Saving it asks for a file to save to, and writes UTF-8: the file you opened is left as it is.');
         }
     }
+    return shown;
 }
 
 async function open() {
@@ -410,6 +424,7 @@ async function saveAs(doc = active) {
         doc.source = null;
         doc.table = null;
         await stampWritten(doc, handle);
+        putFirst(handle);
     } else {
         files.download(name, bytesFor(doc)); // (this browser saves no file in place: it is downloaded)
         doc.name = name;
@@ -769,7 +784,8 @@ window.addEventListener('beforeunload', (event) => {
 // unsaved changes) every copy of this page. The next page offers what one that did not close properly left.
 const RECOVERY_MINUTES = 2;
 let recovery = null; // (the store, once it is open: none where the browser keeps nothing)
-const recoveryOpened = openDatabase().then(async (db) => {
+const database = openDatabase(); // (WebMark's: its copies for recovery, and its places: below)
+const recoveryOpened = database.then(async (db) => {
     if (!db) return null;
     const store = new RecoveryStore(db);
     await store.hold();
@@ -812,6 +828,187 @@ window.addEventListener('unhandledrejection', keepCopies);
 window.addEventListener('pagehide', (event) => {
     if (!event.persisted) recovery?.endSession();
 });
+
+// ---- Recent documents (MaxMark's File > Open Recent and Tools > Reopen last document at startup) --------------------
+
+// The files opened last, newest first (MaxMark's recent files): each file opened, or saved under a new name, put first,
+// and so too a file whose tab is closed; fifteen at most. They are kept in the browser's storage by their handles
+// (recent.js), so only where the browser gives those (Chrome and Edge), and read again whenever the page is come back
+// to (another WebMark may have changed them). The documents open as the page is left or hidden (a browser may end a
+// hidden page) are kept too, each with where it was, and which was in front; the next visit opens them again, with
+// Tools > Reopen last document at startup (on at first, as MaxMark's): at once those the browser lets the page read,
+// and the others at a click on a bar at the top of the page, since the browser asks the user first, and only at a
+// click or a key (the user's answer (a) of 2026-12-16 to "Recent Documents"). A file a page may not read is never read.
+let places = null; // (the store, once it is open: none where the browser keeps nothing)
+let recent = []; // (the recent files as last read or written: what File > Open Recent lists)
+let waiting = []; // (the last visit's documents that wait for the bar's click: still the last ones, if the page is left)
+let waitingFront = null; // (and the one of them that was in front)
+const placesOpened = database.then((db) => (places = db ? new PlacesStore(db) : null));
+let recentChanges = Promise.resolve();
+
+/** Changes the recent files as `change(list)` says (asynchronously), from the list the storage holds now. */
+function changeRecent(change) {
+    recentChanges = recentChanges.then(async () => {
+        const store = await placesOpened;
+        const list = store ? await store.read('recent', []) : recent;
+        recent = await change(Array.isArray(list) ? list.filter((entry) => entry?.handle) : []);
+        await store?.write('recent', recent);
+    }).catch(() => {});
+    return recentChanges;
+}
+
+/** A file's handle put first in the recent files (none where there is no handle). */
+function putFirst(handle) {
+    if (handle) changeRecent((list) => withRecent(list, { name: handle.name, handle }, files.sameFile));
+}
+
+/** The recent files read again, as another WebMark may have changed them. */
+function readRecent() {
+    return changeRecent((list) => list);
+}
+
+readRecent();
+window.addEventListener('focus', readRecent);
+
+/** File > Open Recent's items (MaxMark's RecentFilesMenu): a file each, Reopen All and Clear; "(none)" with none. */
+function recentItems() {
+    if (!recent.length) return [item('(none)', () => {}, { enabled: () => false })];
+    return [
+        ...recent.map((entry, index) => item(`_${index + 1}  ${entry.name}`, () => openRecent(entry))),
+        '-',
+        item('_Reopen All Recent Files', reopenAllRecent),
+        item('_Clear Recent Files', () => changeRecent(() => [])),
+    ];
+}
+
+/** A recent file opened (MaxMark's OpenRecent): one that is gone is taken off the list, and said so. */
+async function openRecent(entry) {
+    const file = await files.reopen(entry.handle);
+    if (file?.gone) {
+        await changeRecent((list) => withoutRecent(list, entry.handle, files.sameFile));
+        await tell('Open Recent', `${entry.name} no longer exists.`);
+    } else if (file) {
+        await openPicked([file]);
+    }
+}
+
+/**
+ * File > Open Recent > Reopen All Recent Files (MaxMark's ReopenRecentFiles.Run): every file of the list that is still
+ * there, the oldest first, so that the newest is in front at the end; those gone taken off the list, and one message
+ * says so; the list keeps its order. A file the browser does not let the page read is left, and stays on the list.
+ */
+async function reopenAllRecent() {
+    const opened = [], gone = [];
+    for (const entry of [...recent].reverse()) {
+        const file = await files.reopen(entry.handle);
+        if (file?.gone) gone.push(entry);
+        else if (file) opened.push(file);
+    }
+    await openPicked(opened, false);
+    if (!gone.length) return;
+    await changeRecent(async (list) => {
+        for (const entry of gone) list = await withoutRecent(list, entry.handle, files.sameFile);
+        return list;
+    });
+    await tell('Open Recent', missingText(gone.map((entry) => entry.name)));
+}
+
+/** Where a document is: the editor's place in front; behind, where it was when it went there, or the last visit's. */
+const placeOf = (doc) => (doc === active ? doc.editor.place : doc.returnTo ?? doc.place ?? doc.editor.place);
+
+/** A document reopened goes back to where it was the first time it is shown (MaxMark's `ReturnTo`). */
+function goBackTo(doc) {
+    if (!doc.returnTo) return;
+    const place = doc.returnTo;
+    doc.returnTo = null;
+    doc.editor.goToPlace(place);
+}
+
+/**
+ * The documents open now kept as the last ones (MaxMark's RememberDocuments): each tab's that has a file (not one made
+ * from a CSV until it has been saved), in the tabs' order, with where it is and which is in front; and after them those
+ * of the last visit that still wait for the bar's click.
+ */
+function rememberDocuments() {
+    if (!places) return;
+    const documents = [];
+    let front = -1;
+    for (const doc of docs) {
+        if (!doc.handle) continue;
+        if (doc === active) front = documents.length;
+        documents.push({ name: doc.handle.name, handle: doc.handle, place: placeOf(doc) });
+    }
+    if (front < 0 && waitingFront) front = documents.length + waiting.indexOf(waitingFront);
+    places.write('last', { documents: [...documents, ...waiting], front });
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') rememberDocuments();
+});
+window.addEventListener('pagehide', rememberDocuments);
+
+/**
+ * Opens the documents of the last visit that the browser lets the page read, asking it first where `ask` is true, each
+ * going back to where it was, the one that was in front (`front`) in front; the tour gives them its place, unless it has
+ * been changed. Those gone are let go, as MaxMark lets them go; those the browser does not let the page read are given
+ * back.
+ */
+async function reopenDocuments(documents, front, ask) {
+    const left = [], opened = [];
+    for (const entry of documents) {
+        const file = await files.reopen(entry.handle, ask);
+        if (!file) left.push(entry);
+        else if (!file.gone) opened.push({ entry, file });
+    }
+    if (!opened.length) return left;
+    const tourDoc = docs.find((doc) => doc.source === tourUrl && !isDirty(doc));
+    let shown = null;
+    for (const { entry, file } of opened) {
+        const before = new Set(docs);
+        const [doc] = await openPicked([file], false);
+        if (!doc) continue;
+        if (entry.place && !before.has(doc)) doc.returnTo = entry.place; // (not one open already: it stays where it is)
+        if (entry === front || !shown) shown = doc;
+    }
+    if (shown && docs.includes(shown)) {
+        activate(shown);
+        goBackTo(shown); // (where it was in front already)
+    }
+    if (tourDoc && docs.includes(tourDoc) && docs.length > 1 && !isDirty(tourDoc)) await closeDoc(tourDoc);
+    return left;
+}
+
+/** The bar of the last visit's documents that wait for the browser's leave: shown with those, hidden with none. */
+function showWaiting(left) {
+    waiting = left;
+    if (!left.includes(waitingFront)) waitingFront = null;
+    $('reopenbar').hidden = !left.length;
+    $('reopen-text').textContent = left.length ? reopenText(left.map((entry) => entry.name)) : '';
+    $('reopen-text').title = left.map((entry) => entry.name).join('\n');
+}
+
+$('reopen-yes').addEventListener('click', async () => {
+    const front = waitingFront;
+    showWaiting(await reopenDocuments(waiting, front, true));
+    if (waiting.length) waitingFront = waiting.includes(front) ? front : null;
+});
+$('reopen-close').addEventListener('click', () => showWaiting([]));
+
+/**
+ * When the page opens, after what a page that did not close properly left has been offered: with Tools > Reopen last
+ * document at startup, the documents open when the page was last left (MaxMark's StartDocuments), at once those the
+ * browser lets the page read, and a bar for the others.
+ */
+async function reopenLastDocuments() {
+    const store = await placesOpened;
+    if (!store || !settings.reopenLast || !files.savesInPlace) return;
+    const last = await store.read('last');
+    const documents = Array.isArray(last?.documents) ? last.documents.filter((entry) => entry?.handle) : [];
+    if (!documents.length) return;
+    const front = documents[last.front] ?? null;
+    waitingFront = front;
+    showWaiting(await reopenDocuments(documents, front, false));
+}
 
 // ---- Files changed by another program (MaxMark's ExternalChanges) ---------------------------------------------------
 
@@ -2736,6 +2933,8 @@ const MENUS = [
         item('_New', newDoc),
         '-',
         item('_Open...', open, { key: 'Ctrl+O' }),
+        // (MaxMark's: the files opened last, where the browser keeps their handles)
+        { label: 'Open _Recent', items: recentItems },
         item('_Quick Switcher...', quickSwitcher, { key: 'Ctrl+Shift+O' }),
         item('_Close Tab', () => closeDoc(active)),
         '-',
@@ -2951,6 +3150,9 @@ const MENUS = [
     ] },
     // (MaxMark's Tools menu: what changes how the keyboard and the window work)
     { label: 'Too_ls', items: [ // (L: the menus' T and O are Table's and Format's)
+        // (MaxMark's: the documents of the last visit opened again; no access key, as there)
+        item('Reopen last document at startup', () => keep({ reopenLast: !settings.reopenLast }),
+            { checked: () => settings.reopenLast, enabled: () => files.savesInPlace }),
         // (MaxMark's: a file another program changed read again, where nothing here is lost; no access key, as there)
         item('Read changed files again without asking', () => keep({ reloadWithoutAsking: !settings.reloadWithoutAsking }),
             { checked: () => settings.reloadWithoutAsking, enabled: () => files.savesInPlace }),
@@ -3559,8 +3761,7 @@ function about() {
         'Each tab is an editor of its own. The menus, the toolbar, the tabs, the panes, the find bar and the status bar ' +
         'are this page\'s, in the order MaxMark and MarkPad have them, and every item of them does something here.\n\n' +
         'What MaxMark and MarkPad have and this page leaves out: books, exporting as RTF, Word or an e-book, importing, ' +
-        'stylesheets and languages of your own for code, earlier versions, spelling, bookmarks kept with a file, and ' +
-        'recent documents.');
+        'stylesheets and languages of your own for code, earlier versions, spelling, and bookmarks kept with a file.');
 }
 
 // ---- Starting ------------------------------------------------------------------------------------------------------
@@ -3600,7 +3801,7 @@ const tourUrl = new URL('tour.md', import.meta.url).href;
 const tour = await fetch(tourUrl).then((response) => (response.ok ? response.text() : null)).catch(() => null);
 if (tour === null) newDoc();
 else createDoc({ name: 'tour.md', text: tour, source: tourUrl, imageBase: new URL('./', tourUrl).href });
-offerRecovery();
+offerRecovery().then(reopenLastDocuments);
 
 // (for whoever drives the page: a test, the console)
 window.webmark = { docs, get active() { return active; }, settings, find, menus };

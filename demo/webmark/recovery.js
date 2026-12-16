@@ -4,11 +4,14 @@
 // open: the copies of a session whose lock nobody holds are those of a page that did not close properly, which the next
 // page offers. A page that closes properly says so in a list of sessions ended (`localStorage`, written at once, where
 // the browser need not finish what is begun in the database as a page goes), and the next page takes their copies away.
-// A store that cannot be opened or written costs the recovery, never the document.
+// A store that cannot be opened or written costs the recovery, never the document. The database holds WebMark's places
+// too (recent.js: the recent files, and the documents open when the page was last left).
 
 const DATABASE = 'webmark';
-const VERSION = 1;
+const VERSION = 2; // (2: the places)
 const COPIES = 'recovery';
+/** The store of WebMark's places, in its database: recent.js's. */
+export const PLACES = 'places';
 const LOCK = 'webmark-session-';
 const ENDED = 'webmark-recovery-ended';
 
@@ -30,8 +33,13 @@ export function openDatabase(name = DATABASE) {
         request.onupgradeneeded = () => {
             const db = request.result;
             if (!db.objectStoreNames.contains(COPIES)) db.createObjectStore(COPIES, { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(PLACES)) db.createObjectStore(PLACES);
         };
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => {
+            // (a page of a later version opening it: this one lets it go, its copies and places lost, not the other's)
+            request.result.onversionchange = () => request.result.close();
+            resolve(request.result);
+        };
         request.onerror = () => resolve(null);
         request.onblocked = () => resolve(null);
     });
