@@ -2805,7 +2805,8 @@ test('a finger: a long press selects the word under it, with a handle at either 
     equal([editor.selection.caret === editor.selection.anchor, handles().length], [true, 0], 'a tap: the caret, no handles');
 });
 
-test('savePicture: a picture pasted or dropped given to the page, which keeps it and answers with its address, put in ' +
+test('savePicture: a picture pasted, dropped or given by the page (insertPictures) handed to the page, which keeps it and ' +
+    'answers with its address, put in ' +
     'at the caret or where it was dropped, one step; refused without it, and a paste with text the text\'s (MaxPad\'s ' +
     'PastePicture and pictures dropped)', async () => {
     const editor = makeEditor('One two.\n\nThree.');
@@ -2879,6 +2880,11 @@ test('savePicture: a picture pasted or dropped given to the page, which keeps it
     drag('drop', data(png('e.png')));
     await settle();
     equal([editor.value, given.at(-1).kind], ['One two.\n\nThr![e](pictures/e.png)ee.', 'drop'], 'where it was dropped');
+    editor.undo();
+    // a page's own (Insert > Image From File...'s, say): as a paste is, its kind 'insert'
+    editor.select(3);
+    await editor.insertPictures([png('i.png')]);
+    equal([editor.value.split('\n')[0], given.at(-1).kind], ['One![i](pictures/i.png) two.', 'insert'], 'insertPictures');
     editor.undo();
     // the raw view: its Markdown typed in
     editor.rawMode = true;

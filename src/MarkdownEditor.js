@@ -526,7 +526,8 @@ export class MarkdownEditor extends EventTarget {
      * Pictures pasted or dropped (MaxPad's `PastePicture` and the pictures dropped on its window, which it copies into the
      * document's pictures' folder): a page that keeps them gives this async function, which is called with each picture,
      * `{ bytes, type, name, kind }` -- its bytes (a Uint8Array), its MIME type, its file's name (as the browser gives it:
-     * "image.png" for a picture that had none, a screenshot's), and how it came, `'paste'` or `'drop'` -- and does with
+     * "image.png" for a picture that had none, a screenshot's), and how it came, `'paste'`, `'drop'`, or `'insert'` (a
+     * page's own, `insertPictures`) -- and does with
      * them what it will: uploads them, keeps them in its storage, writes them beside the document. It answers with the
      * picture's address, as the Markdown is to point at it, or `{ address, text, url }`: with the text a reader sees in
      * its place (else the name of its file, without its extension) and a URL to show it from while the document is open
@@ -537,6 +538,16 @@ export class MarkdownEditor extends EventTarget {
      */
     get savePicture() {
         return this.options.savePicture ?? null;
+    }
+
+    /**
+     * Pictures a page has as files (`File`s: ones the user picked, as MaxPad's Insert > Image From File... picks one)
+     * put in at the caret, in place of the selection, as pictures pasted are: each given to `savePicture`, its `kind`
+     * `'insert'`, and those it answers for put in, one step of Undo. Nothing without `savePicture`, or in a read-only
+     * document. The promise is settled once they are in.
+     */
+    insertPictures(files) {
+        return this._putPictures([...files], 'insert');
     }
 
     set savePicture(save) {

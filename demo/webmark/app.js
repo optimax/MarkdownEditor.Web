@@ -2310,6 +2310,23 @@ async function keepPicture(doc, picture) {
     }
 }
 
+// The MIME types of the pictures Insert > Image From File... picks, by their extensions (what MaxMark's Insert takes).
+const PICTURE_TYPES = {
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.bmp': 'image/bmp',
+    '.tif': 'image/tiff', '.tiff': 'image/tiff', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+};
+
+/**
+ * Insert > Image From File... (MaxMark's): a picture picked, kept as a picture dropped is (`keepPicture`, through the
+ * editor's `insertPictures`): copied into the document's pictures' folder, by its own name, and put in at the caret.
+ */
+async function insertImageFromFile() {
+    const [file] = await files.pickFiles('picture');
+    if (!file) return;
+    const extension = /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? '';
+    await ed().insertPictures([new File([file.bytes], file.name, { type: PICTURE_TYPES[extension] ?? 'image/png' })]);
+}
+
 // ---- Code languages of one's own (MaxMark's Styles > Code Languages) ---------------------------------------------
 
 // MaxMark's languages folder, as a page can have one (the user's answer (a) of 2026-12-16 to "Languages of the User's
@@ -3282,6 +3299,8 @@ const MENUS = [
     { label: '_Insert', items: [
         item('_Hyperlink...', () => ed().promptLink(), { shown: 'Ctrl+K', enabled: canFormat }),
         item('Remove Hyperlin_k', () => ed().insertLink(''), { enabled: () => canFormat() && !!linkAtCaret() }),
+        // (MaxMark's Insert > Image From File...: copied beside the document, as a picture dropped is)
+        item('Image From Fi_le...', insertImageFromFile, { enabled: canEdit }),
         item('_Image...', () => ed().promptImage(), { enabled: canFormat, editorBlock: true }),
         item('_Checkbox', () => ed().setBlockType('task'), { enabled: hasMarks('task'), editorBlock: true }),
         item('Hori_zontal Rule', () => ed().insertRule(), { shown: 'Ctrl+Shift+L', enabled: canFormat, editorBlock: true }),

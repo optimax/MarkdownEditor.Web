@@ -2815,3 +2815,13 @@ From "Recovery, AutoSave and Recent Documents, Part 3: Recent Documents" (Claude
 Done (Claude, 2026-12-16): WebMark's File > Quick Switcher... lists, after the open tabs (each now said to be "open", as MaxMark's are), the recent files that are not open in a tab, each once (`documents/how-the-editor-works.md`, section 11.1, "File > Quick Switcher..."; the user manual, chapter 2). One chosen opens as File > Open Recent opens it, and Go Back comes back from it; Tab puts its name in the box; Shift+Enter opens one of the name typed. MaxMark's folder beside a recent file, and the Markdown files of the folder of the document in front, a page does not know.
 
 - Tried in the browser pane, WebMark in a frame with stand-in pickers and files of the page's own storage: two of three files opened and closed were listed after the tabs, the last closed first; "bn" found "beta notes", and Enter opened it. Tests: 281, all passing, and on the minified modules (no test of its own: the switcher is WebMark's page, which the tests do not load).
+
+## [DONE] Insert > Image From File... in WebMark
+
+From "Pictures Pasted or Dropped" (Claude, 2026-12-16; the user: "Add and process"). MaxMark's Insert > Image From File... picks a picture, copies it into the document's pictures' folder and puts it in, pointing at the copy; a document never saved is asked to be saved first (MaxMark's manual, "Pictures"). WebMark keeps pictures pasted or dropped so now: the same, from a file picked, through the editor's `savePicture`.
+
+Done (Claude, 2026-12-16): WebMark's Insert > Image From File... (`documents/how-the-editor-works.md`, section 11.1; the user manual, chapters 2, 29 and 33), before Insert > Image..., which asks for an address (MaxMark's Image File Reference...). A picture picked (MaxMark's kinds: PNG, JPEG, GIF, BMP, TIFF, WebP, SVG) is copied into the document's pictures' folder by its own name, as one dropped is, and put in at the caret; a document never saved is asked to be saved first, and the folder asked for the first time, as for pictures pasted.
+
+- The editor's new `insertPictures(files)` hands pictures a page has to `savePicture`, their `kind` `'insert'`, and puts them in as pasted ones are.
+- Not as MaxMark's: a picture picked from the pictures' folder itself is copied as another (`shot-2.png`), where MaxMark points at it as it is (a page is given the picture's bytes, not where it is).
+- Tried in the browser pane, WebMark in a frame with stand-in pickers: `shots/cat photo.png` picked, the folder asked for, `notes.images/cat photo.png` written and `![cat photo](<notes.images/cat photo.png>)` put in at the caret. Tests: 281 (the `savePicture` test now covers `insertPictures`), all passing, and on the minified modules.

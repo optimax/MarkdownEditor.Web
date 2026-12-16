@@ -149,6 +149,7 @@ What a page reads and calls:
 | `insertToc()` | A table of contents, `[TOC]`, after the paragraph: shown as the list of the headings, each a link. |
 | `showFrontMatter`, `editFrontMatter()` | Front matter shown or hidden; Paragraph > Front Matter: shown, the caret in it, some made where there is none. |
 | `refreshEmbeds()` | The embedded notes (`![[Notes]]`) drawn again as `readNote` gives them now. |
+| `insertPictures(files)` | Pictures the page has as files handed to `savePicture` (`kind` `'insert'`) and put in at the caret, as pasted ones are. |
 | `frontMatter`, `hasFrontMatter` | The front matter's YAML (`null` for none); set, the document's front matter, one step of Undo. |
 | | `insertImage(url, alt)`. |
 | `execute(name)` | Any toolbar command by name (`'h2'`, `'bullet'`, `'link'`...). `MarkdownEditor.isCommand(name)` says whether a name is one. |
