@@ -239,7 +239,8 @@ export class MarkdownEditor extends EventTarget {
      *   default), dateSuggestions ("@" and a day said in English list dates: `dateSuggestions`; true by default),
      *   showFrontMatter (the YAML between "---" at the top of the document shown: `showFrontMatter`; false by
      *   default), focusMode (every paragraph but the one being written faded: `focusMode`; false by default),
-     *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]`: `readNote`),
+     *   readNote (a function giving the Markdown of a note by its name, for Obsidian's `![[Note]]` and a link's
+     *   preview: `readNote`),
      *   vimKeys (Vim's keys: `vimKeys`; false by default), pageCommands (the page's commands, which "/" lists
      *   after the blocks in place of the editor's others: `pageCommands`) }
      */
@@ -331,9 +332,10 @@ export class MarkdownEditor extends EventTarget {
             });
         }
         this.view.addEventListener('overwritechange', () => this.dispatchEvent(new Event('overwritechange')));
-        // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f)
+        // (a link previewed, with Ctrl over it: a heading of this document, its part -- MaxPad's a0d863f; another
+        // document the page gives, `readNote`, its beginning, its heading's part or its block)
         this.view.linkTip = (link) => (this.raw.isOn ? null : linkPreview(this.controller.state, link.target,
-            link.wiki ? { ...link.wiki, headings: link.headings } : null));
+            link.wiki ? { ...link.wiki, headings: link.headings } : null, (name) => this._noteState(name)));
         // (Shift+Delete and Ctrl+Shift+V use the asynchronous clipboard, which a page may not be allowed: it is told)
         this.view.addEventListener('clipboardunavailable', () => this.dispatchEvent(new Event('clipboardunavailable')));
         if (this.options.rawMode) this.rawMode = true;
@@ -612,10 +614,17 @@ export class MarkdownEditor extends EventTarget {
      * markdown` giving the Markdown of a note by its name, or null where there is none. A line `![[Notes]]` alone at the
      * top level (in MaxPad's flavor) then shows the note's text in a box under its name, `![[Notes#Plan]]` the part under
      * its heading Plan, and `![[Notes#^summary]]` the paragraph that ends with `^summary`; with none, a link to it. A
-     * browser page has no folder of notes to look in: the page knows them (WebMark: its open tabs).
+     * link to a note, `[[Notes#Plan]]` or `[x](Notes.md#plan)`, previewed with Ctrl over it shows what it leads to there.
+     * A browser page has no folder of notes to look in: the page knows them (WebMark: its open tabs).
      */
     get readNote() {
         return this.options.readNote ?? null;
+    }
+
+    // A note the page gives (`readNote`), read: for a link's preview.
+    _noteState(name) {
+        const markdown = this.options.readNote?.(name);
+        return typeof markdown === 'string' ? new MarkdownState(markdown) : null;
     }
 
     set readNote(reader) {

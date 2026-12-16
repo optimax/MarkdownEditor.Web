@@ -8,12 +8,6 @@ Title: TO-DO
 >
 ---
 
-## Previews of Links to Other Documents
-
-From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
-
-MaxMark's Ctrl+hover preview of a link shows the beginning of another document, or its section (MarkdownTools' `MaxMark/Services/LinkService.Previews.cs`). The web's preview (`src/markdown/linkPreview.js`) shows links within the document only, and nothing for other files. WebMark could give it its open tabs.
-
 ## F9 for the Outline
 
 From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").

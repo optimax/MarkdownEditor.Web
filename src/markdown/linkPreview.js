@@ -4,6 +4,7 @@
 // shows nothing, as MaxPad's does not either.
 
 import { blockParagraphs, headingIndex, headingSlug, shownLine as shown } from './wikiLinks.js';
+import { parseStyleId } from './projection.js';
 
 export { headingSlug };
 
@@ -17,10 +18,52 @@ export const PREVIEW_LENGTH = 400;
  * An Obsidian link (`wiki`, as `wikiLink` gives it) of this document finds its heading or its block as following it does
  * (MaxPad's WikiPreview): the heading's part, or the block's text; one to another note, nothing (a page reads no file).
  */
-export function linkPreview(state, target, wiki = null) {
+export function linkPreview(state, target, wiki = null, noteOf = null) {
+    // (another document, where `noteOf(name)` gives it, a MarkdownState: a page's notes -- MaxPad's TipOf and WikiPreview,
+    // which read the file: its beginning, its heading's part, its block)
+    if (wiki?.note) {
+        const other = noteOf?.(wiki.note);
+        if (!other) return null;
+        const named = wiki.block || wiki.headings?.length || wiki.heading;
+        return named ? wikiPreview(other, { ...wiki, note: '' }) : beginning(other);
+    }
     if (wiki) return wikiPreview(state, wiki);
     const at = headingOfLink(state, target);
-    return at === null ? null : headingPart(state.paragraphs, at);
+    if (at !== null) return headingPart(state.paragraphs, at);
+    const file = documentOfLink(target);
+    const other = file && noteOf?.(file.name);
+    if (!other) return null;
+    if (file.heading === null) return beginning(other);
+    const there = headingOfLink(other, '#' + file.heading);
+    return there === null ? null : headingPart(other.paragraphs, there);
+}
+
+/**
+ * The Markdown file a link's address names, as MaxPad previews one (`IsMarkdownFile`: .md, .markdown, .txt, .text):
+ * `{ name, heading }`, its path as written (its %20 a space) and the heading after its "#" (null for none); null for an
+ * address of anything else.
+ */
+export function documentOfLink(target) {
+    if (typeof target !== 'string' || /^[a-z][a-z0-9+.-]*:/i.test(target.trim())) return null;
+    const hash = target.indexOf('#');
+    const path = (hash < 0 ? target : target.slice(0, hash)).trim(), fragment = hash < 0 ? null : target.slice(hash + 1);
+    if (!/\.(md|markdown|txt|text)$/i.test(path)) return null;
+    const decoded = (text) => {
+        try {
+            return decodeURIComponent(text);
+        } catch {
+            return text;
+        }
+    };
+    return { name: decoded(path), heading: fragment ? decoded(fragment) : null };
+}
+
+// A document's beginning as it reads: its paragraphs a line each, no front matter and no comment, shortened; null for
+// one with no text.
+function beginning(state) {
+    const text = state.paragraphs.filter((p) => !/^(front-matter|comment)/.test(parseStyleId(p.styleId).kind))
+        .map(shown).filter(Boolean).join('\n');
+    return text ? shortened(text) : null;
 }
 
 /**

@@ -2271,3 +2271,17 @@ Differences from MaxMark: a page opens no file by itself, so a document that is 
 Tried in WebMark with real keys: a tab "Notes.md" made by the quick switcher (Shift+Enter), Alt+Left back to the tour; the link `Notes.md#notes` followed from the tour (its click sent as the view sends it), to the Notes tab and its heading; Alt+Left back to the tour; a link to `docs/Other%20one.md`: "There is no tab called "Other one.md"...". Not tried: Firefox, Safari, a phone.
 
 Tests: `test/editor.test.js` (`goToHeading`), `test/webmark.test.js` (`markdownFileOf`). Every suite passed (249), and with `?minified`; the long random test was not needed.
+
+## [DONE] Previews of Links to Other Documents
+
+From the port audit of MaxMark and MarkPad (Claude, 2026-12-15; the user: "Add them all").
+
+MaxMark's Ctrl+hover preview of a link shows the beginning of another document, or its section (MarkdownTools' `MaxMark/Services/LinkService.Previews.cs`). The web's preview (`src/markdown/linkPreview.js`) shows links within the document only, and nothing for other files. WebMark could give it its open tabs.
+
+Done (Claude, 2026-12-15), as MaxMark's (its `LinkService.TipOf` and `WikiPreview`, which read the file): with Ctrl over a link to another document, the tooltip shows what it leads to, where the page gives that document by its name (`readNote`, which embedded notes already used; WebMark gives its open tabs, as they are now): a Markdown file's link, `[x](notes.md)` (a relative address of a `.md`, `.markdown`, `.txt` or `.text` file, as MaxMark's `IsMarkdownFile`), its beginning as it reads (no front matter, no comment) or, `[x](notes.md#plan)`, its heading's part; an Obsidian link to another note, `[[Notes]]`, `[[Notes#Plan]]` or `[[Notes#^end]]`, the note's beginning, its heading's part or its block. Nothing for a document the page does not give. `linkPreview` takes a fourth argument, the documents by name; `documentOfLink` is new beside it.
+
+Differences from MaxMark: a page reads no file, so a document is previewed only where the page gives it (WebMark: an open tab); MaxMark reads the file from the disk.
+
+Tried in WebMark: a tab "Plans.md" made with the quick switcher and a line typed in it; from the tour, the tooltips of `Plans.md`, `Plans.md#plans` and `[[Plans]]` (asked of the view as its Ctrl hover asks) gave its text as it was. Not tried: the tooltip drawn under a real pointer with Ctrl held (the hidden browser pane); Firefox, Safari, a phone.
+
+Tests: `test/editor.test.js` (a file's beginning and its heading's part, an Obsidian link's note, heading and block, none where nothing is given, the editor's tooltip from `readNote`). Every suite passed (250), and with `?minified`; the long random test was not needed.

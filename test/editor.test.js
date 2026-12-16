@@ -2091,6 +2091,30 @@ test('Generate Internal Link: a link to the heading of the caret\'s part, its te
     equal(at('Intro.'), null, 'not in the raw view');
 });
 
+test('a link to another document previewed, where the page gives it (`readNote`): its beginning, its heading\'s ' +
+    'part, an Obsidian link\'s note, heading and block (MaxPad\'s LinkService.TipOf and WikiPreview)', () => {
+    const notes = {
+        notes: new MarkdownState('---\ntitle: x\n---\n\n# Notes\n\nIntro.\n\n## Plan\n\nStep one.\n\n## Other\n\nElse. ^end'),
+    };
+    const noteOf = (name) => notes[name.split('/').pop().replace(/\.md$/i, '').toLowerCase()] ?? null;
+    const here = new MarkdownState('# Here\n\nText.');
+    equal([linkPreview(here, 'Notes.md', null, noteOf), linkPreview(here, 'docs/notes.md#plan', null, noteOf)],
+        ['Notes\nIntro.\nPlan\nStep one.\nOther\nElse. ^end', 'Plan\nStep one.'],
+        'a Markdown file: its beginning, no front matter; its heading\'s part');
+    equal([linkPreview(here, '', { note: 'Notes', headings: ['Plan'], block: null }, noteOf),
+        linkPreview(here, '', { note: 'Notes', headings: [], block: null }, noteOf),
+        linkPreview(here, '', { note: 'Notes', headings: [], block: 'end' }, noteOf)],
+    ['Plan\nStep one.', 'Notes\nIntro.\nPlan\nStep one.\nOther\nElse. ^end', 'Else. ^end'], 'an Obsidian link to a note');
+    equal([linkPreview(here, 'Missing.md', null, noteOf), linkPreview(here, 'notes.md#nothing', null, noteOf),
+        linkPreview(here, 'notes.md'), linkPreview(here, 'https://example.com/notes.md', null, noteOf)],
+    [null, null, null, null], 'none for a note not given, a heading it has not, no page\'s notes, the web');
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const editor = new MarkdownEditor(stage, { markdown: '[see](notes.md#plan)', toolbar: false,
+        readNote: (name) => (name.toLowerCase().startsWith('notes') ? '## Plan\n\nStep one.' : null) });
+    equal(editor.view.linkTip({ target: 'notes.md#plan' }), 'Plan\nStep one.', 'the editor\'s tooltip, from `readNote`');
+});
+
 test('a link previewed: with Ctrl over it, a heading\'s part, in a tooltip of the view\'s own that fades away', async () => {
     // (MaxPad's LinkServiceTests.ALinksTip_IsItsPreview_WithCtrl, its a0d863f)
     const source = 'See [the plan](#the-plan) and [web](https://example.com).\n\n## The Plan!\n\nFirst **step**.\n\n' +
