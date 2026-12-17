@@ -66,6 +66,38 @@ test('a host that does the edits itself', () => {
     equal(edits.length, 0, 'nothing is recorded for the host');
 });
 
+// (the user's "Enter at End of List", 2026-12-17: where an edit changed how many paragraphs there are, the view counted
+// the tops of those from the edited one on from 0, and scrolled the caret's line, deep in a long document, to the top)
+test('a paragraph added deep in a long document: the view stays where it was, the caret in sight', () => {
+    const lines = Array.from({ length: 400 }, (_, i) => `Paragraph ${i} of a long document.`);
+    const { view } = makeView(lines);
+    const scroller = view.scroller;
+    const inSight = () => {
+        const rect = view.getCaretRect(view.caret), box = scroller.getBoundingClientRect();
+        return !!rect && rect.top >= box.top - 1 && rect.top + rect.height <= box.bottom + 1;
+    };
+    const tops = () => {
+        view._ensureTops();
+        return view.paragraphs.every((_, i) => Math.abs(view.tops[i + 1] - view.tops[i] - view.heights[i]) < 0.01);
+    };
+    view.setCaret(pos(300, lines[300].length));
+    const before = scroller.scrollTop;
+    ok(before > 1000 && inSight(), 'scrolled down to the caret');
+    view._command('enter');
+    equal(view.caret, pos(301, 0));
+    ok(Math.abs(scroller.scrollTop - before) < 100, `the view's own Enter: not scrolled away (${scroller.scrollTop})`);
+    ok(inSight(), "the view's own Enter: the caret in sight");
+    ok(tops(), "the view's own Enter: each paragraph's top is the one above it and its height");
+    // (a host's edit, as the Markdown editor makes it: the paragraphs replaced and the caret put, in one batch)
+    view.batch(() => {
+        view.replaceParagraphs(302, 0, [plainParagraph('')]);
+        view.setCaret(pos(302, 0));
+    });
+    ok(Math.abs(scroller.scrollTop - before) < 150, `a host's edit: not scrolled away (${scroller.scrollTop})`);
+    ok(inSight(), "a host's edit: the caret in sight");
+    ok(tops(), "a host's edit: each paragraph's top is the one above it and its height");
+});
+
 test('paragraph numbers in the gutter, a table\'s row being one', () => {
     const table = { columns: 2 };
     const cell = (text, row, column) => ({ runs: [{ text }], cell: { table, row, column } });

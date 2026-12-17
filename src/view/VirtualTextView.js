@@ -1973,11 +1973,18 @@ export class VirtualTextView extends EventTarget {
         return lines * style.lineHeight + style.vertical + images * 120;
     }
 
+    // Where each paragraph starts (`tops[i]`, and the document's height at `tops[n]`), worked out again from the first
+    // that may have moved: those up to `_topsValid`, that one too, are still right.
     _ensureTops() {
         const n = this.paragraphs.length;
         if (this.tops.length !== n + 1) {
+            // (kept with the rest, the top of the first that may have moved: what the ones after it are counted from;
+            // left 0 when an edit changed how many paragraphs there are, it put all from there at the top of the
+            // document, and the caret's line, deep in a long one, was scrolled to there -- the user's "Enter at End of
+            // List", 2026-12-17)
             const tops = new Array(n + 1).fill(0);
-            for (let i = 0; i < Math.min(this._topsValid, n); i++) tops[i] = this.tops[i];
+            const kept = Math.min(this._topsValid, n, this.tops.length - 1);
+            for (let i = 0; i <= kept; i++) tops[i] = this.tops[i];
             this.tops = tops;
         }
         let i = Math.min(this._topsValid, n);

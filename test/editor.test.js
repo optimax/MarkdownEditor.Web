@@ -2414,8 +2414,11 @@ test('a formatting bar beside a selection let go with the mouse: its formats run
     equal([...bar().querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
         ['Bold', 'Italic', 'Link', 'Heading 2', 'Bullet list'], 'its buttons, as MaxPad\'s');
     const place = bar().getBoundingClientRect();
-    equal([Math.round(place.bottom), Math.round((place.left + place.right) / 2)], [Math.round(up.y - 12), Math.round(up.x)],
-        '12 pixels above where it was let go, in the middle of it');
+    // (within a pixel: where the screen's pixels are not whole ones of the page's -- a zoom of 108% -- the bar is drawn on
+    // the nearest, and the two rounded apart; seen 2026-12-17)
+    const off = [place.bottom - (up.y - 12), (place.left + place.right) / 2 - up.x];
+    ok(off.every((by) => Math.abs(by) <= 1),
+        `12 pixels above where it was let go, in the middle of it (off by ${off.map((by) => by.toFixed(2)).join(', ')})`);
     bar().querySelector('[data-command="strong"]').click();
     equal([editor.value.slice(at), !!bar(), editor.view.hasSelection], ['One **two** three\n\nAfter.', true, true],
         'Bold runs on the selection, which stays, and so does the bar');
