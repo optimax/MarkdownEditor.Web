@@ -22,7 +22,7 @@ gives sizes, margins and paddings in `em`, so they scale with it; a host rule in
 then not zoom. The alternative is the CSS `zoom` property on the page, which scales anything
 but changes the coordinates the caret and the selection are drawn with (riskier). Use em?
 
-A: Yes, use em.
+A: Yes, use them.
 
 Q3 (themes): the `theme` option (light, dark, or an object of colors and sizes) would set
 CSS variables (`--mde-heading-color`, ...) that the default stylesheet uses, and "dark" a
