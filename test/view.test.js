@@ -39,6 +39,35 @@ test('Enter at the end of a heading goes on in its next style', () => {
     equal([view.getParagraph(0).styleId, view.getParagraph(1).styleId], ['h1', 'normal']);
 });
 
+// (the user's "Heading Up/Down", 2026-12-17: in a heading whose lines stand closer than its letters are high, as the
+// Markdown editor's 1.25 in Segoe UI, the letters of one line overlap those of the next, and the hit test took them for
+// one line: Up and Down left the heading, End went to the end of the next line. A line height of 1 makes them overlap
+// in any font.)
+test('Up, Down and End in a wrapped heading whose lines stand closer than its letters are high', () => {
+    const styles = { getParagraphStyle: (id) => (id === 'h1' ? { fontSize: 32, lineHeight: 1 } : {}) };
+    const words = 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore ' +
+        'et dolore magna aliqua ut enim ad minim veniam quis nostrud';
+    const { view } = makeView([plainParagraph('Before'), { styleId: 'h1', runs: [{ text: words }] },
+        plainParagraph('After')], styles);
+    const top = () => Math.round(view.getCaretRect(view.caret).top);
+    view.setCaret(pos(1, 3));
+    const tops = [top()];
+    for (let k = 0; k < 2; k++) {
+        view._vertical(1, false);
+        equal(view.caret.paragraph, 1, `Down ${k + 1}: still in the heading`);
+        tops.push(top());
+    }
+    ok(tops[1] - tops[0] > 25 && tops[2] - tops[1] > 25, `Down: a line at a time (${tops.join(', ')})`);
+    for (let k = 0; k < 2; k++) view._vertical(-1, false);
+    equal(view.caret.paragraph, 1, 'Up twice: in the heading');
+    equal(top(), tops[0], 'on its first line');
+    view._move((p) => view._lineEdge(p, 1), false, 0, 'backward');
+    equal(top(), tops[0], 'End: the end of the first line, not of the next');
+    ok(view.caret.index < words.length / 2, `End: at ${view.caret.index}`);
+    view._vertical(-1, false);
+    equal(view.caret.paragraph, 0, 'Up from the first line: the paragraph above');
+});
+
 test('character styles over a selection, one undo step', () => {
     const { view, edits } = makeView(['abcdef']);
     view.mapCharacterStyles(pos(0, 1), pos(0, 3), () => 'b');

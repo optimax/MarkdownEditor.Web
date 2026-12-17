@@ -3061,7 +3061,7 @@ export class VirtualTextView extends EventTarget {
                 line = c;
             }
         }
-        const onLine = chars.filter((c) => c.rect.top < line.rect.bottom - 1 && c.rect.bottom > line.rect.top + 1);
+        const onLine = chars.filter((c) => onSameLine(c.rect, line.rect));
         onLine.sort((a, b) => a.rect.left - b.rect.left);
         let best = onLine[0], side = 'before';
         for (const c of onLine) {
@@ -3172,7 +3172,7 @@ export class VirtualTextView extends EventTarget {
                     const style = this._paragraphStyle(this.paragraphs[i].styleId);
                     if (rect) {
                         const lastRect = rects[rects.length - 1];
-                        const sameLine = lastRect && Math.abs(lastRect.top - rect.top) < rect.height;
+                        const sameLine = lastRect && onSameLine(lastRect, rect);
                         const top = sameLine ? lastRect.top : rect.top;
                         const bottom = sameLine ? lastRect.bottom : rect.bottom;
                         const right = Math.max(rect.right, rect.left + style.fontSize * 0.4);
@@ -4255,12 +4255,18 @@ function sameLinkOf(a, b) {
     return !!a.link && !!b.link && a.link.target === b.link.target && (a.link.title ?? null) === (b.link.title ?? null);
 }
 
+// Whether two rectangles of text are on the same line: they overlap by more than half the shorter one. (Not by any
+// overlap: where a line's height is less than its font's own -- a heading's 1.25 in a font whose letters stand 1.33
+// high -- the letters of one line overlap those of the next by a few pixels; the user's "Heading Up/Down", 2026-12-17.)
+function onSameLine(a, b) {
+    return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5 * Math.min(a.bottom - a.top, b.bottom - b.top);
+}
+
 // Rectangles on one line made one (a selection drawn over several runs is one band, not overlapping ones).
 function mergeLines(rects) {
     const lines = [];
     for (const rect of rects) {
-        const line = lines.find((l) => Math.min(l.bottom, rect.bottom) - Math.max(l.top, rect.top) >
-            0.5 * Math.min(l.bottom - l.top, rect.bottom - rect.top));
+        const line = lines.find((l) => onSameLine(l, rect));
         if (line) {
             line.left = Math.min(line.left, rect.left);
             line.right = Math.max(line.right, rect.right);
