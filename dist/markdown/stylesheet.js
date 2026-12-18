@@ -1,6 +1,6 @@
-// src\markdown\stylesheet.js minified by tools\minify.bat with esbuild 0.28.2 (SHA-256 of its text, LF line endings: a8822dd88f9bee540de1b3bbb53e461300556a769a7d1713b23ed7239e5d54a8). Do not edit: make it again.
-import{CALLOUT_KINDS as i}from"./callouts.js";const o=e=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>${e}</svg>`)+'")',t="<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='none' stroke='black' stroke-width='1.4'/>",a="<path d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='2'/>",m=9,s="fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'",f=()=>i.map(({name:e,color:n,icon:r})=>`.mde-content-callout-${e} { --mde-callout-color: ${n}; --mde-callout-icon: ${o(`<g ${s}>${r}</g>`)}; }`).join(`
-`),c=(e,n)=>Array.from({length:m},(r,d)=>`.mde-content-${e}${d+1} { ${n}: ${d+1}; }`).join(`
+// src\markdown\stylesheet.js minified by tools\minify.bat with esbuild 0.28.2 (SHA-256 of its text, LF line endings: baa648bbb10d84ea8df311ea23c9eaaca01cd1b320a0c42bdac211065acbbf52). Do not edit: make it again.
+import{CALLOUT_KINDS as i}from"./callouts.js";const o=e=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>${e}</svg>`)+'")',t="<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='none' stroke='black' stroke-width='1.4'/>",a="<path d='M3.5 8.5l3 3 6-7' fill='none' stroke='black' stroke-width='2'/>",m=9,s="fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'",f=()=>i.map(({name:e,color:n,icon:d})=>`.mde-content-callout-${e} { --mde-callout-color: ${n}; --mde-callout-icon: ${o(`<g ${s}>${d}</g>`)}; }`).join(`
+`),c=(e,n)=>Array.from({length:m},(d,r)=>`.mde-content-${e}${r+1} { ${n}: ${r+1}; }`).join(`
 `),h=`
 @layer mde {
 .mde-content {
@@ -159,7 +159,9 @@ ${f()}
   font-size: 0.92em; border-radius: 0.2em; padding: 0 0.125em; }
 .mde-content-highlight { background-color: var(--mde-mark-background); }
 /* (highlighted code's tokens: MaxPad's built-in colors, Visual Studio's light theme's; in the dark theme, those its built-in
-   dark stylesheet gives five of them, the others as they are) */
+   dark stylesheet gives five of them, and the other eight Visual Studio's dark theme's, as MaxMark's and MarkPad's dark
+   stylesheets have them since 2026-12-17 (MaxMark's 58d6440, MarkPad's f972855), an operator in the code's own color:
+   the light ones were unreadable on the dark code, the user's "BUG: Code Unreadable in the Dark Theme") */
 .mde-content-token-keyword { color: #0000ff; }
 .mde-content-token-type { color: #2b91af; }
 .mde-content-token-string { color: #a31515; }
@@ -177,6 +179,13 @@ ${f()}
 .mde-dark .mde-content-token-string { color: #ff4e00; }
 .mde-dark .mde-content-token-keyword { color: #00e0ff; }
 .mde-dark .mde-content-token-number { color: #00d587; }
+.mde-dark .mde-content-token-type { color: #4ec9b0; }
+.mde-dark .mde-content-token-constant { color: #4fc1ff; }
+.mde-dark .mde-content-token-preprocessor { color: #9b9b9b; }
+.mde-dark .mde-content-token-attribute { color: #9cdcfe; }
+.mde-dark .mde-content-token-tag { color: #569cd6; }
+.mde-dark .mde-content-token-property, .mde-dark .mde-content-token-variable { color: #9cdcfe; }
+.mde-dark .mde-content-token-operator { color: inherit; }
 .mde-content-underline { text-decoration-line: underline; }
 .mde-content-strike { text-decoration-line: line-through; }
 .mde-content-underline.mde-content-strike { text-decoration-line: underline line-through; }
@@ -195,5 +204,5 @@ ${f()}
 .mde-content-task-done { background-color: var(--mde-link-color); -webkit-mask-image: ${o(t+a)};
   mask-image: ${o(t+a)}; }
 }
-`,g=m;let l=!1;function u(){if(l||typeof document>"u")return;const e=document.createElement("style");e.dataset.mde="default",e.textContent=h,document.head.prepend(e),l=!0}export{h as MARKDOWN_CSS,g as STYLE_DEPTH_LIMIT,u as injectMarkdownStylesheet};
+`,g=m;let l=!1;function k(){if(l||typeof document>"u")return;const e=document.createElement("style");e.dataset.mde="default",e.textContent=h,document.head.prepend(e),l=!0}export{h as MARKDOWN_CSS,g as STYLE_DEPTH_LIMIT,k as injectMarkdownStylesheet};
 //# sourceMappingURL=stylesheet.js.map

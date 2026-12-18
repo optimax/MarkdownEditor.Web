@@ -2991,6 +2991,46 @@ test('codeLanguages: a page\'s own languages for its blocks of code, given at th
     editor.destroy();
 });
 
+// (the user's "BUG: Code Unreadable in the Dark Theme", 2026-12-18: eight kinds of token kept the light theme's colors,
+// dark red, navy and black, on the dark theme's dark code; now Visual Studio's dark theme's, as MaxMark's and MarkPad's
+// dark stylesheets have them, and MaxMark's StylesheetServiceTests check so, at 3:1)
+test('highlighted code in the dark theme: every kind of token in a color that reads on the code, 3:1 at least, an ' +
+    'operator in the code\'s own', async () => {
+    const editor = makeEditor('```xml\n<a b="c">d</a>\n```');
+    editor.theme = 'dark';
+    await tick();
+    const block = editor.view.content.querySelector('.vtv-box.mde-content-code-block');
+    const luminance = (color) => {
+        const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map((value) => {
+            const v = value / 255;
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+        const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (light + 0.05) / (dark + 0.05);
+    };
+    const background = getComputedStyle(block).backgroundColor;
+    const kinds = ['keyword', 'type', 'string', 'comment', 'number', 'function', 'constant', 'preprocessor', 'attribute',
+        'tag', 'property', 'variable', 'operator'];
+    const colors = {}, low = [];
+    for (const kind of kinds) {
+        const span = document.createElement('span');
+        span.className = 'vtv-run mde-content-token-' + kind;
+        block.append(span);
+        colors[kind] = getComputedStyle(span).color;
+        span.remove();
+        const ratio = contrast(colors[kind], background);
+        if (ratio < 3) low.push(`${kind} ${colors[kind]} (${ratio.toFixed(2)})`);
+    }
+    equal(low, [], `each 3:1 at least against the code's background, ${background}`);
+    equal(colors.operator, getComputedStyle(block).color, "an operator in the code's own color");
+    equal([colors.type, colors.tag, colors.attribute], ['rgb(78, 201, 176)', 'rgb(86, 156, 214)', 'rgb(156, 220, 254)'],
+        "MaxMark's and MarkPad's");
+    editor.destroy();
+});
+
 test('Bookmarks: places that move with the text as it is typed, undone and edited in the raw view, a ribbon left of ' +
     'the first line of each paragraph with one, saying their names, and none for a document loaded (MaxPad\'s)',
 async () => {

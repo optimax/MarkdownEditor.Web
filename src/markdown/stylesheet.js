@@ -187,7 +187,9 @@ ${calloutKinds()}
   font-size: 0.92em; border-radius: 0.2em; padding: 0 0.125em; }
 .mde-content-highlight { background-color: var(--mde-mark-background); }
 /* (highlighted code's tokens: MaxPad's built-in colors, Visual Studio's light theme's; in the dark theme, those its built-in
-   dark stylesheet gives five of them, the others as they are) */
+   dark stylesheet gives five of them, and the other eight Visual Studio's dark theme's, as MaxMark's and MarkPad's dark
+   stylesheets have them since 2026-12-17 (MaxMark's 58d6440, MarkPad's f972855), an operator in the code's own color:
+   the light ones were unreadable on the dark code, the user's "BUG: Code Unreadable in the Dark Theme") */
 .mde-content-token-keyword { color: #0000ff; }
 .mde-content-token-type { color: #2b91af; }
 .mde-content-token-string { color: #a31515; }
@@ -205,6 +207,13 @@ ${calloutKinds()}
 .mde-dark .mde-content-token-string { color: #ff4e00; }
 .mde-dark .mde-content-token-keyword { color: #00e0ff; }
 .mde-dark .mde-content-token-number { color: #00d587; }
+.mde-dark .mde-content-token-type { color: #4ec9b0; }
+.mde-dark .mde-content-token-constant { color: #4fc1ff; }
+.mde-dark .mde-content-token-preprocessor { color: #9b9b9b; }
+.mde-dark .mde-content-token-attribute { color: #9cdcfe; }
+.mde-dark .mde-content-token-tag { color: #569cd6; }
+.mde-dark .mde-content-token-property, .mde-dark .mde-content-token-variable { color: #9cdcfe; }
+.mde-dark .mde-content-token-operator { color: inherit; }
 .mde-content-underline { text-decoration-line: underline; }
 .mde-content-strike { text-decoration-line: line-through; }
 .mde-content-underline.mde-content-strike { text-decoration-line: underline line-through; }

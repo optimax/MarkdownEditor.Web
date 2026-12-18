@@ -2878,3 +2878,21 @@ Done (2026-12-18):
 - Tests: `view.test.js` has two new tests, "Up on the first line that shows, under paragraphs folded away, and out of a table at their edge" and "a picture not loaded yet, 0 pixels high: Up and Down to its line and over it". Without the fix the first fails ("expected {paragraph 3, index 0}, got {paragraph 0, index 0}") and the second throws; with the view from before f711b79 the second throws too. Every suite passes with `?steps=150` (286) and on the minified modules (286).
 - Tried in the browser pane (Chrome), in WebMark's tour, with the keys pressed: from the end, Up a hundred times: the caret at the start of "A tour of WebMark", drawn; Up again: there still; Down, then Up: back on the heading. The pane was not in sight (the session was not open in a window), which does not matter for these moves.
 - Not tried: Firefox, Safari, Edge, a phone, a Mac.
+
+## [DONE] BUG: Code Unreadable in the Dark Theme
+
+![dark-code-tokens](TO-DO.images/dark-code-tokens.png)
+
+Highlighted code is partly unreadable in the dark theme, as in the picture (an XML block, in SheepDog's Dark). The dark theme gives colors to five kinds of token only, MaxPad's built-in dark ones (keyword, string, comment, number, function: `src/markdown/stylesheet.js`), and the other eight keep the light theme's colors on the dark code background: `tag` dark red (#800000), `property` and `variable` navy (#001080), `operator` black, and `type`, `constant`, `attribute` and `preprocessor` too dark as well. Give the dark theme a readable color for each kind of token.
+
+MaxMark's and MarkPad's built-in dark stylesheets have the same gap (MarkdownTools' task "BUG: Code Unreadable in the Dark Stylesheet (MaxMark)", Delphi.Markdown's "BUG: Code Unreadable in the Dark Stylesheet (MarkPad)"), and their colors are the ones this theme follows, so the three should get the same colors. SheepDog works around it in its own stylesheet (SheepDog's commit 6208e52) with Visual Studio's dark theme's: type #4ec9b0, constant #4fc1ff, preprocessor #9b9b9b, attribute #9cdcfe, tag #569cd6, property and variable #9cdcfe, operator in the text's color.
+
+Added by Claude at the user's request, 2026-12-17, from SheepDog's task "BUG: Code Syntax Unreadable".
+
+Done (2026-12-18):
+
+- **The colors**, MaxMark's and MarkPad's, so that the three are the same: their tasks were done first (MaxMark's `58d6440`, MarkPad's `f972855`), with Visual Studio's dark theme's colors, as SheepDog has them. In the dark theme (`src/markdown/stylesheet.js`): type #4ec9b0, constant #4fc1ff, preprocessor #9b9b9b, attribute, property and variable #9cdcfe, tag #569cd6, and an operator in the code's own color (`inherit`, where MaxMark says its code's #E0E0E0). The five that had colors keep them; the light theme is as it was. The user manual ("Highlighted code") and `documents/how-the-editor-works.md` (Highlighted code, in parts) say so.
+- Tests: `editor.test.js` has a new test, "highlighted code in the dark theme: every kind of token in a color that reads on the code, 3:1 at least, an operator in the code's own", as MaxMark's `StylesheetServiceTests` checks its dark look: each of the 13 kinds against the code's background (#2a2c30). Without the fix it fails: tag 1.28, property and variable 1.08, operator 1.50, constant 2.72, attribute 2.89. The 3:1 is MaxMark's guess, WCAG's least for large text. Every suite passes (287), and on the minified modules (287).
+- Seen in the browser pane (Chrome), in `demo/editor.html` in the dark theme: an XML block (the declaration, a comment, tags, attributes, values, an entity) and a C# one (a `#region`, keywords, types, numbers, a string, a comment), every token readable.
+- **SheepDog** has its own workaround in its own stylesheet (its `6208e52`), in the same colors; its copy of the editor gets these when it is copied from here again.
+- Not tried: Firefox, Safari, Edge, a phone, a Mac.
