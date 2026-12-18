@@ -4,7 +4,9 @@ Title: TO-DO
 
 # TO-DO MarkdownEditor.Web
 
----
+## BUG: Caret off The Top Edge
+
+Pressing Up repeatedly runs the caret off the top edge of the editor - it disappears.
 
 ## BUG: Code Unreadable in the Dark Theme
 
