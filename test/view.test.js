@@ -68,6 +68,53 @@ test('Up, Down and End in a wrapped heading whose lines stand closer than its le
     equal(view.caret.paragraph, 0, 'Up from the first line: the paragraph above');
 });
 
+// (the user's "BUG: Caret off The Top Edge", 2026-12-18: Up on the first line that shows went to the document's start,
+// in a paragraph folded away -- WebMark's front matter, which its style hides -- where the caret was not drawn; out of
+// a table, Up and Down went to a folded paragraph at its edge, and did not move)
+test('Up on the first line that shows, under paragraphs folded away, and out of a table at their edge', () => {
+    const styles = { getParagraphStyle: (id) => (id === 'fm' ? { hidden: true } : {}) };
+    const fm = (text) => ({ styleId: 'fm', runs: [{ text }] });
+    const table = { columns: 2 };
+    const cell = (text, row, column) => ({ runs: [{ text }], cell: { table, row, column } });
+    const { view } = makeView([fm('---'), fm('title: A'), fm('---'), plainParagraph('First'), plainParagraph('Second')],
+        styles);
+    view.foldHiddenParagraphs = true;
+    ok(view.isFolded(0) && view.isFolded(2) && !view.isFolded(3), 'the front matter is folded away');
+    view.setCaret(pos(4, 3));
+    view._vertical(-1, false);
+    equal(view.caret.paragraph, 3, 'Up: the line above');
+    view._vertical(-1, false);
+    equal(view.caret, pos(3, 0), 'Up on the first line that shows: its start, not the folded paragraph before it');
+    ok(!!view.getCaretRect(view.caret), 'where the caret is drawn');
+    view.setParagraphs([fm('---'), fm('title: A'), fm('---'), cell('a', 0, 0), cell('bc', 0, 1), fm('---')]);
+    view.setCaret(pos(4, 1));
+    view._vertical(-1, false);
+    equal(view.caret, pos(3, 0), "Up from a table's first row, the folded paragraphs above it: the start of its first cell");
+    view.setCaret(pos(3, 0));
+    view._vertical(1, false);
+    equal(view.caret, pos(4, 2), "Down from its last row, a folded paragraph below it: the end of its last cell");
+});
+
+// (a picture not loaded yet is 0 pixels high: the hit test, which takes for the line nearest a point the characters
+// that overlap that nearest one by half the shorter, found none on a picture's line of its own, and failed; 2026-12-18)
+test('a picture not loaded yet, 0 pixels high: Up and Down to its line and over it', () => {
+    const image = { text: '![](p)', hidden: true, image: { src: 'pictures/not-loaded-yet.png' } };
+    const { view } = makeView([plainParagraph('Above'), { runs: [{ ...image }] },
+        { runs: [{ ...image }, { text: ' beside it' }] }, plainParagraph('Below')]);
+    const images = [...view.content.querySelectorAll('.vtv-image')];
+    ok(images.length === 2 && images.every((element) => element.getBoundingClientRect().height === 0),
+        'not loaded yet: 0 pixels high');
+    view.setCaret(pos(3, 2));
+    for (const paragraph of [2, 1, 0]) {
+        view._vertical(-1, false);
+        equal(view.caret.paragraph, paragraph, `Up to paragraph ${paragraph}`);
+    }
+    for (const paragraph of [1, 2, 3]) {
+        view._vertical(1, false);
+        equal(view.caret.paragraph, paragraph, `Down to paragraph ${paragraph}`);
+    }
+});
+
 test('character styles over a selection, one undo step', () => {
     const { view, edits } = makeView(['abcdef']);
     view.mapCharacterStyles(pos(0, 1), pos(0, 3), () => 'b');

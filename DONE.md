@@ -2864,3 +2864,17 @@ Done (2026-12-17):
 - Tests: `view.test.js` has a new test, "Up, Down and End in a wrapped heading whose lines stand closer than its letters are high" (a 32-pixel heading with a line height of 1, so that its lines overlap in any font: Down a line at a time, Up back, End on the first line, Up from it to the paragraph above). It fails without the fix ("Down 1: still in the heading: expected 1, got 2"). Every suite passes with `?steps=150` (283, before the minified copy was made again, which the staleness test then asked for), and on the minified modules (284).
 - Tried in the browser pane (Chrome), in `demo/editor.html`: a wrapped Heading 2 and Heading 1, with the keys pressed: Down to its second and third lines, Up back, End at the end of the second line; a selection over three of its lines drawn as three. The pane was not in sight (the session was not open in a window), which does not matter for a hit test.
 - Not tried: Firefox, Safari, Edge, a phone, a Mac.
+
+## [DONE] BUG: Caret off The Top Edge
+
+Pressing Up repeatedly runs the caret off the top edge of the editor - it disappears.
+
+Done (2026-12-18):
+
+- **The cause**: WebMark folds the front matter away (its style hides it, `foldHiddenParagraphs`), and the tour begins with it. Up on the first line that shows went to the document's start (`_vertical`, `src/view/VirtualTextView.js`), the `---` of the front matter, where the caret has no place to be drawn. Up and Down step over what is folded between paragraphs, and Ctrl+Home over a paragraph its style hides, but this case had been left out, and so had a table's edges: out of a table whose next paragraph was folded away, Up and Down did not move at all.
+- **The fix**, as MaxMark's `SkipFolded` (MarkdownTools' `VirtualTextView.Outline.cs`, which every arrow key's target goes through, back first for Up): Up on the first line that shows goes to its start, and out of a table to the next paragraph that shows (`_shownFrom`). `documents/how-the-editor-works.md`, section 4.8, says so.
+- **Found on the way, and fixed with it**: the hit test failed on a picture not loaded yet, 0 pixels high (the first Up through the tour, before its pictures had loaded, raised "Cannot read properties of undefined (reading 'image')"). On a line of its own it had failed before too; beside text only since "Heading Up/Down" (f711b79), whose `onSameLine` put a 0-pixel rectangle on no line. It now takes an overlap of half the shorter at least, not more than half, so that such a picture is on the line it lies in and on its own (section 4.6).
+- **SheepDog**'s own copy of the editor keeps both until it is copied from here again: not changed here, being another project.
+- Tests: `view.test.js` has two new tests, "Up on the first line that shows, under paragraphs folded away, and out of a table at their edge" and "a picture not loaded yet, 0 pixels high: Up and Down to its line and over it". Without the fix the first fails ("expected {paragraph 3, index 0}, got {paragraph 0, index 0}") and the second throws; with the view from before f711b79 the second throws too. Every suite passes with `?steps=150` (286) and on the minified modules (286).
+- Tried in the browser pane (Chrome), in WebMark's tour, with the keys pressed: from the end, Up a hundred times: the caret at the start of "A tour of WebMark", drawn; Up again: there still; Down, then Up: back on the heading. The pane was not in sight (the session was not open in a window), which does not matter for these moves.
+- Not tried: Firefox, Safari, Edge, a phone, a Mac.

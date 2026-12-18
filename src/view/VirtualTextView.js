@@ -3951,18 +3951,23 @@ export class VirtualTextView extends EventTarget {
             let next = this._shownFrom(from.paragraph + direction, direction); // (over what is folded away)
             const cell = this.paragraphs[from.paragraph].cell;
             if (cell) {
-                // (in a table: the cell above or below, in the same column; out of the table at its edge)
+                // (in a table: the cell above or below, in the same column; out of the table at its edge, over what is
+                // folded away)
                 const columns = cell.table.columns;
                 const sameColumn = from.paragraph + direction * columns;
-                next = this.paragraphs[sameColumn]?.cell?.table === cell.table ? sameColumn
-                    : direction < 0 ? this._tableStart(from.paragraph) - 1 : this._tableEnd(from.paragraph) + 1;
+                const edge = direction < 0 ? this._tableStart(from.paragraph) - 1 : this._tableEnd(from.paragraph) + 1;
+                next = this.paragraphs[sameColumn]?.cell?.table === cell.table ? sameColumn : this._shownFrom(edge, direction);
             } else if (this.paragraphs[next]?.cell) {
                 // (into a table from below: its last row's first cell; from above: its first cell)
                 const end = this._tableEnd(next);
                 next = direction < 0 ? end - this.paragraphs[end].cell.column : this._tableStart(next);
             }
             if (next < 0) {
-                target = { position: pos(0, 0), affinity: 'forward' };
+                // (the start of the first paragraph that shows, not of a folded one before it, where the caret would not
+                // be seen: WebMark's front matter, which its style hides; the WPF control's SkipFolded, and the user's
+                // "BUG: Caret off The Top Edge", 2026-12-18)
+                const first = this._shownFrom(0, 1);
+                target = { position: pos(first < this.paragraphs.length ? first : 0, 0), affinity: 'forward' };
             } else if (next >= this.paragraphs.length) {
                 target = { position: this._documentEnd(), affinity: 'forward' };
             } else {
@@ -4255,11 +4260,13 @@ function sameLinkOf(a, b) {
     return !!a.link && !!b.link && a.link.target === b.link.target && (a.link.title ?? null) === (b.link.title ?? null);
 }
 
-// Whether two rectangles of text are on the same line: they overlap by more than half the shorter one. (Not by any
+// Whether two rectangles of text are on the same line: they overlap by half the shorter one at least. (Not by any
 // overlap: where a line's height is less than its font's own -- a heading's 1.25 in a font whose letters stand 1.33
-// high -- the letters of one line overlap those of the next by a few pixels; the user's "Heading Up/Down", 2026-12-17.)
+// high -- the letters of one line overlap those of the next by a few pixels; the user's "Heading Up/Down", 2026-12-17.
+// Half or more, not more than half: a picture not loaded yet is 0 pixels high, and is on the line it lies in, and on its
+// own one, else the hit test found no character on the line nearest the point, and failed.)
 function onSameLine(a, b) {
-    return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5 * Math.min(a.bottom - a.top, b.bottom - b.top);
+    return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >= 0.5 * Math.min(a.bottom - a.top, b.bottom - b.top);
 }
 
 // Rectangles on one line made one (a selection drawn over several runs is one band, not overlapping ones).
