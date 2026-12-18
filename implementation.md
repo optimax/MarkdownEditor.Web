@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the implementation document of **MarkdownEditor.Web**. It holds the project's durable architectural assumptions, development conventions, Markdown semantics and user requirements, how it is tested and verified, what to do after each task, its known traps, and the choices not to change without asking. The general rules for agents are in `AGENTS.md`, and the procedure for working through `TO-DO.md` is in `TO-DO-INSTRUCTIONS.md`: both are copies of masters, the same in every project of the user's, and nothing in them is specific to this project.
+This is the implementation document of **MarkdownEditor.Web**. It holds the project's durable architectural assumptions, development conventions, Markdown semantics and user requirements, how it is tested and verified, what to do after each task, its known traps, and the choices not to change without asking. The general rules for agents, and the procedure for working through `TO-DO.md`, are in `AGENTS.md`: it is a copy of a master, the same in every project of the user's, and nothing in it is specific to this project.
 
 **How the editor works is in `documents/how-the-editor-works.md`**: its layers, what each module does, the rules it follows and why, the tests and the measured costs, in numbered sections. Read the sections of it that a task touches before changing the source (section 13). It is the project's design document, in the words of `AGENTS.md`: a decision of the user's is recorded there, with its date and the user's words. What the editor does, for writers and for the pages that embed it, is in `documents/user-manual.md`.
 
