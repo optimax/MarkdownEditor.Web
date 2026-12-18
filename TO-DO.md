@@ -16,7 +16,7 @@ Highlighted code is partly unreadable in the dark theme, as in the picture (an X
 
 MaxMark's built-in dark stylesheet has the same gap (MarkdownTools' task "BUG: Code Unreadable in the Dark Stylesheet (MaxMark)"), and its colors are the ones this theme follows, so the two should get the same colors. SheepDog works around it in its own stylesheet (SheepDog's commit 6208e52) with Visual Studio's dark theme's: type #4ec9b0, constant #4fc1ff, preprocessor #9b9b9b, attribute #9cdcfe, tag #569cd6, property and variable #9cdcfe, operator in the text's color.
 
-Added by Claude at the user's request, 2026-12-18, from SheepDog's task "BUG: Code Syntax Unreadable".
+Added by Claude at the user's request, 2026-12-17, from SheepDog's task "BUG: Code Syntax Unreadable".
 
 # END-OF-TO-DO
 
