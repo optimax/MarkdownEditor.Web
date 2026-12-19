@@ -355,6 +355,7 @@ export class VirtualTextView extends EventTarget {
         this.anchor = null;
         this.affinity = 'forward';
         this._pastEnd = null; // (where Shift+End put the caret, past a paragraph's end: `_caretDrawnAt`)
+        this._wholeParagraphs = null; // (a triple click's selection of a paragraph and its end: `_command`)
         this.preferredX = null;
         this.keymap = new Map();
         this.clipboard = options.clipboard ?? null;
@@ -3143,8 +3144,13 @@ export class VirtualTextView extends EventTarget {
         // (the band behind the caret's line, where the document's style has one: the raw Markdown view's)
         const band = this.documentStyle.currentLineColor;
         const showCaret = this.caret && this._focused && !column && (!this._readOnly || selection);
-        // (Shift+End's caret past a paragraph's end, there until it moves: `_caretDrawnAt`)
+        // (Shift+End's caret past a paragraph's end, there until it moves: `_caretDrawnAt`; a triple click's selection
+        // of a paragraph and its end, there until it changes: `_command`)
         if (this._pastEnd && !(this.caret && selection && samePosition(this.caret, this._pastEnd))) this._pastEnd = null;
+        const whole = this._wholeParagraphs;
+        if (whole && !(selection && samePosition(this.anchor, whole.anchor) && samePosition(this.caret, whole.caret))) {
+            this._wholeParagraphs = null;
+        }
         const drawn = (band || showCaret) && this.caret ? this._caretDrawnAt() : null;
         const line = band ? drawn : null;
         this.currentLine.style.cssText = line
@@ -3784,9 +3790,16 @@ export class VirtualTextView extends EventTarget {
             const p = hit.position.paragraph;
             const text = paragraphText(this.paragraphs[p]);
             const [start, end] = clicks === 2 ? wordAt(text, hit.position.index) : [0, text.length];
-            anchorRange = { start: pos(p, start), end: pos(p, end) };
+            // (a triple click takes the paragraph's end too, where Shift+End would, as a word processor's takes its ¶:
+            // Delete and Cut take the whole paragraph, and what is typed over it keeps it, `_wholeParagraphs`; the
+            // caret is drawn after the end, `_caretDrawnAt` -- the user's answer (a), 2026-12-19, to "Delete After a
+            // Triple Click". MaxPad's and MarkPad's take the text alone.)
+            const past = clicks >= 3 ? this._pastParagraphEnd(p) : null;
+            anchorRange = { start: pos(p, start), end: past ?? pos(p, end) };
             this.affinity = 'forward';
+            this._pastEnd = past;
             this.select(anchorRange.start, anchorRange.end, { scroll: false });
+            this._wholeParagraphs = past ? { anchor: this.anchor, caret: this.caret } : null;
         } else if (e.shiftKey && this.caret) {
             this.affinity = hit.affinity;
             this.select(this.anchor ?? this.caret, hit.position, { scroll: false });
@@ -3944,15 +3957,23 @@ export class VirtualTextView extends EventTarget {
     _selectPastLineEnd() {
         if (!this.caret) return;
         const end = this._clamp(this._lineEdge(this.caret, 1));
-        const paragraph = this.paragraphs[end.paragraph], length = paragraphLength(paragraph);
+        const length = paragraphLength(this.paragraphs[end.paragraph]);
         // (only hidden text after it, the syntax of a format not shown, is the end of the text too)
         const box = this._boxOf(end.paragraph);
         let after = end.index;
         while (after < length && box && this._isHiddenAt(box, after)) after++;
-        const next = after < length || paragraph.cell ? end : this._acrossParagraphs(end, 1);
-        const past = next !== end && !this.paragraphs[next.paragraph].cell;
-        this._pastEnd = past ? next : null;
-        this._move(() => (past ? next : end), true, 0, 'backward');
+        const past = after < length ? null : this._pastParagraphEnd(end.paragraph);
+        this._pastEnd = past;
+        this._move(() => past ?? end, true, 0, 'backward');
+    }
+
+    // Where a selection that takes the end of paragraph `index` ends (Shift+End, a triple click): at the start of the
+    // next paragraph that shows. Null where none does: in the last paragraph that shows, a table cell, one before a cell.
+    _pastParagraphEnd(index) {
+        const paragraph = this.paragraphs[index];
+        if (!paragraph || paragraph.cell) return null;
+        const next = this._shownFrom(index + 1, 1);
+        return next < this.paragraphs.length && !this.paragraphs[next].cell ? pos(next, 0) : null;
     }
 
     // Home and End: the start or the end of the line the caret is on (a wrapped line's own, not the paragraph's).
@@ -4085,6 +4106,16 @@ export class VirtualTextView extends EventTarget {
         if (!this.caret) return;
         if (this._readOnly) return;
         if (command !== 'emptyCells') this._dropColumnSelection(); // (typing, a paste: from the column's first cell)
+        // (what is typed or pasted over a paragraph a triple click selected, end and all, takes the place of its text,
+        // and its end stays, as in Word: the selection loses the end first, and a host is told, `wholeParagraph`, to
+        // keep what is in front of the text too -- the Markdown controller, an item's marker)
+        if ((command === 'insertText' || command === 'paste') && this._wholeParagraphs && this.selection) {
+            const { start, end } = this.selection, last = this._shownFrom(end.paragraph - 1, -1);
+            if (last >= start.paragraph) {
+                this.select(start, pos(last, paragraphLength(this.paragraphs[last])), { scroll: false });
+                extra = { ...extra, wholeParagraph: true };
+            }
+        }
         const selection = this.selection ?? { start: this.caret, end: this.caret };
         const event = new CustomEvent('editcommand', {
             cancelable: true,

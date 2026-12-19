@@ -996,6 +996,10 @@ export class MarkdownController extends EventTarget {
         event.preventDefault(); // (the view's own editing never runs: the source is the authority)
         this._syncFromView();
         const { command, text } = event.detail;
+        // (typed or pasted over a paragraph a triple click selected: over its text, its marker kept, `paragraphTextOf`)
+        if (event.detail.wholeParagraph && (command === 'insertText' || command === 'paste')) {
+            this.selection = commands.paragraphTextOf(this.state, this.selection);
+        }
         // (breaks that wait at the end of a paragraph wait for typing or a paste; Backspace takes them back, and any other
         // command drops them first: `_waitBreak`)
         if (this._break && !['insertText', 'paste', 'softBreak', 'copy'].includes(command)) {

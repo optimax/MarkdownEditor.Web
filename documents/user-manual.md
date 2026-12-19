@@ -492,7 +492,9 @@ When you select text with the mouse or a pen, a small bar shows just above where
 With Shift, each of them extends the selection instead. Ctrl+A selects the whole document,
 and Escape drops the selection, leaving the caret where it was.
 
-**Shift+End selects a paragraph whole.** On a paragraph's last line, Shift+End selects to the end of the paragraph and past it, as a word processor selects the ¶ mark: the caret is drawn just after the end. Delete or Ctrl+X then takes the whole paragraph away, the empty line between it and the next one with it, and the next paragraph comes up into its place; a list item's marker or a heading's `#` goes with its text. In the last paragraph, and in a table, Shift+End stops at the end of the text. MaxMark and MarkPad do the same. A triple click selects only a paragraph's text, without its end, so Delete after it leaves an empty paragraph in its place, and another one under it (as in MaxMark and MarkPad).
+**Shift+End selects a paragraph whole.** On a paragraph's last line, Shift+End selects to the end of the paragraph and past it, as a word processor selects the ¶ mark: the caret is drawn just after the end. Delete or Ctrl+X then takes the whole paragraph away, the empty line between it and the next one with it, and the next paragraph comes up into its place; a list item's marker or a heading's `#` goes with its text. In the last paragraph, and in a table, Shift+End stops at the end of the text. MaxMark and MarkPad do the same.
+
+**A triple click selects a paragraph whole, too**, as in Word: its text and its end, the caret drawn just after the end. Delete or Ctrl+X takes it away as after Shift+End. What you type or paste over it takes the place of its text, and the paragraph stays what it was: a list item stays an item, a heading a heading. In the last paragraph, in a table and just before one, a triple click selects the text alone. Here the editor differs from MaxMark and MarkPad, whose triple click selects the text alone, so that Delete after it leaves an empty paragraph in its place.
 
 | Keys | Deletes |
 | --- | --- |
@@ -512,7 +514,7 @@ in the chapters on them: they take the syntax off rather than leave it half ther
 | Click | puts the caret there |
 | Shift+click | extends the selection to there |
 | Double-click | selects a word |
-| Triple-click | selects a paragraph |
+| Triple-click | selects a paragraph and its end (section 9.1) |
 | Drag | selects; after a double or triple click, by whole words or paragraphs |
 | Ctrl+click on a link | opens the link (chapter 17) |
 | Click on a task's box | checks or unchecks it (chapter 14) |

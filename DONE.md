@@ -2957,3 +2957,28 @@ Done (2026-12-19):
 - **Tests**: `view.test.js` has MaxMark's cases (the end taken, Delete taking the paragraph, the caret drawn after the end until it moves; End alone, the last paragraph, a wrapped line, a line break, hidden text after the end, a table's cells), and one where the paragraph after it is folded away. `editor.test.js` has Shift+End and Delete on your three paragraphs, a list item, a heading and a paragraph that ends in bold, each with one undo. All 290 tests pass with `?steps=150`, and on the minified modules (`?minified`).
 - **Tried** in the browser pane (Chrome), in `demo/editor.html`, with real keys: a click in the middle paragraph, Home, Shift+End (the paragraph and its end highlighted, the caret after the end), Delete (`First paragraph.`, `Third paragraph.`). Not tried: Firefox, Safari, Edge, a phone, a Mac.
 - `documents/how-the-editor-works.md` (section 4.8, a sentence of section 8 on Shift+Right, the test table), `documents/user-manual.md` (section 9.1) and `README.md` (the keys) say so. SheepDog's own copy of the editor has the bug until it is copied from here again.
+
+## [DONE] Delete After a Triple Click
+
+Found with "BUG: Deleting a Paragraph" (in `DONE.md`): a paragraph selected with Shift+End is now deleted whole, as in MaxMark and MarkPad. A triple click selects a paragraph differently: its text only, without its end. Delete after it leaves the paragraph's place empty: of `First`, `Second`, `Third`, a triple click on `Second` and Delete leave `First`, two empty paragraphs, `Third`. MaxMark and MarkPad do the same, by their source (their triple click selects the paragraph "without its end"); they were not tried. If you selected the paragraph with a triple click when you found the bug, this is the part that is not fixed.
+
+What should a triple click and then Delete do?
+
+- **(a)** The triple click selects the paragraph with its end, as Word's does and as Shift+End now does: Delete and Ctrl+X take it whole. Text typed over it replaces its text and keeps the paragraph, as in Word.
+- **(b)** The triple click stays as it is, but Delete and Ctrl+X over the whole text of a paragraph, however it was selected (a drag too), take the whole paragraph. Text typed over it replaces its text.
+- **(c)** Leave it as it is, as MaxMark and MarkPad do.
+
+I recommend (a): the highlight then shows that the end is selected, as after Shift+End, and a paragraph whose text you drag over and delete stays, empty, as in a word processor. MaxMark and MarkPad would need the same change to stay alike. Until you answer, it stays as it is, (c).
+
+A: (a)
+
+Done (2026-12-19):
+
+- **A triple click** now selects the paragraph with its end, where Shift+End would: from its start to the start of the next paragraph that shows, the end's cell highlighted and the caret drawn just after it (`src/view/VirtualTextView.js`: `_pastParagraphEnd`, shared with Shift+End). In the last paragraph, in a table's cell and in the paragraph just before a table it selects the text alone, as Shift+End stops there.
+- **Delete, Backspace and Ctrl+X** after it take the whole paragraph, its blank line with it: `First paragraph.`, `Third paragraph.` is left of your three.
+- **Typed or pasted over it**, the paragraph's text alone is replaced and the paragraph stays what it was, as in Word: `- one`, `- two`, `- three` with `two` triple-clicked and `X` typed is `- one`, `- X`, `- three`; a heading keeps its `#` (and its closing `##`, or a setext heading its underline), a quote its `>`. The view gives the selection back the paragraph's end before it types, and tells the Markdown controller so, which leaves the block's marker out too (`paragraphTextOf`, `src/markdown/commands.js`). Without that, typing over a triple-clicked item replaced its marker too, and the line became more of the item above (as it did before this change).
+- **Guessed**: this applies to the selection the triple click made, as long as it is unchanged. The same range made with the keys (Shift+End from a paragraph's start, Shift+Down) is still typed over as it is, as MaxMark and MarkPad type over Shift+End's selection: what follows joins what is typed. A drag after the triple click extends it as before, by whole paragraphs, and is typed over as it is.
+- **MaxMark and MarkPad differ** now: their triple click selects the text alone, and Delete after it leaves the paragraph's lines, empty (by their source, not tried). They would need the same change to stay alike; nothing was changed there.
+- **Tests**: `view.test.js` (the paragraph and its end, the caret after it, Delete, typing over, the last paragraph, the same range made with the keys) and `editor.test.js` (Delete and one undo; typed over: a paragraph, an item, an ATX and a setext heading, a quote; pasted over an item; before a table and in a cell, the text alone). All 292 tests pass with `?steps=150`, and on the minified modules (`?minified`).
+- **Tried** in the browser pane (Chrome), in `demo/editor.html`, with real triple clicks: the middle paragraph selected with its end, `New` typed over it (`First paragraph.`, `New`, `Third paragraph.`), then a triple click and Delete (`First paragraph.`, `Third paragraph.`); an item, an ATX heading and a setext heading typed over, each keeping its kind; the last paragraph, its text alone. Not tried: Firefox, Safari, Edge, a phone, a Mac.
+- `documents/how-the-editor-works.md` (sections 4.7 and 4.8, the commands table of section 7.2, the test table), `documents/user-manual.md` (sections 9.1 and 9.2) and `handoff.md` say so. SheepDog's own copy of the editor gets it when it is copied from here again.

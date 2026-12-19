@@ -378,6 +378,39 @@ test('Shift+End on a paragraph\'s last line takes its end, so that Delete takes 
     equal(view.caret, pos(2, 1), 'nor out of one');
 });
 
+// (the user's answer (a), 2026-12-19, to "Delete After a Triple Click": a triple click takes the paragraph's end as
+// Shift+End does, Delete and Cut take the whole paragraph, and what is typed over it keeps it, as in Word)
+test('a triple click selects the paragraph and its end: Delete takes it whole, what is typed over it keeps it', () => {
+    const tripleClick = (view, position) => {
+        const r = view.getCaretRect(position), x = r.left + 1, y = r.top + r.height / 2;
+        view.scroller.dispatchEvent(new MouseEvent('mousedown',
+            { clientX: x, clientY: y, button: 0, detail: 3, bubbles: true, cancelable: true }));
+        window.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y, button: 0, bubbles: true }));
+    };
+    const { view } = makeView(['first', 'second', 'third']);
+    tripleClick(view, pos(1, 2));
+    equal(view.selection, { start: pos(1, 0), end: pos(2, 0) }, 'the paragraph and its end');
+    equal(view._caretDrawnAt().top, view._caretRect(pos(1, 6)).top, 'the caret drawn on its line, after its end');
+    view._command('delete');
+    equal(view.getText(), 'first\nthird', 'Delete takes the whole paragraph');
+
+    view.setParagraphs(['first', 'second', 'third']);
+    tripleClick(view, pos(1, 2));
+    typeText(view, 'new');
+    equal(view.getText(), 'first\nnew\nthird', 'typed over: its text replaced, the paragraph kept');
+
+    tripleClick(view, pos(2, 2));
+    equal(view.selection, { start: pos(2, 0), end: pos(2, 5) }, 'in the last paragraph: its text alone');
+
+    view.setParagraphs(['first', 'second', 'third']);
+    tripleClick(view, pos(1, 2));
+    view._move((p) => view._charMove(p, -1), true, -1);
+    view._move((p) => view._charMove(p, 1), true, 1);
+    equal(view.selection, { start: pos(1, 0), end: pos(2, 0) }, 'Shift+Left and Shift+Right: the same range again');
+    typeText(view, 'x');
+    equal(view.getText(), 'first\nxthird', 'but a selection the keys made: typed over as it is, as after Shift+End');
+});
+
 // (what is folded away after the paragraph is stepped over, as Shift+Right steps over it)
 test('Shift+End past a paragraph\'s end steps over the paragraphs folded away after it', () => {
     const styles = { getParagraphStyle: (id) => (id === 'fm' ? { hidden: true } : {}) };

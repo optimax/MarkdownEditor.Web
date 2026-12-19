@@ -29,6 +29,22 @@ function textEnd(state, p) {
 }
 
 /**
+ * What is typed or pasted over a paragraph a triple click selected takes the place of its text alone (the view has given
+ * the selection back the paragraph's end): from the start of its text, what its block puts in front of it -- an item's
+ * marker, a heading's hashes, a quote's `>` -- left out, to the end of its text, a heading's closing hashes and
+ * underline left out, so that the paragraph stays what it was, as Word keeps a paragraph's kind (the user's answer (a),
+ * 2026-12-19, to "Delete After a Triple Click"). Any other selection is given back as it is.
+ */
+export function paragraphTextOf(state, selection) {
+    const [from, to] = ordered(selection);
+    const p = state.paragraphAt(from);
+    if (!p || !isTextKind(p) || from < p.start || from > p.contentStart || to < p.contentStart || to > p.end) {
+        return selection;
+    }
+    return { anchor: p.contentStart, caret: Math.min(to, textEnd(state, p)) };
+}
+
+/**
  * Whether the view of paragraph `p` has nothing but syntax in [from, to) of the source: what a run's owner says is syntax,
  * shown at the caret or hidden (a marker, a heading's hashes, an inline construct's delimiters), and white space too with
  * `spaces`; a picture and a footnote's number are text. A caret with nothing but syntax before it is at the start of the

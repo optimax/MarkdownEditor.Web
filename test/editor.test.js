@@ -187,6 +187,60 @@ test('Shift+End and Delete on a paragraph, an item or a heading: it goes whole, 
     }
 });
 
+// (the user's answer (a), 2026-12-19, to "Delete After a Triple Click": a triple click takes the paragraph's end too;
+// Delete takes the paragraph whole, and what is typed or pasted over it replaces its text, its kind kept, as in Word)
+test('a triple click and Delete take the paragraph whole; typed or pasted over, its text goes and its marker stays',
+    async () => {
+        const tripleClick = (editor, offset) => {
+            const r = editor.view.getCaretRect(editor.positionAt(offset)), x = r.left + 1, y = r.top + r.height / 2;
+            editor.view.scroller.dispatchEvent(new MouseEvent('mousedown',
+                { clientX: x, clientY: y, button: 0, detail: 3, bubbles: true, cancelable: true }));
+            window.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y, button: 0, bubbles: true }));
+        };
+        const three = 'First paragraph.\n\nSecond paragraph.\n\nThird paragraph.';
+        let editor = makeEditor(three);
+        tripleClick(editor, 20);
+        await tick();
+        equal(editor.selection, { anchor: 18, caret: 37 }, 'the paragraph and its end');
+        await press(editor, 'Delete');
+        equal(editor.value, 'First paragraph.\n\nThird paragraph.', 'Delete: the paragraph goes whole');
+        checkView(editor);
+        editor.undo();
+        equal(editor.value, three, 'one undo brings it back');
+        const cases = [
+            [three, 20, 'New', 'First paragraph.\n\nNew\n\nThird paragraph.'],
+            ['- one\n- two\n- three', 9, 'X', '- one\n- X\n- three'],
+            ['# Title ##\n\ntext', 4, 'H', '# H ##\n\ntext'],
+            ['Setext\n======\n\ntext', 2, 'S', 'S\n======\n\ntext'],
+            ['> quoted\n\nafter', 4, 'Q', '> Q\n\nafter'],
+        ];
+        for (const [start, at, typed, expected] of cases) {
+            editor = makeEditor(start);
+            tripleClick(editor, at);
+            await tick();
+            await type(editor, typed);
+            equal(editor.value, expected, `${JSON.stringify(start)}: typed over, its text replaced, its kind kept`);
+            checkView(editor);
+        }
+        editor = makeEditor('- one\n- two\n- three');
+        tripleClick(editor, 9);
+        await tick();
+        const data = new DataTransfer();
+        data.setData('text/plain', 'pasted');
+        const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+        editor.view.input.dispatchEvent(paste);
+        await tick();
+        equal(editor.value, '- one\n- pasted\n- three', 'pasted over: the same');
+        checkView(editor);
+        editor = makeEditor('before\n\n| a | b |\n|---|---|\n| 1 | 2 |');
+        tripleClick(editor, 2);
+        await tick();
+        equal(editor.selection, { anchor: 0, caret: 6 }, 'before a table: the text alone');
+        tripleClick(editor, 10);
+        await tick();
+        equal(editor.selection, { anchor: 10, caret: 11 }, 'in a cell: its text alone');
+    });
+
 test('typing, Enter in a list, and leaving it', async () => {
     const editor = makeEditor('- a');
     editor.select(3);
