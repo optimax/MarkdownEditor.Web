@@ -131,6 +131,19 @@ test('tables', () => {
     equal(doc.root.children[1].type, 'paragraph');
     equal(shape('a | b\n- | -'), 'table');
     equal(shape('a\n|-|-|'), 'paragraph', 'the header must have as many cells as the delimiter row');
+    // (a code span that ends in a backslash: the backslash escapes nothing in it, and its backtick closes it, as
+    // CommonMark and Markdig read it -- the user's "Support Tables", 2026-12-18; an escaped backtick opens none)
+    const cells = (source, row) => {
+        const leaf = parseMarkdown(source).root.children[0];
+        return leaf.type !== 'table' ? leaf.type : leaf.rows[row].cells.map((cell) => source.slice(cell.start, cell.end));
+    };
+    const paths = '| Shared (`lib\\Shared\\`) | From (`lib\\Windows\\src\\`) | Notes |\n|---|---|---|\n' +
+        '| `Core\\Component.cs` | `Core\\Component.cs` | `Link<T>` hub |';
+    equal(cells(paths, 0), ['Shared (`lib\\Shared\\`)', 'From (`lib\\Windows\\src\\`)', 'Notes'], 'paths: the header');
+    equal(cells(paths, 2), ['`Core\\Component.cs`', '`Core\\Component.cs`', '`Link<T>` hub'], 'paths: a row');
+    equal(cells('| `a\\` | b |\n|---|---|\n| `\\` | `x\\` |', 2), ['`\\`', '`x\\`'], 'a code span of a backslash alone');
+    equal(cells('| \\`a | b` |\n|---|---|', 0), ['\\`a', 'b`'], 'an escaped backtick: no code span');
+    equal(cells('| `a|b` | c |\n|---|---|', 0), ['`a|b`', 'c'], 'a code span keeps its pipes, as Markdig\'s');
 });
 
 test('front matter and definitions', () => {

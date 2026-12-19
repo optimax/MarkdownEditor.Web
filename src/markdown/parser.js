@@ -761,7 +761,10 @@ class BlockParser {
         let codeTicks = 0;
         for (let i = from; i < end; i++) {
             const ch = text[i];
-            if (ch === '\\') { i++; continue; }
+            // (a backslash escapes nothing in a code span, CommonMark's: `a\` is a code span of "a\", and its backtick
+            // closes it -- the user's "Support Tables", 2026-12-18, where `libraries\Native.UI.Shared\` ran on over the
+            // cells' pipes after it, and the header lost a cell, so that the table was none)
+            if (ch === '\\' && !codeTicks) { i++; continue; }
             if (ch === '`') {
                 let n = 1;
                 while (text[i + n] === '`') n++;

@@ -2910,3 +2910,36 @@ Done (2026-12-18):
 - Tests: `editor.test.js`'s clipboard tests now expect the Markdown as the text, and the text as it reads with `copyTextAsItReads` (the copy events, and the page's menu through a `ClipboardItem`, Paste as Plain Text in both ways); `element.test.js`'s attributes test has `copy-text-as-it-reads`. All 287 tests pass with `?steps=150`, and on the minified modules (`?minified`).
 - Tried in the browser pane (Chrome), in WebMark: the Tools menu's new submenu, its check on The Markdown; The text as it reads chosen, kept, and a copy of the tour's **bold text** giving `bold text`, its HTML and its Markdown; The Markdown chosen again, `**bold text**`. Not tried: a paste into Notepad++ or Word from the system clipboard (the browser pane gives a page no clipboard), Firefox, Safari, Edge, a phone, a Mac.
 - SheepDog's own copy of the editor gives the text as it reads until it is copied from here again.
+
+## [DONE] Support Tables
+
+The following table does not seem to be supported:
+
+| Shared Path (`libraries\Native.UI.Shared\`) | Extracted From (`libraries\Native.UI.Windows\src\`) | Notes | |---|---|---|
+| `Core\Component.cs` | `Core\Component.cs` | Two-tree `Owner` + `Link<T>` hub |
+| `Core\Enums.cs` | `Core\Enums.cs` | Add `KeyModifiers.Primary`, `PlatformKind`, `ThemePreset` |
+| `Core\Actions.cs` | `Core\Actions.cs` | `Action`, `ActionList`, `KeyGesture` |
+| `Core\RelayCommand.cs` | `Core\RelayCommand.cs` | Zero-reflection command |
+| `Drawing\Geometry.cs` | `Drawing\Geometry.cs` | `Color`, `Point`, `Size`, `Rect`, `PointF`, `SizeF`, `RectF`, `Padding`, `Matrix3x2` |
+| `Drawing\SvgParser.cs` | Split pure XML/path parser out of `Drawing\SvgDocument.cs` | Keeps SVG rendering over public `Canvas` API |
+| `Drawing\Themes.cs` | `Drawing\Themes.cs` | `ThemePalette` + `MacLight`/`MacDark`/`AdwaitaLight`/`AdwaitaDark` presets |
+| `Layout\LayoutEngine.cs` | `Layout\LayoutEngine.cs` | `DpiScale`, `DockAnchorLayout`, `FlowLayout`, `GridLayout`, `SplitLayout` |
+| `Layout\WpfLayouts.cs` | `Layout\WpfLayouts.cs` | `StackLayout`, `WrapLayout`, `DockPanelLayout`, `BorderLayout`, `ViewboxLayout` |
+| `Data\MvvmBinding.cs` | `Data\MvvmBinding.cs` | `ObservableValue<T>`, `Observable*`, `ObservableList<T>`, `DataBinder` |
+| `Data\GridModel.cs` | Split pure model out of `Data\DataBindingAndGrid.cs` | `BindingSource`, `IBindingList`, `DataColumn`, `GridModel` |
+| `Animation\Animations.cs` | `Animation\Animations.cs` | `Easing`, `Interpolate`, `Float/Color/RectAnimation`, `Storyboard` |
+| `Editing\TextDocument.cs` | `Editing\TextDocument.cs` | Line buffer, undo/redo, selections |
+| `Editing\SyntaxHighlighting.cs` | `Editing\SyntaxHighlighting.cs` | Token styles and line cache |
+| `Editing\LanguageLexers.cs` | `Editing\LanguageLexers.cs` | C#, Pascal, XML/Nuiform, JSON, Markdown lexers |
+| `Editing\FoldingAndMarkers.cs` | `Editing\FoldingAndMarkers.cs` | Folding regions, bookmarks, diagnostics |
+| `Design\NuiformMarkup.cs` | `Design\NuiformMarkup.cs` | `.nuiform` v2.1 XML parser + `Framework` root attribute |
+| `Design\NuiformCodeGen.cs` | `Design\NuiformCodeGen.cs` | Parameterized by `NuiformTargetFramework` (`Windows` / `Multiplatform`) |
+| `Design\CodeBehindSync.cs` | `Design\CodeBehindSync.cs` | Dual-file C# & Pascal event stub synchronizer |
+
+Done (2026-12-18):
+
+- **The cause, in the editor**: a code span that ends in a backslash, as a path in code does (`` `libraries\Native.UI.Shared\` ``), ran on in a table row over the pipes after it, so the header row had a cell too few and the table was none; in a body row the cells ran together. The parser's row splitter (`rowOf`, `src/markdown/parser.js`) took the backslash for an escape of the backtick after it, but a backslash escapes nothing in a code span (CommonMark), and Markdig, MaxMark's and MarkPad's reading, closes the span there. Fixed: the table shows, its paths in code, as Markdig reads it (MaxMark itself was not run).
+- **The cause, in the text above**: its header row and its delimiter row (`|---|---|---|`) are not on lines of their own. Between them is an invisible U+2028 (Line Separator), not a line break, and CommonMark and Markdig take only a line feed or a carriage return for one, so the table as written here is no table in this editor, MaxMark, MarkPad or GitHub, fixed or not. The formatted view draws a U+2028 as a line break, which hides that; the raw view shows it as a small box, as MaxMark's does. With a line break in its place, it is a table. Left as it is, as the user's text.
+- Tests: `parser.test.js`'s tables test has the table's own paths in code (its header and a row), a code span of a backslash alone, an escaped backtick outside a code span (no code span, its pipes cells' edges) and a code span's pipe (text, as Markdig's). It fails without the fix ("got paragraph"). All 287 tests pass with `?steps=150`, and on the minified modules (`?minified`).
+- Seen in the browser pane (Chrome), in `demo/editor.html`: the whole table, the U+2028 made a line break, is a table of 19 rows under its header, its paths in code; as written here, a paragraph, as Markdig reads it. Not tried: Firefox, Safari, Edge, a phone, a Mac.
+- SheepDog's own copy of the editor has the bug until it is copied from here again.
