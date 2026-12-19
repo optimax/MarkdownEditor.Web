@@ -492,6 +492,8 @@ When you select text with the mouse or a pen, a small bar shows just above where
 With Shift, each of them extends the selection instead. Ctrl+A selects the whole document,
 and Escape drops the selection, leaving the caret where it was.
 
+**Shift+End selects a paragraph whole.** On a paragraph's last line, Shift+End selects to the end of the paragraph and past it, as a word processor selects the ¶ mark: the caret is drawn just after the end. Delete or Ctrl+X then takes the whole paragraph away, the empty line between it and the next one with it, and the next paragraph comes up into its place; a list item's marker or a heading's `#` goes with its text. In the last paragraph, and in a table, Shift+End stops at the end of the text. MaxMark and MarkPad do the same. A triple click selects only a paragraph's text, without its end, so Delete after it leaves an empty paragraph in its place, and another one under it (as in MaxMark and MarkPad).
+
 | Keys | Deletes |
 | --- | --- |
 | Backspace, Delete | the character before the caret, or after it (or the selection) |

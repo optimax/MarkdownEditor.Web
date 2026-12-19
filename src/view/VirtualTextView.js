@@ -354,6 +354,7 @@ export class VirtualTextView extends EventTarget {
         this.caret = null;
         this.anchor = null;
         this.affinity = 'forward';
+        this._pastEnd = null; // (where Shift+End put the caret, past a paragraph's end: `_caretDrawnAt`)
         this.preferredX = null;
         this.keymap = new Map();
         this.clipboard = options.clipboard ?? null;
@@ -2919,6 +2920,21 @@ export class VirtualTextView extends EventTarget {
         return !span || span._run.hidden;
     }
 
+    // Where the caret is drawn: where it is (`_caretRect`), or, while Shift+End's selection takes a paragraph's end
+    // (`_pastEnd`, the place it put the caret, which it is no more once the caret moves), after the cell of that end on
+    // the paragraph's last line (MaxPad's `CaretDrawnAt`, its 29ad989: drawn at the start of the next paragraph, the caret
+    // looked as if the selection went on there; MarkPad's the same).
+    _caretDrawnAt() {
+        const ended = this._pastEnd ? this._shownFrom(this.caret.paragraph - 1, -1) : -1;
+        const box = ended >= 0 ? this._boxOf(ended) : null;
+        const eol = box ? this._eolRect(box) : null;
+        const end = eol ? this._caretRect(pos(ended, paragraphLength(this.paragraphs[ended]))) : null;
+        if (!end) return this._caretRect(this.caret);
+        // (as far right as the selection's cell for the end: `_rectsOfRanges`)
+        const right = Math.max(eol.right, eol.left + this._paragraphStyle(this.paragraphs[ended].styleId).fontSize * 0.4);
+        return { left: right - this._pageRect().left, top: end.top, height: end.height };
+    }
+
     // Where the caret at `position` is drawn: { left, top, height } in the page's coordinates; null if not laid out.
     _caretRect(position) {
         if (!position) return null;
@@ -3126,12 +3142,15 @@ export class VirtualTextView extends EventTarget {
             this.documentStyle.selectionColor, this._selectionPool, 'vtv-selection');
         // (the band behind the caret's line, where the document's style has one: the raw Markdown view's)
         const band = this.documentStyle.currentLineColor;
-        const line = band && this.caret ? this._caretRect(this.caret) : null;
+        const showCaret = this.caret && this._focused && !column && (!this._readOnly || selection);
+        // (Shift+End's caret past a paragraph's end, there until it moves: `_caretDrawnAt`)
+        if (this._pastEnd && !(this.caret && selection && samePosition(this.caret, this._pastEnd))) this._pastEnd = null;
+        const drawn = (band || showCaret) && this.caret ? this._caretDrawnAt() : null;
+        const line = band ? drawn : null;
         this.currentLine.style.cssText = line
             ? `display:block;top:${line.top}px;height:${line.height}px;background:${band};`
             : '';
-        const showCaret = this.caret && this._focused && !column && (!this._readOnly || selection);
-        const rect = showCaret ? line ?? this._caretRect(this.caret) : null;
+        const rect = showCaret ? drawn : null;
         if (rect && !this._composing) {
             this.caretElement.style.display = '';
             this.caretElement.style.left = rect.left + 'px';
@@ -3394,8 +3413,9 @@ export class VirtualTextView extends EventTarget {
                 return this._move((p) => (e.ctrlKey || e.metaKey ? pos(0, 0) : this._lineEdge(p, -1)), shift, 0);
             case 'End':
                 handled();
-                return this._move((p) => (e.ctrlKey || e.metaKey ? this._documentEnd() : this._lineEdge(p, 1)), shift, 0,
-                    e.ctrlKey || e.metaKey ? 'forward' : 'backward');
+                if (e.ctrlKey || e.metaKey) return this._move(() => this._documentEnd(), shift, 0, 'forward');
+                if (shift) return this._selectPastLineEnd();
+                return this._move((p) => this._lineEdge(p, 1), false, 0, 'backward');
             case 'PageUp':
                 handled();
                 return this._page(-1, shift);
@@ -3912,6 +3932,27 @@ export class VirtualTextView extends EventTarget {
     _documentEnd() {
         const last = Math.max(0, this._shownFrom(this.paragraphs.length - 1, -1));
         return pos(last, paragraphLength(this.paragraphs[last]));
+    }
+
+    // Shift+End: to the end of the caret's line and, on a paragraph's last line, past the paragraph's end too, to the start
+    // of the next paragraph -- the paragraph's end is a character of the selection, as a word processor's ¶ is, so that
+    // Delete and Cut take the whole paragraph (MaxPad's `ExtendPastLineEnd`, its user's rule of 2026-09-23; MarkPad's the
+    // same; this editor's user's "BUG: Deleting a Paragraph", 2026-12-19, where Delete after it left the paragraph's
+    // lines, empty). Not past the end of the last paragraph that shows, a table cell's or into a cell; a line that ends on
+    // a soft break ends before it, as End has it, and what is folded away after the paragraph is stepped over. The caret
+    // is drawn after the end it took (`_caretDrawnAt`).
+    _selectPastLineEnd() {
+        if (!this.caret) return;
+        const end = this._clamp(this._lineEdge(this.caret, 1));
+        const paragraph = this.paragraphs[end.paragraph], length = paragraphLength(paragraph);
+        // (only hidden text after it, the syntax of a format not shown, is the end of the text too)
+        const box = this._boxOf(end.paragraph);
+        let after = end.index;
+        while (after < length && box && this._isHiddenAt(box, after)) after++;
+        const next = after < length || paragraph.cell ? end : this._acrossParagraphs(end, 1);
+        const past = next !== end && !this.paragraphs[next.paragraph].cell;
+        this._pastEnd = past ? next : null;
+        this._move(() => (past ? next : end), true, 0, 'backward');
     }
 
     // Home and End: the start or the end of the line the caret is on (a wrapped line's own, not the paragraph's).

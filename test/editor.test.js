@@ -164,6 +164,29 @@ test('Delete over a selection that ends at the start of the next item\'s text le
     }
 });
 
+// (the user's "BUG: Deleting a Paragraph", 2026-12-19: the middle one of three paragraphs selected and deleted stayed,
+// empty, with another empty one under it. Shift+End takes the paragraph's end now, as MaxPad's and MarkPad's do.)
+test('Shift+End and Delete on a paragraph, an item or a heading: it goes whole, and undo brings it back', async () => {
+    const cases = [
+        ['First paragraph.\n\nSecond paragraph.\n\nThird paragraph.', 18, 'First paragraph.\n\nThird paragraph.', 18],
+        ['- a\n- b\n- c', 6, '- a\n- c', 6],
+        ['# Title\n\ntext', 2, 'text', 0],
+        ['First.\n\nSome **bold**\n\nThird.', 8, 'First.\n\nThird.', 8],
+    ];
+    for (const [start, at, deleted, caret] of cases) {
+        const editor = makeEditor(start);
+        editor.select(at);
+        await press(editor, 'End', { shiftKey: true });
+        await press(editor, 'Delete');
+        equal(editor.value, deleted, `${JSON.stringify(start)}: the paragraph goes whole`);
+        equal(editor.selection.caret, caret, 'the caret at the start of what came up');
+        checkView(editor);
+        editor.undo();
+        equal(editor.value, start, 'one undo brings it back');
+        checkView(editor);
+    }
+});
+
 test('typing, Enter in a list, and leaving it', async () => {
     const editor = makeEditor('- a');
     editor.select(3);

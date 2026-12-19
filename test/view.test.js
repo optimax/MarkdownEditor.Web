@@ -318,6 +318,78 @@ test('with the paragraph marks shown, the caret is before an empty paragraph\'s 
         'and over an empty paragraph\'s');
 });
 
+// The paragraph's end is a character of a selection, as a word processor's ¶ is (MaxPad's ParagraphEndSelectionTests;
+// the user's "BUG: Deleting a Paragraph", 2026-12-19: Shift+End stopped before the end, and Delete left the paragraph's
+// lines, empty).
+test('Shift+End on a paragraph\'s last line takes its end, so that Delete takes the whole paragraph; the caret is ' +
+    'drawn after the end until it moves', () => {
+    const shiftEnd = (view) => view.input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'End', code: 'End', shiftKey: true, cancelable: true }));
+    const { view } = makeView(['first', 'second', 'third']);
+    view.setCaret(pos(1, 0));
+    shiftEnd(view);
+    equal(view.selection, { start: pos(1, 0), end: pos(2, 0) }, 'to the next paragraph\'s start');
+    const drawn = view._caretDrawnAt(), end = view._caretRect(pos(1, 6));
+    ok(drawn.top === end.top && drawn.left > end.left, 'the caret drawn on the paragraph\'s line, after its end');
+    view._command('delete');
+    equal(view.getText(), 'first\nthird', 'Delete takes the whole paragraph');
+
+    view.setParagraphs(['first', 'second', 'third']);
+    view.setCaret(pos(1, 0));
+    shiftEnd(view);
+    view._move((p) => view._charMove(p, 1), true, 1);
+    view._move((p) => view._charMove(p, -1), true, -1);
+    equal(view.caret, pos(2, 0), 'Shift+Right and Shift+Left: back where Shift+End put the caret');
+    equal(view._caretDrawnAt(), view._caretRect(pos(2, 0)), 'drawn there now, as it moved');
+
+    view.setCaret(pos(0, 0));
+    view.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', code: 'End', cancelable: true }));
+    equal(view.caret, pos(0, 5), 'End alone stops before the end, as ever');
+    view.setCaret(pos(2, 0));
+    shiftEnd(view);
+    equal(view.caret, pos(2, 5), 'Shift+End in the last paragraph: its end');
+
+    const words = Array(60).fill('wrapping words').join(' ');
+    view.setParagraphs(['one', words, 'last']);
+    view.setCaret(pos(1, 0));
+    shiftEnd(view);
+    ok(view.caret.paragraph === 1 && view.caret.index < words.length, 'on a wrapped line not the last: its end');
+
+    const lineBreak = String.fromCharCode(0x2028);
+    view.setParagraphs(['one' + lineBreak + 'two', 'next']);
+    view.setCaret(pos(0, 0));
+    shiftEnd(view);
+    equal(view.caret, pos(0, 3), 'a line that ends on a line break: before it');
+
+    view.setParagraphs([{ runs: [{ text: 'a ' }, { text: '**', hidden: true }, { text: 'b' }, { text: '**', hidden: true }] },
+        'next']);
+    view.setCaret(pos(0, 0));
+    shiftEnd(view);
+    equal(view.caret, pos(1, 0), 'hidden text after the end of what shows is the end too');
+
+    const table = { columns: 2 };
+    const cell = (text, column) => ({ runs: [{ text }], cell: { table, row: 0, column } });
+    view.setParagraphs(['before', cell('a', 0), cell('b', 1), 'after']);
+    view.setCaret(pos(0, 0));
+    shiftEnd(view);
+    equal(view.caret, pos(0, 6), 'not into a table\'s cell');
+    view.setCaret(pos(2, 0));
+    shiftEnd(view);
+    equal(view.caret, pos(2, 1), 'nor out of one');
+});
+
+// (what is folded away after the paragraph is stepped over, as Shift+Right steps over it)
+test('Shift+End past a paragraph\'s end steps over the paragraphs folded away after it', () => {
+    const styles = { getParagraphStyle: (id) => (id === 'fm' ? { hidden: true } : {}) };
+    const { view } = makeView(['first', { styleId: 'fm', runs: [{ text: 'hidden' }] }, 'third'], styles);
+    view.foldHiddenParagraphs = true;
+    view.setCaret(pos(0, 0));
+    view.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', code: 'End', shiftKey: true, cancelable: true }));
+    equal(view.caret, pos(2, 0), 'to the start of the next paragraph that shows');
+    const drawn = view._caretDrawnAt();
+    ok(drawn.top === view._caretRect(pos(0, 5)).top, 'the caret drawn on the first paragraph\'s line');
+});
+
 test('screen reader mode: the text area holds the text round the caret as shown, its selection the view\'s', () => {
     const lineBreak = String.fromCharCode(0x2028);
     const { view } = makeView([
