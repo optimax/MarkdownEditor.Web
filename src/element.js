@@ -65,7 +65,7 @@ export class MarkdownEditorElement extends HTMLElement {
     static formAssociated = true;
     static observedAttributes = [
         'readonly', 'theme', 'src', 'image-base', 'paragraph-numbers', 'paragraph-types', 'toolbar', 'outline',
-        'screen-reader', 'copy-markdown', 'front-matter',
+        'screen-reader', 'copy-markdown', 'copy-text-as-it-reads', 'front-matter',
     ];
 
     constructor() {
@@ -95,6 +95,7 @@ export class MarkdownEditorElement extends HTMLElement {
             showOutline: this.hasAttribute('outline'),
             screenReader: this.getAttribute('screen-reader') ?? 'auto',
             copyMarkdown: this.hasAttribute('copy-markdown'),
+            copyTextAsItReads: this.hasAttribute('copy-text-as-it-reads'),
             showFrontMatter: this.hasAttribute('front-matter'),
         });
         this.editor.addEventListener('change', () => {
@@ -138,6 +139,7 @@ export class MarkdownEditorElement extends HTMLElement {
         else if (name === 'outline') this.editor.showOutline = value !== null;
         else if (name === 'screen-reader') this.editor.screenReader = value ?? 'auto';
         else if (name === 'copy-markdown') this.editor.copyMarkdown = value !== null;
+        else if (name === 'copy-text-as-it-reads') this.editor.copyTextAsItReads = value !== null;
         else if (name === 'front-matter') this.editor.showFrontMatter = value !== null;
     }
 

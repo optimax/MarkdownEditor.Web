@@ -113,7 +113,8 @@ of one). The options, all optional:
 | `linkSuggestions` | `[[` lists the documents a page names (`linkDocuments`) and, after `#`, headings (`[[#` this document's): a standard link put in (on). |
 | `linkDocuments` | The documents `[[` offers: `[{ name, headings }]`, or a function giving them (WebMark: its open tabs). |
 | `selectionBar` | A small bar of formats (Bold, Italic, Link, Heading 2, Bullet list) above a selection made with the mouse (on). |
-| `copyMarkdown` | Copy puts the Markdown on the clipboard as its text (off: the text as it reads, its HTML for mail and Word, and its Markdown, which a paste in the editor takes). |
+| `copyMarkdown` | Copy puts the Markdown alone on the clipboard, as its text (off: its plain text, its HTML for mail and Word, and its Markdown, which a paste in the editor takes). |
+| `copyTextAsItReads` | A copy's plain text, which Notepad and the like paste, is the text as it reads, `bold` (off: the Markdown, `**bold**`). |
 | `githubCallouts` | A callout made here is written as GitHub writes one, `> [!TIP]` (off: as Obsidian does, `> [!tip]`). |
 
 What a page reads and calls:
@@ -162,7 +163,8 @@ What a page reads and calls:
 | `showOutline` | Collapsible headings on or off (yours to offer: the default toolbar has no button). |
 | `typewriterScrolling` | Typewriter scrolling on or off. |
 | `focusMode` | Focus mode on or off: the paragraph being written stands out. |
-| `copyMarkdown` | Copy as the Markdown, or as the text reads (the default). |
+| `copyMarkdown` | Copy the Markdown alone, or with its HTML too (the default). |
+| `copyTextAsItReads` | A copy's plain text the text as it reads, or the Markdown (the default). |
 | `collapseAll()`, `expandAll()` | Fold every heading, or open them all. |
 | `paragraphNumber` | The caret's paragraph's number, as the gutter shows it: for a status bar. |
 | `theme`, `zoom` | Change the look, or the scale, at any time. |

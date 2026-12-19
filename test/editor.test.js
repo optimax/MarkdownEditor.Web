@@ -1699,8 +1699,8 @@ test('a Mac\'s Cmd with the arrows, Backspace and Delete: the ends of the line a
     equal(editor.value, 'a', 'not on a Mac: a Backspace');
 });
 
-test('the clipboard\'s events: copy and cut give the text as it reads, its HTML and its Markdown; paste reads the ' +
-    'Markdown; in a table cell, read-only', async () => {
+test('the clipboard\'s events: copy and cut give the Markdown as their text (or the text as it reads), its HTML and its ' +
+    'Markdown; paste reads the Markdown; in a table cell, read-only', async () => {
     const original = 'Some **bold** text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |';
     const editor = makeEditor(original);
     let data = null;
@@ -1711,8 +1711,14 @@ test('the clipboard\'s events: copy and cut give the text as it reads, its HTML 
         return data.getData('text/plain');
     };
     editor.select(7, 11);
+    // (the Markdown as the text that programs taking plain text paste, as MaxMark's and MarkPad's Copy gives it: their
+    // user's "BUG: Copy and Paste Loses Formatting", 2026-12-18, "Default is copy as markdown")
+    equal([clip('copy'), data.getData('text/html'), data.getData('text/markdown')], ['**bold**',
+        '<p><strong>bold</strong></p>', '**bold**'], 'copy: the word in **bold** as its Markdown, taken with its syntax, ' +
+        'as HTML, and as Markdown');
+    editor.copyTextAsItReads = true;
     equal([clip('copy'), data.getData('text/html'), data.getData('text/markdown')], ['bold', '<p><strong>bold</strong></p>',
-        '**bold**'], 'copy: the word in **bold** as it reads, as HTML, and as Markdown, taken with its syntax');
+        '**bold**'], 'copyTextAsItReads: its text as it reads, its HTML and its Markdown as they were');
     equal([clip('cut'), data.getData('text/markdown'), editor.value.split('\n')[0]], ['bold', '**bold**', 'Some  text'], 'cut');
     // (a paste of it: its Markdown, which the copy event's data keeps, or, where the clipboard gives back its text
     // alone, the Markdown copied last that reads as that text)
@@ -1762,7 +1768,8 @@ test('the clipboard\'s events: copy and cut give the text as it reads, its HTML 
     equal([clip('copy'), data.types.includes('text/html')], ['**bold**', false], 'copyMarkdown: the Markdown as the text');
 });
 
-test('Copy and Cut from a page\'s menu: the text as it reads, its HTML and its Markdown; Paste the Markdown', async () => {
+test('Copy and Cut from a page\'s menu: the Markdown as their text (or the text as it reads), its HTML and its Markdown; ' +
+    'Paste the Markdown', async () => {
     const editor = makeEditor('Some **bold** text');
     let item = null, text = null;
     const blobOf = async (type) => item[type]?.text();
@@ -1780,14 +1787,23 @@ test('Copy and Cut from a page\'s menu: the text as it reads, its HTML and its M
     };
     editor.select(5, 13);
     equal(await editor.view.copy(), true, 'copied');
-    equal([await blobOf('text/plain'), await blobOf('text/html')], ['bold', '<p><strong>bold</strong></p>'],
-        'its text as it reads, and its HTML');
+    equal([await blobOf('text/plain'), await blobOf('text/html')], ['**bold**', '<p><strong>bold</strong></p>'],
+        'its Markdown as its text, and its HTML');
     const own = ClipboardItem.supports?.('web text/markdown') ? '**bold**' : undefined;
     equal(await blobOf('web text/markdown'), own, 'its Markdown, where the browser keeps a page\'s own format');
     editor.select(18);
     await editor.view.paste();
     equal(editor.value, 'Some **bold** text**bold**', 'Paste: the Markdown');
     editor.undo();
+    await editor.view.paste({ plain: true });
+    equal(editor.value, 'Some **bold** text**bold**', 'Paste as Plain Text: the plain text, the Markdown');
+    editor.undo();
+    editor.copyTextAsItReads = true;
+    editor.select(5, 13);
+    await editor.view.copy();
+    equal([await blobOf('text/plain'), await blobOf('text/html')], ['bold', '<p><strong>bold</strong></p>'],
+        'copyTextAsItReads: its text as it reads, and its HTML');
+    editor.select(18);
     await editor.view.paste({ plain: true });
     equal(editor.value, 'Some **bold** textbold', 'Paste as Plain Text: the text as it reads');
     editor.undo();

@@ -1541,13 +1541,15 @@ Loading another document (a page setting its `value`) starts the history over.
 
 ## 22. Copy, cut and paste
 
-**A copy reads right.** Ctrl+C copies the selection as you read it, and as the Markdown it is:
+**A copy keeps its formats.** Ctrl+C copies the selection as the Markdown it is, and formatted:
 
 ```markdown
 Some «**bold** and *italic*» text.
 ```
 
-puts on the clipboard `bold and italic`, the text as it reads, for Notepad or a form; the same formatted, for mail and Word, where it arrives with its bold and italic; and the Markdown, `**bold** and *italic*`, which this editor's paste takes first, so that pasting it into another document, or back into this one, keeps its formats. Selecting just the word in `**bold**` takes `**bold**`: a construct whose whole text is selected is copied with its syntax.
+puts on the clipboard `**bold** and *italic*`, the Markdown, for Notepad, a code editor or a chat, which take plain text; the same formatted, for mail and Word, where it arrives with its bold and italic; and the Markdown again, in a format of the editor's own, which this editor's paste takes first, so that pasting it into another document, or back into this one, keeps its formats. Selecting just the word in `**bold**` takes `**bold**`: a construct whose whole text is selected is copied with its syntax.
+
+**The text as it reads, in place of the Markdown.** A page can have Copy give programs that take plain text the text as you read it, `bold and italic`, without Markdown's marks (`copyTextAsItReads`, chapter 27); mail and Word still get it formatted, and a paste here its Markdown. WebMark has the choice in **Tools > Copy gives programs that take plain text**: **The Markdown** (to begin with) or **The text as it reads**, for every tab, remembered. (MaxMark and MarkPad give the same choice in Tools > Options > Editing, the Markdown to begin with.)
 
 As it reads, a heading has no `#`, a list item has its bullet (`•`) or its number (`2.`) before it, a table's cells have tabs between them, and a paragraph is a line. Pictures, a task's box, the front matter and the fences of a block of code are left out; a quote is its text. Formatted, the headings, lists, quotes, code, tables, links, pictures and rules are kept, a task with its box. (MaxMark's and MarkPad's copy, in their formatted view, is the same, in their Pro editions.)
 
@@ -1555,7 +1557,7 @@ An Obsidian link (chapter 17.6) is copied as it shows, `Notes > Plan`, and forma
 
 Where the browser keeps no format of a page's own beside the text and the HTML, a paste in an editor of the same page still takes the Markdown, when the clipboard's text is the text last copied there. Pasted into an editor of another page, it is then the formatted text that is read back as Markdown (below).
 
-In the raw Markdown view, Copy puts the Markdown on the clipboard as its text, as it is. A page can have the formatted view copy so too (`copyMarkdown`, chapter 27).
+In the raw Markdown view, Copy puts the Markdown alone on the clipboard, as its text, as it is. A page can have the formatted view copy so too (`copyMarkdown`, chapter 27).
 
 **Pasting reads Markdown.** Ctrl+V pastes the clipboard's text, and the editor reads it as
 Markdown: a pasted `## Heading` is a heading, a pasted table is a table.
@@ -1584,7 +1586,7 @@ document already uses (`_` or `*`, `-`, `*` or `+`, `1.` or `1)`). Pictures on t
 kept as pictures of their addresses. What says no more than its plain text (words alone,
 or Markdown copied from a program that colors it, as VS Code does) is pasted as its text.
 
-**Ctrl+Shift+V pastes the plain text**, without its formats, whatever was copied: a copy from this editor as it reads. A page
+**Ctrl+Shift+V pastes the plain text**, without its formats, whatever was copied: a copy from this editor its plain text, the Markdown (read as Markdown, as any text pasted here) or the text as it reads. A page
 may offer it in a menu too (WebMark's Edit > Paste as Plain Text). A clipboard that holds no
 text (a copied picture, a file) pastes nothing, and a selection stays as it is.
 
@@ -1713,7 +1715,7 @@ on (`typewriterScrolling`, chapter 27); WebMark has it in its View menu.
 | Ctrl+Backspace, Ctrl+Delete | The word before or after |
 | Ctrl+Z | Undo |
 | Ctrl+Y, Ctrl+Shift+Z | Redo |
-| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut (the text as it reads, formatted, and its Markdown), paste (as Markdown; formatted text made Markdown) |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut (the Markdown, or the text as it reads, and the same formatted), paste (as Markdown; formatted text made Markdown) |
 | Shift+Delete | Cut |
 | Ctrl+Insert, Shift+Insert | Copy, paste: Windows' own keys for them, as MaxMark's and MarkPad's (the browser makes them Copy and Paste, on Windows and Linux) |
 | Ctrl+Shift+V | Paste as plain text |
@@ -1825,7 +1827,8 @@ Importing it also defines the `<markdown-editor>` element (chapter 36).
 | `readNote` | none | `(name) => markdown`: the Markdown of a note by its name, or null, for Obsidian's embedded notes, `![[Notes]]` (chapter 17.6). Also a property. |
 | `linkDocuments` | none | The documents `[[` offers: `[{ name, headings }]` (`name` as the link writes it, `Notes.md`), or a function giving them. |
 | `selectionBar` | `true` | A small bar of formats above a selection made with the mouse (chapter 8.2). Also a property. |
-| `copyMarkdown` | `false` | Copy and Cut put the Markdown on the clipboard as its text, not the text as it reads (chapter 22). Also a property. |
+| `copyMarkdown` | `false` | Copy and Cut put the Markdown alone on the clipboard, as its text, without the copy formatted for mail and Word (chapter 22). Also a property. |
+| `copyTextAsItReads` | `false` | Copy and Cut give programs that take plain text the text as it reads, `bold`, not the Markdown, `**bold**` (chapter 22). Also a property. |
 | `githubCallouts` | `false` | A callout made here is written as GitHub writes one, `> [!TIP]`, not as Obsidian does, `> [!tip]` (chapter 15.1). Also a property. |
 | `readOnly` | `false` | The document can be read, selected and copied, not changed (chapter 34). |
 | `revealSyntax` | `true` | Show the syntax at the caret. `false` never shows it. |
@@ -2524,7 +2527,8 @@ Or a file, with `src`:
 | `paragraph-types` | The paragraph types on. |
 | `outline` | Collapsible headings on. |
 | `screen-reader` | `auto` (the default), `on` or `off`: screen reader mode (chapter 8). |
-| `copy-markdown` | Copy and Cut put the Markdown on the clipboard as its text (chapter 22). |
+| `copy-markdown` | Copy and Cut put the Markdown alone on the clipboard, as its text (chapter 22). |
+| `copy-text-as-it-reads` | Copy and Cut give programs that take plain text the text as it reads, not the Markdown (chapter 22). |
 | `front-matter` | The front matter shown (chapter 20); without it, it is hidden. |
 
 Changing an attribute (except `name` and `value`) changes the editor at once:

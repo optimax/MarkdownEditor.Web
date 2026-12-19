@@ -4,10 +4,6 @@ Title: TO-DO
 
 # TO-DO MarkdownEditor.Web
 
-## BUG: Copy and Paste Loses Formatting 
-
-The bug has already been fixed in MarkPad and MaxMark. Fix it here.
-
 ## Support Tables
 
 The following table does not seem to be supported:

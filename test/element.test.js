@@ -19,19 +19,20 @@ test('a <template> is read as the Markdown written in it: a quote\'s ">", an "&"
 
 test('the element\'s attributes, at first and changed; its linkclick passed on to the page', async () => {
     const stage = await staged('<markdown-editor readonly theme="dark" toolbar="undo redo | strong" paragraph-numbers ' +
-        'screen-reader="on" value="[a](https://x.y)" style="height: 200px"></markdown-editor>');
+        'screen-reader="on" copy-text-as-it-reads value="[a](https://x.y)" style="height: 200px"></markdown-editor>');
     const element = stage.querySelector('markdown-editor');
     const editor = element.editor;
     const state = () => [editor.readOnly, editor.theme.background, editor.toolbarItems, editor.showParagraphNumbers,
-        editor.screenReader];
-    equal(state(), [true, '#1e1f22', ['undo', 'redo', '|', 'strong'], true, 'on'], 'at first');
+        editor.screenReader, editor.copyTextAsItReads];
+    equal(state(), [true, '#1e1f22', ['undo', 'redo', '|', 'strong'], true, 'on', true], 'at first');
     equal(element.value, '[a](https://x.y)', 'its value attribute');
     element.removeAttribute('readonly');
     element.setAttribute('theme', 'light');
     element.setAttribute('toolbar', 'false');
     element.removeAttribute('paragraph-numbers');
     element.setAttribute('screen-reader', 'off');
-    equal(state(), [false, '#ffffff', [], false, 'off'], 'changed');
+    element.removeAttribute('copy-text-as-it-reads');
+    equal(state(), [false, '#ffffff', [], false, 'off', false], 'changed');
     let href = null;
     stage.addEventListener('linkclick', (event) => {
         href = event.detail.href;

@@ -2896,3 +2896,17 @@ Done (2026-12-18):
 - Seen in the browser pane (Chrome), in `demo/editor.html` in the dark theme: an XML block (the declaration, a comment, tags, attributes, values, an entity) and a C# one (a `#region`, keywords, types, numbers, a string, a comment), every token readable.
 - **SheepDog** has its own workaround in its own stylesheet (its `6208e52`), in the same colors; its copy of the editor gets these when it is copied from here again.
 - Not tried: Firefox, Safari, Edge, a phone, a Mac.
+
+## [DONE] BUG: Copy and Paste Loses Formatting
+
+The bug has already been fixed in MarkPad and MaxMark. Fix it here.
+
+Done (2026-12-18):
+
+- **As MaxMark and MarkPad fixed it** (MaxMark's `616c901`, MarkPad's `5522e45`, their user's answer (c), "A choice in Tools > Options: Copy gives other programs the Markdown, or the text as it reads", and "Default is copy as markdown"): Copy in the formatted view gave programs that take plain text, Notepad++ among them, the text as it reads, `bold`, and the Markdown's marks were lost there. Its plain text is now the Markdown, `**bold**`; mail and Word still take it formatted, from its HTML, and a paste in the editor still takes its Markdown.
+- **The choice**: a new option and property of the editor, `copyTextAsItReads` (off by default), and `copy-text-as-it-reads` of the element, give the text as it reads again. WebMark has it in **Tools > Copy gives programs that take plain text**: The Markdown (to begin with) or The text as it reads, MaxMark's words, for every tab, remembered; no access key, as the two items above it from MaxMark's Options have none. `copyMarkdown` is as it was: the Markdown alone, without the HTML.
+- Guessed, for you to overrule: the option's name, `copyTextAsItReads`, after MaxMark's setting `CopyTextAsItReads`; the choice in WebMark's Tools menu, which has no Options dialog.
+- Paste as Plain Text (Ctrl+Shift+V) pastes the plain text, now the Markdown of a copy from the editor, which is read as Markdown as any pasted text is: so it keeps the formats of a copy from here, as MaxMark's does.
+- Tests: `editor.test.js`'s clipboard tests now expect the Markdown as the text, and the text as it reads with `copyTextAsItReads` (the copy events, and the page's menu through a `ClipboardItem`, Paste as Plain Text in both ways); `element.test.js`'s attributes test has `copy-text-as-it-reads`. All 287 tests pass with `?steps=150`, and on the minified modules (`?minified`).
+- Tried in the browser pane (Chrome), in WebMark: the Tools menu's new submenu, its check on The Markdown; The text as it reads chosen, kept, and a copy of the tour's **bold text** giving `bold text`, its HTML and its Markdown; The Markdown chosen again, `**bold text**`. Not tried: a paste into Notepad++ or Word from the system clipboard (the browser pane gives a page no clipboard), Firefox, Safari, Edge, a phone, a Mac.
+- SheepDog's own copy of the editor gives the text as it reads until it is copied from here again.

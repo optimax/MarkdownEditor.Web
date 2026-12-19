@@ -75,6 +75,8 @@ export class MarkdownController extends EventTarget {
         this.languages = options.languages ?? null;
         // (Copy puts the Markdown on the clipboard as its text, as it did before a copy read right: `_copied`)
         this.copyMarkdown = this.options.copyMarkdown === true;
+        // (a copy's plain text, which other programs paste, the text as it reads; else its Markdown: `_copied`)
+        this.copyTextAsItReads = this.options.copyTextAsItReads === true;
         const listen = (type, handler) => view.addEventListener(type, (event) => {
             if (!this.suspended) handler(event);
         });
@@ -1202,13 +1204,15 @@ export class MarkdownController extends EventTarget {
 
     // ---- A copy that reads right (MaxPad's 7426d9d, its user's "Copy That Reads Right") ----------------------------
 
-    // What a copy of `markdown` (what the selection takes of the source) puts on the clipboard: the text as it reads, the
-    // same as HTML, for mail and Word, and the Markdown, which a paste in an editor takes first (`_copiedMarkdown`).
-    // With `copyMarkdown`, the Markdown as its text, as before.
+    // What a copy of `markdown` (what the selection takes of the source) puts on the clipboard: its plain text, which
+    // programs that take plain text paste, the Markdown, or with `copyTextAsItReads` the text as it reads; the same as
+    // HTML, for mail and Word; and the Markdown, which a paste in an editor takes first (`_copiedMarkdown`). (The
+    // Markdown as the plain text to begin with, as MaxMark's 616c901 gives it: its user's "BUG: Copy and Paste Loses
+    // Formatting", 2026-12-18, answered (c), "Default is copy as markdown".) With `copyMarkdown`, the Markdown alone.
     _copied(markdown) {
         if (this.copyMarkdown) return markdown;
         const flavor = this.state.doc.flavor;
-        const text = readableText(markdown, flavor);
+        const text = this.copyTextAsItReads ? readableText(markdown, flavor) : markdown;
         lastCopy = { text, markdown };
         return { text, html: readableHtml(markdown, { flavor, base: this.options.copyBase?.() ?? null }), markdown };
     }

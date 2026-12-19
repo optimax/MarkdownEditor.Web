@@ -60,6 +60,7 @@ const DEFAULTS = {
     results: false, bookmarks: false,
     frontMatter: false, focus: false, vim: false, keys: null, autoSave: false, reloadWithoutAsking: true,
     reopenLast: true, // (MaxMark's Reopen last document at startup, on to begin with)
+    copyTextAsItReads: false, // (MaxMark's Copy gives programs that take plain text: the Markdown, to begin with)
 };
 const settings = { ...DEFAULTS };
 // (Edit > Go Back and Go Forward: where the user was before each link followed to a place, in any tab, and before each
@@ -129,6 +130,7 @@ function applyViewSettings(editor) {
     editor.showFrontMatter = settings.frontMatter;
     editor.focusMode = settings.focus;
     editor.vimKeys = settings.vim;
+    editor.copyTextAsItReads = settings.copyTextAsItReads;
 }
 
 /** Opens a document in a tab of its own, and brings it to the front. */
@@ -143,7 +145,7 @@ function createDoc(file) {
         showFormattingMarks: settings.marks, showParagraphNumbers: settings.numbers, showParagraphTypes: settings.types,
         showOutline: settings.outlineMarks, typewriterScrolling: settings.typewriter,
         githubCallouts: settings.githubCallouts, showFrontMatter: settings.frontMatter, focusMode: settings.focus,
-        vimKeys: settings.vim, codeLanguages: languageTexts,
+        vimKeys: settings.vim, copyTextAsItReads: settings.copyTextAsItReads, codeLanguages: languageTexts,
         // (a picture pasted or dropped: kept beside the document, as MaxMark keeps it; and those it points at shown
         // from its folder)
         savePicture: (picture) => keepPicture(docs.find((each) => each.editor === editor), picture),
@@ -3498,6 +3500,15 @@ const MENUS = [
         // (MaxMark's: a file another program changed read again, where nothing here is lost; no access key, as there)
         item('Read changed files again without asking', () => keep({ reloadWithoutAsking: !settings.reloadWithoutAsking }),
             { checked: () => settings.reloadWithoutAsking, enabled: () => files.savesInPlace }),
+        // (MaxMark's Tools > Options > Editing, its 616c901: what Copy gives Notepad and the like, the Markdown to begin
+        // with -- its user's "BUG: Copy and Paste Loses Formatting", 2026-12-18; mail and Word take the copy formatted
+        // either way; no access key, as there)
+        { label: 'Copy gives programs that take plain text', items: [
+            item('The _Markdown: **bold**, # Title', () => setView({ copyTextAsItReads: false }),
+                { checked: () => !settings.copyTextAsItReads }),
+            item('The _text as it reads: bold, Title', () => setView({ copyTextAsItReads: true }),
+                { checked: () => settings.copyTextAsItReads }),
+        ] },
         // (MaxMark's Tools > Vim Keys: for every tab, remembered; their mode in the status bar)
         switchOf('_Vim Keys', 'vim'),
         '-',
