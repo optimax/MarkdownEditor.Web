@@ -93,8 +93,7 @@ configuration), then open `http://localhost:8765/test/index.html`.
 - The results are also in `window.testResults` (`passed`, `failed`, `failures`), for a script
   that drives the page.
 - `?minified` runs them on the minified modules (section 2), as WebMark loads them.
-- Every suite passes before a change is committed. Run the longer random test (`?steps=150`)
-  for changes to the parser, the projection, the commands or the controller.
+- Before a change is committed, the suites it could affect pass (`?suites=`), and every suite only for a change that reaches across them (`AGENTS.md`, section 7). Run the longer random test (`?steps=150`) for changes to the parser, the projection, the commands or the controller.
 - Timings are only good with the browser pane in sight: a page out of sight runs as a
   background page, several times slower, and with no animation frames at all.
 
@@ -174,8 +173,7 @@ When returning changes as a ZIP, follow `AGENTS.md`, section 10. For this projec
 
 There is no build. After changing the source:
 
-- run the tests (section 6), and report test failures, and errors in the browser's console,
-  separately;
+- run the suites the change could affect (section 6), and report test failures, and errors in the browser's console, separately;
 - for what a user sees, look at it in the browser (`demo/editor.html`, `demo/element.html`),
   and say what was tried there;
 - do not claim interactive behavior was tested unless it was exercised in the browser;
@@ -206,15 +204,13 @@ Besides what `AGENTS.md`, section 1, asks for before changing source:
 
 1. Read `handoff.md`, and the sections of `documents/how-the-editor-works.md` the task touches.
 2. Check CommonMark (and Markdig, commonmark.js) for questions of Markdown.
-3. Run the tests for a baseline.
+3. Run the suites the task will touch for a baseline.
 
 ------
 
 # 14. After Each Task
 
-Before committing each task, run the tests (`tools/serve.ps1`, then `test/index.html`; with
-`?steps=150` too for a change to the parser, the projection, the commands or the controller):
-every test passes. There is nothing to build or publish (sections 6 and 11), but for the minified modules: after a change to a module of `src/` or `demo/webmark/`, run `tools/minify.bat`, commit what it makes with the change (the `minified` suite fails until then), and run the suites on them too (`?minified`).
+Before committing each task, run the suites the change could affect (`tools/serve.ps1`, then `test/index.html?suites=...`; with `?steps=150` too for a change to the parser, the projection, the commands or the controller): each of them passes. Run every suite only for a change that reaches across them, and none that the change cannot have affected (the user, 2026-12-29, for every project; `AGENTS.md`, section 7). There is nothing to build or publish (sections 6 and 11), but for the minified modules: after a change to a module of `src/` or `demo/webmark/`, run `tools/minify.bat`, commit what it makes with the change (the `minified` suite fails until then), and run the same suites on them too (`?minified`), with the `minified` suite.
 
 ------
 
