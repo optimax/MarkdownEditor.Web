@@ -2982,3 +2982,18 @@ Done (2026-12-19):
 - **Tests**: `view.test.js` (the paragraph and its end, the caret after it, Delete, typing over, the last paragraph, the same range made with the keys) and `editor.test.js` (Delete and one undo; typed over: a paragraph, an item, an ATX and a setext heading, a quote; pasted over an item; before a table and in a cell, the text alone). All 292 tests pass with `?steps=150`, and on the minified modules (`?minified`).
 - **Tried** in the browser pane (Chrome), in `demo/editor.html`, with real triple clicks: the middle paragraph selected with its end, `New` typed over it (`First paragraph.`, `New`, `Third paragraph.`), then a triple click and Delete (`First paragraph.`, `Third paragraph.`); an item, an ATX heading and a setext heading typed over, each keeping its kind; the last paragraph, its text alone. Not tried: Firefox, Safari, Edge, a phone, a Mac.
 - `documents/how-the-editor-works.md` (sections 4.7 and 4.8, the commands table of section 7.2, the test table), `documents/user-manual.md` (sections 9.1 and 9.2) and `handoff.md` say so. SheepDog's own copy of the editor gets it when it is copied from here again.
+
+## [DONE] BUG: No Letters Typed With Google Input Tools
+
+(The user, 2026-12-29, by way of the session that found it in Optimax Journal, which uses a copy of the editor: with the Chrome extension Google Input Tools on, its editor took no letters, only Enter, the arrows and Del. Then: the fix in MarkdownEditor.Web itself, for every page that uses it.)
+
+Done on 2026-12-29. Text that a script writes into the editor's text area is typed.
+
+- **The cause**: the extension takes the key, writes its letter into the text area that has the focus, and sends an `input` event of its own; the browser sends no `beforeinput`, from which alone the view took text, and the view wiped the letter out.
+- **The fix**, in `src/view/VirtualTextView.js`: the view remembers what it gave the text area, and at an `input` event that is not the browser's works out what was put in and which characters before the caret were replaced, and types that as a letter is typed. The browser's own events are handled as they were. In Vim's Insert mode, "." repeats what was left of the letters replaced (`src/view/vim.js`).
+- **Guessed**: a write that changes the text after the caret, or the paragraph before the caret's, is no typing and is put back; Undo of a letter replaced brings the old one back selected, as it does after any text typed over.
+- **A limit**: out of screen reader mode (a touch screen, or a page that turns it off) the text area holds no text, so that a script finds no letters before the caret to replace, and what it writes is only added.
+- **Tests**, in `editor.test.js`: the extension's sequence of events, in the middle of a line, over a selection and over paragraphs, letters replaced, hidden syntax beside the caret, waiting formats, overwrite mode, a table's cell, read-only, Vim's keys, the raw view and Undo, and the browser's own typing once only after it. The suites `editor`, `view`, `raw`, `element`, `webmark` and `minified` pass, 167 tests, on the modules and on the minified ones (`?minified`).
+- **Tried** in the browser pane (Chrome), in `demo/editor.html`, with real keys and a script in the page that does what the extension does: letters, one replaced, a letter over a selection, Enter, a letter of the browser's own after them, and Undo back to the beginning.
+- **Not tried**: the extension itself, another such extension, Firefox, Safari, Edge, a phone, a Mac.
+- `documents/how-the-editor-works.md` (section 4.7), `documents/user-manual.md` (chapter 38) and `handoff.md` say so. Journal's copy of the editor gets it when it is copied from here again, and its own workaround can then go.

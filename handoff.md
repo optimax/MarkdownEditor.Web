@@ -155,6 +155,8 @@ The user edits `TO-DO.md` and `DONE.md` while a session works: look at their dif
 
 **A list item's indentation hangs** (2026-12-12, the user: "The line on which the cursors is, is indented too much", of a line after Shift+Enter in a numbered item): in a list item, what the containers put at the start of a line, shown at the caret, hangs left of the text as the item's marker does, so that the text stays where it is (the projection's `prefixes`, `viewRunsOf`'s `hang`, the view's `_hang`; the design document's sections 4.1, 4.5 and 6.4). After a soft break, where there is no line start to hang at, such a line's white space never shows, and the caret never rests in it (the user's answer (b), 2026-12-12: `gapsOf`, the controller's `_outOfGaps`; the design document's sections 6.4 and 8).
 
+**Text typed by a script** (2026-12-29, the user asked for the fix found in Optimax Journal to be made here): the Chrome extension Google Input Tools writes its letters into the view's text area and sends an `input` event of its own, with no `beforeinput`, so that the editor lost them. The view reads what was written and types it (`_typedByScript`, `_type` and `_shownBefore` in `src/view/VirtualTextView.js`; `text` and `takesText` in `src/view/vim.js`); the design document's section 4.7 says how. A page that works round it itself, as Journal's `scriptedTyping` does, can drop that when it takes this version. Not tried with the extension itself.
+
 ## Design decisions
 
 The decisions are in `documents/how-the-editor-works.md`; the ones a new session needs first:

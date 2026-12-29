@@ -81,6 +81,11 @@ export class VimKeys {
         return this.mode === 'normal' && this.line === null;
     }
 
+    // Whether text typed is Vim's: commands, or the ":" or "/" line's.
+    get takesText() {
+        return this.line !== null || !this._typing;
+    }
+
     get _typing() {
         return this.mode === 'insert' || this.mode === 'replace';
     }
@@ -171,11 +176,16 @@ export class VimKeys {
 
     /**
      * Text typed: true if Vim took it, as commands or onto the ":" or "/" line (anywhere but in Insert and Replace mode,
-     * where it is typed).
+     * where it is typed). `replaced` is text just typed that it takes the place of (a script's: the view's `_type`).
      */
-    text(text) {
-        if (this.line === null && this._typing) {
-            if (this.recording !== null) this.inserted += text;
+    text(text, replaced = '') {
+        if (!this.takesText) {
+            if (this.recording !== null) {
+                if (this.inserted.endsWith(replaced)) {
+                    this.inserted = this.inserted.slice(0, this.inserted.length - replaced.length);
+                }
+                this.inserted += text;
+            }
             return false;
         }
         this.type(text);

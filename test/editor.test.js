@@ -1750,6 +1750,162 @@ test('screen reader mode: auto, on and off, Shift+Alt+F1; the text area holds th
     editor.destroy();
 });
 
+// What the Chrome extension Google Input Tools does with a key (version 110, seen in Chrome 159): it takes the browser's
+// `keydown`, sends one of its own, writes into the text area that has the focus, `back` characters before its caret
+// replaced, and says so with `textInput`, `input` and `keyup` events of its own. No `beforeinput` comes.
+async function scriptType(editor, text, back = 0) {
+    const input = editor.view.input;
+    for (const ch of back || !text ? [text] : text) {
+        const key = (type) => new KeyboardEvent(type, { key: ch, bubbles: true, cancelable: true });
+        input.dispatchEvent(key('keydown'));
+        const { value, selectionStart, selectionEnd } = input, start = Math.max(0, selectionStart - back);
+        input.value = value.slice(0, start) + ch + value.slice(selectionEnd);
+        input.setSelectionRange(start + ch.length, start + ch.length);
+        input.dispatchEvent(new CustomEvent('textInput', { detail: { data: ch }, bubbles: true, cancelable: true }));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(key('keyup'));
+        await tick();
+    }
+}
+
+function makeScripted(markdown, options = {}) {
+    const stage = document.getElementById('stage');
+    stage.replaceChildren();
+    const editor = new MarkdownEditor(stage, { markdown, toolbar: false, revealUnfocused: true, ...options });
+    editor.focus();
+    return editor;
+}
+
+test('text a script writes into the text area (Google Input Tools) is typed, screen reader mode on or off', async () => {
+    for (const screenReader of ['on', 'off']) {
+        const editor = makeScripted('one two\n\n- three', { screenReader });
+        const says = (value, caret, what) => {
+            equal([editor.value, editor.selection], [value, { anchor: caret, caret }], `${what}, ${screenReader}`);
+            checkView(editor);
+        };
+        editor.select(3);
+        await scriptType(editor, 'żó');
+        says('oneżó two\n\n- three', 5, 'in the middle of a line');
+        editor.undo();
+        says('one two\n\n- three', 3, 'one step of undo');
+        editor.redo();
+        await type(editor, 'x');
+        says('oneżóx two\n\n- three', 6, 'and the browser\'s own typing once, after it');
+        editor.select(7, 10);
+        await scriptType(editor, 'ы');
+        says('oneżóx ы\n\n- three', 8, 'over a selection');
+        editor.select(7, 8);
+        await scriptType(editor, 'ы');
+        says('oneżóx ы\n\n- three', 8, 'over a selection of the same letter');
+        editor.select(3, editor.value.length - 1);
+        await scriptType(editor, 'ż');
+        says('oneże', 4, 'over paragraphs');
+        await scriptType(editor, '😀');
+        says('oneż😀e', 6, 'a character of two halves');
+        editor.view.input.dispatchEvent(new Event('input', { bubbles: true }));
+        says('oneż😀e', 6, 'nothing written, nothing typed');
+        editor.destroy();
+    }
+});
+
+test('a script\'s letter in place of the ones before the caret (an accent, a transliteration)', async () => {
+    const editor = makeScripted('a **bold** e', { screenReader: 'on' });
+    const says = (value, caret, what) => {
+        equal([editor.value, editor.selection.caret], [value, caret], what);
+        checkView(editor);
+    };
+    editor.select(12);
+    await scriptType(editor, 'é', 1);
+    says('a **bold** é', 12, 'the letter before the caret');
+    await scriptType(editor, 'sh');
+    await scriptType(editor, 'ш', 2);
+    says('a **bold** éш', 13, 'two of them');
+    editor.undo();
+    says('a **bold** ésh', 14, 'taken back, the two letters selected, as after anything typed over');
+    editor.select(14);
+    await scriptType(editor, '', 1);
+    says('a **bold** és', 13, 'taken out');
+    editor.select(8);
+    await scriptType(editor, 'ł', 2);
+    says('a **boł** és', 7, 'in a bold word');
+    await scriptType(editor, 'o');
+    await scriptType(editor, '😁');
+    await scriptType(editor, '😀', 2);
+    says('a **boło😀** és', 10, 'half of a character is never left');
+    editor.destroy();
+});
+
+test('a script\'s letter replaced with hidden syntax between it and the caret, or before a selection', async () => {
+    const editor = makeScripted('x **ae** y\n\nz', { screenReader: 'on', revealSyntax: false });
+    editor.select(8);
+    await scriptType(editor, 'é', 1);
+    equal(editor.value, 'x **aé** y\n\nz', 'the syntax is left as it is');
+    editor.select(9, 10);
+    await scriptType(editor, 'w', 1);
+    equal(editor.value, 'x **aé**w\n\nz', 'the selection, and the letter before it');
+    // (a write that is no typing: the text after the caret, or the paragraph before)
+    const input = editor.view.input, held = input.value;
+    for (const value of [held + '!', 'other']) {
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        equal([editor.value, input.value], ['x **aé**w\n\nz', held], 'put back');
+    }
+    editor.select(editor.value.length - 1);
+    await scriptType(editor, 'q', 1);
+    equal([editor.value, input.value], ['x **aé**w\n\nz', held], 'the paragraph before: put back');
+    editor.destroy();
+});
+
+test('a script\'s typing goes where the browser\'s does: formats that wait, overwrite, Vim, read-only, raw, a cell', async () => {
+    let editor = makeScripted('a(\n\n| c | d |\n|---|---|\n| e | f |', { screenReader: 'on' });
+    editor.select(2);
+    await press(editor, 'b', { ctrlKey: true });
+    await scriptType(editor, 'żó');
+    equal(editor.value.split('\n')[0], 'a(**żó**', 'the bold that waits');
+    checkView(editor);
+    editor.select(0);
+    await press(editor, 'Insert');
+    await scriptType(editor, 'ф');
+    equal(editor.value.split('\n')[0], 'ф(**żó**', 'overwrite mode');
+    await press(editor, 'Insert');
+    editor.select(editor.value.indexOf('e |') + 1);
+    await scriptType(editor, 'я|');
+    ok(editor.value.includes('| eя\\|'), 'a pipe in a cell is escaped');
+    checkView(editor);
+    editor.readOnly = true;
+    const { value, selection } = editor;
+    await scriptType(editor, 'n');
+    await scriptType(editor, 'n', 1);
+    await scriptType(editor, '', 1);
+    equal([editor.value, editor.selection], [value, selection], 'read-only: nothing changed, nor selected');
+    editor.destroy();
+
+    editor = makeScripted('one two', { screenReader: 'on', vimKeys: true });
+    editor.select(0);
+    await scriptType(editor, 'w');
+    equal([editor.value, editor.selection.caret], ['one two', 4], 'Vim\'s Normal mode: a command');
+    await scriptType(editor, 'iae');
+    await scriptType(editor, 'é', 1);
+    equal(editor.value, 'one aétwo', 'Insert mode: typed');
+    await press(editor, 'Escape');
+    await scriptType(editor, '$.');
+    equal(editor.value, 'one aétwoaé', 'and "." types what was left of it');
+    editor.destroy();
+
+    editor = makeScripted('**ab**\n\nc', { screenReader: 'on', rawMode: true });
+    editor.select(6);
+    await scriptType(editor, 'же');
+    await scriptType(editor, 'ё', 1);
+    editor.select(10, 11);
+    await scriptType(editor, 'ц');
+    await type(editor, 'x');
+    editor.rawMode = false;
+    equal(editor.value, '**ab**жё\n\nцx', 'the raw view');
+    editor.undo();
+    equal(editor.value, '**ab**\n\nc', 'one step of undo, as the raw view\'s changes are');
+    editor.destroy();
+});
+
 test('a Mac\'s Cmd with the arrows, Backspace and Delete: the ends of the line and of the document', async () => {
     const editor = makeEditor('one two\n\nthree four');
     editor.view.mac = true;

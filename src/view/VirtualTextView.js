@@ -347,6 +347,7 @@ export class VirtualTextView extends EventTarget {
         this._version = 0;
         this._focused = false;
         this._composing = false;
+        this._held = { text: '', start: 0, end: 0 }; // (what the text area was given last: `_syncInput`)
         this._typingFormat = null;
         this._highlights = [];
         this._diff = null; // (a comparison's marks: `setDiffMarks`)
@@ -3221,7 +3222,7 @@ export class VirtualTextView extends EventTarget {
         const offs = [
             on(input, 'keydown', (e) => this._onKeyDown(e)),
             on(input, 'beforeinput', (e) => this._onBeforeInput(e)),
-            on(input, 'input', () => this._onInput()),
+            on(input, 'input', (e) => this._onInput(e)),
             on(input, 'compositionstart', () => this._onCompositionStart()),
             on(input, 'compositionupdate', (e) => this._onCompositionUpdate(e)),
             on(input, 'compositionend', (e) => this._onCompositionEnd(e)),
@@ -3278,13 +3279,19 @@ export class VirtualTextView extends EventTarget {
     }
 
     // What the hidden input holds: with a selection, something selected, so that the browser offers Copy and Cut; in
-    // screen reader mode, the text round the caret (`_mirror`).
+    // screen reader mode, the text round the caret (`_mirror`). It is remembered, its selection with it, so that what a
+    // script writes there can be told from it (`_typedByScript`).
     _syncInput() {
         if (this._composing) return;
-        if (this._screenReader && this.caret) return this._mirror();
-        const value = this.selection ? '\u00A0' : '';
-        if (this.input.value !== value) this.input.value = value;
-        if (value) this.input.select();
+        const input = this.input;
+        if (this._screenReader && this.caret) {
+            this._mirror();
+        } else {
+            const value = this.selection ? '\u00A0' : '';
+            if (input.value !== value) input.value = value;
+            if (value) input.select();
+        }
+        this._held = { text: input.value, start: input.selectionStart, end: input.selectionEnd };
     }
 
     /**
@@ -3477,11 +3484,8 @@ export class VirtualTextView extends EventTarget {
         if (type === 'insertText' || type === 'insertReplacementText') {
             e.preventDefault();
             const text = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
-            if (text && type === 'insertText' && this._vim?.text(text)) return; // (in Vim's Normal mode, commands)
-            if (text) {
-                if (type === 'insertText') this._selectOverwritten(text);
-                this._command('insertText', text.replace(/\r\n?/g, '\n'));
-            }
+            if (text && type === 'insertText') this._type(text);
+            else if (text) this._command('insertText', text.replace(/\r\n?/g, '\n'));
         } else if (commands[type]) {
             e.preventDefault();
             this._command(commands[type]);
@@ -3497,8 +3501,65 @@ export class VirtualTextView extends EventTarget {
         }
     }
 
-    _onInput() {
-        if (!this._composing) this._syncInput();
+    // Text typed, by the browser or by a script; `replaced`, the characters of the view it takes the place of (a
+    // script's: `_shownBefore`).
+    _type(text, replaced = null) {
+        if (this._vim?.text(text, replaced?.text)) return; // (in Vim's Normal mode, commands)
+        if (replaced && !this._readOnly) this.select(replaced.start, replaced.end, { scroll: false });
+        this._selectOverwritten(text);
+        this._command('insertText', text.replace(/\r\n?/g, '\n'));
+    }
+
+    _onInput(e) {
+        if (this._composing) return;
+        if (!e.isTrusted) this._typedByScript();
+        this._syncInput();
+    }
+
+    // A script that types for the user, as the Chrome extension Google Input Tools does: it takes the key, writes its
+    // letter into the text area that has the focus, and says so with an `input` event of its own, with no `beforeinput`
+    // before it. What it wrote is what the text area holds now against what the view gave it (`_held`): characters in
+    // place of the selection, or at the caret, and perhaps of some before it (an accent put on the letter just typed, a
+    // transliteration). That is typed as the browser's own typing is. A write that changed what is after the caret, or
+    // the paragraphs before the caret's, is no typing, and is put back.
+    _typedByScript() {
+        const { text, start, end } = this._held, input = this.input, value = input.value;
+        const after = text.slice(end);
+        if (!this.caret || !value.endsWith(after)) return;
+        // (nothing written; but a selection typed over with the same text leaves the caret after it)
+        if (value === text && (start === end || input.selectionStart !== end || input.selectionEnd !== end)) return;
+        const to = value.length - after.length;
+        let from = 0;
+        while (from < start && from < to && value[from] === text[from]) from++;
+        if (from > 0 && /[\uD800-\uDBFF]/.test(text[from - 1])) from--; // (never half a character)
+        const typed = value.slice(from, to), old = text.slice(from, start);
+        const replaced = old ? this._shownBefore(old) : null;
+        if (old && !replaced) return;
+        if (typed) {
+            this._type(typed, replaced);
+        } else if (!this._readOnly && !this._vim?.takesText) {
+            if (replaced) this.select(replaced.start, replaced.end, { scroll: false });
+            if (this.selection) this._command('backspace');
+        }
+    }
+
+    // `text` where it is shown right before the caret, or the selection, in its paragraph, as `{ text, start, end }`, the
+    // selection's end where there is one; hidden syntax between it and the caret is left out of it. Null where the view
+    // shows something else there.
+    _shownBefore(text) {
+        const selection = this.selection, { paragraph, index } = selection?.start ?? this.caret;
+        let shown = '', at = 0;
+        const places = [];
+        for (const run of this.paragraphs[paragraph].runs) {
+            for (let i = 0; !run.hidden && i < run.text.length && at + i < index; i++) {
+                shown += run.text[i] === SOFT_BREAK ? '\n' : run.text[i];
+                places.push(at + i);
+            }
+            at += run.text.length;
+        }
+        if (!shown.endsWith(text)) return null;
+        return { text, start: pos(paragraph, places[places.length - text.length]),
+            end: selection?.end ?? pos(paragraph, places[places.length - 1] + 1) };
     }
 
     _onCompositionStart() {
