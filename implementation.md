@@ -22,6 +22,8 @@ It is the web counterpart of **MaxMark**, the WPF Markdown editor in MarkdownToo
 
 MaxMark was called MaxPad until 2026-11-21, and the older documents and the comments in the code here still call it that.
 
+The editor is under the MIT License (`LICENSE`, its copyright The MarkdownEditor.Web Authors'; the user's decision, 2026-11-27), but for Unicode's emoji data, which has a license of its own (section 8, Rule 10).
+
 ------
 
 # 2. Development Environment
