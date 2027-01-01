@@ -2997,3 +2997,15 @@ Done on 2026-12-29. Text that a script writes into the editor's text area is typ
 - **Tried** in the browser pane (Chrome), in `demo/editor.html`, with real keys and a script in the page that does what the extension does: letters, one replaced, a letter over a selection, Enter, a letter of the browser's own after them, and Undo back to the beginning.
 - **Not tried**: the extension itself, another such extension, Firefox, Safari, Edge, a phone, a Mac.
 - `documents/how-the-editor-works.md` (section 4.7), `documents/user-manual.md` (chapter 38) and `handoff.md` say so. Journal's copy of the editor gets it when it is copied from here again, and its own workaround can then go.
+
+## A License: the MIT License [DONE]
+
+The owner's answer in WebLingo's `TO-DO.md` ("WebLingo Forum: MarkdownEditor.Web in the Post
+Form", A2 (a)): MarkdownEditor.Web under the MIT License, a `LICENSE` at its root. WebLingo
+Forum, in WebLingo's repository, which is MIT's and may become public, carries a copy of the
+editor's `src/`, and its licence with it. Added by Claude, from a WebLingo session, 2026-11-25.
+
+2026-11-27 (Claude): done (`a655862`), at the user's A5 (a) in WebLingo's `TO-DO.md`:
+`LICENSE`, the MIT License's text, its copyright "The MarkdownEditor.Web Authors";
+`"license": "MIT"` in `package.json`; and the README's "License" and `handoff.md` saying so.
+Merged into `main`, not pushed. No test run: none reads what changed.
